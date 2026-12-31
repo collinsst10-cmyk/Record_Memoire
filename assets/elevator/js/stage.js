@@ -20,7 +20,7 @@ EV.stage = (function () {
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=130";
+  const V = "?v=131";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -258,7 +258,7 @@ EV.stage = (function () {
     return [v * st.tint[0] + .012, v * st.tint[1] + .012 + g, v * st.tint[2] + .014 + g * .3];
   }
   /** 걸어오는 동안 드러나는 정도(0 검은 윤곽 ~ 1 다 보임). 보통 7.3m 부터 4.8m 까지 — 다 드러난 뒤 문턱까지 3.2초가 남음. 실루엣 층은 더 가까이 와야 보임. 옆문은 game.js 가 f.rv 로 정함 */
-  const SHOW = [7.3, 4.8], SHOWD = [5.5, 3.9], NEAR = [5.6, 3.8], reveal = (f) => { if (f.rv != null) return f.rv; if (!st.shade && !f.sil) return 1; const [a, b] = st.gloom ? NEAR : f.sil ? SHOWD : SHOW, u = f.ceil ? 1.7 : 0, q = Math.min(1, Math.max(0, (a + u - f.y) / (a - b))); return q * q * (3 - 2 * q); };
+  const SHOW = [7.3, 4.8], SHOWD = [5.5, 3.9], NEAR = [5.6, 3.8], reveal = (f) => { if (f.rv != null) return f.rv; if (!st.shade && !f.sil) return 1; const [a, b] = EV.EASY.L.show && st.gloom ? EV.EASY.L.show : st.gloom ? NEAR : f.sil ? SHOWD : SHOW, u = f.ceil ? 1.7 : 0, q = Math.min(1, Math.max(0, (a + u - f.y) / (a - b))); return q * q * (3 - 2 * q); };
   /** 가로질러 지나가는 윤곽. 옆문 안쪽에 있는 몸은 벽에 가려 잘라 냄 */
   function passer(f) {
     const cz = st.fx ? st.cz || 0 : 0, k = E / (E + f.y - cz), X = f.x * KX, h = f.h, w = h * .667 / .96, lim = WALL * KX * (E + f.y - cz) / (E + f.y - SIDE.h - cz), a = Math.max(X - w / 2, -lim), b = Math.min(X + w / 2, lim); if (b - a < .01) return;

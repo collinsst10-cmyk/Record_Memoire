@@ -99,7 +99,7 @@ EV.turn = (function () {
     if (p.state !== was && (p.state === "turn" || p.state === "face")) EV.turn.sound && EV.turn.sound("neck", f); f.x += (f.tx * .3 - f.x) * Math.min(1, dt * 2); return f.turned >= f.dash.total;
   }
   /** 변하기 시작해 문턱까지의 초. 뒤의 vl 은 만날 때마다 다르게 앞당기는 초(js/vary.js) */
-  const lead = (f) => f.lead || (WALKS[f.rig] || T.lead) + (f.vl || 0);
+  const lead = (f) => f.lead || (WALKS[f.rig] || T.lead) * EV.EASY.quick + (f.vl || 0);
   /** 옆문에서 굽은 길로 나오는 사람: 몸이 문 밖으로 나왔고 남은 길이 lead 초 안인지 */
   const out = (f) => { const e = f.exit, end = e.L[e.L.length - 1][2]; return e.s > e.wall + .3 && (e.len - e.s + end) / e.v <= lead(f); };
   /** game.js step() 의 맨 앞에서. 등을 보인 주민이 뛰어오는 동안만 true(다른 움직임을 멈춤). 걸어오며 변하는 것은 늘 false */

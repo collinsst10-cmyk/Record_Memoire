@@ -13,7 +13,7 @@ EV.vary = (function () {
   function pick(key, w) { const o = read(), a = w.map((v, i) => (i === o[key] ? 0 : v)); let r = Math.random() * a.reduce((x, y) => x + y, 0), i = 0; while ((r -= a[i]) >= 0 && i < a.length - 1) i++; while (!a[i] && i) i--; o[key] = i; EV.store.setItem("ev.vary", JSON.stringify(o)); return i; }
   /* 갈래마다 [무게, 아래, 위] */
   const T = {
-    late: [[3, 0, .1], [4, .35, .8], [3, 1, 1.7]],          // 변하기 시작하는 때를 앞당기는 초: 문 가까이에서 · 오는 도중 · 얼굴이 드러나기 전 어둠 속에서(드러날 때 이미 변해 있음)
+    get late() { return EV.EASY.L.turn; },          // 변하기 시작하는 때를 앞당기는 초: 문 가까이에서 · 오는 도중 · 얼굴이 드러나기 전 어둠 속에서(드러날 때 이미 변해 있음)
     pace: [[4, .94, 1], [3, .76, .86], [3, .72, .8]],       // 걸음의 배율: 보통 · 처음부터 끝까지 느림 · 느리게 오다가 도중에 제 걸음(ramp)
     lane: [[3, -.06, .06], [3, .2, .3], [3, .2, .3]],       // 문 앞에서 서는 자리(가운데에서 m): 가운데 · 한쪽으로 붙어 옴 · 반대쪽에서 가로질러 옴
     ramp: [6, 4.9],                                         // 느리게 오던 사람이 제 걸음이 되는 구간(m). 얼굴이 드러나는 3.8m 앞에서 끝남
@@ -49,12 +49,14 @@ EV.vary = (function () {
     tent: { wait: [.7, 2.4] },
     heel: { steps: [3, 6, 1], still: [.7, 2.2] },
   };
-  function stand(k, base) { const o = Object.assign({}, base), R = S[k]; for (const n in R) { const [a, b, whole] = R[n]; o[n] = whole ? Math.floor(rnd(a, b + 1)) : rnd(a, b); } return o; }
+  /* 드러난 뒤 닫을 시간인 값: 난이도의 빠르기(EASY.quick)를 곱함 */
+  const FAIR = { hang: ["stay"], lean: ["still", "stay"], wall: ["stay"], rail: ["stay"], blink: ["time"] };
+  function stand(k, base) { const o = Object.assign({}, base), R = S[k]; for (const n in R) { const [a, b, whole] = R[n]; o[n] = whole ? Math.floor(rnd(a, b + 1)) : rnd(a, b); } for (const n of FAIR[k] || []) o[n] *= EV.EASY.quick; return o; }
   /** 옆문 팔 넷: 한 팔에서 다음 팔까지. 둘째부터 문틀을 쥘 때까지 2.1초가 남게 줄이지는 않음 */
-  const limbs = (T0) => Object.assign({}, T0, { stay: T0.stay.map((v, i) => v * (i ? (i < 3 ? rnd(1, 1.8) : 1) : rnd(.6, 1.6))) });
+  const limbs = (T0) => Object.assign({}, T0, { stay: T0.stay.map((v, i) => v * (i ? (i < 3 ? rnd(1, 1.8) : 1) * EV.EASY.quick : rnd(.6, 1.6))) });
   /** 촉수 다섯: 들어오는 차례와 사이 */
   const tent = (T0, n) => { let t = 0; return { T: Object.assign(stand("tent", T0), { at: T0.at.map((v, i) => (i ? (t += rnd(.18, .75)) : 0)) }), ids: [...Array(n).keys()].map((i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map((v) => v[1]) }; };
   /** 수녀: 드러나는 자리와 그 뒤의 걸음(드러난 뒤 2.15초 이상), 등이 꺼질 때마다 다가오는 판의 서 있는 초 */
-  function nun(N, G, as) { const at = as ? rnd(2.3, 2.9) : rnd(2.95, 3.9), left = rnd(2.2, 3), from = as ? at + rnd(.8, 1.4) : at + rnd(.7, 1.3); return { stand: [rnd(.6, 1.8), rnd(1, 1.7), rnd(1.1, 1.6)], go: Object.assign({}, G, { at, from, v2: (at - N.end) / left }) }; }
+  function nun(N, G, as) { const at = as ? rnd(2.3, 2.9) : rnd(2.95, 3.9), left = rnd(2.2, 3) * EV.EASY.quick, from = as ? at + rnd(.8, 1.4) : at + rnd(.7, 1.3); return { stand: [rnd(.6, 1.8), rnd(1, 1.7), rnd(1.1, 1.6)], go: Object.assign({}, G, { at, from, v2: (at - N.end) / left }) }; }
   return { dress, late, crack, gait, even, stand, limbs, tent, nun, pick, T, S };
 })();
