@@ -17,7 +17,7 @@ EV.fx = (function () {
   /** from 층에서 k 층 내려간 곳의 번호. 4층은 없는 층이라 5 다음이 3 */
   const label = (from, k) => (from > 4 && from - k <= 4 ? from - k - 1 : from - k), count = (from, to) => from - to - (from > 4 && to < 4 ? 1 : 0);
 
-  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
+  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=3`; });
   /** 유리에 붙은 얼굴 없는 회사원을 어둠에 묻음: 색과 번들거림을 빼고, 얼굴은 한쪽만 희미하게, 몸은 윤곽만. 그림을 바꾸면 가운데 cx · 얼굴 가운데 cy · 턱 chin 만 다시 잼 */
   function bury(g, w, h) {
     const cx = 334, cy = 330, chin = 560, I = g.getImageData(0, 0, w, h), d = I.data;
