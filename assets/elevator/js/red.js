@@ -66,7 +66,7 @@ EV.red = (function () {
   /** M:shade 의 움직임. come 이 부르기 바로 앞에 시작함 */
   async function shade(f) {
     const me = G.g, K = T.shade, off = G.calm ? 1 : K.off, gone = () => !live(me) || me.shut;
-    Object.assign(f, { hold: true, sil: false, born: null, cut: null, snuff: null, balk: 0, x: 0, tx: 0, amp: 0, run: 0, armF: 0, ph: .25, noLit: false, rv: 1, back: 1.7, y: K.at[0], style: { arms: .1, sway: 0, head: 0 } });
+    Object.assign(f, { hold: true, sil: false, born: null, cut: null, snuff: null, x: 0, tx: 0, amp: 0, run: 0, armF: 0, ph: .25, noLit: false, rv: 1, back: 1.7, y: K.at[0], style: { arms: .1, sway: 0, head: 0 } });
     for (let i = 0; i < K.at.length; i++) {
       { st.back = null; G.dim(true); i && G.A.closer ? G.A.closer(K.at[i], 0) : G.A.cut && G.A.cut(off); f.rv = 0; if (!i) { f.y = 60; f.clear = 1; } await G.shutIn(off); if (G.g !== me) return; f.rv = 1; f.clear = 0; f.y = K.at[i]; st.back = { lamp: K.back[i], haze: K.haze }; G.dim(false); if (gone()) return; }
       if (await G.shutIn(K.stand[i]) || gone()) return;
