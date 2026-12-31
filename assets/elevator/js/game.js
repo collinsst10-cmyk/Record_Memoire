@@ -10,7 +10,7 @@
   const AMP = { granny: .8, carry: .72 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
   const CLOSE = .42, SILL = .06;                                         // 문이 닫히는 시간(초) · 문턱
   /* 함께 하기에서는 두 휴대폰의 저장값이 달라도 판이 같게 방장의 것을 빌려 씀(이 기기에는 남기지 않음) */
-  let lent = null; const LS = window.localStorage, localStorage = { getItem: (k) => (lent ? (k in lent ? lent[k] : null) : LS.getItem(k)), setItem(k, v) { if (lent) lent[k] = String(v); else LS.setItem(k, v); } };
+  let lent = null; const LS = window.localStorage, localStorage = { getItem: (k) => (lent ? (k in lent ? lent[k] : null) : LS.getItem(k)), setItem(k, v) { if (lent) lent[k] = String(v); else LS.setItem(k, v); } }; EV.store = localStorage;          // 다른 파일도 판에 영향을 주는 저장값은 EV.store 로(함께 하기에서는 방장의 것)
   let g = null, soft = localStorage.getItem("ev.soft2") === "1", paused = false, last = 0, clock = 0, seen = +localStorage.getItem("ev.rules") || 0;
 
   /* ---------- 시간: 멈춤이 되는 기다리기 ---------- */
@@ -1188,7 +1188,7 @@
   function mode(m) { document.body.dataset.mode = m; S.size(); }
   function begin(endlessMode, from, easyMode, go) { EV.pounce.forget(); EV.mash.off(); EV.cue.off();
     A.unlock(); cancel(); paused = false; const k = from && g && g.keep ? JSON.parse(g.keep) : null; const i = from ? g.i : 0;
-    g = Object.assign({ used: [], left: [], aboard: [], rush: 1, close: 0, over: false, shut: true, total: 0, floors: 0, i, endless: !!endlessMode, easy: !!easyMode, miss: 0 }, k || {}, go ? go.keep || {} : {}); if (go) { lent = Object.assign({}, go.store); g.duo = { go, pane: go.pane, was: [soft, calm], press: [{ at: -9, held: false }, { at: -9, held: false }] }; soft = !!go.soft; calm = !!go.calm; clock = go.clock; hb = cueAt = -9; } /* 유형(js/type.js 가 고름): 노말 = 생명력 · 하드코어 = 한 번에 끝. 함께 하기에서는 방장의 것 */ EV.EASY.miss = EV.EASY.life[localStorage.getItem("ev.type") === "hard" ? "hard" : "normal"]; EV.hurt.set(easyMode ? g.miss : 0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin();
+    g = Object.assign({ used: [], left: [], aboard: [], rush: 1, close: 0, over: false, shut: true, total: 0, floors: 0, i, endless: !!endlessMode, easy: !!easyMode, miss: 0 }, k || {}, go ? go.keep || {} : {}); if (go) { lent = Object.assign({}, go.store); g.duo = { go, pane: go.pane, was: [soft, calm], press: [{ at: -9, held: false }, { at: -9, held: false }] }; soft = !!go.soft; calm = !!go.calm; clock = go.clock; hb = cueAt = -9; EV.breach.fresh(); } /* 유형(js/type.js 가 고름): 노말 = 생명력 · 하드코어 = 한 번에 끝. 함께 하기에서는 방장의 것 */ EV.EASY.miss = EV.EASY.life[localStorage.getItem("ev.type") === "hard" ? "hard" : "normal"]; EV.hurt.set(easyMode ? g.miss : 0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin();
     frozen = false; EV.inside.end(); document.body.classList.remove("is-hair"); st.burst = st.hang = st.red = st.back = st.low = st.moth = st.flood = st.sheet = st.shroud = st.breach = st.swarm = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.gloom = st.grey = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); if (easyMode) { g.gloom = st.gloom = gloomAt(g.i || 0); st.grey = 1; lights(clock); } count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); EV.music.start(); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
   }
   function panel(html) { const o = $("#over"); o.innerHTML = html; o.hidden = false; mode("over"); }
@@ -1273,7 +1273,7 @@
   document.addEventListener("contextmenu", (e) => e.preventDefault());
 
   /* 함께 하기: 기다리는 방 · 두 휴대폰을 잇는 것은 js/duo.js */
-  const STORE = ["ev.runs", "ev.seen", "ev.jump", "ev.side", "ev.know", "ev.fought", "ev.comb", "ev.type", "ev.sneak"];
+  const STORE = ["ev.runs", "ev.seen", "ev.jump", "ev.side", "ev.know", "ev.fought", "ev.comb", "ev.type", "ev.sneak", "ev.hole", "ev.float"];
   EV.duo.bind({ act, tick, clock: () => clock, full: () => full, unlock: () => A.unlock(), hush: (v) => A.pause(v || paused), paused: () => paused, quit: home,
     name(v) { if (v) LS.setItem("ev.name", v); return LS.getItem("ev.name") || ""; }, status: () => ({ f: full ? 1 : 0, soft: soft ? 1 : 0, calm: calm ? 1 : 0, c: Math.ceil(clock) }),
     /** 방장이 정하는 것: 저장값 · 층 순서 · 창의 자리 */
