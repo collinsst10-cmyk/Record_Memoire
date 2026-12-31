@@ -9,7 +9,7 @@ const T0 = Date.now(), log = (...a) => console.log(`- ${((Date.now() - T0) / 100
 (async () => {
   const b = await chromium.launch(process.env.PW ? {} : { channel: "chrome" });
   const open = async (name, q = "") => {
-    const c = await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); await c.addInitScript((n) => { localStorage.setItem("cm.name", n); localStorage.setItem("cm.pref", '{"cine":"off","speed":8}'); }, name);
+    const c = await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); await c.addInitScript((n) => { localStorage.setItem("cm.name", n); localStorage.setItem("cm.news", "99.0.0"); localStorage.setItem("cm.pref", '{"cine":"off","speed":8}'); }, name);
     const p = await c.newPage(); p.nm = name; p.got = p.sent = p.calls = 0; p.bad = []; p.on("pageerror", (e) => p.bad.push(String(e)));
     p.on("websocket", (w) => { w.on("framereceived", (f) => { p.got += Buffer.byteLength(f.payload); }); w.on("framesent", (f) => { p.sent += Buffer.byteLength(f.payload); }); });
     p.on("request", (r) => { if (r.method() === "POST" && /marble/i.test(r.url())) p.calls++; }); await p.goto(URL0 + q); return p;
