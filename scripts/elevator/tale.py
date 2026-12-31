@@ -32,4 +32,24 @@ def main(k, p1, p2, neck=.845):
         i.save(R / f'img/who/{name}.webp', lossless=True, method=6); A = np.asarray(i)[..., 3] > 100; row = A[round(i.height - .3 * H)]; g = np.where(row)[0]
         S[name] = {'w': round(i.width / i.height, 3), 'c': round(float(g.mean() / i.width), 3) if len(g) else .5, 'neck': neck if name != 'dulla-z' else round(min(.97, neck / K), 3), 'k': round(K, 3)}
     f = R / 'js/tale.js'; t = f.read_text(); old = json.loads(re.search(r'/\*SIZE\*/(.*?)/\*SIZE\*/', t, re.S).group(1)); old.update(S); f.write_text(re.sub(r'/\*SIZE\*/.*?/\*SIZE\*/', lambda _: '/*SIZE*/' + json.dumps(old) + '/*SIZE*/', t, flags=re.S)); print(S)
-if __name__ == '__main__': main(*sys.argv[1:4], *map(float, sys.argv[4:5]))
+# 청년을 문 호랑이: 앞발을 바꿔 디딘 두 장 → 걸음 여덟 장(chang-t0~7). 한 장마다 네 박자: 닿음 · 내려앉음 · 든 발이 나옴 · 내려옴
+# 손잡이 (가로, 세로, 가로 반지름, 세로 반지름) = 그림에 대한 비율. up 든 앞발 · sh 디딘 쪽 어깨. 새 그림이 오면 여기만 고침
+PAW = {'a': {'up': (.78, .74, .16, .22), 'sh': (.24, .22, .2, .16)}, 'b': {'up': (.22, .74, .16, .22), 'sh': (.76, .22, .2, .16)}}
+BEAT = [(-.012, .0), (.0, .012), (.014, .008), (.03, .0)]                  # (든 발이 내려온 높이, 어깨가 내려앉은 높이) 키에 대한 비율
+def move(a, m, hs):
+    """손잡이 둘레를 위아래로 옮김. 점을 섞지 않고 가까운 점을 그대로 가져와 흐려지지 않음"""
+    h, w = m.shape; yy, xx = np.mgrid[:h, :w]; dy = np.zeros((h, w))
+    for (cx, cy, rx, ry), d in hs: q = np.hypot((xx / w - cx) / rx, (yy / h - cy) / ry); dy += d * h * np.where(q < .55, 1, np.cos(np.pi / 2 * np.clip((q - .55) / .45, 0, 1)) ** 2)
+    sy = np.clip(np.round(yy - dy), 0, h - 1).astype(int); return a[sy, xx], m[sy, xx]
+def tiger(p1, p2, man, tall=640):
+    """man 그림 속 청년의 키(정수리에서 신발 끝, 그림 높이에 대한 비율). 처음 그림(chang)과 같은 크기로 맞추는 데 씀"""
+    P = [mask(p) for p in (p1, p2)]; U = P[0][1] | P[1][1]; t, b = span(U, 1); l, r = span(U, 0); s = tall / (b - t); d = P[0][1].shape[0]
+    for j, k in enumerate('ab'):
+        a, m = P[j][0][t:b, l:r], P[j][1][t:b, l:r]
+        for i, (u, v) in enumerate(BEAT): A, M = move(a, m, [(PAW[k]['up'], u), (PAW[k]['sh'], v)]); im = cut2(A, M, s); im.save(R / f'img/who/chang-t{j * 4 + i}.webp', lossless=True, method=6)
+    S = {'chang-t0': {'w': round(im.width / im.height, 3), 'c': .5, 'neck': .95, 'k': round((b - t) / (man * d), 3)}}; f = R / 'js/tale.js'; x = f.read_text(); old = json.loads(re.search(r'/\*SIZE\*/(.*?)/\*SIZE\*/', x, re.S).group(1)); old.update(S); f.write_text(re.sub(r'/\*SIZE\*/.*?/\*SIZE\*/', lambda _: '/*SIZE*/' + json.dumps(old) + '/*SIZE*/', x, flags=re.S)); print(S, im.size)
+def cut2(a, m, s):
+    al = m.astype(np.float32); W, HH = round(m.shape[1] * s), round(m.shape[0] * s); d = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((W, HH), Image.BOX)); q = d(al); c = np.dstack([d(a[..., i] * al) for i in range(3)]) / np.maximum(q, .02)[..., None]
+    z = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 8; c[z] = c[z][:, 1:2]; M = q > .5; c = np.asarray(Image.fromarray((np.clip(c, 0, 255) * M[..., None]).astype(np.uint8)).quantize(96, dither=0).convert('RGB')); return Image.fromarray(np.dstack([c, M.astype(np.uint8) * 255]))
+if __name__ == '__main__' and sys.argv[1] == 'tiger': tiger(sys.argv[2], sys.argv[3], float(sys.argv[4]))
+elif __name__ == '__main__': main(*sys.argv[1:4], *map(float, sys.argv[4:5]))

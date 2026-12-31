@@ -98,7 +98,7 @@
   function claws(f) { const n = Math.floor((f.ph || 0) * (f.pet === "dog" ? 3.4 : 2.6)); if (n === f.nail) return; const first = f.nail == null; f.nail = n; if (!first && f.on && !f.hold && f.y > SILL && (f.amp || 0) > .15 && A.claw) A.claw(f.y - .6, f.x); }
   function step(f, dt) {
     if (f.box) EV.parcel.run(f, dt, g);          // 상자 속의 것(js/parcel.js). 걸음은 그대로
-    if (f.pet) claws(f); if (f.tale) EV.tale.tick(f, foot);
+    if (f.pet) claws(f); if (f.tale) EV.tale.tick(f, foot, jolt);
     if (f.wear && EV.turn.run(f, dt, g, soft, turnTo)) return;          // 문 앞 변신(js/turn.js)
     if (f.horde && !f.rush) return swarm(f, dt);
     if (f.rush) { if (f.veil) return lunge(f, dt); turnTo(f, dt); lunge(f, dt); return EV.turn.rush(f, dt, soft); } if (f.tail && !f.free && f.on) return follow(f, dt); if (f.exit && f.on) return exit(f, dt); if (f.hold || !f.on) return; if (f.cut && f.y < TN.cut.at) blackout(f); if (f.snuff && f.y < TN.snuff.at) snuff(f);
