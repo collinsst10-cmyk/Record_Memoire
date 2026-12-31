@@ -9,7 +9,7 @@
 window.EV = window.EV || {};
 EV.inside = (function () {
   /* 숫자는 초. give 얼굴이 보인 때부터 막을 시간 · soft 「덜 놀라게」 · nudge 손을 안 대면 저 혼자 움직여 보여 주는 때 · late 바로 안 나올 확률(콜린스 「바로 나오거나 안나오다가 나중에 나오거나」) · ajar 조금 열린 뚜껑을 올려다보는 동안 · calm 시선이 내려온 뒤 다시 터질 때까지 · face 뚜껑이 들리고 얼굴까지 · pull 다 닫는 데 끌어내릴 길이(화면 높이의 비율) */
-  const T = { give: 2.8, soft: 3.8, nudge: 1.4, look: .42, hatch: { knock: [.5, 1.15], crack: 1.75, face: .5, pull: .15, late: .5, ajar: [1.4, 2.6], calm: [.9, 2.4] }, rider: { shake: 1.5, dark: .4, swipe: 40 },
+  const T = { give: 2.8, soft: 3.8, nudge: 1.4, look: .42, hatch: { knock: [.5, 1.15], crack: 1.75, face: .5, pull: .15, late: .5, ajar: [1.4, 2.6], calm: [.9, 2.4] }, rider: { step: .52, shake: 1.5, dark: .4, swipe: 40 },
     /* flap 날개 하나에 주는 시간 · out 갑자기 나오는 정도(0~1, 1이면 다 나와 실패) · grow 1초에 밀고 나오는 정도 · hit 한 번 두드려 들어가는 정도 · tape 봉하는 시간 · rub 그어야 하는 길이(상자 너비의 비율) · duo 둘일 때 덜 들어감 */
     box: { look: .3, flap: .75, hand: { out: .5, grow: .3, hit: .15 }, arm: { out: .52, grow: .34, hit: .12 }, head: { out: .5, grow: .3, hit: .088 }, tape: 2.3, rub: .5, soft: .7, duo: .62 } };
   const LOOK = .56, C = .95, F = .81, OPEN = .8, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));          // LOOK 천장이 차지하는 화면 높이 · C 눈에서 천장까지(m) · F 화면 너비에 대한 초점 거리 · OPEN 뚜껑이 들린 각(라디안)
@@ -71,7 +71,7 @@ EV.inside = (function () {
     edge = lid(c, r.a, q); const w = Math.round((edge.x1 - edge.x0) * 1.08), x = Math.round((edge.x0 + edge.x1 - w) / 2) + r.jx;
     if (pics.hatch && r.face > 0) { const m = shot("hatch", w), hide = Math.round(m.height * (1 - r.face)); g.save(); g.beginPath(); g.rect(0, edge.y - 1, W, H); g.clip(); g.drawImage(m, x, edge.y - hide); g.restore(); }
     g.drawImage(s, 0, 0); if (pics["hatch-hands"] && r.hands > 0) { const m = shot("hatch-hands", w), low = Math.round(px(0, Y1)[1]), cut = r.face > 0 ? H + 200 : low; g.save(); g.beginPath(); g.rect(0, 0, W, cut); g.clip(); g.drawImage(m, x, edge.y - Math.round(m.height * GRIP) + Math.round((1 - r.hands) * 14)); g.restore(); }          // 얼굴이 나오기 전에는 손이 구멍 안에서만 보임
-    if (look > .02 && edge.y > px(0, Y0)[1] + 20) strap(g, edge.h, t, r.hold, q); for (const p of r.dust) { const e = t - p.t; if (e < 0 || e > 1.6) continue; const y = p.y + 34 * e + 190 * e * e; g.fillStyle = `rgb(${120 * q | 0} ${118 * q | 0} ${104 * q | 0} / ${1 - e / 1.6})`; g.fillRect(Math.round(p.x + p.v * e), Math.round(y), p.s, p.s + (e > .4 ? 1 : 0)); }
+    if (look > .02 && edge.y > px(0, Y0)[1] + 20) r.grab = [edge.h[0], strap(g, edge.h, t, r.hold, q)]; for (const p of r.dust) { const e = t - p.t; if (e < 0 || e > 1.6) continue; const y = p.y + 34 * e + 190 * e * e; g.fillStyle = `rgb(${120 * q | 0} ${118 * q | 0} ${104 * q | 0} / ${1 - e / 1.6})`; g.fillRect(Math.round(p.x + p.v * e), Math.round(y), p.s, p.s + (e > .4 ? 1 : 0)); }
     if (q < 1) { g.fillStyle = `rgb(2 3 3 / ${.55 * (1 - q)})`; g.fillRect(0, 0, W, H); }
   }
   const puff = (r, t, n) => { for (let i = 0; i < n; i++) { const [a, b] = px((Math.random() - .5) * .62, Y0 + Math.random() * (Y1 - Y0)); r.dust.push({ t: t + Math.random() * .25, x: a, y: b, v: (Math.random() - .5) * 26, s: Math.random() < .25 ? 2 : 1 }); } };
@@ -92,11 +92,11 @@ EV.inside = (function () {
     }
     const c0 = G.clock + (late ? .12 : 0); if (late) await G.wait(.12); if (!live(me)) return end(); snd("lift"); G.jolt(.3); r.to = .3; puff(r, G.clock, 16);
     await G.until(() => { r.hands = cl((G.clock - c0 - .12) / .06); return G.clock - c0 >= h.face || !live(me); }); if (!live(me)) return end();
-    r.to = OPEN; r.seen = G.clock; r.live = true; snd("peek"); let nudged = false; const win = () => r.done;
+    r.to = OPEN; r.seen = G.clock; r.live = true; snd("peek"); let nudged = false; const win = () => r.done; const pull = () => (r.grab || [W / 2, H * .4]).map((v) => v * D); EV.cue.on("drag", { wait: 1, size: .2, at: () => [pull()], to: () => [pull()[0], pull()[1] + innerHeight * .24] });
     await G.until(() => {
       const e = G.clock - r.seen; r.face = .74 * cl(e / .1) + .26 * cl(e / give); if (!r.hold && !r.touched && !nudged && e > T.nudge) { nudged = true; r.kick = G.clock; snd("pull"); }          // 손잡이가 저 혼자 덜컥
       r.jx = r.hold && !G.soft ? Math.round(Math.sin(G.clock * 47) * 1.4) : 0; return win() || e > give || !live(me);
-    }); r.live = false; if (!live(me)) return end();
+    }); r.live = false; EV.cue.off(); if (!live(me)) return end();
     if (!r.done) {          // 못 막음: 등이 나갔다 켜지면 뚜껑만 흔들리고 아무도 없음. 이미 안에 들어와 있음
       const S = EV.stage.st, c0 = S.cab; r.lost = true; r.hold = false; play("cut", .8); G.dim(true); S.cab = 0; await G.wait(.3); if (!live(me)) return end(); snd("land"); G.jolt(.5); await G.wait(.25); if (!live(me)) return end(); r.gone = G.clock; r.face = r.hands = 0; G.dim(false); S.cab = c0 * .8; await G.wait(1.25); return live(me) ? false : end();
     }
@@ -109,20 +109,28 @@ EV.inside = (function () {
     const h = T.rider, give = (G.soft ? T.soft : T.give) + (G.duo ? EV.EASY.duo.near : 0), r = run = { kind: "rider", z: 1, x: 0, y: 0, vis: 0, dust: [], push: 0 }; fit();
     me.sick = who; const t0 = G.clock; let beat = 0; snd("choke"); await G.until(() => { if (G.clock > beat) { beat = G.clock + .14; G.cctv(); } return G.clock - t0 > h.shake || !live(me); }); if (!live(me)) { me.sick = null; return end(); }
     G.dim(true); play("cut", .8); EV.stage.st.cab = G.calm ? .3 : 0; await G.wait(h.dark); if (!live(me)) return end();
-    me.sick = null; me.turned = who; me.aboard = me.aboard.filter((x) => x !== who); G.cctv(); G.dim(false); EV.stage.st.cab = 1; cv.hidden = false; r.vis = 1; r.seen = G.clock; r.live = true; play("blood1", .8, .8); let nudged = false;
+    me.sick = null; me.turned = who; me.aboard = me.aboard.filter((x) => x !== who); G.cctv(); G.dim(false); EV.stage.st.cab = 1; cv.hidden = false; r.vis = 1; r.seen = G.clock; r.live = true; play("blood1", .8, .8); let nudged = false; EV.cue.on("drag", { wait: .8, size: .24, at: () => [[W * D * .24, cv.clientHeight * .55]], to: () => [W * D * .7, cv.clientHeight * .53] });
     await G.until(() => {
-      const e = G.clock - r.seen, q = cl(e / give); r.z = 1 + .34 * q * q; r.x = Math.sin(e * 3.1) * 3; if (!nudged && !r.done && e > T.nudge) { nudged = true; r.kick = G.clock; EV.door.hit(G.clock, .6, { soft: G.soft }); EV.stage.st.door = .1; play("body2", .7); }          // 스스로 비틀거려 문에 부딪히고 문이 조금 벌어짐
+      const e = G.clock - r.seen, S = T.rider.step, rush = give - .5, n = Math.floor(Math.min(e, rush) / S), u = Math.min(e, rush) / S - n; if (n !== r.n) { r.n = n; if (n && e < rush) { play("boot" + (1 + n % 3), .5, .82); G.jolt(.18); } }          // 한 발씩 디디고 디딜 때마다 가까워짐. 마지막 0.5초는 갑자기 달려듦
+      r.walk = e < rush ? Math.PI * (n + ss(u * 1.25)) : r.walk + (G.clock - r.was) * 17; r.was = G.clock; r.z = 1 + .036 * (n + ss(u * 1.6)) + (e > rush ? .42 * Math.pow((e - rush) / .5, 2) : 0); r.x = 0; if (!nudged && !r.done && e > T.nudge) { nudged = true; r.kick = G.clock; EV.door.hit(G.clock, .6, { soft: G.soft }); EV.stage.st.door = .1; play("body2", .7); }          // 스스로 비틀거려 문에 부딪히고 문이 조금 벌어짐
       return r.done || e > give || !live(me);
-    }); r.live = false; if (!live(me)) return end(); if (!r.done) { r.lost = true; return false; }
+    }); r.live = false; EV.cue.off(); if (!live(me)) return end(); if (!r.done) { r.lost = true; return false; }
     r.off = G.clock; r.z0 = r.z; snd("shove"); await G.wait(.14); if (!live(me)) return end(); EV.stage.st.door = .72; r.thru = G.clock; snd("burst"); G.wait(.5).then(() => { if (live(me)) snd("fall"); }); G.jolt(1.1); EV.door.hit(G.clock, 1, { soft: G.soft }); if (navigator.vibrate) navigator.vibrate(60);
     await G.until(() => G.clock - r.thru > .55 || !live(me)); cv.hidden = true; if (!live(me)) return end(); await G.until(() => EV.stage.st.door <= 0 || !live(me)); if (!live(me)) return end(); await G.wait(1.1); if (!live(me)) return end(); end(); return true;
+  }
+  /** 걸음: 발은 바닥에 두고 골반 · 어깨 · 고개 순서로 늦게 기울고, 든 발은 무릎 아래만 조금 올라감(얼굴은 줄 단위로 옆으로만 움직여 뭉개지지 않음) */
+  let gaitC = null; function gait(m, ph, big) {
+    const w = m.width, h = m.height, pad = Math.ceil(h * .05); if (!m.px) m.px = m.getContext("2d").getImageData(0, 0, w, h).data; if (!gaitC) gaitC = document.createElement("canvas"); gaitC.width = w + pad * 2; gaitC.height = h; const g = gaitC.getContext("2d"), I = g.createImageData(gaitC.width, h), d = I.data, s = m.px, W2 = gaitC.width;
+    for (let y = 0; y < h; y++) { const v = y / h, lag = v < .22 ? 1.15 : .7 * (1 - v), dx = Math.round(h * .03 * big * Math.sin(ph - lag) * (1 - v * v) + (v < .22 ? h * .009 * big * Math.sin(ph - 1.7) : 0)), k0 = ss((v - .56) / .24) * h * .034 * big; for (let x = 0; x < w; x++) {
+      const up = k0 ? Math.round(k0 * Math.max(0, x < w * .5 ? Math.sin(ph + .6) : -Math.sin(ph + .6))) : 0, sy = y + up; if (sy >= h) continue; const o = (sy * w + x) * 4; if (!s[o + 3]) continue; const e = (y * W2 + x + pad + dx) * 4; d[e] = s[o]; d[e + 1] = s[o + 1]; d[e + 2] = s[o + 2]; d[e + 3] = 255; } }
+    g.putImageData(I, 0, 0); return gaitC;
   }
   function man(r, t) {
     const S = EV.stage.geo(), door = EV.stage.HW * S.S / D, cx = S.CX / D, fl = S.CY / D + 12, g = k; let z = r.z, a = 1, dy = 0, x = r.x;
     if (r.kick != null) { const e = t - r.kick; if (e < .5) z -= .14 * Math.sin(Math.PI * cl(e / .5)); }
     if (r.off != null) { const e = t - r.off; z = r.z0 + (.92 - r.z0) * ss(e / .14); x = r.dx * 10 * ss(e / .14); }
     if (r.thru != null) { const e = (t - r.thru) / .5; z = .92 - .3 * cl(e); dy = 260 * e * e; a = 1 - ss((e - .25) / .6); }
-    const h = door * 2 * 2.05 * z, i = pics.rider, m = shot("rider", Math.max(8, Math.round(h * i.width / i.height / 3) * 3)); g.save();
+    const h = door * 2 * 2.05 * z, i = pics.rider, m0 = shot("rider", Math.max(8, Math.round(h * i.width / i.height / 3) * 3)), m = r.off == null ? gait(m0, r.walk || 0, G.soft ? .5 : 1) : m0; g.save();
     if (r.thru != null) { const o = EV.stage.st.door * door; g.beginPath(); g.rect(Math.round(cx - o), 0, Math.round(o * 2), S.CY / D); g.clip(); g.fillStyle = "#020303"; g.fillRect(0, 0, W, cv.height); } else { g.fillStyle = "rgb(0 0 0/.55)"; g.beginPath(); g.ellipse(cx + x, fl, m.width * .34, 7, 0, 0, 7); g.fill(); }
     g.drawImage(m, Math.round(cx + x - m.width / 2), Math.round(fl + dy - m.height)); if (a < 1) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgb(2 3 3 / ${1 - a})`; g.fillRect(0, 0, W, cv.height); } g.restore();
   }
@@ -130,6 +138,7 @@ EV.inside = (function () {
      시선이 바닥으로 내려감(화면 전체가 위로). 상자 그림은 닫힌 한 장이고 윗면을 두 날개로 잘라 바깥 모서리를 축으로 들어 올림 */
   const LOW = .6, BW = .8, TOPQ = { bl: [.19, .028], br: [.812, .028], fr: [.992, .568], fl: [.008, .568], sb: [.497, .02], sf: [.497, .55] };          // LOW 바닥이 차지하는 화면 높이 · BW 상자 너비(화면 너비의 비율) · TOPQ box.webp 안의 윗면(뒤 왼쪽 · 뒤 오른쪽 · 앞 오른쪽 · 앞 왼쪽 · 이음매 뒤 · 앞)
   const PART = { hand: { v: .99, x: -.17, w: .36, side: 0 }, arm: { v: .99, x: .14, w: .42, side: 1 }, head: { v: 1, x: 0, w: .9, side: 2 } };          // 나오는 곳: v 이음매의 뒤(0)~앞(1) · x 이음매에서 옆으로 · w 너비(상자 너비의 비율) · side 0 왼쪽 날개 · 1 오른쪽 · 2 둘 다
+  const FLAPS = [[.3, .12], [.24, .4], [.7, .12], [.76, .4]];          // 날개 끝 넷을 누르는 자리(상자 너비의 비율): 왼쪽 뒤 · 왼쪽 앞 · 오른쪽 뒤 · 오른쪽 앞
   let floor = null, fkey = "", boxd = null; const lerp = (a, b, t) => a + (b - a) * t, mid = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
   function ground() {
     const h = Math.round(cv.height * LOW), id = W + "," + h; if (id === fkey) return; fkey = id; floor = document.createElement("canvas"); floor.width = W; floor.height = h; const g = floor.getContext("2d"), I = g.createImageData(W, h), d = I.data;
@@ -175,21 +184,21 @@ EV.inside = (function () {
     cv.hidden = false; const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / B.look; look = ss(e); return e >= 1 || !live(me); }); if (!live(me)) return end(); if (!await sec(.35)) return end(); thump(.7); if (!await sec(.3)) return end(); thump(1.1); if (!await sec(.4)) return end();
     /* ① 날개 끝이 여기저기서 들림. 눌러 내리면 다음 것. 늦으면 들린 채로 넘어감. 함께면 양쪽이 같이 */
     let open = 0; if (full) {
-      const o = (Math.random() < .5 ? [1, 2, 0] : [3, 0, 2]), list = two ? [[1, 3], [0, 2]] : o.map((x) => [x]); r.step = "flap"; r.live = true;
+      const pt = (x) => { const S = spot(r), a = FLAPS[x]; return [(S.x + a[0] * S.w) * D, (S.y + a[1] * S.w) * D]; }; EV.cue.on("tap", { wait: .4, size: .18, at: () => (r.up || []).flatMap((x) => { const p = pt(x); return [p, [p[0] + 10, p[1] + 8]]; }) }); const o = (Math.random() < .5 ? [1, 2, 0] : [3, 0, 2]), list = two ? [[1, 3], [0, 2]] : o.map((x) => [x]); r.step = "flap"; r.live = true;
       for (const [n, l] of list.entries()) { r.up = l.slice(); l.forEach((x) => { r.ft[x] = .62; }); snd("lift"); const a = G.clock, max = (B.flap - n * .1) / sl + (n ? 0 : .35); await G.until(() => !r.up.length || G.clock - a > max || !live(me)); if (!live(me)) return end(); if (r.up.length) open++; if (!await sec(.07)) return end(); }
-      r.live = false; r.up = null; if (!await sec(.16)) return end();
+      EV.cue.off(); r.live = false; r.up = null; if (!await sec(.16)) return end();
     }
     /* ② 손 → 팔 → 머리. 점점 큰 것이 다른 틈으로 */
     const pop = async (ks, more = 0) => {
-      r.step = "push"; r.live = true; r.parts = ks.map((x) => ({ k: x, p: .02, jx: 0, kick: 0, c: 0 })); const s = G.clock, z = r.parts; for (const p of z) { const d = PART[p.k].side; if (d !== 1) r.ft[0] = r.ft[1] = p.k === "head" ? .95 : .5; if (d !== 0) r.ft[2] = r.ft[3] = p.k === "head" ? .95 : .5; if (p.k === "hand") { r.ft[0] = .12; r.ft[1] = .8; } if (p.k === "arm") { r.ft[2] = .55; r.ft[3] = 1; } } snd("peek"); snd("lift"); G.jolt(.7); r.bump = 1; let was = G.clock;
+      r.step = "push"; r.live = true; r.parts = ks.map((x) => ({ k: x, p: .02, jx: 0, kick: 0, c: 0 })); const s = G.clock, z = r.parts; for (const p of z) { const d = PART[p.k].side; if (d !== 1) r.ft[0] = r.ft[1] = p.k === "head" ? .95 : .5; if (d !== 0) r.ft[2] = r.ft[3] = p.k === "head" ? .95 : .5; if (p.k === "hand") { r.ft[0] = .12; r.ft[1] = .8; } if (p.k === "arm") { r.ft[2] = .55; r.ft[3] = 1; } } snd("peek"); snd("lift"); G.jolt(.7); r.bump = 1; let was = G.clock; EV.cue.on("tap", { wait: ks.includes("head") ? .6 : .4, size: .18, at: () => { const S = spot(r); return r.parts.filter((p) => !p.out).flatMap((p) => [-.1, .1].map((e) => [(S.x + (.5 + PART[p.k].x + e) * S.w) * D, (S.y + (p.k === "head" ? .34 : .4) * S.w) * D])); } });
       await G.until(() => { const dt = Math.min(.05, G.clock - was), e = G.clock - s; was = G.clock; for (const p of z) { if (p.out) { p.p = Math.max(0, p.p - dt * 5); continue; } const C = B[p.k]; if (e < .1) p.p = Math.max(p.p, (C.out + more) * e / .1); else p.p += C.grow * sl * dt * (p.kick > .3 ? .15 : 1); p.kick = Math.max(0, p.kick - dt * 7); p.jx = (p.c % 2 ? 1 : -1) * Math.round(4 * p.kick) + (G.soft ? 0 : Math.round(Math.sin(G.clock * 31) * 1.1)); if (p.p >= 1) r.lost = true; } return r.lost || z.every((p) => p.out && p.p <= 0) || !live(me); });
-      r.live = false; if (!live(me)) return null; if (r.lost) return false; r.parts = []; r.ft = [0, 0, 0, 0]; r.snap = true; snd("slam"); G.jolt(.6); if (navigator.vibrate) navigator.vibrate(30); return await sec(.14) ? true : null;
+      EV.cue.off(); r.live = false; if (!live(me)) return null; if (r.lost) return false; r.parts = []; r.ft = [0, 0, 0, 0]; r.snap = true; snd("slam"); G.jolt(.6); if (navigator.vibrate) navigator.vibrate(30); return await sec(.14) ? true : null;
     };
     for (const ks of two ? [["hand", "arm"], ["head"]] : [["hand"], ["arm"], ["head"]]) { const v = await pop(ks, open ? .06 : 0); if (v === null) return end(); if (!v) return burst(me, r); }
     /* ③ 풀린 테이프 끝이 까딱거리고 상자가 들썩임. 이음매를 쭉 그으면 붙음. 늦으면 머리가 한 번 더 */
     if (full) for (let n = 0; ; n++) {
-      r.step = "tape"; r.tape = r.tape || 0; r.rub = 0; r.live = true; const a = G.clock; let beat = a + .5; await G.until(() => { if (G.clock > beat && r.tape < 1) { beat += .55; r.bump = .8; r.f = r.f.map((x) => Math.max(x, .2)); snd("roof1"); } return r.tape >= 1 || G.clock - a > B.tape / sl || !live(me); });
-      r.live = false; if (!live(me)) return end(); if (r.tape >= 1) break; r.tape = null; const v = await pop(["head"], n * .14); if (v === null) return end(); if (!v) return burst(me, r);
+      r.step = "tape"; r.tape = r.tape || 0; r.rub = 0; r.live = true; const a = G.clock; let beat = a + .5; EV.cue.on("drag", { wait: .3, size: .18, at: () => { const S = spot(r); return [[(S.x + .5 * S.w) * D, (S.y + .56 * S.w) * D]]; }, to: () => { const S = spot(r); return [(S.x + .5 * S.w) * D, (S.y + .08 * S.w) * D]; } }); await G.until(() => { if (G.clock > beat && r.tape < 1) { beat += .55; r.bump = .8; r.f = r.f.map((x) => Math.max(x, .2)); snd("roof1"); } return r.tape >= 1 || G.clock - a > B.tape / sl || !live(me); });
+      EV.cue.off(); r.live = false; if (!live(me)) return end(); if (r.tape >= 1) break; r.tape = null; const v = await pop(["head"], n * .14); if (v === null) return end(); if (!v) return burst(me, r);
     }
     /* 안에서 한 번 더 받지만 열리지 않음 → 긁는 소리 → 조용 */
     if (full) { r.tape = 1; snd("slam"); G.jolt(.5); } if (!await sec(.5)) return end(); r.bump = .5; snd("roof1"); if (!await sec(.5)) return end(); snd("claw"); if (!await sec(.55)) return end();
@@ -202,7 +211,7 @@ EV.inside = (function () {
   }
   /** 다 나온 뒤에도 생명력이 남았을 때: 시선을 올리고 다시 내려감 */
   async function spare(me) { const t = G.clock; await G.until(() => { const e = (G.clock - t) / .5; look = 1 - ss(e); return e >= 1 || !live(me); }); EV.stage.st.cab = 1; end(); }
-  function end() { run = null; look = 0; set(0); if (cv) cv.hidden = true; return null; }
+  function end() { if (run) EV.cue.off(); run = null; look = 0; set(0); if (cv) cv.hidden = true; return null; }
   let shown = -1; const set = (v) => { if (v === shown) return; shown = v; const s = document.body.style; if (v) s.setProperty("--look", (v > 0 ? Math.round(v * H) : -Math.round(-v * cv.height * LOW)) * D + "px"); else s.removeProperty("--look"); document.body.classList.toggle("is-look", !!v); };
   /** 매 장면(멈춤이면 부르지 않음) */
   function tick(t, dt) {
@@ -233,10 +242,16 @@ EV.inside = (function () {
   const drawn = (h) => { const l = Object.values(h).map((x) => x.p), top = l.length ? Math.max(...l) : 0; return G.duo ? Math.max(l.length > 1 ? Math.min(...l) : 0, Math.min(top, T.hatch.pull * EV.EASY.duo.lid)) : top; };
   function act(who, n, v) {
     const r = run; if (!r || !r.live) return false; const h = r.by = r.by || {};
-    if (n === "ihold" && r.kind === "hatch") { h[who] = { from: (OPEN - r.a) / OPEN * T.hatch.pull, p: 0 }; h[who].p = h[who].from; r.hold = r.touched = true; r.pull = drawn(h); snd("pull"); }
+    if (n === "ihold" && r.kind === "hatch") { h[who] = { from: (OPEN - r.a) / OPEN * T.hatch.pull, p: 0 }; h[who].p = h[who].from; r.hold = r.touched = true; r.pull = drawn(h); snd("pull"); if (r.grab) EV.cue.poke(r.grab[0] * D, r.grab[1] * D); }
     else if (n === "ipull" && h[who]) { h[who].p = Math.max(0, h[who].from + v); const p = drawn(h); if (Math.floor(p / .04) > Math.floor(r.pull / .04)) snd("pull"); r.pull = p; if (p >= T.hatch.pull) r.sure = true; }
     else if (n === "ilet" && h[who]) { delete h[who]; r.hold = Object.keys(h).length > 0; if (r.hold) r.pull = drawn(h); else r.kick = null; }
-    else if (n === "ipush" && r.kind === "rider") { r.dx = v; h[who] = G.clock; if (!G.duo || G.clock - (h[1 - who] ?? -9) < EV.EASY.duo.wait) r.done = true; else { r.kick = G.clock; G.jolt(.5); play("body2", .7); } }
+    else if (n === "ipush" && r.kind === "rider") { r.dx = v; h[who] = G.clock; EV.cue.poke(W * D * .45, cv.clientHeight * .54); if (!G.duo || G.clock - (h[1 - who] ?? -9) < EV.EASY.duo.wait) r.done = true; else { r.kick = G.clock; G.jolt(.5); play("body2", .7); } }
+    else if (n === "ibox" && r.kind === "box") {
+      const S = spot(r), hand = () => EV.cue.poke((S.x + v[0] * S.w) * D, (S.y + v[1] * S.w) * D), two = G.duo, near = (l, at) => l.map((x) => [x, Math.hypot(at(x)[0] - v[0], at(x)[1] - v[1])]).sort((a, b) => a[1] - b[1])[0];
+      if (r.step === "flap" && r.up && r.up.length) { const f = near(r.up, (x) => FLAPS[x]); if (f[1] < .42) { r.up = r.up.filter((x) => x !== f[0]); r.ft[f[0]] = 0; r.bump = .5; hand(); snd("shove"); G.jolt(.3); if (navigator.vibrate) navigator.vibrate(15); } }
+      else if (r.step === "push") { const l = r.parts.filter((p) => !p.out); if (!l.length) return true; const f = near(l, (p) => [.5 + PART[p.k].x, lerp(.02, .5, PART[p.k].v) - .16]); if (f[1] > .75) return true; const p = f[0]; p.p -= T.box[p.k].hit * (two && p.k === "head" ? T.box.duo : 1); p.kick = 1; p.c++; hand(); r.bump = Math.max(r.bump, .35); G.A.clap && G.A.clap(p.c % 2, G.soft); if (p.c % 3 === 0) G.A.strain(cl(1 - p.p)); G.jolt(.3); if (navigator.vibrate) navigator.vibrate(18); if (p.p <= .08) p.out = true; }
+    }
+    else if (n === "irub" && r.kind === "box" && r.step === "tape") { r.rub++; if (r.rub % 3 === 1) { snd("pull"); const S = spot(r); if (r.rub === 1) EV.cue.poke((S.x + .5 * S.w) * D, (S.y + .5 * S.w) * D); } r.tape = Math.min(1, r.tape + v / T.box.rub); }
     return true;
   }
   return { box, spare, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
