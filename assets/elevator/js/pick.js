@@ -48,7 +48,7 @@ EV.pick = (function () {
   function dither(g, w, h) { const d = g.getImageData(0, 0, w, h), q = d.data; for (let i = 0; i < q.length; i += 4) { const n = i / 4, t = (BAY[((n / w | 0) & 3) * 4 + (n % w & 3)] / 16 - .5) * 7; for (let j = 0; j < 3; j++) q[i + j] = Math.round((q[i + j] + t) / 7) * 7; } g.putImageData(d, 0, 0); }
   let at = 1, W = 0, H = 0, spot = {}, held = "", turn = 0; const put = (e, x, y, w, h) => { e.style.cssText = `position:absolute;left:${x * at}px;top:${y * at}px;width:${w * at}px;height:${h * at}px`; };
 
-  function person([n, px, tall, rise, add, k], im, w, h, t) { const a = Math.round(tall * im.width / im.height); return [shade(im, a, tall, (r, q, b, i, j) => grey(r, q, b, .5).map((e, m) => e * t[m] * (typeof k === "function" ? k(i / a, j / tall) : k))), Math.round(w * px - a / 2), (h * rise | 0) + add - tall]; }
+  function person([n, px, tall, rise, add, k], im, w, h, t) { const s = Math.min(1, h / 112); tall = Math.round(tall * s); add = Math.round(add * s); const a = Math.round(tall * im.width / im.height);          /* 창이 낮은 휴대폰에서는 같이 줄여 머리가 잘리지 않게 */ return [shade(im, a, tall, (r, q, b, i, j) => grey(r, q, b, .5).map((e, m) => e * t[m] * (typeof k === "function" ? k(i / a, j / tall) : k))), Math.round(w * px - a / 2), (h * rise | 0) + add - tall]; }
   /** 층 하나의 모습들을 미리 구움 */
   async function bake(key, w, h, me) {
     const o = HALL[key], t = o.tint, sets = WHO[key], names = [...new Set(Object.values(sets).flat().map((v) => v[0]))], [im, ...ps] = await Promise.all([load("hall/" + o.hall), ...names.map(load), key === "hell" ? load(FACE[0]) : null]); if (me !== turn || !im) return;
