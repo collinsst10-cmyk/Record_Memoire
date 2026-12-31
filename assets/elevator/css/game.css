@@ -246,3 +246,4 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
 /* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
+.is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */
