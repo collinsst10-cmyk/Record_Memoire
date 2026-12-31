@@ -1,7 +1,6 @@
-# HANDOFF — Claude · 2026-12-30 · PLAY 「심야 승강기」 (v8.8.0)
+# HANDOFF — Claude · PLAY 「심야 승강기」 (v9.0.0)
 
-- 요청: 「공포게임 하나 만들자」(The Last Elevator 방송 캡처). 방식만 참고, 이름 · 그림 · 괴물 · 이야기는 새로.
-- 새로: `assets/elevator/`(독립 페이지, 구조는 그 README) · `scripts/elevator/`(그림 · 소리 다시 굽기) · `assets/img/play/elevator-*.webp`.
-- 고침: 놀이 공간 카드 다섯 칸(`playroom.js` · `playroom.css`), `scripts/check.sh` 에 문법 검사 한 줄.
-- 저장: 이 기기 localStorage(`ev.*`)만. 서버 변경 없음.
-- 남음: 실제 아이폰에서 소리 · 무서움 정도 확인(사용자), 「배포」 대기.
+- 새로: `assets/elevator/`(독립 페이지, 구조는 그 README) · `scripts/elevator/` · 놀이 공간 다섯째 카드.
+- 함께 하기: `js/net.js` 가 CREW MARBLE 과 같은 데이터베이스의 `elevator` 칸을 씀. 규칙은 `database.rules.json`, 배포는 기존 deploy.yml 의 functions 단계가 함께 올림(deploy.yml 은 고치지 않음).
+- 확인: `scripts/elevator/net-check.cjs`(규칙 · 잇기) · `net-play.cjs`(두 휴대폰이 같은 판), 모두 에뮬레이터. 실제 Firebase 와 실제 아이폰은 확인 전.
+- 게임을 고친 뒤 올리기 직전: `python3 scripts/elevator/release.py`, `index.html` 의 `?v=`.
