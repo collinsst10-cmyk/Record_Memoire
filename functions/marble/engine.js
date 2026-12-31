@@ -242,8 +242,8 @@
   function catchUp(s) {
     const C1 = E.catch, seat = s.turn, i = me(s).pos; if (!C1 || C1.except.includes(idOf(i))) return;
     const to = s.players.map((_, k) => k).filter((k) => s.players[k].alive && s.players[k].pos === i && teamOf(s, k) !== teamOf(s, seat)).sort((a, b) => hunted(s, b) - hunted(s, a) || s.players[b].cash - s.players[a].cash)[0];
-    const amt = to == null ? 0 : Math.min(C1.max, won(s.players[to].cash * C1.rate)); if (amt <= 0) return;
-    const top = to != null && hunted(s, to), ok = s.rnd() < (top ? E.chase.catch : C1.chance) + perk(s, seat, "luck"); if (ok) { give(s, to, -amt); give(s, seat, amt); } log(s, "catch", Object.assign({ p: seat, to, amt: ok ? amt : 0, ok, t: i }, top ? { top: 1 } : {})); // top: 추격전의 1등을 잡으려 함
+    const rates = [].concat(C1.rate), take = (r) => Math.min(C1.max, won(s.players[to].cash * r)); if (to == null || take(Math.min(...rates)) <= 0) return; // 진행 중이던 경기의 예전 묶음은 rate 가 숫자 하나
+    const top = hunted(s, to), ok = s.rnd() < (top ? E.chase.catch : C1.chance) + perk(s, seat, "luck"), rate = ok ? rates[rates.length > 1 ? Math.min(rates.length - 1, Math.floor(s.rnd() * rates.length)) : 0] : 0, amt = ok ? take(rate) : 0; if (ok) { give(s, to, -amt); give(s, seat, amt); } log(s, "catch", Object.assign({ p: seat, to, amt, ok, t: i }, ok ? { rate } : {}, top ? { top: 1 } : {})); // rate: 이번에 나온 비율(화면은 이것만 읽음). // top: 추격전의 1등을 잡으려 함
   }
   function land(s, dice) { // dice: 주사위로 온 것(카드 · 비행기로 오면 따라잡기 없음)
     const seat = s.turn, p = me(s), i = p.pos, t = place(i).type;
