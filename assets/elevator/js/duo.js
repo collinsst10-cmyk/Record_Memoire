@@ -5,7 +5,7 @@
  *   한 칸 동안의 Math.random 은 씨앗에서 나옴. 소리 · 자국은 원래의 것을 씀(기기마다 소리가 켜진 정도가 달라도 판이 안 갈림)
  *   2초마다 판의 모습(지문)을 맞춰 보고, 다르면 방장이 그 층부터 다시 시작시킴
  * 규칙(둘이 눌러야 닫힘 · 손 떼기)은 game.js 의 「함께 하기」, 값은 data.js 의 EASY.duo
- * 잇는 길 link: { me 내 이름표, send(상태) 늘 지금 상태 전체, onPeer(f) f({ id, s }) 또는 f(null) 나감, close(), invite? } — 테스트판은 아티팩트의 room, 로컬은 BroadcastChannel, 사이트는 EV.net.link()(js/net.js). invite 친구에게 보낼 주소가 있으면 기다리는 방에 「초대 링크 보내기」
+ * 잇는 길 link: { me 내 이름표, send(상태) 늘 지금 상태 전체, onPeer(f) f({ id, s }) 또는 f(null) 나감, close(), invite? } — 테스트판은 아티팩트의 room, 로컬은 BroadcastChannel, 사이트는 js/net.js 의 us()(준호 · 조안, 누르면 바로) 또는 link()(초대 링크). invite 친구에게 보낼 주소가 있으면 기다리는 방에 「초대 링크 보내기」
  */
 window.EV = window.EV || {};
 EV.duo = (function () {
@@ -29,7 +29,8 @@ EV.duo = (function () {
     const look = ({ peers }) => { const l = peers.filter((p) => !p.sameTab && p.kind === "viewer" && p.presence.duo), p = l.find((p) => p.peer === who) || (who && on ? null : l.filter((p) => !p.presence.duo.w || p.presence.duo.w === self.peer).sort((a, b) => a.updatedAt - b.updatedAt)[0]); if (!p) { if (last) { last = null; if (!on) who = null; cb && cb(null); } return; } if (p.presence.duo === last) return; who = p.peer; last = p.presence.duo; cb && cb({ id: who, s: last }); };
     const off = r.onPeers(look); return { me: self.peer, send(v) { r.presence({ duo: Object.assign({}, v, who ? { w: who } : {}) }).catch(() => {}); }, onPeer(f) { cb = f; look({ peers: r.peers() }); }, close() { off(); r.presence({ duo: null }).catch(() => {}); } };
   }
-  const connect = async () => { const here = /^(localhost|127\.)/.test(location.hostname); if (EV.net && (here ? /[?&]net/.test(location.search) : !window.claude)) return EV.net.link(); return here ? local() : room(); };          // 사이트는 js/net.js(배포팀 1). 로컬에서 시험할 때는 ?net
+  const here = /^(localhost|127\.)/.test(location.hostname), site = () => EV.net && (here ? /[?&]net/.test(location.search) : !window.claude);
+  const connect = async () => { if (site()) return EV.net.link(); return here ? local() : room(); };          // 사이트는 js/net.js(배포팀 1). 로컬에서 시험할 때는 ?net
 
   /* ---------- 주고받기 ---------- */
   const post = () => { if (link) link.send(Object.assign({ r: run }, mine, { o: open ? 1 : 0 }, on ? { u: upTo, a: ackd, i: out, h: prints.mine } : over ? { u: 1e9, a: ackd, i: out } : {})); };
@@ -89,16 +90,30 @@ EV.duo = (function () {
   function mark(x, y) { const e = document.createElement("i"); e.className = "duo-mark"; e.style.left = x + "px"; e.style.top = y + "px"; document.body.append(e); setTimeout(() => e.remove(), 650); }
 
   /* ---------- 기다리는 방 ---------- */
-  async function lobby() {
-    const m = $("#modal"); open = true; if (!link) { m.innerHTML = `<div class="plate" role="dialog" aria-label="함께 하기"><p class="plate__k">함께 하기</p><label class="duo-n"><span>별명</span><input id="duo-n" maxlength="4" autocomplete="off" enterkeyhint="done"></label><p class="duo-t" id="duo-t">각자 휴대폰에 같은 화면이 나와요.</p><button class="bt bt--go" data-in>들어가기</button><button class="bt bt--t" data-x>닫기</button></div>`; m.hidden = false; const n = m.querySelector("#duo-n"); n.value = G.name(); m.querySelector("[data-x]").onclick = () => { open = false; m.hidden = true; };
+  let turn = 0, auto = 0;
+  /** 사이트의 준호 · 조안: 적을 것 없이 바로 이어지고, 둘 다 누르면 저절로 시작 */
+  async function together() {
+    const m = $("#modal"), my = ++turn, plate = (t, more = "") => { m.innerHTML = `<div class="plate" role="dialog" aria-label="함께 하기"><p class="plate__k">함께 하기</p><p class="duo-t" aria-live="polite">${t}</p>${more}<button class="bt bt--t" data-x>닫기</button></div>`; m.hidden = false; m.querySelector("[data-x]").onclick = () => { open = false; turn++; m.hidden = true; }; };
+    open = true; G.unlock(); plate("잇는 중"); const l = await EV.net.us().catch(() => null); if (my !== turn || !open) return l && l.close();
+    if (l) { link = l; run = 0; mine = { n: l.name }; if (!G.name()) G.name(l.name); link.onPeer(heard); status(); draw(true); return; }
+    const w = EV.net.why; plate({ login: "사이트에 로그인하면 둘이 바로 이어져요.", who: "준호와 조안만 바로 이어져요. 로그인한 계정을 확인해 주세요.", full: "이미 둘이 들어와 있어요." }[w] || "지금은 두 휴대폰을 이을 수 없어요. 인터넷 연결을 확인해 주세요.", (w === "login" || w === "who" ? `<button class="bt bt--go" data-login>로그인하러 가기</button>` : `<button class="bt bt--go" data-again>다시 잇기</button>`) + OTHER);
+    const a = m.querySelector("[data-login]"), b = m.querySelector("[data-again]"); if (a) a.onclick = () => { location.href = "../../index.html#playroom"; }; if (b) b.onclick = () => together(); m.querySelector("[data-other]").onclick = others;
+  }
+  const OTHER = `<button class="bt bt--t" data-other>다른 사람 초대하기</button>`;
+  /** 다른 사람과: 초대 링크 방으로 옮김 */
+  function others() { leave(); lobby(true); const b = G.name() && $("#modal [data-in]"); if (b) b.click(); }
+  async function lobby(invite) {
+    if (!link && site() && !EV.net.invited && invite !== true) return together();
+    const m = $("#modal"); turn++; open = true; if (!link) { m.innerHTML = `<div class="plate" role="dialog" aria-label="함께 하기"><p class="plate__k">함께 하기</p><label class="duo-n"><span>별명</span><input id="duo-n" maxlength="4" autocomplete="off" enterkeyhint="done"></label><p class="duo-t" id="duo-t">각자 휴대폰에 같은 화면이 나와요.</p><button class="bt bt--go" data-in>들어가기</button><button class="bt bt--t" data-x>닫기</button></div>`; m.hidden = false; const n = m.querySelector("#duo-n"); n.value = G.name(); m.querySelector("[data-x]").onclick = () => { open = false; m.hidden = true; };
       n.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") m.querySelector("[data-in]").click(); }; m.querySelector("[data-in]").onclick = async (e) => { const b = e.currentTarget; if (b.disabled) return; G.unlock(); G.name(n.value.trim() || "기사"); b.disabled = true; b.textContent = "잇는 중"; const l = await connect().catch(() => null); if (!open) return l && l.close(); if (!l) { b.disabled = false; b.textContent = "들어가기"; m.querySelector("#duo-t").textContent = "지금은 두 휴대폰을 이을 수 없어요. 로그인했는지 확인해 주세요."; return; } link = l; run = 0; mine = { n: G.name() }; link.onPeer(heard); status(); draw(true); }; return; }
     status(); draw(true);
   }
   function status() { if (!link) return; Object.assign(mine, G.status()); mine.go = null; post(); }
   let shown = ""; function draw(force) {
     if (!link || !open) return; const m = $("#modal"), ok = !!peer && !!peer.s.o, host = ok && link.me < peer.id; if (ok) me = host ? 0 : 1; const ready = ok && G.full() && peer.s.f, key = [ok, host, ready, ok && peer.s.n].join(); if (key === shown && !force) return; shown = key;
-    m.innerHTML = `<div class="plate" role="dialog" aria-label="함께 하기"><p class="plate__k">함께 하기</p><p class="duo-s on"><i></i><b></b></p><p class="duo-s${ok ? " on" : ""}"><i></i><b></b></p><p class="duo-t" aria-live="polite">${ok ? "문은 둘 다 눌러야 닫혀요." : link.invite ? "링크로 들어온 사람과 함께 해요." : "상대 휴대폰에서도 「함께 하기」를 눌러 주세요."}</p>${!ok && link.invite ? `<button class="bt bt--go" data-invite>초대 링크 보내기</button>` : ""}${ok && host ? `<button class="bt bt--go" data-start${ready ? "" : " disabled"}>${ready ? "시작하기" : "그림을 받는 중"}</button>` : ok ? `<p class="duo-t">${ready ? "상대가 시작하면 문이 열려요." : "그림을 받는 중"}</p>` : ""}<button class="bt bt--t" data-x>나가기</button></div>`; m.hidden = false;
-    const b = m.querySelectorAll(".duo-s b"); b[0].textContent = mine.n; b[1].textContent = ok ? peer.s.n : "기다리는 중"; const v = m.querySelector("[data-invite]"); if (v) v.onclick = () => invite(v); const s = m.querySelector("[data-start]"); if (s) s.onclick = () => { G.unlock(); launch(); }; m.querySelector("[data-x]").onclick = () => { leave(); m.hidden = true; };
+    m.innerHTML = `<div class="plate" role="dialog" aria-label="함께 하기"><p class="plate__k">함께 하기</p><p class="duo-s on"><i></i><b></b></p><p class="duo-s${ok ? " on" : ""}"><i></i><b></b></p><p class="duo-t" aria-live="polite">${ok ? "문은 둘 다 눌러야 닫혀요." : link.invite ? "링크로 들어온 사람과 함께 해요." : "상대 휴대폰에서도 「함께 하기」를 눌러 주세요."}</p>${!ok && link.us ? OTHER : ""}${!ok && link.invite ? `<button class="bt bt--go" data-invite>초대 링크 보내기</button>` : ""}${ok && link.us ? `<p class="duo-t">${ready ? "곧 문이 열려요." : "그림을 받는 중"}</p>` : ok && host ? `<button class="bt bt--go" data-start${ready ? "" : " disabled"}>${ready ? "시작하기" : "그림을 받는 중"}</button>` : ok ? `<p class="duo-t">${ready ? "상대가 시작하면 문이 열려요." : "그림을 받는 중"}</p>` : ""}<button class="bt bt--t" data-x>나가기</button></div>`; m.hidden = false;
+    const b = m.querySelectorAll(".duo-s b"); b[0].textContent = mine.n; b[1].textContent = ok ? peer.s.n : "기다리는 중"; const v = m.querySelector("[data-invite]"); if (v) v.onclick = () => invite(v); const s = m.querySelector("[data-start]"); if (s) s.onclick = () => { G.unlock(); launch(); }; m.querySelector("[data-x]").onclick = () => { leave(); m.hidden = true; }; const o = m.querySelector("[data-other]"); if (o) o.onclick = others;
+    clearTimeout(auto); if (link.us && host && ready) auto = setTimeout(() => { if (open && !on && link && link.us && peer && peer.s.o && peer.s.f && G.full()) launch(); }, 1400);
   }
   async function invite(b) {
     const url = link.invite; if (navigator.share) { try { await navigator.share({ title: "심야 승강기", text: `${mine.n} 님이 심야 승강기에 초대했어요`, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
