@@ -178,7 +178,11 @@
     if (p.rest > E.resort.maxTurns) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
     else if (p.rest) ask(s, { k: "resort", fee: resortFee(s, s.turn, p.rest), nth: p.rest, ticket: F.holds(s, s.turn, "resort") });
     else if (p.fly) { p.fly = false; const per = MP.info(s.map).busFare ? E.bus.per : 0, fee = per || airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, ...(per && { per }), stay: E.airport.allowStay }); /* per: 버스는 한 칸마다 */ else log(s, "nofare", { p: s.turn }); }
-    else { const c = perk(s, s.turn, "invite"); if (c && p.pos !== B.at.casino && p.cash >= (E.macau.least || 0) && s.rnd() < c) ask(s, { k: "invite", t: B.at.casino }); const v = perk(s, s.turn, "vision"); if (v && s.rnd() < v) { const a = TILES.filter((t) => (t.type === "chance" || t.type === "capsule") && t.i !== p.pos); ask(s, { k: "invite", t: a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))].i }); } } // 만렙: 주사위 대신 승부사는 마카오, 점술가는 무작위 찬스 칸으로 갈지 고름. 걸어가지 않고 바로 옮김
+    else { // 만렙: 주사위 대신 승부사는 마카오, 점술가는 무작위 찬스 칸으로 갈지 고름. 걸어가지 않고 바로 옮김. 만렙이 된 뒤 처음 한 번은 꼭 나옴(p.met)
+      const go = (kind) => { const c = perk(s, s.turn, kind); if (!c || (p.met && s.rnd() >= c)) return false; p.met = 1; return true; };
+      if (p.pos !== B.at.casino && p.cash >= (E.macau.least || 0) && go("invite")) ask(s, { k: "invite", t: B.at.casino });
+      else if (go("vision")) { const a = TILES.filter((t) => (t.type === "chance" || t.type === "capsule") && t.i !== p.pos); ask(s, { k: "invite", t: a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))].i }); }
+    }
   }
   const after = (s, i) => (s.order ? s.order[(s.order.indexOf(i) + 1) % s.order.length] : (i + 1) % s.players.length); // 다음 차례 자리
   function nextTurn(s) {
