@@ -6,7 +6,7 @@ EV.hair = (function () {
   const PX = 300, W = 1.5, H = 2.5, OX = .62, OZ = 2, FL = .22;                    // OX 왼쪽 끝에서 머리 가운데까지 · OZ 바닥에서 머리까지 · FL 바닥 앞쪽으로 퍼지는 자리
   let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, R = (a, b) => a + (b - a) * rnd();
   /* 가닥: a 머리에서 나는 곳(0 정수리 ~ 1 귀 뒤), 뭉치 c 로 모임. 뒤쪽 가닥부터 그림 */
-  const C = [-.182, -.166, -.15, -.13, -.112, -.098, -.076, -.06, -.044, -.03, -.018, -.004].map((x) => ({ x: x + R(-.01, .01), w: R(.005, .015), len: rnd() < .3 ? R(.72, .9) : R(.96, 1.03), d: R(-.03, .022), wa: R(.004, .015), wf: R(1.6, 4.2), wp: R(0, 6.3), go: R(-1, 1), run: R(.12, .5) }));
+  const C = [-.205, -.19, -.176, -.158, -.146, -.13, -.118, -.106, -.094, -.084, -.074, -.066].map((x) => ({ x: x + R(-.01, .01), w: R(.005, .015), len: rnd() < .3 ? R(.72, .9) : R(.96, 1.03), d: R(-.03, .022), wa: R(.004, .015), wf: R(1.6, 4.2), wp: R(0, 6.3), go: R(-1, 1), run: R(.12, .5) }));
   const L = Array.from({ length: 460 }, (_, i) => { const a = Math.pow(rnd(), .85), c = Math.min(C.length - 1, Math.max(0, Math.floor(a * C.length + R(-1.3, 1.3)))), stray = rnd() < .1; return { a, c: C[c], stray, r: R(-1, 1), k: R(.4, 1), len: stray ? R(.35, .95) : R(.9, 1.04), lift: R(0, .024), out: R(-1, 1), l: rnd(), w: R(1, 2.4), z: rnd(), wp: R(0, 6.3) }; }).sort((p, q) => p.z - q.z);
   let cv, g;
   function draw(o) {
@@ -15,9 +15,9 @@ EV.hair = (function () {
     const sag = o.sag || 0, cs = Math.cos(sag), sn = Math.sin(sag), HK = 1.14, P = (u, v) => [(-u * cs - v * sn) * HK, (u * sn - v * cs) * HK];      // u 정수리 쪽 · v 위쪽
     const line = (p) => { g.beginPath(); p.forEach((q, i) => i ? g.quadraticCurveTo(q[0], q[1], q[2], q[3]) : g.moveTo(q[0], q[1])); };
     /* 목: 벽 쪽에서 가로로 들어옴. 길수록 가운데가 조금 처짐 */
-    const [jx, jy] = P(-.03, .02), nx = o.neck + .1, up = -.05 - o.neck * .02, dip = o.neck * .1, m = (jx + nx) / 2, my = (jy + up) / 2 + dip, ed = (w) => { g.moveTo(jx, jy + w * 1.25); g.bezierCurveTo(jx + .08, jy + w * 1.12, m - .1, my + w * .9, m, my + w * .86); g.bezierCurveTo(m + .1, my + w * .84, nx - .1, up + w * 1.05, nx, up + w * 1.7); };
-    g.save(); g.beginPath(); ed(-.062); g.lineTo(nx, up + .105); g.bezierCurveTo(nx - .1, up + .065, m + .1, my + .052, m, my + .053); g.bezierCurveTo(m - .1, my + .056, jx + .08, jy + .07, jx, jy + .078); g.closePath(); g.fillStyle = "#0f100f"; g.fill(); g.clip();
-    for (const [w, lw, c] of [[-.062, .05, "rgba(50,50,46,.4)"], [-.062, .02, "rgba(80,80,72,.5)"], [-.014, .009, "rgba(40,40,37,.6)"], [.02, .008, "rgba(32,32,30,.6)"]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); ed(w); g.stroke(); } g.restore();
+    const [jx, jy] = P(-.04, .03), nx = o.neck + .1, up = -.03 - o.neck * .02, dip = o.neck * .07, m = jx + (nx - jx) * .5, my = (jy + up) / 2 + dip, ed = (w, first) => { const q = w / .058, a = [jx, jy + w], z = [nx, up + q * (q < 0 ? .13 : .17)]; first ? g.lineTo(...a) : g.moveTo(...a); g.bezierCurveTo(jx + .1, jy + w, m - .08, my + w * 1.02, m, my + w * 1.12); g.bezierCurveTo(m + (nx - m) * .4, my + w * 1.26, nx - (nx - m) * .3, up + q * .082, ...z); };
+    g.save(); g.beginPath(); ed(-.058); g.lineTo(nx, up + .17); g.bezierCurveTo(nx - (nx - m) * .3, up + .085, m + (nx - m) * .4, my + .073, m, my + .065); g.bezierCurveTo(m - .08, my + .059, jx + .1, jy + .058, jx, jy + .058); g.closePath(); g.fillStyle = "#0f100f"; g.fill(); g.clip();
+    for (const [w, lw, c] of [[-.058, .05, "rgba(50,50,46,.4)"], [-.058, .02, "rgba(80,80,72,.5)"], [-.012, .009, "rgba(38,38,35,.55)"], [.022, .008, "rgba(30,30,28,.55)"]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); ed(w); g.stroke(); } g.restore();
     /* 뒤쪽 머리카락 → 머리 → 앞쪽 머리카락 */
     const hair = (from, to) => { for (let i = from; i < to; i++) strand(L[i]); };
     const strand = (h) => {
@@ -31,10 +31,12 @@ EV.hair = (function () {
       const lit = h.l > .8 ? (h.l - .8) * 5 : 0, w = (h.stray ? .8 : h.w) / PX; g.lineWidth = w; const G = g.createLinearGradient(0, -.12, 0, OZ + .15), c = (k) => `rgb(${7 + k * 62 | 0},${8 + k * 63 | 0},${8 + k * 58 | 0})`; G.addColorStop(0, c(lit * .75)); G.addColorStop(.06, c(lit * .9 + .03)); G.addColorStop(.17, c(lit * .3)); G.addColorStop(.45, c(lit * .1)); G.addColorStop(.62, c(lit * .4)); G.addColorStop(.8, c(lit * .12)); G.addColorStop(1, c(lit * .5)); g.strokeStyle = G; line(p); g.stroke();
     };
     hair(0, 200);
-    const skull = () => { g.beginPath(); g.moveTo(-.158, 0); g.bezierCurveTo(-.162, -.085, -.09, -.125, -.01, -.114); g.bezierCurveTo(.03, -.108, .06, -.09, .09, -.06); g.lineTo(.13, .03); g.bezierCurveTo(.15, .05, .152, .078, .132, .09); g.bezierCurveTo(.112, .102, .085, .1, .05, .108); g.bezierCurveTo(-.07, .13, -.152, .085, -.158, 0); };
-    g.save(); g.rotate(-sag); g.scale(HK, HK); skull(); g.fillStyle = "#0a0b0a"; g.fill(); g.clip(); g.strokeStyle = "rgba(104,104,94,.62)"; g.lineWidth = .02; g.beginPath(); g.moveTo(.112, -.01); g.lineTo(.13, .03); g.bezierCurveTo(.15, .05, .152, .078, .132, .09); g.stroke(); g.restore();          // 턱 끝만 등불을 조금 받음
+    /* 옆얼굴: 정수리가 왼쪽, 얼굴이 바닥을 봄. 이마 → 코 → 입술 → 턱이 아래쪽 윤곽 */
+    const face = () => { g.moveTo(-.075, .102); g.bezierCurveTo(-.05, .116, -.03, .118, -.012, .114); g.quadraticCurveTo(.002, .108, .008, .108); g.bezierCurveTo(.02, .118, .026, .138, .038, .143); g.bezierCurveTo(.052, .147, .06, .138, .06, .118); g.bezierCurveTo(.068, .128, .078, .128, .082, .116); g.bezierCurveTo(.09, .126, .1, .124, .106, .109); g.bezierCurveTo(.116, .126, .142, .128, .151, .103); g.quadraticCurveTo(.156, .082, .14, .06); };
+    const skull = () => { g.beginPath(); face(); g.lineTo(.1, -.06); g.bezierCurveTo(.07, -.095, .03, -.114, -.01, -.116); g.bezierCurveTo(-.09, -.12, -.162, -.085, -.158, 0); g.bezierCurveTo(-.156, .06, -.12, .095, -.075, .1); };
+    g.save(); g.rotate(-sag); g.scale(HK, HK); skull(); g.fillStyle = "#0a0b0a"; g.fill(); g.clip(); g.strokeStyle = "rgba(96,96,87,.5)"; g.lineWidth = .014; g.beginPath(); face(); g.stroke(); g.restore();          // 얼굴 윤곽만 뒤의 빛을 조금 받음
     hair(200, L.length);
-    for (let i = 0; i < 26; i++) { const h = L[i * 9], x = jx + .02 + (.02 + .3 * h.a * h.a) * Math.min(1, .5 + o.neck), y = jy + .02 + h.r * .02, e = .25 + 1.1 * h.k * (1 - h.a * .6); g.strokeStyle = h.l > .8 ? "#262724" : "#0a0b0b"; g.lineWidth = (.8 + h.l) / PX; g.beginPath(); g.moveTo(x - .03, y - .05); g.quadraticCurveTo(x, y - .04, x + h.r * .012, y + .12); g.quadraticCurveTo(x - .02 + h.c.wa, y + e * .6, x - .03 + h.r * .02 + (o.sway ? o.sway(e) : 0), y + e); g.stroke(); }
+    for (let i = 0; i < 11; i++) { const h = L[i * 9], x = jx + .27 + .34 * h.a * o.neck, y = jy + .02 + h.r * .02, e = .25 + 1.1 * h.k * (1 - h.a * .6); g.strokeStyle = h.l > .8 ? "#262724" : "#0a0b0b"; g.lineWidth = (.8 + h.l) / PX; g.beginPath(); g.moveTo(x - .03, y - .05); g.quadraticCurveTo(x, y - .04, x + h.r * .012, y + .12); g.quadraticCurveTo(x - .02 + h.c.wa, y + e * .6, x - .03 + h.r * .02 + (o.sway ? o.sway(e) : 0), y + e); g.stroke(); }
     return cv;
   }
   return { draw, PX, W, H, OX, OZ, FL };

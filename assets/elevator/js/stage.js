@@ -226,7 +226,8 @@ EV.stage = (function () {
     const A = EV.hair, k = E / (E + f.y - (st.fx ? st.cz || 0 : 0)), t = st.t - f.t0, a = f.swing || 0, sway = (d) => { const q = Math.max(0, d) / A.OZ; return a * Math.exp(-t * .75) * Math.sin(t * 2.5 - q * 1.3) * Math.pow(q, 1.2) * (1 - Math.pow(q, 6)); };
     const key = [f.neck, f.sag, f.drag, f.x, a * Math.exp(-t * .75) < .004 ? "still" : t].join(); if (key !== hanger.k || !tex.hair) { hanger.k = key; up("hair", A.draw({ neck: f.neck, sag: f.sag, drag: f.drag, sway })); }
     const x0 = f.s * (f.x - A.OX), x1 = f.s * (f.x + A.W - A.OX), L = lit(f.y), v = Math.min(1, Math.pow((L[0] + L[1] + L[2]) / 3 / .3, .5)), g = (z0, z1, v0, v1, c, o) => { use(pTex, quad); bind("hair"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1, k)); gl.uniform4f(pTex.u.uv, 0, v0, 1, v1); gl.uniform4f(pTex.u.k, c, c, c, o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }, foot = A.H / (A.H + A.FL);
-    use(pBlob, quad); for (const [w, h, o] of [[.42, .11, .5], [.24, .06, .55]]) { gl.uniform4fv(pBlob.u.r, rect(f.s * (f.x - .05) - w, -h - .03, f.s * (f.x - .05) + w, h - .03, k)); gl.uniform4f(pBlob.u.k, 0, 0, 0, o * v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }          // 바닥의 그늘
+    use(pBlob, quad); for (const [w, h, o] of [[.62, .62, .2], [.36, .38, .2]]) { const X = f.s * (f.x + .14), Z = A.OZ - .1; gl.uniform4fv(pBlob.u.r, rect(X - w, Z - h, X + w, Z + h, k)); gl.uniform4f(pBlob.u.k, .31, .33, .3, o * v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }          // 옆얼굴이 읽히게 뒤를 아주 조금 밝힘
+    for (const [w, h, o] of [[.42, .11, .5], [.24, .06, .55]]) { gl.uniform4fv(pBlob.u.r, rect(f.s * (f.x - .05) - w, -h - .03, f.s * (f.x - .05) + w, h - .03, k)); gl.uniform4f(pBlob.u.k, 0, 0, 0, o * v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }          // 바닥의 그늘
     if (art4[3]) g(-.02, -A.H * .92, foot, 0, .1, .34 * v); g(-A.FL, A.H, 1, 0, v, 1);
   }
   function fig(f) {
