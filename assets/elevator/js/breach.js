@@ -144,7 +144,7 @@ EV.breach = (function () {
     /* 몸은 구멍 안쪽으로 조금만 보이게 자름(그보다 깊은 곳은 앞쪽 조각이 못 가림) */
     const layer = (n, a, z) => { a = Math.max(0, a); z = Math.min(1, z); if (z > a) K.pic(tex, xc - w / 2, E0 + z1 - h * z, xc + w / 2, E0 + z1 - h * a, n / 2, (n + 1) / 2, L, 1, z, a); };
     const cutTop = over ? 0 : ceil ? (z1 - (K.C + (d > .3 ? .04 : .2)) * k) / h : 0, cutEnd = ceil ? 1 : (z1 - (over ? line - .004 * k : (FLOOR - (d > .015 ? .045 : .09)) * k)) / h;
-    if (over || !top) { if (!ceil && over) K.spot(x, y - .04, FLOOR + .02, .42, .07, [0, 0, 0], .75); layer(0, cutTop, cutEnd); if (!ceil && over && !rush) for (const [w, h, a] of [[.24, .05, .8], [.3, .09, .6]]) K.spot(x, y - .01, FLOOR + .015 - d, w, h, [0, 0, 0], a); } if (over || top || d > .02) layer(1, 0, over || d <= .02 ? 1 : cutEnd);
+    if (over || !top) { const Y = 1.9 / k - 1.9, Z = line / k; if (!ceil && over) K.spot(x, Y - .04, Z + .02, .42, .07, [0, 0, 0], .75); layer(0, cutTop, cutEnd); if (!ceil && over) for (const [w, h, a] of [[.24, .05, .8], [.3, .09, .6]]) K.spot(x, Y - .01, Z + .015 - d, w, h, [0, 0, 0], a); } if (over || top || d > .02) layer(1, 0, over || d <= .02 ? 1 : cutEnd);
   }
   const RUSH = .2, look = { drop: person, rise: person };
   /** 결과 화면 뒤에 깔리는 멈춘 그림: 어둠 속 얼굴 */
