@@ -119,3 +119,5 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - `js/red.js`, 숫자는 맨 위 `T` 한 줄. 새 그림 생성 없음. 붉은 비상등은 층에 `E:red` 로 적음(첫 판 9층, 섞은 판은 `X:watch` · `X:hair` 와 함께 셋 가운데 둘).
 - 붉은 비상등: 문이 열린 복도와 닫힌 문 창에서 한 번씩 이어지므로 한 판에 한 층만. 사람은 어른 넷의 윤곽만(학생 · 강아지 안 씀)
 - 얼굴이 안 보이는 주민은 새 그림(296)을 기다리는 중이라 꺼 둠. 켤 때: `img/who/shade.webp` 를 넣고 `EASY.looks` 에 `shade`. 층에 `M:shade`. 그림은 `scripts/elevator/shade.py` 가 `grin-calm` 을 등 뒤에서 빛을 받은 모습으로 바꾼 것(역광이 그림에 들어 있어 입체 조명은 끔). 가까운 등은 죽고 등 뒤의 등만 켜짐(`T.shade.back`, `st.back`). 문 앞 2.75m 에 켜진 뒤 문턱까지 2.85초
+
+- `js/inside.js` 승강기 안 이벤트(천장 뚜껑 끌어내려 닫기 · 변한 사람 밀쳐 내기). 층 사이에서만, 자리는 data.js `EASY.inside.at`, 그림 `img/inside/`(천장은 `scripts/elevator/inside.py` 로 구움)가 없으면 안 나옴. 로컬 확인 `EV.debug.inside("hatch")`
