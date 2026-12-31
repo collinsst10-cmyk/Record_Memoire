@@ -12,6 +12,7 @@ EV.bite = (function () {
   /** 무는 몸의 떨림: 물고 고개를 흔드는 짧은 경련 */
   const gnaw = (f, t, k = 1) => { t = Math.floor(t * 16) / 16; const j = Math.sin(t * 31) * Math.exp(-((t * 2.4) % 1) * 3); f.lean = .05 * j * k; f.x = f.x0 + .025 * j * k; };
   /** 달려오는 몸: 두 장을 한 걸음마다 바꾸고, 바뀔 때마다 자리도 툭 옮겨 옴. y0 → y1 을 sec 초에, x 는 x0 → x1 */
-  const STEP = .125, run = (f, t, y0, y1, sec, x0 = 0, x1 = 0) => { const n = Math.floor(t / STEP + 1e-4), u = Math.min(1, (n + .35 * (t / STEP - n)) * STEP / sec), q = u * (.6 + .4 * u); f.y = t >= sec ? y1 : y0 - (y0 - y1) * q; f.x = x0 + (x1 - x0) * Math.max(0, u - .62) / .38 + (n % 2 ? .035 : -.035); f.who = f.rig = n % 2 ? "bite-5" : "bite-4"; f.drop = 0; f.lean = n % 2 ? .04 : -.04; if (n !== f.k) { f.k = n; return true; } return false; };
-  return { WHO, T, Y, CHASE, gnaw, run };
+  const STEP = .125, run = (f, t, y0, y1, sec, x0 = 0, x1 = 0) => { const n = Math.floor(t / STEP + 1e-4), u = Math.min(1, (n + .35 * (t / STEP - n)) * STEP / sec), q = u * (.6 + .4 * u); f.y = t >= sec ? y1 : y0 - (y0 - y1) * q; f.x = x0 + (x1 - x0) * Math.max(0, u - .62) / .38 + (n % 2 ? .06 : -.06); f.who = f.rig = n % 2 ? "bite-5" : "bite-4"; f.drop = 0; f.lean = n % 2 ? .04 : -.04; if (n !== f.k) { f.k = n; return true; } return false; };
+  const H = { "bite-4": 1.76 };          // 몸을 숙이고 뛰니 쳐든 손끝까지의 높이. 문 앞에서도 두 손이 문틀 안에 들어옴
+  return { WHO, H, T, Y, CHASE, gnaw, run };
 })();

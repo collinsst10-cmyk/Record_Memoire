@@ -92,7 +92,7 @@
   }
   /* ---------- 주민을 덮쳐 무는 것(캐릭터팀 7, 때와 몸짓은 js/bite.js). 층 줄: "B:mover" ---------- */
   async function bite(who) {
-    const me = g, B = EV.bite, T = B.T, Y = B.Y, gone = () => g !== me || g.over, F = (w, o) => { const f = Object.assign({ who: w, rig: w, kind: "horde", biter: true, human: false, x: 0, x0: 0, y: Y.fall, h: 2, ph: 0, step: 0, hold: true, on: false, rv: .6, glow: 1, noSmear: true }, o); st.figs.push(f); return f; };
+    const me = g, B = EV.bite, T = B.T, Y = B.Y, gone = () => g !== me || g.over, F = (w, o) => { const f = Object.assign({ who: w, rig: w, kind: "horde", biter: true, human: false, x: 0, x0: 0, y: Y.fall, h: B.H[w] || 2, ph: 0, step: 0, hold: true, on: false, rv: .6, glow: 1, noSmear: true }, o); st.figs.push(f); return f; };
     const act = (f, sec, fn) => { const t0 = clock; return until(() => { const t = clock - t0; fn(t); return t >= sec || g.shut || gone(); }); }, black = async (s) => { dim(true); A.cut && A.cut(s); await wait(s); if (g === me) dim(false); };
     const v = person(who, { x: -.3, tx: -.3, y: Y.from, kind: null, rv: .4, prey: true }); v.hold = true; v.on = false; v.speed = 1.55; st.figs.push(v); g.haze = true; let n = 0, b = null; const walk = (Y.from - Y.stop) / v.speed, chase = (t) => { const at = walk + T.freeze - B.CHASE; if (t < at) return; if (!b) b = F("bite-4", { y: Y.far, rv: .5 }); if (B.run(b, t - at, Y.far, Y.stop + .15, B.CHASE, .62, .3)) A.step(b.y, { run: true, x: b.x, vol: 1 }); };          // 주민의 옆 빈 쪽으로 온몸이 보이게 달려와 마지막에 안쪽으로 꺾음
     const away = (d, k, late) => wait(late).then(() => { if (!gone() && !g.shut) A.step(d, { run: true, x: k * .2, vol: .9 }); });
