@@ -709,7 +709,7 @@
     if (!ok) { if (g.over) return false; await caught(kind); if (g !== me) return false; frozen = false; EV.inside.end(); return false; } frozen = false; if (m) m.wall = wall; count(); jolt(.5); A.rideOn(.4); document.body.classList.add("is-ride"); return true;
   }
   let frozen = false;
-  EV.inside.bind({ get g() { return g; }, get clock() { return clock; }, get soft() { return soft; }, get calm() { return calm; }, get paused() { return paused; }, A, wait, until, jolt, dim: (v) => { g.dark = v; blink = v ? 1 : 0; }, cctv: () => EV.hud.cctv(g) });
+  EV.inside.bind({ send: (n, v) => (EV.duo ? EV.duo.send(n, v) : EV.inside.act(0, n, v)), get g() { return g; }, get clock() { return clock; }, get soft() { return soft; }, get calm() { return calm; }, get paused() { return paused; }, A, wait, until, jolt, dim: (v) => { g.dark = v; blink = v ? 1 : 0; }, cctv: () => EV.hud.cctv(g) });
   function easyEnd(kind) {
         
         A.bgm(false); /* 결말 네 갈래(기획: elevator/result/결말.md). 장면은 end.js */

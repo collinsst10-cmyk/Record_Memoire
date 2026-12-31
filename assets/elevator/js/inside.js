@@ -128,7 +128,7 @@ EV.inside = (function () {
   /** 매 장면(멈춤이면 부르지 않음) */
   function tick(t, dt) {
     const r = run; if (!r) return; if (r.kind === "hatch") {
-      if (r.hold) { const u = 1 - cl(r.pull / (T.hatch.pull * innerHeight)); r.a += (OPEN * u - r.a) * Math.min(1, dt * 16); } if (r.sure && r.live) r.done = true; if (r.gone) r.a = .62 + .16 * Math.sin((t - r.gone) * 6) * Math.exp(-(t - r.gone) * 1.6);
+      if (r.hold) { const u = 1 - cl(r.pull / T.hatch.pull); r.a += (OPEN * u - r.a) * Math.min(1, dt * 16); } if (r.sure && r.live) r.done = true; if (r.gone) r.a = .62 + .16 * Math.sin((t - r.gone) * 6) * Math.exp(-(t - r.gone) * 1.6);
       if (!r.hold && !r.gone) { const k0 = r.kick != null ? t - r.kick : 9, to = k0 < .16 ? OPEN * .55 : r.to; r.a += (to - r.a) * Math.min(1, dt * (k0 < .16 ? 20 : 11)); }
       set(look); cv.style.transform = `translateY(${(Math.round(look * H) - H) * D}px)`; k.clearRect(0, 0, W, cv.height); r.lit = EV.stage.st.cab > .9 ? 1 : .55; ceiling(r, t);
     } else if (r.vis && !cv.hidden) { cv.style.transform = ""; k.clearRect(0, 0, W, cv.height); if (pics.rider && EV.stage.st.cab) man(r, t); }
@@ -136,9 +136,20 @@ EV.inside = (function () {
   /* ---------- 손 ---------- */
   function bind(o) {
     G = o; cv = document.querySelector("#inside"); k = cv.getContext("2d"); let id = null, y0 = 0, x0 = 0;
-    cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || !r.live || G.paused || id != null) return; id = e.pointerId; cv.setPointerCapture(id); x0 = e.clientX; y0 = e.clientY; if (r.kind === "hatch") { r.hold = r.touched = true; r.from = (OPEN - r.a) / OPEN * T.hatch.pull * innerHeight; r.pull = r.from; snd("pull"); } });
-    cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || G.paused) return; if (r.kind === "hatch") { const p = r.from + e.clientY - y0; if (Math.floor(p / 34) > Math.floor(r.pull / 34)) snd("pull"); r.pull = Math.max(0, p); if (p >= T.hatch.pull * innerHeight) r.sure = true; } else if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { r.dx = Math.sign(e.clientX - x0) || 1; r.done = true; } });
-    for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; if (run && run.kind === "hatch" && run.hold) { run.hold = false; run.kick = null; } });
+    /* 손동작은 결과만 보냄(함께 하기에서 두 화면이 같게): "ihold" 잡음 · "ipull" 끌어내린 길이(화면 높이의 비율) · "ilet" 놓음 · "ipush" 민 방향 */
+    const send = (n, v) => G.send(n, v); let last = 0;
+    cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || !r.live || G.paused || id != null) return; id = e.pointerId; cv.setPointerCapture(id); x0 = e.clientX; y0 = e.clientY; last = 0; if (r.kind === "hatch") send("ihold"); });
+    cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || G.paused) return; if (r.kind === "hatch") { const p = +((e.clientY - y0) / innerHeight).toFixed(3); if (p !== last) { last = p; send("ipull", p); } } else if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { id = null; send("ipush", Math.sign(e.clientX - x0) || 1); } });
+    for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; if (run && run.kind === "hatch") send("ilet"); });
   }
-  return { set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, end, get on() { return !!run; }, get run() { return run; } };
+  /** 보낸 손동작이 판에 닿는 곳. who 0 · 1(혼자면 0). 둘이 같이 끌면 더 많이 끈 쪽을 따름 */
+  function act(who, n, v) {
+    const r = run; if (!r || !r.live) return false; const h = r.by = r.by || {};
+    if (n === "ihold" && r.kind === "hatch") { h[who] = { from: (OPEN - r.a) / OPEN * T.hatch.pull, p: 0 }; h[who].p = h[who].from; r.hold = r.touched = true; r.pull = Math.max(...Object.values(h).map((x) => x.p)); snd("pull"); }
+    else if (n === "ipull" && h[who]) { h[who].p = Math.max(0, h[who].from + v); const p = Math.max(...Object.values(h).map((x) => x.p)); if (Math.floor(p / .04) > Math.floor(r.pull / .04)) snd("pull"); r.pull = p; if (p >= T.hatch.pull) r.sure = true; }
+    else if (n === "ilet" && h[who]) { delete h[who]; const l = Object.values(h).map((x) => x.p); r.hold = l.length > 0; if (r.hold) r.pull = Math.max(...l); else r.kick = null; }
+    else if (n === "ipush" && r.kind === "rider") { r.dx = v; r.done = true; }
+    return true;
+  }
+  return { set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
 })();
