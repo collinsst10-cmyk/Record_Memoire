@@ -231,7 +231,7 @@
     const me = g, kind = f.kind, slam = (n) => (A.slam ? A.slam(n, 0, kind) : A.play("bang", { vol: soft ? .35 : .55 + n * .2, rate: .8 })), sd = f.x > 0 ? 1 : -1, big = EV.EASY.people[f.rig]; await EV.bang.ready(f); if (g !== me || g.over) return; f.bang = null; const t0 = clock + .55; EV.bang.start(f, sd * -PANE(), t0, { scrape: (still) => { if (!still) A.play("t_drag", { vol: soft ? .35 : .8, rate: 1.2 }); wait(1.7).then(() => until(() => g !== me || !EV.marks.busy)).then(() => { if (g === me) EV.marks.wash(0, 1.3); }); } }); 
     for (const [n, t, k] of [[0, 0, .6], [1, .8, .8], [2, 1.5, 1]]) {
       const run = until(() => { const u = clock - t0; if (EV.bang.FIST && big && n < 2) { const q = Math.max(0, 1 - Math.abs(u - t) / .4); EV.fx.claw(f, q, clock); } return g !== me || u >= t; }); await run; if (g !== me || g.over) return;
-      EV.door.hit(clock, k, { x: n < 2 ? sd : 0, dim: n === 2 && !calm, soft }); EV.bang.hit(f, n, soft); slam(n); if (n === 2) wait(.17).then(() => { if (g === me) EV.door.hit(clock, .4, { x: sd, soft }); }); if (!soft && navigator.vibrate) navigator.vibrate(n === 2 ? 60 : 35);
+      EV.door.hit(clock, k, { x: n < 2 ? (EV.bang.fist(f) ? -sd : sd) : 0, dim: n === 2 && !calm, soft }); EV.bang.hit(f, n, soft); slam(n); if (n === 2) wait(.17).then(() => { if (g === me) EV.door.hit(clock, .4, { x: sd, soft }); }); if (!soft && navigator.vibrate) navigator.vibrate(n === 2 ? 60 : 35);
     }
     f.palms = null; await wait(1.15);
   }

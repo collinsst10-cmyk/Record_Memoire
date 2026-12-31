@@ -252,7 +252,7 @@ EV.stage = (function () {
   }
   /** 유리에 부딪힌 몸 · 손 한 장(js/bang.js). 층과 함께 올라감. z 는 손 그림의 아래 끝(팔은 그 아래로), claw 는 팔이 위로 */
   function smack(p) {
-    const L = p.k * Math.min(1, st.cab) * (st.light[0] < .05 ? .8 : 1); if (p.x0 != null) return pic(p.n, p.x0, p.z0, p.x1, p.z1, 0, 1, L); const z0 = p.claw ? p.z : p.z + p.top - p.h; pic(p.n, p.x - p.w / 2, z0, p.x + p.w / 2, z0 + p.h, p.flip ? 1 : 0, p.flip ? 0 : 1, L);
+    const L = p.k * Math.min(1, st.cab) * (st.light[0] < .05 ? .8 : 1); if (p.x0 != null) return pic(p.n, p.x0, p.z0, p.x1, p.z1, p.flip ? 1 : 0, p.flip ? 0 : 1, L); const z0 = p.claw ? p.z : p.z + p.top - p.h; pic(p.n, p.x - p.w / 2, z0, p.x + p.w / 2, z0 + p.h, p.flip ? 1 : 0, p.flip ? 0 : 1, L);
   }
   function man(f) {
     if (f.none) return;          // 불이 꺼진 사이 사라진 강아지 주인. 목줄과 손만 남음(js/turn.js)
