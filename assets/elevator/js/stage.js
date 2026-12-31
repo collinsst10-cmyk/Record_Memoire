@@ -22,9 +22,9 @@ EV.stage = (function () {
     h04: { t: ["h04t-", .646, 1.155, 3.08, .47, 2.12], w: ["h04w-", 1.37, .79, 4.33, .39, 2.18], wet: .5, mist: 1 }, h05: { t: ["h05t-", .637, 1.2, 2.75, .52, 2.05], w: ["h05w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h06: { t: ["h06t-", .64, 1.15, 2.6, .54, 1.97], w: ["h06w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h07: { t: ["h07t-", .633, 1.36, 4.8, .6], w: ["h07w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .35, no: "LR" },
     h08: { t: ["h08t-", .648, 1.3, 4.41, .58, 2.14], w: ["h08w-", 1.37, .79, 4.3, .44, 2.17], wet: .3, no: "L" }, h19: { t: ["h19t-", .637, 1.36, 4.45, .64, 2.14], w: ["h19w-", 1.37, .79, 4.33, .39, 2.18], wet: .2 },
     h09: { t: ["h09t-", 0.64, 1.55, 4.8, 0.6], w: ["h09w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.25, no: "LR", wno: "LR" }, h10: { t: ["h10t-", 0.643, 1.14, 2.59, 0.57, 2.1], w: ["h10w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.4, wno: "LR" }, h11: { t: ["h11t-", 0.621, 1.55, 4.57, 0.67, 2.21], w: ["h11w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.15 }, h12: { t: ["h12t-", 0.627, 1.336, 3.07, 0.62, 2.06], w: ["h12w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.4, no: "R" }, h13: { t: ["h13t-", 0.64, 1.65, 4.8, 0.6], w: ["h13w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.35, no: "LR", wno: "LR" }, h14: { t: ["h14t-", 0.63, 1.56, 4.8, 0.6], w: ["h14w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.35, no: "LR", wno: "LR" }, h15: { t: ["h15t-", 0.637, 1.3, 3.41, 0.5, 2.17], w: ["h15w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.5, no: "L" }, h16: { t: ["h16t-", 0.621, 1.64, 4.8, 0.6], w: ["h16w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.3, no: "LR", wno: "LR" },
-    /* 뜻밖의 장소(화면팀 12): 세로만. hue 그곳의 색 빛이 남는 정도(잿빛을 덜 씌움) · aisle 옆문 대신 가로 통로로 윤곽이 지나감 · front box 가 그 앞의 의자 · snow 눈이 내림 */
+    /* 뜻밖의 장소(화면팀 12): 세로만. hue 그곳의 색 빛이 남는 정도(잿빛을 덜 씌움) · aisle 옆문 대신 가로 통로로 윤곽이 지나감 · front box 가 그 앞의 의자 · snow 눈이 내림(2 면 왼쪽 창에서 바람에 실려 옴) */
     h31: { t: ["h31t-", .6072, 1.6, 4.8, .6], wet: 0, no: "LR", hue: .55, snow: 1 }, h32: { t: ["h32t-", .5625, 1.72, 6.2, .6], wet: 0, no: "LR", hue: .55, aisle: 1, front: 1, box: [0, .5, 1, .9102, 5.6] },
-    h33: { t: ["h33t-", .5, 1.72, 4.8, .6], wet: 0, no: "LR", hue: .55 }, h34: { t: ["h34t-", .5625, 1.9, 4.8, .6], wet: 0, no: "LR", hue: .55 },
+    h33: { t: ["h33t-", .5, 1.72, 4.8, .6], wet: 0, no: "LR", hue: .55 }, h34: { t: ["h34t-", .5625, 1.9, 4.8, .6], wet: 0, no: "LR", hue: .55 }, h35: { t: ["h35t-", .5, 1.9, 4.8, .6], wet: 0, no: "LR", hue: .4 }, h36: { t: ["h36t-", .47, 1.78, 4.8, .6], wet: 0, no: "LR", hue: .75, snow: 2 },
   };      // no 옆문을 쓸 수 없는 쪽 · mist 먼 곳의 안개 · box 옆문 앞을 가리는 짐 [왼, 위, 오른, 아래, 깊이 m]. w 가 없으면 컴퓨터에서는 h01 을 씀
   let WALL = 1.2, art4 = [1, .42, .42, 0], tallNow = false, HN = "h01t-", SIDE = { y: 4.85, h: .68 };
   /** 그림을 늘이지 않고 문 너비만큼 가운데를 잘라 씀(그림이 모자랄 때만 늘임) */
@@ -365,12 +365,13 @@ EV.stage = (function () {
   }
   /** 눈 쌓인 복도에 소리 없이 내리는 눈. 깊이 a ~ b(m) 의 것만 그려서 사람 앞뒤로 나뉨. 자리는 시각으로만 정해져 저장할 것이 없음 */
   const FLAKE = Array.from({ length: 84 }, (_, i) => { const r = (n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }; return { x: r(1) * 2 - 1, y: .7 + r(2) * r(2) * 10, z: r(3), v: .26 + r(4) * .2, w: r(5) * 6.28 }; });
+  const e_ = (f) => (f.x + 1 + T0 * (.22 + f.v * .5)) % 2;          // 바람에 실린 눈의 옆 자리 0 왼쪽 벽 ~ 2 오른쪽 벽
   function snow(a, b) {
     if (!tex.flake) { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); put("flake", c); }
     use(pTex, quad); bind("flake"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); const u = dot / S, top = EH + (2.6 - EH) * kyOf();
     for (const f of FLAKE) {
-      if (f.y < a || f.y >= b) continue; const k = E / (E + f.y - (st.fx ? st.cz || 0 : 0)), q = (f.z + T0 * f.v / top) % 1, L = lit(f.y), l = Math.min(1, .16 + Math.sqrt(L[0]) * .62), o = Math.min(1, q * 8, (1 - q) * 14) * (.9 - .05 * f.y);
-      const X = (f.x * WALL * KX + Math.sin(T0 * .7 + f.w) * .07) * k, Z = (top * (1 - q) - EH) * k + EH, n = f.y < 2.6 ? 2 : 1, x = Math.round(X / u) * u / k, z = (Math.round(Z / u) * u - EH) / k + EH;
+      if (f.y < a || f.y >= b) continue; const k = E / (E + f.y - (st.fx ? st.cz || 0 : 0)), q = (f.z + T0 * f.v / top) % 1, L = lit(f.y), l = Math.min(1, .16 + Math.sqrt(L[0]) * .62), o = Math.min(1, q * 8, (1 - q) * 14) * (.9 - .05 * f.y) * (SNOW > 1 ? Math.min(1, e_(f) * 5, (2 - e_(f)) * 5) : 1);
+      const fx = SNOW > 1 ? e_(f) - 1 : f.x, X = (fx * WALL * KX + Math.sin(T0 * .7 + f.w) * .07) * k, Z = (top * (1 - q) - EH) * k + EH, n = f.y < 2.6 ? 2 : 1, x = Math.round(X / u) * u / k, z = (Math.round(Z / u) * u - EH) / k + EH;
       gl.uniform4fv(pTex.u.r, rect(x, z, x + n * u / k, z + n * u / k, k)); gl.uniform4f(pTex.u.k, .86 * l, .93 * l, .92 * l, o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
