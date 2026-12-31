@@ -97,7 +97,7 @@
     async catch(e) { // 상대 말을 따라잡음: 돈은 상대 현황판에서 내 현황판으로
       const [x, y] = scene.tokenXY(e.p), who = esc(name(e.to)); scene.burst(x, y, color(e.p), 18); ST.shake(3);
       if (!e.ok) { snd("bad", .3); note(e.p, `${e.top ? "1등 " : ""}${who} 따라잡기 · 놓침`); stamp(e.p, e.top ? "1등을 놓쳤다!" : "놓쳤다!", "empty", "blue"); return sleep(500); } // 놓친 쪽은 작게
-      snd("hit", .6); snd("gold", .45); note(e.p, `${e.top ? "1등 " : ""}${who} 따라잡기 · ${M(e.amt)}`); const cry = shout(e.top ? "1등을 잡았다!" : "잡았다!", { sub: `${who} 현금의 ${Math.round(E.catch.rate * 100)}% · ${M(e.amt)}`, ms: 1500 });
+      snd("hit", .6); snd("gold", .45); note(e.p, `${e.top ? "1등 " : ""}${who} 따라잡기 · ${M(e.amt)}`); const cry = shout(e.top ? "1등을 잡았다!" : "잡았다!", { sub: `${who}${e.rate ? ` 현금의 ${Math.round(e.rate * 100)}%` : ""} · ${M(e.amt)}`, ms: 1500 });
       cash(e.to, -e.amt, "잡힘"); await scene.coins(...plateXY(e.to), ...plateXY(e.p), Math.min(18, 6 + Math.round(e.amt / 40))); cash(e.p, e.amt, "따라잡기"); snd("coin", .45); await cry;
     },
     async level(e) { // 내 레벨 업은 한 장면(js/levelup.js), 다른 사람은 현황판만 빛남. 같은 때 풀린 건물도 여기서 함께 보여 줌

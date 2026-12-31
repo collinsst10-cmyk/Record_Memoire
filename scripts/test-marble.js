@@ -202,12 +202,15 @@ ok("초반(누군가 두 바퀴를 마치기 전)에는 JACKPOT 카드가 안 �
 ok("마카오: 몇 번째 도전에서 틀려도 빠져나가는 돈은 처음 건 돈뿐", () => {
   for (let lose = 0; lose < 3; lose++) { let s = game(); s.players[0].cash = 5000; s.players[0].laps = 3; s = at(s, "casino"); const go1 = (r, bet) => { s = G.apply(s, 0, { k: "casino", pick: 0, bet }, { rnd: () => r, now: NOW }); }; for (let k = 0; k <= lose; k++) go1(k < lose ? .01 : .99, k ? undefined : 1000); A.equal(s.pend, null); A.equal(s.players[0].cash, 4000); A.equal(s.players[1].cash, E.pair.startCash); }
 });
-ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 50% 의 확률로 현금 15%(1,000 까지), 여럿이면 현금이 많은 쪽만 · START · 지나치기 · 같은 편 · 빈손은 없음", () => {
-  const roll = (s, r) => { let k = 0; const q = [.9, .2, .99, r]; return G.apply(s, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); };
+ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 40% 의 확률로 현금 10 · 15 · 20% 가운데 하나(1,000 까지), 여럿이면 현금이 많은 쪽만 · START · 지나치기 · 같은 편 · 빈손은 없음", () => {
+  const roll = (s, r, cut = .5) => { let k = 0; const q = [.9, .2, .99, r, cut]; return G.apply(s, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); };
+  { const s = game(), to = roll(JSON.parse(JSON.stringify(s)), .99).players[0].pos; s.players[0].cash = 1000; s.players[1].pos = to; s.players[1].cash = 2000; const cut = (c) => { const g = roll(JSON.parse(JSON.stringify(s)), .1, c), e = g.log.find((x) => x.k === "catch"); A.equal(g.players[0].cash, 1000 + e.amt); A.equal(g.players[1].cash, 2000 - e.amt); return [e.rate, e.amt]; };
+    A.deepEqual([0, .33, .34, .66, .67, .999].map(cut), [[.1, 200], [.1, 200], [.15, 300], [.15, 300], [.2, 400], [.2, 400]]); // 셋이 같은 확률, 나온 비율은 기록에 남아 두 화면이 같은 값을 봄
+    const keep = E.catch; E.catch = Object.assign({}, keep, { rate: .15 }); try { A.deepEqual(cut(.99), [.15, 300]); } finally { E.catch = keep; } } // 진행 중이던 경기의 예전 묶음
   const set = (cash, n, opt) => { const s = game(n || 2, opt); const to = roll(JSON.parse(JSON.stringify(s)), .99).players[0].pos; s.players.forEach((p, k) => { if (k) { p.pos = to; p.cash = cash[k - 1]; } }); s.players[0].cash = 1000; return s; };
   const got = (s) => s.log.filter((e) => e.k === "catch"), hit = (s, r) => got(roll(s, r))[0], sum = (s) => s.players.reduce((a, p) => a + p.cash, 0) + s.pot;
   let s = set([2000]), z = roll(s, .1), e = got(z)[0]; if (!e) throw Error("주사위 순서"); A.deepEqual([e.p, e.to, e.ok, e.amt], [0, 1, true, 300]); A.equal(z.players[1].cash, 1700); A.equal(z.players[0].cash, 1300);
-  A.equal(hit(set([2000]), .45).ok, true); e = hit(set([2000]), .55); A.deepEqual([e.ok, e.amt], [false, 0]); A.equal(hit(set([9000]), .1).amt, 1000); A.equal(hit(set([0]), .1), undefined); A.equal(hit(set([700, 3000], 3), .1).to, 2);
+  A.equal(hit(set([2000]), .39).ok, true); e = hit(set([2000]), .41); A.deepEqual([e.ok, e.amt], [false, 0]); A.equal(hit(set([9000]), .1).amt, 1000); A.equal(hit(set([0]), .1), undefined); A.equal(hit(set([2000]), .41).rate, undefined); A.equal(hit(set([700, 3000], 3), .1).to, 2);
   s = set([2000]); s.players[1].pos -= 1; A.equal(hit(s, .1), undefined); s = set([2000]); s.players[1].alive = false; A.equal(hit(s, .1), undefined);
   s = set([2000]); const d = s.players[1].pos; s.players[0].pos = (40 - d) % 40; s.players[1].pos = 0; A.equal(hit(s, .1), undefined);
   s = set([5000, 4000, 3000], 4); s.players.forEach((p, k) => { p.team = k % 2; }); A.equal(hit(s, .1).to, 1); const keep = E.catch; delete E.catch; A.equal(hit(set([2000]), .1), undefined); E.catch = keep;
@@ -231,7 +234,7 @@ ok("마카오 올인: 가진 돈을 모두 걸고, 틀리면 0원 · 맞히면 �
   const s = G.apply(p(), 0, { k: "casino", pick: 0, bet: 1000 }, { rnd: () => .99, now: NOW }); A.ok(!s.log.find((x) => x.k === "casino").all); A.throws(() => G.apply(p(), 0, { k: "casino", pick: 0, bet: 3000 }, { rnd: () => .1, now: NOW }));
 });
 ok("추격전: 후반전에 1등이 2등의 2배 이상이면 켜지고 1.7배 아래면 꺼짐 · 1등이 바뀌면 꺼짐", () => {
-  const K = E.chase; A.deepEqual([K.on, K.off, K.toll, K.catch], [2, 1.7, 1.5, .5]);
+  const K = E.chase; A.deepEqual([K.on, K.off, K.toll, K.catch], [2, 1.7, 1.5, .7]);
   const turn = (a, b, laps = 3, was) => { const s = game(); s.players[0].cash = a; s.players[1].cash = b; s.players[0].laps = laps; if (was != null) s.chase = was; s.players[0].fly = false; const i = B.at.resort; s.players[0].pos = (i - 3 + 40) % 40; return go(s, { k: "roll" }, dice(1, 2)); };
   const last = (s) => s.log.filter((e) => e.k === "chase").pop();
   let s = turn(4000, 2000); A.equal(s.turn, 1); A.equal(s.chase, s.players[0].team); A.ok(last(s).on); A.ok(G.hunted(s, 0) && !G.hunted(s, 1));
@@ -241,16 +244,16 @@ ok("추격전: 후반전에 1등이 2등의 2배 이상이면 켜지고 1.7배 �
   const four = game(4); four.players.forEach((p, k) => { p.team = k % 2; p.cash = [3000, 1000, 3000, 1000][k]; }); four.players[0].laps = 3; four.players[0].pos = (B.at.resort - 3 + 40) % 40; s = go(four, { k: "roll" }, dice(1, 2)); A.equal(s.chase, 0); A.ok(G.hunted(s, 2) && !G.hunted(s, 1)); // 팀전은 편끼리 합쳐서
   delete E.chase; try { A.equal(turn(9000, 1000).chase, undefined); } finally { E.chase = K; }
 });
-ok("1등 현상금 · 1등 따라잡기: 쫓기는 1등만 남의 땅에서 1.5배, 따라잡힐 확률 50%", () => {
+ok("1등 현상금 · 1등 따라잡기: 쫓기는 1등만 남의 땅에서 1.5배, 따라잡힐 확률 70%", () => {
   const i = B.at.paris, land = (on) => { const s = game(); s.players[0].cash = 9000; s.players[0].laps = 3; put(s, 1, "paris", 1); if (on != null) s.chase = on; return at(s, "paris"); }, pay = (s) => s.log.find((e) => e.k === "pay");
   const base = pay(land()), top = pay(land(0)), foe = pay(land(1)); A.equal(top.amt, Math.round(base.amt * 1.5 / 10) * 10); A.equal(top.top, 1); A.equal(foe.amt, base.amt); A.ok(!base.top && !foe.top);
   const s = game(); put(s, 1, "paris", 1); A.equal(G.fare(s, i, 0), G.due(s, i)); s.chase = 0; A.equal(G.fare(s, i, 0), top.amt);
-  const roll = (g, r) => { let k = 0; const q = [.9, .2, .99, r]; return G.apply(g, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); }, set = (chase) => { const g = game(3), to = roll(JSON.parse(JSON.stringify(g)), .99).players[0].pos; g.players.forEach((p, k) => { p.cash = [1000, 2000, 3000][k]; if (k) p.pos = to; }); if (chase != null) g.chase = chase; return g; }, got = (g) => g.log.find((e) => e.k === "catch");
+  const roll = (g, r) => { let k = 0; const q = [.9, .2, .99, r, .5]; return G.apply(g, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); }, set = (chase) => { const g = game(3), to = roll(JSON.parse(JSON.stringify(g)), .99).players[0].pos; g.players.forEach((p, k) => { p.cash = [1000, 2000, 3000][k]; if (k) p.pos = to; }); if (chase != null) g.chase = chase; return g; }, got = (g) => g.log.find((e) => e.k === "catch");
   const usual = E.catch; E.catch = Object.assign({}, usual, { chance: .25 }); try { // 평소 확률이 더 낮을 때도 1등만 chase.catch 로
-  A.equal(got(roll(set(), .4)).ok, false); let e = got(roll(set(1), .4)); A.deepEqual([e.to, e.ok, e.top, e.amt], [1, true, 1, 300]); A.equal(got(roll(set(1), .6)).ok, false); // 여럿이 겹쳐 서 있으면 쫓기는 1등을 먼저
+  A.equal(got(roll(set(), .4)).ok, false); let e = got(roll(set(1), .4)); A.deepEqual([e.to, e.ok, e.top, e.amt], [1, true, 1, 300]); A.equal(got(roll(set(1), .69)).ok, true); A.equal(got(roll(set(1), .71)).ok, false); // 여럿이 겹쳐 서 있으면 쫓기는 1등을 먼저
   e = got(roll(set(0), .4)); A.deepEqual([e.to, e.ok, e.top], [2, false, undefined]); // 1등이 남을 잡을 때는 평소 확률
   } finally { E.catch = usual; }
-  { const T = require("../assets/marble/js/guide.js").text, last = () => T(E, String).pop()[1].join(" "), keep = E.chase; A.ok(!last().includes("따라잡힐 확률")); E.chase = Object.assign({}, keep, { catch: .75 }); try { A.ok(last().includes("따라잡힐 확률이 75%")); } finally { E.chase = keep; } } // 평소와 같으면 특별한 것처럼 적지 않음
+  { const T = require("../assets/marble/js/guide.js").text, last = () => T(E, String).pop()[1].join(" "), keep = E.chase; A.ok(last().includes("따라잡힐 확률이 70%")); E.chase = Object.assign({}, keep, { catch: E.catch.chance }); try { A.ok(!last().includes("따라잡힐 확률")); } finally { E.chase = keep; } } // 평소와 같으면 특별한 것처럼 적지 않음
 });
 ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
   const i = B.at.paris, base = E.tollBase.flat + E.price.paris * E.tollBase.slope, ten = (n) => Math.round(n / E.tollBase.unit) * E.tollBase.unit, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };
