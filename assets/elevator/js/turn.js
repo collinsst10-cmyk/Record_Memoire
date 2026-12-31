@@ -29,26 +29,29 @@ EV.turn = (function () {
   const M = { at: 2, clean: 1.2, skin: [1, 2.1], head: 2.3, end: 2.9 };
   /** 먼저 변하는 자리 [그림 위에서, 가운데에서 옆으로, 반지름(키에 대한 비율), 시작, 끝]. 눈이 하나씩, 둘째 눈은 작은 소리가 나는 1.45초에. 새 그림이 오면 자리를 다시 잼 */
   const SPOT = { mover: [[.092, -.0235, .016, .4, .7], [.092, .0235, .016, 1.3, 1.45]] };
+  /** 퍼지지 않고 쓸리듯 바뀌는 사람 [중간 그림: 시작, 끝, 방향], [끝 그림: 시작, 끝, 방향]. 방향 -1 아래에서 위로(손이 올라옴) · 1 위에서 아래로(마스크가 내려감) */
+  const WIPE = { mask: [[.3, 1.2, -1, .06, .5], [1.35, 2.2, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
   let melt = null;
   function soak(rig) {
-    const S = EV.stage, I = ["", "-m1", "-m2"].map((n) => S.img("w:" + rig + n)); if (I.some((i) => !i) || !SPOT[rig]) return false; if (melt && melt.rig === rig) { paint(0, true); return true; }
+    const S = EV.stage, I = ["", "-m1", "-m2"].map((n) => S.img("w:" + rig + n)); if (I.some((i) => !i) || !(SPOT[rig] || WIPE[rig])) return false; if (melt && melt.rig === rig) { paint(0, true); return true; }
     const k = "turnm", r = EV.RIG[k] = EV.RIG[rig]; EV.body.CUT[k] = EV.body.CUT[rig];
     const A = [2, 1, 0].map((n) => EV.body.cut(k, I[n])).reverse(); if (A.some((a) => !a || a.width !== A[0].width)) return false;          // 마지막에 자른 것(m0)이 몸 조각의 자리로 남음
-    const w = A[0].width / 5, H = A[0].height, N = A[0].width * H, T = new Float32Array(N), P = SPOT[rig], c = r.c * w;
+    const w = A[0].width / 5, H = A[0].height, N = A[0].width * H, T = new Float32Array(N), T2 = new Float32Array(N).fill(M.head), P = SPOT[rig] || [], V = WIPE[rig], c = r.c * w;
     for (let y = 0; y < H; y++) for (let X = 0; X < A[0].width; X++) {
       const x = (X % w - c) / H, z = y / H, n = Math.sin(X * 12.99 + y * 78.23) * 43758.5, q = (n - Math.floor(n)) * .05 + .05 * Math.sin(X * .19 + 2 * Math.sin(y * .13));
+      if (V) { [T, T2].forEach((o, l) => { const [a, b, d, z0, z1] = V[l], k = Math.min(1, Math.max(0, (z - z0) / (z1 - z0) + q * .4)); o[y * A[0].width + X] = a + (b - a) * (d > 0 ? k : 1 - k); }); continue; }
       let v = null; for (const p of P) { const e = Math.hypot(x - p[1], z - p[0]) / p[2]; if (e < 1) v = p[3] + (p[4] - p[3]) * Math.min(1, Math.max(0, e + q)); }
       T[y * A[0].width + X] = v == null ? M.skin[0] + (M.skin[1] - M.skin[0]) * Math.min(1, Math.max(0, Math.hypot(x, z - .11) / .42 + q)) : v;
     }
-    melt = { rig, A, T, out: new ImageData(new Uint8ClampedArray(A[0].data), A[0].width, H), t: 0, last: false }; S.put("w:" + k, I[0]); S.put("b:" + k, melt.out); return true;
+    melt = { rig, A, T, T2, end: V ? V[1][1] : M.head, out: new ImageData(new Uint8ClampedArray(A[0].data), A[0].width, H), t: 0, last: false }; S.put("w:" + k, I[0]); S.put("b:" + k, melt.out); return true;
   }
   /** t 초의 모습으로. 바뀐 점만 옮겨 적음 */
   function paint(t, reset) {
     const m = melt, o = new Uint32Array(m.out.data.buffer); if (reset) { o.set(new Uint32Array(m.A[0].data.buffer)); m.t = 0; m.last = false; EV.stage.patch("b:turnm", m.out); return; }
-    if (m.last) return; if (t >= M.head) { o.set(new Uint32Array(m.A[2].data.buffer)); m.last = true; } else { if (t - m.t < .05) return; const B = new Uint32Array(m.A[1].data.buffer), T = m.T; for (let i = 0; i < o.length; i++) if (T[i] <= t && T[i] > m.t) o[i] = B[i]; }
+    if (m.last) return; if (t >= m.end) { o.set(new Uint32Array(m.A[2].data.buffer)); m.last = true; } else { if (t - m.t < .05) return; const [, B, C] = m.A.map((a) => new Uint32Array(a.data.buffer)), T = m.T, U = m.T2; for (let i = 0; i < o.length; i++) if (U[i] <= t) { if (U[i] > m.t) o[i] = C[i]; } else if (T[i] <= t && T[i] > m.t) o[i] = B[i]; }
     m.t = t; EV.stage.patch("b:turnm", m.out);
   }
-  function ooze(f, dt) { const was = f.turned; f.turned += dt; f.amp = f.run = 0; paint(f.turned); if (!was) EV.turn.sound && EV.turn.sound("slow", f, "bone"); return f.turned >= M.end; }
+  function ooze(f, dt) { const was = f.turned; f.turned += dt; f.amp = f.run = 0; paint(f.turned); if (!was) EV.turn.sound && EV.turn.sound("slow", f, WIPE[f.rig] ? "breath" : "bone"); return f.turned >= M.end; }
   /* plain: 얼굴은 보여 주지 않고 등을 보인 그대로(첫 판의 뒤로 걷는 할머니, 기획팀 1) */
   const wear = (f, n) => { if (!f.plain && EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { face: f.plain ? -1 : 1, arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = f.pitch = 0; f.rv = 1; };
   const dark = (cab) => EV.turn.dark && EV.turn.dark(T.dark, cab);
@@ -59,8 +62,6 @@ EV.turn = (function () {
     while (f.at < 4 && f.turned >= t[f.at]) { f.at++; if (f.at === 1) dark(DIM); else if (f.at === 2) wear(f, 1); else if (f.at === 3) dark(1); else { wear(f, 2); f.y = soft ? .9 : T.y; f.x *= .3; f.tx = f.x; EV.turn.sound && EV.turn.sound("near", f); } }
     const e = f.at ? 0 : Math.exp(-dt * 26); f.amp = (f.amp || 0) * e; f.run = (f.run || 0) * e; f.glow = f.at === 4 ? .95 : f.at > 1 ? .8 : 1.05; return f.at === 4 && f.turned >= t[3] + half + T.near;
   }
-  /** 방금 태운 사람이 또 뛰어옴(진짜 밤 운동 주민은 끝까지 뛰어 들어옴). 숨도 안 차고 속도도 줄이지 않다가 문 앞(wear.at)에서 뚝 섬 = 단서. 멈추는 것은 run 이 함 */
-  const sprint = (from, v = 4) => { const L = WALK.stride(1, 0); return (t) => { const u = .3, d = t < u ? v * t * t / u / 2 : v * (t - u / 2); return { y: from - d, ph: .3 + d / L, amp: 1, run: Math.min(1, t / u), fast: 0, crouch: 0, armF: 0, breath: 0, state: "come" }; }; };
   /** 뒤로 걷다 들킴: 멈춤 → 등을 보인 채 뜀 → 어둠 → 코앞의 얼굴. 다 끝나면 true */
   function flee(f, dt, soft) {
     f.turned += dt; const W = EV.EASY.wear;
@@ -83,5 +84,5 @@ EV.turn = (function () {
   function rush(f, dt) {
     if (!f.wear || !f.on) return; if (f.kind === "back" && !f.at && f.y > 1.6) { const d = f.ph - (f.pp == null ? f.ph : f.pp); f.ph -= 2 * d; f.pp = f.ph; f.pitch = .3 * (f.run || 0); f.style = { face: -1, dir: -1, sway: 1.5, arms: .28, head: .4 }; return; } if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= M.head) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } wear(f, 2); f.glow = 1; f.at = 9;
   }
-  return { ready, soak, sprint, run, rush, caughtOut, T, M };
+  return { ready, soak, run, rush, caughtOut, T, M };
 })();
