@@ -15,12 +15,12 @@ EV.stage = (function () {
     vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+min(l-.34,.18)*.72+max(l-.52,0.)*.3:l)*1.03*t/max(l,.02);return mix(mix(k,f,w),vec3(.40,.35,.23),k_);}`;
   /* 주민의 얼굴(캐릭터팀 1, 콜린스 「일반 사람들 얼굴까지 뭉개놔서 귀신인지 끝까지 헷갈린다」 2026-12-31): 문 앞에서 사람인지 얼굴로 가릴 수 있게, 주민의 머리만 원래 그림의 점을 그대로 읽고(DOTS 로 다시 자르지 않음)
      눈썹 · 눈 · 입의 진하기를 지키고, 불룩함의 빛이 이목구비를 덮지 않게 하고, 살빛을 조금 남김. 괴물(-x · -z · 변한 뒤의 turn)은 잿빛 그대로 */
-  const HUMAN = new Set("park doyun granny guard hood walker jogger cello nurse mover grandpa dad florist quilt mask turnm".split(" ")), RAW = /^(rope|sliver|pb-hair|pb-crawl|mask)/, human = (f) => !RAW.test(f.who) ? 2 : REF && HUMAN.has(f.who) && !(f.style && f.style.face === -1) ? 1 : 0;
+  const HUMAN = new Set("park doyun granny guard hood walker jogger cello nurse mover grandpa dad florist quilt mask turnm".split(" ")), RAW = /^(rope|sliver|pb-hair|pb-crawl|mask)/, human = (f) => !RAW.test(f.who === "turnm" ? f.rig : f.who) ? 2 : REF && HUMAN.has(f.who) && !(f.style && f.style.face === -1) ? 1 : 0;
   /* 피처럼 새빨간 점은 색을 빼지 않음(빨간 마스크의 입, 캐릭터팀 11) */
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=102";
+  const V = "?v=105";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -172,7 +172,7 @@ EV.stage = (function () {
       if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); };
   /** 나머지 그림. init 뒤에 부르고, 다 올 때까지 game.js 가 첫 층의 빈 복도에서 기다림 */
   async function rest(who) {
-    const had = new Set(imgs.map((x) => x[0])); await Promise.all(need.filter((x) => !had.has(x[0])).concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp?v=85`])).map(take));
+    const had = new Set(imgs.map((x) => x[0])); await Promise.all(need.filter((x) => !had.has(x[0])).concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp?v=87`])).map(take));
     await Promise.all(EV.EASY.tense.card.pics.map(async (k) => { const i = await load(`img/near/${k}.webp` + V).catch(() => null); if (i) { imgs.push(["near:" + k, i]); up("near:" + k, i); } }));
   }
   async function init(canvas) {
