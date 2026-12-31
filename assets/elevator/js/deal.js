@@ -10,8 +10,9 @@ window.EV = window.EV || {};
 EV.deal = (function () {
   const has = (h) => () => !!EV.EASY.people[h];
   const GHOST = {
-    mask: { kind: "as", duo: 1 }, hand: { kind: "as", duo: 1, real: "walker" }, noface: { kind: "as", duo: 1, how: ["", "", "heel", "far", "near"], real: "park" }, back: { kind: "as", duo: 1, how: ["turn"], real: "granny" },
-    dup: { kind: "as", duo: 1, how: ["", "run", "far", "near"] }, grin: { kind: "as", duo: 1 }, bend: { kind: "as", on: () => EV.fold }, nunas: { kind: "as", duo: 1, real: "nun" }, echo: { kind: "as", how: ["tail"], real: "mover", one: "mover", tail: 1 },
+    mask: { kind: "as", duo: 1 }, hand: { kind: "as", duo: 1, real: "walker" }, noface: { kind: "as", duo: 1, how: ["", "", "heel", "far", "near"], real: "park" }, back: { kind: "as", duo: 1, one: "backed", how: ["turn"], real: "granny" },
+    dup: { kind: "as", duo: 1, how: ["", "run", "far", "near"] }, grin: { kind: "as", duo: 1 }, bend: { kind: "as", on: () => EV.fold }, nunas: { kind: "as", duo: 1, real: "nun" },
+    dulla: { kind: "as", dark: 1, on: () => EV.tale && EV.tale.SIZE.dulla }, bolong: { kind: "as", dark: 1, one: "backed", on: () => EV.tale && EV.tale.SIZE.bolong }, chang: { kind: "as", dark: 1, on: () => EV.tale && EV.tale.SIZE.chang }, echo: { kind: "as", how: ["tail"], real: "mover", one: "mover", tail: 1 },
     white: { kind: "as", on: () => EV.EASY.tell.white, one: "stare", real: "park" }, parcel: { later: 1, kind: "as", on: () => EV.parcel, one: "held", real: "parcel", apart: 5 }, arm: { later: 1, kind: "as", on: () => EV.EASY.tell.arm, one: "held", real: "park", apart: 5 }, case: { later: 1, kind: "as", on: () => EV.EASY.tell.case, one: "held", real: "case", apart: 5 }, hat: { kind: "as", on: has("hat"), real: "hat", apart: 5 }, carry: { kind: "as", on: has("carry"), real: "carry", apart: 5 },
     dart: { kind: "open", one: "stare" }, crawl: { kind: "open", how: ["popside"], late: 1 }, blink: { kind: "open", dark: 1, how: ["", "wall"], one: "blink" }, nun: { kind: "open", one: "nun" }, peek: { kind: "open" }, hang: { kind: "open", dark: 1 }, lean: { kind: "open" },
     tentacle: { kind: "open", on: () => EV.tentacle, at: [4, 13], busy: 1 }, pry: { kind: "open", on: () => EV.EASY.tense.pry, at: [5, 14], busy: 1 }, limbs: { kind: "open", on: () => EV.EASY.tell.limbs, at: [4, 14], hall: [1], busy: 1 },
