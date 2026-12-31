@@ -20,7 +20,7 @@ EV.stage = (function () {
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=119";
+  const V = "?v=123";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -35,6 +35,10 @@ EV.stage = (function () {
   /** 그림을 늘이지 않고 문 너비만큼 가운데를 잘라 씀(그림이 모자랄 때만 늘임) */
   function setHall(n) { const k = tallNow ? "t" : "w"; let H = HALLS[n]; if (!H || !H[k] || !hung(H[k][0])) H = HALLS.h01; MIST = H.mist || 0; HUE = H.hue || 1; BOX = tallNow && H.box; FRONT = H.front; SNOW = H.snow; const A = H[k], w = Math.min(1, (DW + 2 * M) * KX / (2.707 * A[1])); HN = A[0]; WALL = (DW / 2 + M) * A[2] / w; art4 = [w, .42, .42 * Math.min(1, (TOP + .05 - EH) / 1.137), H.wet]; SIDE = { y: A[3], h: A[4], top: EH + ((A[5] || 2.07) - EH) * .42 / art4[2] }; }
   /* 복도 그림은 처음에 h01 만 받고 나머지는 뒤에서 받아 둠. 그래픽 메모리에는 지금 층 · 다음 층 것만 올림 */
+  /* 함께 하기: 휴대폰마다 화면 비율이 달라 KX · WALL · TOP 이 다름. 판을 계산하는 동안(js/duo.js)은 두 휴대폰이 방장의 값(lens)을 쓰고, 그릴 때는 자기 값으로 옮겨 그림(fit) */
+  let lens = null; const kx = () => (lens ? lens.kx : KX), room = (k) => { const H = HALLS[st.hall] && HALLS[st.hall].t ? HALLS[st.hall] : HALLS.h01, A = H.t, w = Math.min(1, (DW + 2 * M) * k.kx / (2.707 * A[1])); return { WALL: (DW / 2 + M) * A[2] / w, SIDE: { y: A[3], h: A[4], top: EH + ((A[5] || 2.07) - EH) / Math.min(1, (k.top + .05 - EH) / 1.137) }, aisle: !!H.aisle }; };
+  /** 방장의 자리를 내 화면으로: 문 앞은 문 너비를, 벽 쪽은 내 벽을 따름. 되돌리는 함수를 돌려줌 */
+  function fit(k) { if (!k || Math.abs(k.kx - KX) < 1e-4) return () => {}; setHall(st.hall); const w = room(k).WALL, r = WALL / w, was = [...new Set(st.figs)].map((f) => [f, f.x]); for (const [f, x] of was) if (x) f.x = x * (1 + (r - 1) * Math.min(1, Math.abs(x) / w)); return () => { for (const [f, x] of was) f.x = x; }; }
   let SNOW = 0, FRONT = 0, HUE = 1, MIST = 0, BOX = null; const got = {}, want = (n) => { const H = HALLS[n], A = H && H[tallNow ? "t" : "w"]; return A && A[0]; };
   function fetchHall(n) { const p = want(n); if (!p || p.startsWith("h01") || got[p]) return got[p] && got[p].all; const names = [0, 1, 2, 3, 4, 5].map((i) => p + i).concat(HALLS[n].box && tallNow ? p + "box" : []), o = got[p] = { im: null, on: false }; o.all = Promise.all(names.map((f) => load(`img/hall/${f}.webp${V}`).then((i) => [f, i]))).then((a) => { o.im = a; }).catch(() => { delete got[p]; }); return o.all; }
   const hung = (p) => p.startsWith("h01") || !!(got[p] && got[p].on);
@@ -583,5 +587,5 @@ EV.stage = (function () {
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { human: HUMAN, near: nearHas, spot, px, fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get HW() { return DW * KX / 2; }, get WALL() { setHall(st.hall); return WALL; }, get aisle() { return !!(HALLS[st.hall] || {}).aisle && tallNow; }, get side() { setHall(st.hall); return SIDE; }, put, patch, img, init, draw, st, geo: () => ({ CX, CY, S, KX, E, EH }), size, sign, LY, rest };
+  return { human: HUMAN, near: nearHas, spot, px, fetchHall, hang, doors, flat, HALLS, set lens(v) { lens = v; }, fit, get KX() { return kx(); }, get TOP() { return lens ? lens.top : TOP; }, get HW() { return DW * kx() / 2; }, get WALL() { if (lens) return room(lens).WALL; setHall(st.hall); return WALL; }, get aisle() { return lens ? room(lens).aisle : !!(HALLS[st.hall] || {}).aisle && tallNow; }, get side() { if (lens) return room(lens).SIDE; setHall(st.hall); return SIDE; }, put, patch, img, init, draw, st, geo: () => ({ CX, CY, S, KX, E, EH }), size, sign, LY, rest };
 })();

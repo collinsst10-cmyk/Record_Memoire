@@ -1077,6 +1077,7 @@
       EV.music.ride(!!(kind || jump) || i === list.length - 1 || i >= list.length); await easyRide({ from: prev, n, plain: !!g.grief, d: long, kind, jump, inside: !kind && !jump && !mon && !g.grief && within(i, n) || null, side: pick([-1, 1]), maw: mon ? mon.maw : 0, hop: kind === "pass" ? hop++ : 0, mon, pal, trail: bare(list[i]), dim: (list[i] || []).some(DARK), light: lightAt(i, (list[i] || []).some(DARK)), gloom: gloomAt(i), figs: (g.ready = early(list[i])) ? [g.ready] : crowd(list[i]) }); if (g !== me || g.over) return;
       if (mon) { count(); if (!mon.maw) A.bad(g.miss, false, true, mon.kind); await wait(3); }
     };
+    if (g.duo && g.duo.go.stuck >= 2 && g.duo.go.keep.i === g.i) { const i = g.i, out = list[i].filter((x) => /^[HN]:/.test(x)).map((x) => x.split(":")[1]); list[i] = ["E:"]; delete win[i]; delete plan[i]; g.cast = g.cast.filter((h) => !out.includes(h) || g.aboard.includes(h) || g.left.includes(h)); count(); }          // 이 층에서 두 번이나 어긋남: 빈 층으로
     for (let i = g.i || 0; i < list.length; i++) {
       g.i = i; if (g.duo) { EV.duo.seed(g.duo.go.seed + i * 977); g.kept = { i, aboard: g.aboard.slice(), left: g.left.slice(), miss: g.miss, at: g.at }; } if (halls[i + 1]) [1, 2].forEach((k) => halls[i + k] && S.fetchHall(hallOf(halls[i + k])));
       await go(i, num[i]); if (g !== me || g.over) return; hard = list[i].some((x) => x[0] === "M" || x.endsWith(":sil")); await easyFloor(list[i]); if (g !== me || g.over) return; prev = num[i]; await wait(.7); if (g !== me) return;
@@ -1227,7 +1228,7 @@
   function frame(ms) {
     requestAnimationFrame(frame); if (document.hidden) return;
     const busy = g && !paused && (!g.shut || EV.duo.on), gap = busy || (g && !paused && (st.door > 0 || (st.press && st.press.q))) ? 15 : 32; if (ms - last < gap) return;                    // 문이 닫혀 있을 때는 초당 30번만 그려 발열을 줄임
-    const dt = Math.min(.05, (ms - last) / 1000); last = ms; st.press = EV.button.step(dt); const draw = () => { st.calm = calm; S.draw(clock); EV.cue.draw(); EV.pounce.tick(clock); };
+    const dt = Math.min(.05, (ms - last) / 1000); last = ms; st.press = EV.button.step(dt); const draw = () => { st.calm = calm; const back = S.fit(g && g.duo && g.duo.go.lens); try { S.draw(clock); } finally { back(); } EV.cue.draw(); EV.pounce.tick(clock); };
     if (EV.duo.on) { if (paused) draw(); else EV.duo.pump(dt).then((ok) => ok && draw()); return; } if (!paused) tick(dt); draw();
   }
   /** 판의 시간을 dt 만큼. 함께 하기에서는 js/duo.js 가 두 휴대폰에서 똑같이 부름 */
@@ -1278,9 +1279,10 @@
   EV.duo.bind({ act, tick, clock: () => clock, full: () => full, unlock: () => A.unlock(), hush: (v) => A.pause(v || paused), paused: () => paused, quit: home,
     name(v) { if (v) LS.setItem("ev.name", v); return LS.getItem("ev.name") || ""; }, status: () => ({ f: full ? 1 : 0, soft: soft ? 1 : 0, calm: calm ? 1 : 0, c: Math.ceil(clock) }),
     /** 방장이 정하는 것: 저장값 · 층 순서 · 창의 자리 */
-    make() { const store = {}; for (const k of STORE) if (LS.getItem(k) != null) store[k] = LS.getItem(k); ahead = ahead || shuffle(); const o = { store, ahead, pane: EV.fx.win().x }; ahead = null; return o; },
+    make() { const store = {}; for (const k of STORE) if (LS.getItem(k) != null) store[k] = LS.getItem(k); ahead = ahead || shuffle(); const o = { store, ahead, pane: EV.fx.win().x, lens: { kx: S.KX, top: S.TOP } }; ahead = null; return o; },
     begin(go) { if (!go.keep) LS.setItem("ev.runs", (+LS.getItem("ev.runs") || 0) + 1); if (!go.keep && go.ahead) { let o = {}; try { o = JSON.parse(LS.getItem("ev.seen")) || {}; } catch (e) { o = {}; } LS.setItem("ev.seen", JSON.stringify(EV.deal.note(o, go.ahead.mark))); } if (g && g.duo) [soft, calm] = g.duo.was; begin(false, false, true, go); },
-    keep: () => Object.assign({}, g.duo.go, { keep: g.kept, seed: g.duo.go.seed + 13, plan: g.duo.go.plan ?? g.duo.go.seed, run: undefined }), print: () => { let h = 7; const add = (v) => { h = (Math.imul(h, 31) + (typeof v === "number" ? Math.round(v * 1e3) : String(v).split("").reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7))) | 0; }; [clock, g.i, st.door, g.aboard.length, g.left.length, timers.length, off, blink, g.miss, EV.mash.count].forEach(add); for (const f of st.figs) [f.rig, f.x, f.y, f.ph].forEach((v) => add(v || 0)); return h; },
+    lens: () => (g && g.duo ? g.duo.go.lens : null), stuck: () => { const o = g.duo.go; return o.stuck >= 2 && o.keep.i === g.kept.i; },
+    keep: () => Object.assign({}, g.duo.go, { stuck: g.duo.go.keep && g.duo.go.keep.i === g.kept.i ? g.duo.go.stuck + 1 : 1, keep: g.kept, seed: g.duo.go.seed + 13, plan: g.duo.go.plan ?? g.duo.go.seed, run: undefined }), print: () => { let h = 7; const add = (v) => { h = (Math.imul(h, 31) + (typeof v === "number" ? Math.round(v * 1e3) : String(v).split("").reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7))) | 0; }; [clock, g.i, st.door, g.aboard.length, g.left.length, timers.length, off, blink, g.miss, EV.mash.count].forEach(add); for (const f of st.figs) [f.rig, f.x, f.y, f.ph].forEach((v) => add(v || 0)); return h; },
     /** 상대가 끊겨 혼자 이어 함 */
     solo() { if (g && g.duo) { lent = null; [soft, calm] = g.duo.was; g.duo = null; g.halved = false; EV.mash.alone(DU.mash); EV.moth.alone(clock); EV.inside.act(1 - EV.duo.me, "ilet"); if (st.shroud) st.shroud.need = EV.shroud.NEED; doorTo && (st.door = Math.max(st.door, .99)); } } });
   /* 19세 안내: 처음 한 번만(이 기기에 저장). 스스로 누르는 확인일 뿐임 */
