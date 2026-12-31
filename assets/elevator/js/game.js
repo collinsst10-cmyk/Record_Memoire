@@ -835,7 +835,7 @@
       h.walk = clock; const t1 = (G.from - G.at) / G.v, all = t1 + (G.at - T.end) / G.v2; let n = 0;
       await until(() => { const e = clock - h.walk, k = Math.floor(Math.min(e, t1) / G.step + Math.max(0, e - t1) / G.step2); if (h.face == null && e >= t1 && !g.shut) { h.face = clock; if (as) off1(G.dark); } if (k !== n) { n = k; if (st.door > 0) A.step(Math.max(.3, (e < t1 ? G.from - G.v * e : G.at - G.v2 * (e - t1)) * 2.4 - 2), { shoe: "shoe" }); } return g !== me || g.over || g.shut || e >= all; });
     } else for (let n = 0; n < 3; n++) { if (n) { await off1(T.dark); if (gone()) return; } h.pose = n; if (n === 1) { h.face = clock; if (!soft) jolt(.35); } if (await shutIn(T.stand[n] * (soft && n ? T.soft : 1)) || gone()) break; }
-    if (gone()) return; if (g.shut) { g.pane = true; learn("nun"); return; } if (!calm) { dim(true); A.cut && A.cut(T.out); await wait(T.out); if (g !== me) return; dim(false); } await seized(me, h, T, "nun", "back", as ? "nunas" : "nun");
+    if (gone()) return; if (g.shut) { g.pane = true; learn("nun"); return; } if (!calm) { dim(true); A.cut && A.cut(T.out); await wait(T.out); if (g !== me) return; dim(false); } await seized(me, h, T, "nun", "nun", as ? "nunas" : "nun");
   }
   /** 멀리 떠 있는 수녀의 얼굴. 덮치지 않음. S:nun:gone 등이 깜박이면 사라지고 1.5~4초 뒤 주민이 옴 · S:nun 지켜보는 채로 주민이 오고, 주민 몸에 가린 사이 사라짐. 먼저 닫으면 뒤에 적은 주민을 두고 온 것 */
   async function nunFar(how) {
