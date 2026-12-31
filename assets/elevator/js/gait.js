@@ -132,10 +132,10 @@ EV.gait = (function () {
   }
   /** 후다다닥(기획팀 3): 서 있던 자리에서 곧바로 전속력. 발은 사람보다 잘고 빠르게, 한 발 한 발 길이와 박자가 고르지 않고 어깨와 고개가 따로 흔들림. time 초에 문턱까지, 멈추지 않고 넘어감. R 은 무작위 0~1 */
   function dart({ from = 9.6, time = 2.4, R = Math.random } = {}) {
-    const K = [], D = from + .3, up = .28, v0 = from / (time - up / 2), n = Math.ceil(D / .5), st = Array.from({ length: n + 4 }, (_, i) => .5 * (1 + (R() - .5) * .5) * (i ? 1 : .7)); let y = from, i = 0, d = 0, t = 0;
+    const K = [], D = from + .3, up = .28, v0 = from / (time - up / 2), n = Math.ceil(D / .5), st = Array.from({ length: n + 4 }, (_, i) => .68 * (1 + (R() - .5) * .5) * (i ? 1 : .7)); let y = from, i = 0, d = 0, t = 0;
     for (; y > -.3 && t < 9; t += HZ) {
-      const v = v0 * (t < up ? ss(t / up) : 1); y -= v * HZ; d += v * HZ; while (d > st[i] && i < st.length - 1) { d -= st[i]; i++; } const q = (i + d / st[i]) / 2, go = ss(t / .16), w = Math.sin(2 * Math.PI * q), odd = (st[i] - .5) * 2.2;
-      K.push({ ...base, y, ph: .3 + q, amp: go * .95, run: go, crouch: .05 * go, lean: go * (.08 * w + .07 * odd), tilt: go * (-.12 * w + .26 * odd), armF: 0, style: { arms: .7, sway: 1.5, bob: 1.5, head: 0 }, state: "come" });
+      const v = v0 * (t < up ? ss(t / up) : 1); y -= v * HZ; d += v * HZ; while (d > st[i] && i < st.length - 1) { d -= st[i]; i++; } const q = (i + d / st[i]) / 2, go = ss(t / .16), w = Math.sin(2 * Math.PI * q), odd = (st[i] - .68) * 1.8;
+      K.push({ ...base, y, ph: .3 + q, amp: go * 1.3, run: go, crouch: .07 * go, pitch: go * (.3 + .06 * w), lean: go * (.08 * w + .07 * odd), tilt: go * (-.12 * w + .26 * odd), armF: 0, style: { arms: .5, sway: 1.7, bob: 1.8, head: .85 }, state: "come" });
     }
     return tape(K, 0);
   }
