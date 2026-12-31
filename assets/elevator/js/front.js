@@ -15,7 +15,7 @@ EV.front = (function () {
   const PICS = { hall: ["hall", "back", "turned", "near"], gap: ["gap", "face", "hand"] }, V = "?v=1";
   const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.fetchPriority = "high"; i.src = `img/screen/fr-${n}.webp${V}`; });
   const pic = {}, got = {}, fetchAll = (k) => got[k] || (got[k] = Promise.all(PICS[k].map((n) => load(n).then((i) => (pic[n] = i)))).then((a) => (got[k].ok = a.every(Boolean))));
-  const low = () => innerHeight < 640 && innerHeight > innerWidth, any = () => (low() || Math.random() < .5 ? "hall" : "gap");          // 낮은 세로 화면(아이폰 SE)에서는 문틈 장면의 세로 제목이 고르는 줄과 겹쳐 복도만
+  const low = () => innerHeight < 667 && innerHeight > innerWidth, any = () => (low() || Math.random() < .5 ? "hall" : "gap");          // 낮은 세로 화면(아이폰 SE)에서는 문틈 장면의 세로 제목이 고르는 줄과 겹쳐 복도만
   let kind = any(), first = true, go = null;
   /** 다음에 보일 장면. 아직 받지 못한 그림이면 받은 쪽으로 */
   const roll = () => { const k = any(); if (got[k] && got[k].ok) kind = k; };
