@@ -25,7 +25,7 @@ EV.held = (function () {
   function run(f, dt) {
     const b = f.box, s = SPEC[b.id]; if (!f.on || f.done && !f.rush) return; if (dt) { const v = ((b.y == null ? f.y : b.y) - f.y) / dt; b.v = b.v == null ? v : b.v + (v - b.v) * Math.min(1, dt * 5); } b.y = f.y; b.t += dt;
     if (f.turned == null) {
-      if (f.rush || f.y < Math.min(5, Math.max(1.4, (b.v || 1) * s.lead))) { f.turned = 0; b.k = 0; b.q = 0; if (s.dark && EV.turn.dark) EV.turn.dark(s.dark, 1); if (s.sound === "tear") EV.parcel.sound && EV.parcel.sound("tear", f); else EV.turn.sound && EV.turn.sound(s.sound, f, "bone"); }
+      if (f.rush || f.y < Math.min(5, Math.max(1.4, (b.v || 1) * (s.lead + (f.vl || 0))))) { f.turned = 0; b.k = 0; b.q = 0; if (s.dark && EV.turn.dark) EV.turn.dark(s.dark, 1); if (s.sound === "tear") EV.parcel.sound && EV.parcel.sound("tear", f); else EV.turn.sound && EV.turn.sound(s.sound, f, "bone"); }
       else return show(s.idle && f.y < 7 && b.t % 1.1 < .13 ? s.idle : s.first || 0);
     }
     f.turned += dt; if (f.turned < (s.from || 0)) return;
