@@ -220,3 +220,8 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - `js/twin.js`. 층에 `"H:이름", "M:twin-이름:tail"`(진짜가 앞) · `"M:twin-이름:ahead"`(가짜가 앞, 오다가 변하고 진짜가 뛰어 앞질러 탐). 이름은 `EV.twin.WHO`(park · hood · mover · jogger)만
 - 먼저 문턱을 넘는 쪽이 늘 진짜. 태운 뒤 닫을 시간은 `T.react`(1.9 → 1.6초). 단서는 하나: 가짜만 고개를 옆 사람 쪽으로 기울임. 글로 설명하지 말 것
 - 층에 넣기: 나이트메어일 때 뽑은 층 표에 `EV.twin.dress(list)`(한 판에 한두 번, 주민 수는 그대로). 노말에서는 부르지 않음
+
+## 가끔 거짓인 단서(기획팀 14, 2026-12-31, 헬 전용)
+- `js/waver.js`. 층은 `js/hell.js` 가 `list[i].lie = true` 로 고르고(`H:` 하나 · `M:` 하나 · `H:` 둘), `EV.waver.cast` 가 `H:이름:kink`(고개가 꺾임) · `H:이름:shadow` · `M:이름:shadow`(그림자) · `["H:", "H:이름:tail"]`(뒤에 붙어 발을 맞춤)로 바꿈
+- 가리는 길은 하나: 문턱까지 1.6초 남았을 때부터 이상한 것이 풀리면 주민, 그대로거나 심해지면 귀신. 이 때(`T.left`)를 늦추지 말 것. 글로 설명하지 말 것
+- 확인: localhost 에서 `EV.debug.deal({ list, halls, mark })` 의 층에 `lie = true` 를 붙이고 시작
