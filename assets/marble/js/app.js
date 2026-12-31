@@ -319,8 +319,14 @@
     Promise.resolve(show).then(() => g === gen && ST.through(() => {
       if (g !== gen) return; home.hidden = true; hud.hidden = false; document.body.classList.add("is-play"); logs = []; logEl.innerHTML = ""; shut();
       if (s.seq <= 3) { D = veil(clone(s)); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); } else if (net.mine != null && S.phase !== "end" && CS.isOpening(S, net.now())) { D = veil(CS.opening(S)); seen = 0; scene.setView(D); drawPlates(); HUD.settle(D, true); } /* 컴퓨터가 먼저 둔 수도 처음부터 보여 줌 */ else { jumpTo(S); if (S.phase === "end") finale = S.id; } fit(); CM.sound.state(D);
-    }, "down")).then(() => { if (g !== gen) return; entering = false; if (S) pump(); });
+    }, "down")).catch((e) => { if (g === gen && S) reopen(e); }).then(() => { if (g !== gen) return; entering = false; if (S) pump(); });
   }
+  // 판을 여는 중에 오류가 났을 때: 지금 모습으로 한 번 더 열어 보고, 그래도 안 되면 첫 화면으로(온라인은 방에서 나가지 않아 「하던 방으로 돌아가기」로 다시 들어감). 까닭은 글로 남겨 캡처로 알 수 있게
+  function reopen(e) {
+    console.error("판 열기", e); try { home.hidden = true; hud.hidden = false; document.body.classList.add("is-play"); shut(); jumpTo(S); fit(); if (S.phase === "end") finale = S.id; CM.sound.state(D); } catch (x) { console.error("판 다시 열기", x); giveUp(x); }
+  }
+  function giveUp(e) { if (net && net.close) net.close(); lost(`화면을 열지 못해 첫 화면으로 왔어요. 다시 들어가 주세요. (${String((e && e.message) || e).slice(0, 60)})`); }
+  function lost(t) { CM.talk.clear(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); toast(t); gen++; CM.sound.state(null); running = entering = false; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }
   let early = 0, told = 0; const sideOf = (x) => (x / innerWidth) * 2 - 1; // 화면 가로 자리 → 소리가 나는 쪽(-1 ~ 1)
   async function pump() {
     if (running || entering) return; running = true; HUD.time(null); const g = gen; await LV.done(S.log.find((x) => x.n > seen)); if (g !== gen) return; clearUI();
@@ -484,7 +490,7 @@
   /* ---------- 끝 ---------- */
   // 처음 끝났을 때는 구름을 지나 승리 화면으로. 다시 열 때(설정을 닫음 · 새로 들어옴)는 바로
   function ending() {
-    if (closing) return; if (finale === S.id) return result(false); finale = S.id; closing = true; const g = gen; ST.through(() => { if (g === gen && S) result(true); }, "up").then(() => { closing = false; });
+    if (closing) return; if (finale === S.id) return result(false); finale = S.id; closing = true; const g = gen; ST.through(() => { if (g === gen && S) result(true); }, "up").catch((e) => { console.error("결과 화면", e); if (g === gen && S) giveUp(e); }).then(() => { closing = false; });
   }
   function result(first) {
     const w = S.win, self = meSeat(), r = S.players.map((p, k) => k).sort((a, b) => (w.seats.includes(b) - w.seats.includes(a)) || w.worth[b] - w.worth[a]), won = net.mine == null ? w.seats.some((k) => S.players[k].kind !== "com") : w.seats.includes(net.mine); if (first) { CM.sound.finish(won, w.teams.length > 1); snd(won ? "win" : "lose", .6); }
@@ -493,7 +499,7 @@
     open(`${fete}<article class="end"><header class="end__h"><h2>${A.word("win", "승리!") || "승리!"}</h2><p><b>${who}</b><span>${w.teams.length > 1 ? "공동 " : ""}${esc(V.RULES[w.why].name)}</span></p></header><div class="end__b">${TU.totals(S, w)}<div class="end__r">${r.map((k, n) => `<div class="${w.seats.includes(k) ? "is-win" : ""}" style="--c:${color(k)}"><em>${n + 1}</em><i>${A.face(k, S.players[k].char)}</i><b>${k === self ? `<u class="end__me">나</u>` : ""}${esc(S.players[k].name)}${S.opt.team ? TU.badge(S.players[k].team) : ""}${U.style(S, S.styles || (room && room.styles), k)}</b><span>${S.players[k].alive ? M(w.worth[k]) : "파산"}</span></div>`).join("")}</div><div class="two"><button class="bt" id="goHome">첫 화면으로</button><button class="bt bt--go" id="goAgain">${won ? "한 판 더" : "다시 붙기!"}</button></div></div></article>`, "is-end");
     $("#goHome").onclick = exit; if ($("#goAgain")) $("#goAgain").onclick = async () => { if (room) { try { await net.ask({ op: "again" }); } catch (e) { toast(e.message); } } else startLocal(last); };
   }
-  async function exit() { H.close(); CM.talk.clear(); ST.free(); MC.drop(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); gen++; CM.sound.state(null); running = entering = false; const n = net, board = !hud.hidden; net = null; room = null; S = D = null; const out = () => { shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }; if (board) await ST.through(out, "up"); else out(); if (n) await n.leave(); }
+  async function exit() { H.close(); CM.talk.clear(); ST.free(); MC.drop(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); gen++; CM.sound.state(null); running = entering = false; const n = net, board = !hud.hidden; net = null; room = null; S = D = null; const out = () => { shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }; if (board) await ST.through(out, "up").catch((e) => { console.error("나가기", e); menu(); }); else out(); if (n) await n.leave(); }
 
   /* ---------- 설정 ---------- */
   const setPref = (k, v) => { pref[k] = v; keepPref(); scene.speed(rate()); };
@@ -574,7 +580,7 @@
   async function go(code, nm, key) {
     picking = false; document.body.classList.remove("is-invite");
     show(ST.boot("방에 연결하는 중")); gen++; running = entering = false; S = D = null;
-    try { net = await CM.net.online({ code, key, name: nm, opt: { mode: last.mode }, onWait: (c, cancel) => L.wait({ show, home }, c, cancel), onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("signal", .55); }, onTalk: (k, id) => CM.talk.show(k, id), onShow: LV.got, onLost: (t) => { CM.talk.clear(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); toast(t); gen++; CM.sound.state(null); running = entering = false; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { if (e.code === "login") return login(); if (e.message) toast(e.message); if (["noroom", "started", "refused", "cancel", "link"].includes(e.code)) CM.net.forget(); if (e.code === "link" || e.code === "noroom") inv = null; const u = new URL(location.href); ["room", "key"].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, "", u); menu(); }
+    try { net = await CM.net.online({ code, key, name: nm, opt: { mode: last.mode }, onWait: (c, cancel) => L.wait({ show, home }, c, cancel), onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("signal", .55); }, onTalk: (k, id) => CM.talk.show(k, id), onShow: LV.got, onLost: lost, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { if (e.code === "login") return login(); if (e.message) toast(e.message); if (["noroom", "started", "refused", "cancel", "link"].includes(e.code)) CM.net.forget(); if (e.code === "link" || e.code === "noroom") inv = null; const u = new URL(location.href); ["room", "key"].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, "", u); menu(); }
   }
   function onRoom(r, h) {
     const from = room && room.status, drew = !!(room && room.draw); room = r; here = h; if (!net) return; A.team(r.opt.team); L.live({ net, send }, r); if (from === "play" && r.status === "lobby") toast("모두 그만두기로 해서 대기실로 돌아왔어요."); if (from === "end" && r.status === "lobby") toast("한 판 더!"); CM.voice.sync(net, r); if (r.status !== "lobby") { if (!sigOn && r.status === "play" && r.game.opt.team) { sigOn = true; TU.signals((id) => net.signal(id).catch(() => toast("신호를 보내지 못했어요."))); } if (sigOn && r.status === "end") { sigOn = false; TU.stop(); } picking = false; if (D && !running) drawPlates(); return; }
