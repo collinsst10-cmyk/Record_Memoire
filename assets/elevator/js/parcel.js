@@ -5,8 +5,8 @@
  */
 window.EV = window.EV || {};
 EV.parcel = (function () {
-  /* seen 첫 들썩임이 시작되는 자리(m) · bump 들썩이는 때 [시작, 끝](초) · open 벌어지기 시작해 문턱까지의 초(turn.js 의 lead 와 같은 뜻, 2.1초보다 길게) · up 벌어진 뒤 그림마다 바뀌는 때(초) */
-  const T = { seen: 5.15, bump: [[0, .12], [.3, .42]], open: 2.4, up: [0, .22, .3, .38] }, N = 6;
+  /* seen 첫 들썩임이 시작되는 자리(m) · bump 들썩이는 때 [시작, 끝](초) · open 벌어지기 시작해 문턱까지의 초(turn.js 의 lead 와 같은 뜻, 2.1초보다 길게) · glass 막힌 뒤 상자에서 나온 손이 유리를 치는 때(초) · up 벌어진 뒤 그림마다 바뀌는 때(초) */
+  const T = { seen: 5.15, bump: [[0, .12], [.3, .42]], open: 2.4, up: [0, .22, .3, .38], glass: [.4, 1.05, 1.5] }, N = 6;
   let set = null;
   const calc = (I, x, w) => { const c = document.createElement("canvas"); c.width = w; c.height = I.height; c.getContext("2d", { willReadFrequently: true }).drawImage(I, -x, 0); return c; };
   function ready() {
@@ -25,9 +25,16 @@ EV.parcel = (function () {
       if (b.t == null) { if (f.y > T.seen || f.sil) return; b.t = 0; b.k = 0; } else b.t += dt;
       const j = T.bump.findIndex(([s, e]) => b.t >= s && b.t < e); if (j >= b.k) { b.k = j + 1; EV.parcel.sound && EV.parcel.sound("bump", f); } show(j < 0 ? 0 : 1); return;
     }
+    if (f.rush && EV.stage.st.door <= 0 && f.turned > T.up[3]) return strike(f, dt);
     f.turned += dt * (f.rush ? 1.6 : 1); const t = f.turned, n = T.up.filter((u) => t >= u).length;
     if (n > b.n) { if (n === 3) EV.parcel.sound && EV.parcel.sound("out", f); b.n = n; if (n === 4) b.next = t + .3; }
     if (n < 4) return show(n); if (t > b.next) { b.alt = !b.alt; b.next = t + (b.alt ? .08 + .1 * Math.random() : .14 + .3 * Math.random()); } show(b.alt ? 5 : 4);          // 다 나온 뒤에는 고르지 않은 박자로 허우적거림
+  }
+  /** 막혔을 때: 기사 손이 아니라 상자에서 나온 손이 유리를 침. 몸째 조금 물러났다가 부딪힘 */
+  function strike(f, dt) {
+    const b = f.box; if (b.g == null) { b.g = 0; b.h = 0; } b.g += dt; const t = T.glass[b.h]; if (t == null) return show(b.g % .9 < .12 ? 5 : 4);
+    const u = b.g - (t - .16); if (u < 0) return show(4); if (u < .1) { show(5); f.y = Math.min(.42, f.y + dt * 3); return; } f.y = Math.max(.13, f.y - dt * 6); show(4);
+    if (b.g >= t) { f.y = .13; EV.parcel.hit && EV.parcel.hit(f, b.h); b.h++; }
   }
   return { make, run, ready, show, T };
 })();

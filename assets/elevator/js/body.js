@@ -35,7 +35,7 @@ EV.body = (function () {
         const strip = (a, b, head) => { for (const [x0, x1, sd] of [[xl, 0, 1], [0, xr, -1]]) quad(v(b, x0, head, sd), v(b, x1, head, sd), v(a, x0, head, sd), v(a, x1, head, sd)); };
         for (let i = 0; i < rows.length - 1; i++) strip(rows[i], rows[i + 1], false); const jw = S.r.jaw; if (jw && (o.tl || o.neck)) { const a = jw.w * h; quad(v(o.nk + 1e-4, -a, true, 1), v(o.nk + 1e-4, a, true, -1), v(jw.z, -a, true, 1), v(jw.z, a, true, -1)); }          // 턱이 목 선보다 아래까지 오는 얼굴은 턱도 고개를 따라감
         if (o.neck > .02) { const a = .036 * h, b = jw ? jw.z : o.nk, p = v(o.nk - .012, -a, false, 0), r = v(o.nk - .012, a, false, 0), s = v(b, -a, true, 0), t2 = v(b, a, true, 0); p[5] = r[5] = .62; s[5] = t2[5] = .45; quad(s, t2, p, r); }          // 늘어난 목
-        if (S.r.headw) { const a = S.r.headw * h, e = o.nk + 1e-4; for (const [x0, x1, sd] of [[xl, -a, 1], [a, xr, -1]]) quad(v(1, x0, false, sd), v(1, x1, false, sd), v(e, x0, false, sd), v(e, x1, false, sd)); quad(v(1, -a, true, 1), v(1, a, true, -1), v(e, -a, true, 1), v(e, a, true, -1)); } else          // 어깨가 머리만큼 높은 몸은 가운데만 머리
+        if (S.r.headw) { const a = S.r.headw * h, e = o.nk - .003; for (const [x0, x1, sd] of [[xl, -a, 1], [a, xr, -1]]) quad(v(1, x0, false, sd), v(1, x1, false, sd), v(e, x0, false, sd), v(e, x1, false, sd)); quad(v(1, -a, true, 1), v(1, a, true, -1), v(e, -a, true, 1), v(e, a, true, -1)); } else          // 어깨가 머리만큼 높은 몸은 가운데만 머리
         strip(o.nk + 1e-4, 1, true);
       },
     }, L = f.lean || 0;
