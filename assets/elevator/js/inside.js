@@ -10,7 +10,7 @@ EV.inside = (function () {
   /* 숫자는 초. give 얼굴이 보인 때부터 막을 시간 · soft 「덜 놀라게」 · nudge 손을 안 대면 저 혼자 움직여 보여 주는 때 · late 바로 안 나올 확률(콜린스 「바로 나오거나 안나오다가 나중에 나오거나」) · ajar 조금 열린 뚜껑을 올려다보는 동안 · calm 시선이 내려온 뒤 다시 터질 때까지 · face 뚜껑이 들리고 얼굴까지 · pull 다 닫는 데 끌어내릴 길이(화면 높이의 비율) */
   const T = { give: 2.8, soft: 3.8, nudge: 1.4, look: .42, hatch: { knock: [.5, 1.15], crack: 1.75, face: .5, pull: .15, late: .5, ajar: [1.4, 2.6], calm: [.9, 2.4] }, rider: { shake: 1.5, dark: .4, swipe: 40 } };
   const LOOK = .56, C = .95, F = .81, OPEN = .8, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));          // LOOK 천장이 차지하는 화면 높이 · C 눈에서 천장까지(m) · F 화면 너비에 대한 초점 거리 · OPEN 뚜껑이 들린 각(라디안)
-  const GRIP = 124 / 1284;                                                   // hatch-hands 그림에서 뚜껑 가장자리의 높이(scripts/elevator/inside.py)
+  const GRIP = 133 / 1252;                                                   // hatch-hands 그림에서 뚜껑 가장자리의 높이(scripts/elevator/inside.py)
   const HX = .285, Y0 = .47, Y1 = .86;                                        // 뚜껑: 반 너비 · 가까운 쪽(경첩) · 먼 쪽(열리는 쪽)
   let force = null, cv, k, pics = {}, G = null, run = null, base = null, key = "", look = 0;
   const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/inside/${n}.webp?v=1`; });
@@ -59,7 +59,7 @@ EV.inside = (function () {
   }
   /* 그림: 너비를 정해 점 단위로 찍음. 크기가 바뀔 때만 다시 줄임 */
   const small = {}; function shot(n, w) { const i = pics[n], id = n + Math.round(w); if (small[id]) return small[id]; const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(w * i.height / i.width); const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, c.width, c.height);
-    const I = g.getImageData(0, 0, c.width, c.height), d = I.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; for (let o = 0; o < d.length; o += 4) { const p = o / 4, q = (B[(p / c.width & 3) * 4 + (p % c.width & 3)] / 16 - .5) * 9; d[o + 3] = d[o + 3] > 120 ? 255 : 0; for (let e = 0; e < 3; e++) d[o + e] = Math.round((d[o + e] + q) / 13) * 13; } g.putImageData(I, 0, 0); return (small[id] = c); }          // 배경과 같은 점: 가장자리는 딱 끊고 명암을 몇 단으로
+    const I = g.getImageData(0, 0, c.width, c.height), d = I.data; for (let o = 0; o < d.length; o += 4) { d[o + 3] = d[o + 3] > 120 ? 255 : 0; for (let e = 0; e < 3; e++) d[o + e] = Math.round(d[o + e] / 9) * 9; } g.putImageData(I, 0, 0); return (small[id] = c); }          // 배경과 같은 점: 가장자리는 딱 끊고 명암을 몇 단으로
 
   function ceiling(r, t) {
     if (!EV.stage.st.cab) { k.fillStyle = "#020303"; k.fillRect(0, 0, W, H); return; }          // 등이 나간 사이

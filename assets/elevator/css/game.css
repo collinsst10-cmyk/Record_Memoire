@@ -153,11 +153,11 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .end__n .faces { flex-wrap: wrap; justify-content: center; } @media (orientation: portrait) { .end__n .faces { display: grid; grid-template-columns: repeat(6, auto); justify-content: center; } }
 
 /* 첫 화면(js/front.js): 등이 나가면 제목도 함께 어두워짐. 켜고 끄는 단추는 「설정」 안에 */
-#home h1 { position: relative; } #bleed { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 250 / 96; pointer-events: none; image-rendering: pixelated; }
-#home h1 canvas { filter: brightness(.9); } body.is-out #home h1 canvas { filter: brightness(.3); } body.is-out .hm__p { opacity: .35; }
+#home h1 { position: relative; }
+#home h1 canvas { filter: brightness(.9); } 
 #home .hm__p { margin: calc(var(--dot) * 14) 0 calc(var(--dot) * 10); color: #aab3ab; } #home .bt--go { background: #171310; color: #e6dcc0; box-shadow: inset 0 0 0 var(--dot) #7a2018, 0 0 0 var(--dot) #050707; }
 .hm__s { display: flex; gap: calc(var(--dot) * 14); } .hm__s > * { min-height: 44px; padding: 0 8px; display: grid; place-items: center; font-size: calc(var(--fd) * 12); color: #8f978f; } #opts { margin: 0; } #opts[hidden] { display: none; } #home .hm__w { color: #6f756f; }
-@media (orientation: landscape) { #bleed { left: calc(var(--dot) * -5); width: calc(var(--dot) * 250); } #home { background: linear-gradient(to right, rgb(4 5 5 / .9) 20%, rgb(4 5 5 / .4) 42%, rgb(4 5 5 / 0) 60%); } .hm__s { margin-left: -8px; } }
+@media (orientation: landscape) { #home { background: linear-gradient(to right, rgb(4 5 5 / .9) 20%, rgb(4 5 5 / .4) 42%, rgb(4 5 5 / 0) 60%); } .hm__s { margin-left: -8px; } }
 @media (orientation: portrait) { #home { background: linear-gradient(to top, rgb(4 5 5 / .96) 26%, rgb(4 5 5 / .5) 42%, rgb(4 5 5 / 0) 56%); } }
 
 /* 게임 중 표시(화면팀 8, js/hud.js) */
@@ -249,3 +249,21 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 #inside { position: fixed; left: 0; top: 0; z-index: 2; touch-action: none; image-rendering: pixelated; will-change: transform; } #inside[hidden] { display: none; }
 .is-look :is(#cv, #cctv, #sign, #ctl, #top #count) { translate: 0 var(--look); }
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
+
+/* 첫 화면 두 가지(화면팀 7). 그림이 주인공이고 글자는 작게, 단추는 상자 없이. data-front 는 front.js 가 정함 */
+#home, #home nav { background: none; }
+#home h1 canvas { filter: none; width: calc(var(--w, 326) / 1.5 * 1px); height: calc(var(--h, 66) / 1.5 * 1px); margin: 0; }
+#home nav { display: flex; flex-direction: column; gap: 2px; width: auto; }
+#home .bt--go { min-width: 0; min-height: 52px; padding: 0 18px; background: none; box-shadow: none; color: #e4e2d0; font-family: "EVdot", sans-serif; font-size: 24px; letter-spacing: .3em; margin-right: -.3em; white-space: nowrap; }
+#home nav:has(.bt + .bt) .bt--go { font-size: 21px; min-height: 48px; letter-spacing: .18em; margin-right: -.18em; }
+#home .bt--go:active { color: #fff; transform: none; } #home .hm__s > * { font-size: 12px; color: #8b938c; text-decoration: none; } #home .hm__w { font-size: 10px; line-height: 1.6; color: #7f8780; } #home #rec { margin: 0; font-size: 12px; color: #7f8780; } #home #eased { margin: 0; }
+@media (orientation: portrait) {
+  #home { padding: 0; } #home > * { position: absolute; }
+  #home h1 { position: absolute; left: 50%; top: 15.6%; transform: translateX(-50%); } #home nav { left: 0; right: 0; bottom: calc(var(--sb) + 84px); align-items: center; }
+  #home .hm__s { left: 16px; right: 16px; bottom: calc(var(--sb) + 14px); justify-content: space-between; margin: 0; } #home .hm__w { left: 0; right: 0; bottom: calc(var(--sb) + 20px); text-align: center; pointer-events: none; }
+  #home #rec { left: 0; right: 0; bottom: calc(var(--sb) + 62px); } #home #eased { left: 0; right: 0; top: calc(var(--st) + 8px); }
+  [data-front="gap"] #home h1 { left: auto; right: 14px; top: 10.9%; transform: none; } [data-front="gap"] #home nav { left: auto; right: 0; align-items: flex-end; } [data-front="gap"] #home #rec { left: auto; right: 20px; }
+  [data-front="gap"] #home .hm__s { right: auto; gap: 4px; } [data-front="gap"] #home .hm__w { left: auto; right: 20px; text-align: right; }
+}
+@media (orientation: landscape) { #home { gap: 10px; } #home .bt--go { padding: 0; } }
+.is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */
