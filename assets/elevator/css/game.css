@@ -243,3 +243,6 @@ body[data-mode="load"] #front { display: block; } #load { background: none; poin
 
 /* 근무 수칙 전체: 멈춤 · 결과에서 스스로 열 때만. 길면 종이 안에서만 넘김 */
 .paper:has(ol) { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); } .paper:has(ol) ol { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .paper:has(ol) .paper__b { flex: none; }
+.ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
+/* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
+.is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
