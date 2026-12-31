@@ -20,7 +20,7 @@ EV.red = (function () {
   async function looks() {
     await Promise.all(["office", "plain", "r1", "r2", "white"].map((n) => new Promise((ok) => { const i = new Image(), k = "lg-" + n, o = n === "office"; i.onerror = ok; i.onload = () => {          // 다리부터 보이는 연출의 두 사람(scripts/elevator/legs.py)
       EV.RIG[k] = { w: i.width / i.height, c: o ? .445 : .464, neck: .85 }; EV.body.CUT[k] = o ? { c: .445, neck: .85, hem: .445, arm: .1, bag: { x: .07, z: .21 } } : { c: .464, neck: .85, hem: .43, arm: .108, hide: 1 };
-      S.haze.add(k); S.put("w:" + k, i); S.put("b:" + k, EV.body.cut(k, i)); ok(); }; i.src = `img/who/${k}.webp?v=3`; })));
+      S.put("w:" + k, i); S.put("b:" + k, EV.body.cut(k, i)); ok(); }; i.src = `img/who/${k}.webp?v=3`; })));
     const I = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = "img/who/glass-palm.webp?v=2"; });
     HANDS.forEach(([rot, flip, lean], n) => S.put("rhand" + n, mk(PW, PH, (g) => {
       const x0 = PW / 2, y0 = 640;                                        // 손목

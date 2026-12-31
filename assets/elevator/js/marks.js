@@ -39,7 +39,7 @@ EV.marks = (function () {
     return v;
   }
   function hand(o, t, u) {
-    const mon = o.who === "mon", L = (mon ? .4 : .2) * (o.size || 1) * u, cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, sn = Math.sin(o.rot || 0), cs = Math.cos(o.rot || 0), f = o.flip ? -1 : 1, R = Math.ceil(L * .85), C = o.blood ? ink() : null, a0 = late(o, t);
+    const mon = o.who === "mon", L = (mon ? .4 : .2) * (o.size || 1) * u, cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, sn = Math.sin(o.rot || 0), cs = Math.cos(o.rot || 0), f = o.flip ? -1 : 1, R = Math.ceil(L * .85), C = o.blood ? ink() : null, a0 = late(o, t) * (o.pale || 1);
     const at = (x, y) => press(o.who, (x * cs + y * sn) * f / L, (y * cs - x * sn) / L), slide = (o.slide || 0) * u * ss((t - .1) / (o.slow || .7)), S = Math.round(slide);
     /* 미끄러진 자국: 닿은 자리마다 아래로 끌린 줄 */
     if (S > 1) for (let x = -R; x <= R; x++) { let low = -1e3, v = 0; for (let y = -R; y <= R; y++) { const p = at(x, y); if (p > .3) { low = y; v = p; } else if (low > -1e3 && y - low < S) { const k = 1 - (y - low) / S, q = hash(cx + x | 0, 3, o.n); if (q > .3) dot(cx + x, cy + y, C ? (q > .72 ? C.m : C.d) : mon ? SOOT : SKIN, k * (C ? .74 : mon ? .5 : .26) * v * (.5 + q * .5)); } } for (let y = R + 1; y < low + S; y++) { const k = 1 - (y - low) / S, q = hash(cx + x | 0, 3, o.n); if (q > .3) dot(cx + x, cy + y, C ? (q > .72 ? C.m : C.d) : mon ? SOOT : SKIN, k * (C ? .74 : mon ? .5 : .26) * v * (.5 + q * .5)); } }
@@ -104,8 +104,8 @@ EV.marks = (function () {
     for (let x = -n; x <= n; x++) {
       const e0 = Math.abs(x) / (R || 1), F = e0 < 1.05 ? fall(x) * (1.05 - e0 * .72) : 0;
       for (let y = -n; y <= n + F; y++) {
-        const yy = y > 0 ? Math.max(0, y - F) * 1.25 : y * 1.55, e = Math.hypot(x, yy) / (R || 1) + (noise((cx + x) / 4, (cy + y) / 6, o.n) - .5) * .55 + (noise((cx + x) / 11, (cy + y) / 13, o.n + 9) - .5) * .85; if (e > 1) continue; const q = noise((cx + x) / 2.4, (cy + y) / 8, o.n + 5), low = y > R * .5, thin = low && q < .3 + .25 * Math.min(1, y / (F + R));
-        dot(cx + x, cy + y, e > .9 ? C.d : q > .76 && !low ? C.h : q < .42 ? C.d : C.m, (thin ? .34 : low ? .86 : .95) * (e > .62 && !low ? Math.max(.22, 1 - (e - .62) * 2.1) * (q < .45 ? .55 : 1) : 1) * (soft ? .4 : 1));
+        const yy = y > 0 ? Math.max(0, y - F) * 1.25 : y * 1.55, e = Math.hypot(x, yy) / (R || 1) + (noise((cx + x) / 4, (cy + y) / 6, o.n) - .5) * .55 + (noise((cx + x) / 11, (cy + y) / 13, o.n + 9) - .5) * .85; if (e > 1) continue; const q = noise((cx + x) / 2.4, (cy + y) / 8, o.n + 5); if (o.sheer && q > .8 - .42 * Math.min(1, Math.max(0, .35 - y / (R || 1)))) continue; const low = y > R * .5, thin = low && q < .3 + .25 * Math.min(1, y / (F + R));
+        dot(cx + x, cy + y, e > .9 ? C.d : q > .76 && !low ? C.h : q < .42 ? C.d : C.m, (thin ? .34 : low ? .86 : .95) * (e > .62 && !low ? Math.max(.22, 1 - (e - .62) * 2.1) * (q < .45 ? .55 : 1) : 1) * (soft ? .4 : 1) * (o.sheer ? (y < 0 ? .5 : .74) : 1));
       }
     }
     for (let i = 0; i < 46 * k; i++) { const a = r() * 6.3, l = (.1 + Math.pow(r(), 1.6) * .3) * k * u, s = Math.max(.6, r() * r() * .016 * u), d = ss((t - l / u * .3) / .14); if (!d) continue; const X = cx + Math.cos(a) * l, Y = cy + Math.sin(a) * l * .9, m = Math.ceil(s); for (let y = -m; y <= m; y++) for (let x = -m; x <= m; x++) if (Math.hypot(x, y) <= s) dot(X + x, Y + y, i % 5 ? C.m : C.d, .93 * d); }
