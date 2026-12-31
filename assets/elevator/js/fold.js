@@ -10,7 +10,7 @@ EV.fold = (function () {
   const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/who/${n}.webp?v=1`; });
   async function looks() {
     const K = EV.EASY.fold; if (!K.on) return; const I = await Promise.all(N.map(load)), a = I[0]; if (I.some((i) => !i || i.width !== a.width || i.height !== a.height)) return;
-    EV.EASY.tell.bend[2] = K.tell; N.forEach((n, i) => { EV.RIG[n] = Object.assign({ w: a.width / a.height }, K.rig); EV.body.CUT[n] = i ? { hem: .06, arm: 9, legs: N[0] } : K.cut; EV.stage.put("w:" + n, I[i]); EV.stage.put("b:" + n, EV.body.cut(n, I[i])); }); on = true;
+    EV.EASY.tell.bend[1] = EV.EASY.rules.push(K.rule); EV.EASY.tell.bend[2] = K.tell; N.forEach((n, i) => { EV.RIG[n] = Object.assign({ w: a.width / a.height }, K.rig); EV.body.CUT[n] = i ? { hem: .06, arm: 9, legs: N[0] } : K.cut; EV.stage.put("w:" + n, I[i]); EV.stage.put("b:" + n, EV.body.cut(n, I[i])); }); on = true;
   }
   /** 걷는 도중 매 장면. 걸음은 건드리지 않음(문까지 fold.time 초가 안 남았을 때만 걸음을 조금 늦춤). 문이 닫히는 것을 보고 달려드는 동안에도 걸음마다 꺾임 */
   function run(f, dt, crack) {
