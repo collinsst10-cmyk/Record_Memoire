@@ -146,6 +146,8 @@ EV.stage = (function () {
   const src = {}, puffy = (n) => { if (!tex["n" + n]) up("n" + n, EV.relief.map(src[n], n[0] === "v" ? src[n].height / 4 : 0)); return "n" + n; };
   const need = [], imgs = [];
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
+  /** 이미 올린 그림의 점만 갈아 끼움(크기 같음. 불룩함 그림은 그대로) */
+  const patch = (n, i) => { if (!tex[n]) return; gl.bindTexture(gl.TEXTURE_2D, tex[n]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, i); };
   const put = (n, i) => { const o = imgs.find((x) => x[0] === n); if (o) o[1] = i; else imgs.push([n, i]); up(n, i); }, img = (n) => (imgs.find((x) => x[0] === n) || [])[1];
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
   need.push(...["rope", "sliver", "sliver-face", "crawl", "crawl-reach", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
@@ -449,5 +451,5 @@ EV.stage = (function () {
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { near: nearHas, fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get HW() { return DW * KX / 2; }, get WALL() { setHall(st.hall); return WALL; }, get aisle() { return !!(HALLS[st.hall] || {}).aisle && tallNow; }, get side() { setHall(st.hall); return SIDE; }, put, img, init, draw, st, geo: () => ({ CX, CY, S, KX, E, EH }), size, sign, LY };
+  return { near: nearHas, fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get HW() { return DW * KX / 2; }, get WALL() { setHall(st.hall); return WALL; }, get aisle() { return !!(HALLS[st.hall] || {}).aisle && tallNow; }, get side() { setHall(st.hall); return SIDE; }, put, patch, img, init, draw, st, geo: () => ({ CX, CY, S, KX, E, EH }), size, sign, LY };
 })();
