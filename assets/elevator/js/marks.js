@@ -39,7 +39,7 @@ EV.marks = (function () {
     return v;
   }
   function hand(o, t, u) {
-    const mon = o.who === "mon", L = (mon ? .4 : .2) * (o.size || 1) * u, cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, sn = Math.sin(o.rot || 0), cs = Math.cos(o.rot || 0), f = o.flip ? -1 : 1, R = Math.ceil(L * .85), C = o.blood ? ink() : null, a0 = late(o, t);
+    const mon = o.who === "mon", L = (mon ? .4 : .2) * (o.size || 1) * u, cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, sn = Math.sin(o.rot || 0), cs = Math.cos(o.rot || 0), f = o.flip ? -1 : 1, R = Math.ceil(L * .85), C = o.blood ? ink() : null, a0 = late(o, t) * (o.pale || 1);
     const at = (x, y) => press(o.who, (x * cs + y * sn) * f / L, (y * cs - x * sn) / L), slide = (o.slide || 0) * u * ss((t - .1) / (o.slow || .7)), S = Math.round(slide);
     /* 미끄러진 자국: 닿은 자리마다 아래로 끌린 줄 */
     if (S > 1) for (let x = -R; x <= R; x++) { let low = -1e3, v = 0; for (let y = -R; y <= R; y++) { const p = at(x, y); if (p > .3) { low = y; v = p; } else if (low > -1e3 && y - low < S) { const k = 1 - (y - low) / S, q = hash(cx + x | 0, 3, o.n); if (q > .3) dot(cx + x, cy + y, C ? (q > .72 ? C.m : C.d) : mon ? SOOT : SKIN, k * (C ? .74 : mon ? .5 : .26) * v * (.5 + q * .5)); } } for (let y = R + 1; y < low + S; y++) { const k = 1 - (y - low) / S, q = hash(cx + x | 0, 3, o.n); if (q > .3) dot(cx + x, cy + y, C ? (q > .72 ? C.m : C.d) : mon ? SOOT : SKIN, k * (C ? .74 : mon ? .5 : .26) * v * (.5 + q * .5)); } }

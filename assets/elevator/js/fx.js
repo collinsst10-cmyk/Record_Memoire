@@ -17,7 +17,7 @@ EV.fx = (function () {
   /** from 층에서 k 층 내려간 곳의 번호. 4층은 없는 층이라 5 다음이 3 */
   const label = (from, k) => (from > 4 && from - k <= 4 ? from - k - 1 : from - k), count = (from, to) => from - to - (from > 4 && to < 4 ? 1 : 0);
 
-  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=5`; });
+  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=6`; });
   async function looks() {
     const names = [...Object.keys(EV.EASY.people), ...EV.EASY.looks], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
     T.put("beam", mk(4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, "rgb(214 226 196/0)"); q.addColorStop(.4, "rgb(214 226 196/.17)"); q.addColorStop(.6, "rgb(214 226 196/.17)"); q.addColorStop(1, "rgb(214 226 196/0)"); g.fillStyle = q; g.fillRect(0, 0, 4, 64); }));
@@ -113,7 +113,7 @@ EV.fx = (function () {
     sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
     /* 층의 불은 도중에 밝아지거나 어두워지지 않음. 켜진 층은 켜진 채로, 꺼진 층은 꺼진 채로 지나감 */
     const P = {}; if (o.kind || o.jump === "drop") { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; } else for (let j = 1; j < o.n; j++) P[j] = EV.passby.floor(o.plain ? 0 : label(o.from, j), q - j);          // 서지 않고 지나가는 층(passby.js)
-    P[o.n] = { light: end, figs: o.figs, grey: o.gloom ? 1 : 0 }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
+    P[o.n] = { light: end, figs: o.figs, grey: o.gloom ? 1 : 0 }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q); else if (!o.kind && !o.plain) EV.passby.tick(o, u, q);
     if (o.mist) { const g = o.mist.g, b = 1 - u / 2.4; st.glass = b > .05 ? [Object.assign({}, g, { z: g.z + g.h * (1 - b) / 2, w: g.w * b, h: g.h * b })] : null; }
     if (o.kind === "press") {          // 콘크리트에 붙어 있던 것이 벽과 함께 올라오다 유리를 붙잡고 멈춤 → 손을 댐 → 놓치고 아래로 떨어짐. 손자국은 남아 문이 열릴 때 문짝과 함께 비켜남
       const V = o.n * (T.TOP + EV.door.GAP * st.move.gap) / (o.d - .925), IN = 1.9, OUT = o.d - 1.9, F = Math.min(1, T.KX * .72), fall = Math.max(0, u - OUT), dz = -glide(IN - u, V, .45) / F - 5 * fall * fall, near = ss((u - IN + .45) / .45), z1 = W.z1 || T.TOP * .918, H = z1 - (W.z0 || T.TOP * .3), at = (v) => 1.4 + (z1 - H * v - 1.4) / F;          // at(v) 창 위 끝에서 v 만큼 내려온 높이
