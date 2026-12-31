@@ -36,6 +36,7 @@ EV.flood = (function () {
       float f=v.y*(1.+.13*(n1(X*1.7+3.)-.5)+.07*(n1(X*5.3+1.)-.5)+.025*(n1(X*17.)-.5)),e;
       for(int i=0;i<6;i++){float j=float(i),x0=-.95+.37*j+.16*(h1(j+2.)-.5)+.09*sin(y*2.1+j*2.),w=.10+.17*h1(j+7.),q=(X-x0+.018*sin(y*9.+j))/w;if(abs(q)<1.)f=max(f,v.y*(1.+(.10+.42*h1(j+4.)*h1(j+11.)*2.)*(.55+.45*min(1.,v.y*1.6))*(.55*pow(1.-q*q,2.2)+.45*pow(max(0.,1.-q*q*9.),.6))));}          /* 먼저 뻗는 가는 줄기 */
       if(in_){float w=hw*min(.93,.55+4.*(v.y-1.))+.10*(n2(vec2(y*5.,s.x>0.?3.:9.))-.5);if(abs(X)>w)discard;f=1.+(v.y-1.)*(1.25-.75*pow(abs(X)/w,2.))+(v.y-1.)*.6*(n1(X*6.7+1.)-.5);}
+      if(!in_)f*=1.-.9*smoothstep(.70,.90,abs(X)/W+.10*(n1(y*2.3+(X>0.?5.:0.))-.5)+.05*(n1(y*7.+X)-.5));          /* 벽 밑까지 차지 않고 바닥에 납작하게 */
       e=(f-k)/k;float sm=0.;
       if(e<0.){if(v.x<=0.||in_)discard;                                                       /* 끌린 자국과 튄 방울 */
         float mid=.22*sin(y*.75+.6),g=abs(X-mid)/.40,st_=n2(vec2((X-mid)*17.,y*.55))*.62+n2(vec2((X-mid)*46.,y*1.3))*.38;vec2 ce=vec2(X*5.5,y*3.2),ci=floor(ce),cf=fract(ce)-.5;float dr=step(length((cf-.5*(vec2(h2(ci+3.),h2(ci+8.))-.5))*vec2(1.,.8)),.05+.20*pow(h2(ci),4.))*step(.50,n2(vec2(X*1.3+4.,y*.7)));
@@ -45,9 +46,10 @@ EV.flood = (function () {
       else b=clamp(e/.16,0.,1.)*(.75+.25*n1(X*9.));
       vec2 q=vec2(X*3.2,y*1.5-t*.22),o=vec2(X*4.,1.5/k*9.-t*.5);float a=n2(q),h=n2(o),sp=0.;
       vec3 N=normalize(vec3((a-.5)*.05+(h-.5)*.07,(n2(q+9.)-.5)*.07+(n2(o+5.)-.5)*.13,1.)),D=reflect(vec3(X,y+1.9,-1.5),N);
-      if(D.z>.05){float r=(cam.y+1.5)/D.z;vec2 G=Q.xy+D.xy*r;for(int i=0;i<5;i++)sp+=l[i]*exp(-pow(G.x/.62,2.)-pow((G.y-1.9-3.2*float(i))/.8,2.));}
-      float rim=step(.004,e)*step(e,.016)*step(.45,n1(X*9.+t*.4)*.6+.4*n1(X*31.));sp*=smoothstep(.30,.62,h)*smoothstep(.30,.62,n2(vec2(X*8.+t*.3,o.y*.6)));
-      m=mix(vec3(1.,.16,.13),vec3(.86,.035,.03)*(.72+.45*a),b);c=vec3(.10,.001,.001)*L*(.5+a)*b+vec3(1.,.46,.40)*min(sp,1.2)*(in_?0.:.62)*b+vec3(.9,.18,.15)*rim*min(L+.1,1.)*.35;
+      if(D.z>.05){float r=(cam.y+1.5)/D.z;vec2 G=Q.xy+D.xy*r;for(int i=0;i<5;i++)sp+=l[i]*exp(-pow(G.x/.46,2.)-pow((G.y-1.9-3.2*float(i))/1.7,2.));}
+      float rim=step(.004,e)*step(e,.016)*step(.45,n1(X*9.+t*.4)*.6+.4*n1(X*31.));sp*=(.25+.75*smoothstep(.28,.60,h))*(.35+.65*smoothstep(.28,.60,n2(vec2(X*8.+t*.3,o.y*.6))));
+      m=mix(vec3(1.,.16,.13),vec3(.86,.035,.03)*(.72+.45*a),b);c=vec3(.10,.001,.001)*L*(.5+a)*b+vec3(1.,.46,.40)*min(sp,1.2)*(in_?0.:.60*smoothstep(.16,.34,k))*b+vec3(.9,.18,.15)*rim*min(L+.1,1.)*.35;
+      if(!in_){m*=mix(1.,.5,smoothstep(.45,.85,abs(X)/W));m.r*=mix(.42,1.,smoothstep(.17,.42,k));m=mix(vec3(.5,.49,.49),m,smoothstep(.105,.20,k));}          /* 먼 쪽은 복도의 어둠으로 이어짐 */
     }else if(kx>=k){                                                                              /* 벽: 줄기 · 튄 자국. 사이로 원래 벽이 보임 */
       if(v.x<=0.)discard;float sd=s.x>0.?0.:1.,u=y+sd*57.;vec2 r=max(run(u,z,.115,.50*smoothstep(.25,.62,n1(u*.8+2.))+.12,1.5,sd*31.),run(u+.05,z,.30,.42*smoothstep(.3,.6,n1(u*.8+2.))+.10,2.0,sd*17.+50.));
       vec2 ce=vec2(u*7.,z*7.),ci=floor(ce),cf=fract(ce)-.5;float hc=n2(vec2(u*.9,z*1.1+3.)),dot_=step(length(cf-.5*(vec2(h2(ci+3.),h2(ci+8.))-.5)),.03+.33*pow(h2(ci),3.)*smoothstep(.45,.8,hc))*step(.46,hc),
