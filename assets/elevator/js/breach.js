@@ -58,8 +58,9 @@ EV.breach = (function () {
     const heave = B.broke ? 0 : ceil ? .012 * ss((B.t - .12) / .06) + .02 * ss((B.t - .72) / .06) : .085 * b(.22, .42) + .016 * ss((B.t - .3) / .1); B.heave = heave;
     const since = B.t - at, k = B.broke ? ss(since / .1) : 0;
     const lamp = ceil ? (B.t < .1 ? 0 : .8 * Math.exp(-(B.t - .1) * .9) * Math.sin((B.t - .1) * 9)) + (since > 0 ? 1.7 * Math.exp(-since * .8) * Math.sin(since * 10) : 0) : 0;
-    const f = o.calm ? 1 : since >= 0 && since < .5 ? (since < .05 ? .55 : since < .12 ? 1.1 : since < .2 ? .4 : 1) : ceil && ((B.t > .13 && B.t < .2) || (B.t > .74 && B.t < .84)) ? .6 : 1;
-    return B.last = { heave, k, lamp, light: [f * (1 + .12 * lamp), f, 1, 1, 1], open: B.broke, since };
+    /* 어두워지는 것은 1초에 두 번까지, 흔들림은 1초에 한 번 반쯤(세 번을 넘기지 말 것) */
+    const f = o.calm ? 1 : since >= 0 && since < .16 ? .45 : ceil && ((B.t > .13 && B.t < .2) || (B.t > .74 && B.t < .84)) ? .6 : 1;
+    return B.last = { heave, k, lamp, light: [f * (o.calm ? 1 : 1 + .12 * lamp), f, 1, 1, 1], open: B.broke, since };
   }
   /** 삼각형 목록으로: 점마다 [x, y, z, 밝기, 원래 x, y, z, 겉면이면 0 · 깨진 콘크리트면 그 색]. light(y) 그 깊이의 밝기 */
   function mesh(B, E, light) {
