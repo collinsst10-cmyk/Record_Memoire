@@ -156,7 +156,7 @@ EV.stage = (function () {
   const put = (n, i) => { const o = imgs.find((x) => x[0] === n); if (o) o[1] = i; else imgs.push([n, i]); up(n, i); }, img = (n) => (imgs.find((x) => x[0] === n) || [])[1];
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
   need.push(...["rope", "sliver", "sliver-face", "crawl", "crawl-reach", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
-  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"], ["w:guard-z", "img/who/guard-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
+  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"], ["w:mover-m1", "img/who/mover-m1.webp"], ["w:jogger-z", "img/who/jogger-z.webp"], ["w:guard-z", "img/who/guard-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   async function init(canvas, who, onStep) {

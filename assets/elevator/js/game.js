@@ -59,12 +59,12 @@
   /** 옆문에서 나온 몸이 마저 이쪽으로 돎 */
   const turnTo = (f, dt) => { if (!f.yaw) return; f.yaw *= Math.exp(-dt * 5); f.lean = .05 * Math.sin(f.yaw); if (Math.abs(f.yaw) < .01) f.yaw = f.lean = 0; };
   /** 시민 바로 뒤에 따라오는 괴물(기획팀 1, plan/보통_첫판.md 맨 끝): 3m 뒤에서 같은 빠르기로 옴. 시민이 타면 .7초 멈춰 고개를 기울였다가 다시 옴 */
-  const TAIL = { gap: 3, wait: .7, time: 1.5, grab: 2.3, echo: 1.7 };
+  const TAIL = { gap: 3, wait: .7, time: 1.5, grab: 2.3, echo: 2.3, own: .82 };          // echo 앞사람과의 거리 · own 앞사람이 탄 뒤 멈추지 않고 제 걸음으로 오는 빠르기(변하기 시작해 문턱까지 2.1초 이상)
   function follow(f, dt) {
-    if (f.kind === "echo" && f.tail.done !== "in") { const b = f.tail; if (b.on) { f.y = b.y + TAIL.echo; f.ph = b.ph; f.amp = b.amp; f.run = b.run; f.fast = b.fast; } return; }          // 앞사람과 같은 발 · 같은 빠르기. 발소리도 하나로 겹쳐 들림
+    if (f.kind === "echo") { const b = f.tail; if (b.done === "in" || (b.on && b.y <= 0)) { f.free = true; f.far = f.go = 1; f.speed = TAIL.own; f.pull = 1.5; f.tx = .06; EV.turn.sound("slow", f, "bone"); return; } if (b.on) { f.y = b.y + TAIL.echo; f.ph = b.ph; f.amp = b.amp; f.run = b.run; f.fast = b.fast; } return; }          // 앞사람과 같은 발 · 같은 빠르기. 발소리도 하나로 겹쳐 들림
     const b = f.tail, L = WALK.STRIDE / 2, chop = f.kind === "smile", d = Math.max(0, b.s0 - b.y) / L, n = Math.floor(d), q = chop ? ss((d - n) / .58) : d - n;
     if (b.done !== "in") { if (!b.on) return; f.y = b.s0 + TAIL.gap - L * (n + q); f.amp = f.step === 0 ? 0 : 1; f.ph = f.step === 0 ? 0 : (n + q) / 2 + .22; if (f.step !== 0 && n !== f.n) { f.n = n; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } return; }
-    f.t0 = f.t0 || clock; const t = clock - f.t0; if (f.kind !== "echo") f.tilt = .22 * ss(t / .25) * (1 - ss((t - .5) / .2)); f.amp = f.step === 0 ? 0 : Math.max(.15, f.amp - dt * 3); if (t < TAIL.wait) return;
+    f.t0 = f.t0 || clock; const t = clock - f.t0; f.tilt = .22 * ss(t / .25) * (1 - ss((t - .5) / .2)); f.amp = f.step === 0 ? 0 : Math.max(.15, f.amp - dt * 3); if (t < TAIL.wait) return;
     f.free = true; f.tilt = 0; f.far = 1; f.go = 1; f.pull = 1.5; f.speed = f.y / TAIL.time; if (chop) { f.pt = 0; f.path = EV.gait.grin({ from: f.y, near: 4.5 * TAIL.time / f.y, at: f.y / 2, stare: 0, who: "guard-x" }); }
   }
   const foot = (f, run) => (f.kind === "rope" && A.haul ? A.haul(f.y, { x: f.x }) : f.kind === "crawl" && A.paw ? A.paw(f.y, { x: f.x }) : A.step(f.y, { run, x: f.x, shoe: f.heel ? "heel" : SHOE[f.rig] }));
