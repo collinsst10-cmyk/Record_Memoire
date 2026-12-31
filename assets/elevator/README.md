@@ -32,7 +32,7 @@
 - 어둠(기획팀 3): `tense.gloom` 만큼 복도 등을 줄이고(`murk` · `lightAt`), 얼굴은 승강기 불빛이 닿는 3.5m 안에서 드러남(stage.js `NEAR` · `lit`). 복도 끝에서는 다가온 만큼 짙어지고(`dawn`) 처음부터 같은 빠르기로 걸음. 실루엣 층은 닿기 전부터 서 있음(`early`). 태우고 문을 안 닫으면 등이 하나씩 꺼짐(`dying`)
 - 잿빛(기획팀 3): `st.grey` 1이면 복도 그림의 색을 빼고 중간 밝기를 누름(stage.js `GREY`). 목표는 복도 평균 밝기 32~37(0~255), 채도 0.11. CLOSE를 누르면 괴물이 한 손을 뻗고(fx.js `claw`), 문을 잡으면 두 팔이 문 가장자리까지 이어지며(`pry`) `f.loom` 만큼 크게 보임
 - `js/end.js`: 끝 화면 장면 · `js/button.js`: CLOSE 누르는 느낌과 아이폰 진동
-- 보통: 25층에서 16번 멈춤, 주민 11 · 괴물 8, 괴물을 한 번 태우면 끝. 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
+- 보통: 25층에서 16번 멈춤, 주민 11 · 괴물 8, 생명력 세 칸(아래 「생명력과 몰아내기」). 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
 - `js/act.js`: 덮치는 몸짓(지금은 얼굴 없는 회사원). 그림을 키우지 않고 마디마다 거리를 달리한 원근으로 그림. 문틀을 붙듦 → 넘어옴 → 부딪힘 → 함께 넘어짐 → 암전. 쓰려면 `pounce.js` `LOOK` 의 줄에 `act: "그림 이름"`, 그림은 `scripts/elevator/clerk.py`
 - `js/pounce.js`: 마지막 괴물이 덮치는 장면(화면팀 10). 정적 .4초 → 암전 → 덮침 → 검붉게 멈춘 화면이 결과 배경이 됨, 부딪힌 뒤 누르면 건너뜀. 한 장 그림으로 바꾸려면 `LOOK` 의 그 줄에 `pose: ["파일", 얼굴 x, y, 얼굴 높이]`. 겹 그림은 `scripts/elevator/pounce.py`. `pose` 그림은 두 배 곱게 나옴. 소리는 `EV.sound.pounce(kind)`(없으면 `gore`), 뒤의 결과 음악은 1초 쉬고 시작
 - 근무 수칙 문구는 `EASY.rules`. 게임 중에는 띄우지 않고 멈춤 · 결과의 「근무 수칙」에서만
@@ -125,3 +125,17 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 얼굴이 안 보이는 주민은 새 그림(296)을 기다리는 중이라 꺼 둠. 켤 때: `img/who/shade.webp` 를 넣고 `EASY.looks` 에 `shade`. 층에 `M:shade`. 그림은 `scripts/elevator/shade.py` 가 `grin-calm` 을 등 뒤에서 빛을 받은 모습으로 바꾼 것(역광이 그림에 들어 있어 입체 조명은 끔). 가까운 등은 죽고 등 뒤의 등만 켜짐(`T.shade.back`, `st.back`). 문 앞 2.75m 에 켜진 뒤 문턱까지 2.85초
 
 - `js/inside.js` 승강기 안 이벤트(천장 뚜껑 끌어내려 닫기 · 변한 사람 밀쳐 내기). 층 사이에서만, 자리는 data.js `EASY.inside.at`, 그림 `img/inside/`(천장은 `scripts/elevator/inside.py` 로 구움)가 없으면 안 나옴. 로컬 확인 `EV.debug.inside("hatch")`
+
+## 생명력과 몰아내기(`js/fight.js`, 값 `data.js` 의 `EASY.fight` · `EASY.miss`)
+- 덮친 것은 두드려 밀어냄(`game.js` 의 `fight()`). 밀어내도 한 칸이 줄고, 못 밀어내거나 세 번째로 덮치면 끝. 떼는 바로 끝. 제때 닫으면 줄지 않고, 두고 온 주민은 결말에만 영향
+- 숫자 · 막대 없이 화면 가장자리의 피(`EV.hurt`) · 심장 소리 · 어두워지는 등으로만 보임. 설명 글을 띄우지 않음
+- 두드리기는 `EV.mash.on({ n, sec, at, hit, nudge })` 하나를 함께 씀. 생명력으로 막지 못하는 것은 `h.fatal = true`
+- 끄고 켜기: `data.js` 의 `EASY.miss` 를 1(끔) · 3(켬)
+- 함께 하기: 생명력은 둘이 같이 쓰고 두드린 수를 합침(`EASY.duo` 의 `mash` 배, 한 사람이 `share` 이상)
+
+## 함께 하기(2인)
+
+- `js/duo.js`: 두 휴대폰이 같은 씨앗 · 같은 시계(1/60초)로 같은 판을 돌리고 누른 것만 주고받음. 규칙은 `game.js` 「함께 하기」, 값은 `data.js` 의 `EASY.duo`.
+- **판을 바꾸는 누름 · 손동작은 직접 처리하지 말고** `EV.duo.send(이름, 값)` → `act(누구, 이름, 값)` 으로. 그래야 두 화면이 같음(혼자일 때는 바로 `act`). 그림을 받는 기다림은 `both(약속)` 으로 감쌈. 게임 중 `Date.now` · `performance.now` · 화면 크기로 판을 정하지 말 것.
+- 잇는 길: 로컬은 두 창(BroadcastChannel, `?lag=120` 은 느린 망 흉내), 테스트판은 아티팩트의 `room` — 올리기 전에 `room: {}` 선언. 사이트용 링크 + 별명 초대는 아직 없음.
+- 확인: 두 창에서 한 판 뒤 `EV.duo.splits` 가 0.
