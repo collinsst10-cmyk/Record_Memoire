@@ -4,7 +4,7 @@
  * 방 하나 = marble/rooms/{방 번호} = { m: { uid: true }(볼 수 있는 사람), j: 방 JSON 글자, x: 비공개, w: { uid: "wait" | "no" }(들어오려고 기다리는 사람 — 자기 것만 읽음), at }
  *   t = { uid: "b" | "r" } 팀전이 시작된 뒤 어느 편인지(서버만 씀) — marble/team/{방}/{b|r}/ 아래 팀만 보는 자료(빠른 신호 등)를 규칙이 이 값으로 막음
  *   x = { 자리: 컴퓨터 성향 } 는 규칙에서 아무도 못 읽음(끝나면 j 의 styles 로 공개)
- *   j = { code, host, status: lobby | play | end, rev, opt: { mode, team }, seats: [{ uid, name, char, ready } | { com: 난이도, name } | null] x 4, wait: [{ uid, name }], game, cid: { uid: 마지막 요청 번호 },
+ *   j = { code, host, status: lobby | play | end, rev, opt: { mode, team, map }, seats: [{ uid, name, char, ready } | { com: 난이도, name } | null] x 4, wait: [{ uid, name }], game, cid: { uid: 마지막 요청 번호 },
  *         경기 중: ids 자리마다 시작한 사람, t0 시작 시각, ver 규칙 버전(pack.js), odd 기권이 있었는지, stop 그만두기 투표 { at, by, ok: [자리] }, ops · out 사용량
  *         시작을 누르면 먼저 draw { at, due, picks: { 자리: 카드 } }(status 는 아직 lobby) 에서 선공 카드를 고르고, 다 고르면 game 이 생김. 누가 나가면 대기실로 }
  * 대기실: 새로 온 사람은 방장이 받아야 자리에 앉음(free = 허용된 두 사람만 쓰는 운영에서는 바로 앉음, 서버가 넣음). 방 설정 · 참가자가 바뀌면 준비가 모두 풀림. 방장은 시작을 누르는 것이 준비
@@ -15,7 +15,7 @@
  * 자리 비움: 처음 시간을 넘기면 가장 무난한 수, 이어서 또 비우면 컴퓨터(NORMAL)가 대신 둠. 방어카드는 대신 쓰지 않음. 돌아오면(back · 다시 접속) 그 수부터 본인
  * 순서 보장: 요청마다 rev(화면이 본 게임 번호)와 cid(요청 번호) — 늦은 요청은 stale, 같은 요청 두 번은 한 번만
  */
-const G = require("./engine.js"), E = require("./economy.js"), B = require("./bot.js"), W = require("./com.js"), CH = require("./characters.js"), O = require("./order.js"), K = require("./pack.js");
+const G = require("./engine.js"), E = require("./economy.js"), B = require("./bot.js"), W = require("./com.js"), CH = require("./characters.js"), O = require("./order.js"), K = require("./pack.js"), MP = require("./maps.js");
 const Voice = require("./voice.js"), { score } = require("./score.js");
 const MAX = E.players.max, STALE = 24 * 3600 * 1000, STOP = 60 * 1000, DRAW = 15 * 1000, DUEL = 10 * 1000, SAFE = { guard: 1, cover: 1, aid: 1, toll: 1, keep: 1 }; // STOP 그만두기 투표 시간 · DRAW 선공 카드를 고르는 시간 · DUEL 뒤집는 것을 보는 시간 · SAFE 컴퓨터가 대신 정하지 않는 일(카드 · 팀원 돈)
 const fail = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
@@ -24,7 +24,7 @@ const clean = (v) => String(v || "").replace(/[\u0000-\u001f<>]/g, "").trim().sl
 
 function newCode(rnd) { return String(1000 + Math.floor(rnd() * 9000)) + String(Math.floor(rnd() * 100)).padStart(2, "0"); }
 function options(o) {
-  o = o || {}; return { mode: o.mode in E.modes ? o.mode : E.mode, team: !!o.team };
+  o = o || {}; return { mode: o.mode in E.modes ? o.mode : E.mode, team: !!o.team, map: MP.pick(o.map) };
 }
 const LOG_ROOM = 45; // 한 번에 이어 둘 컴퓨터 기록 수(s.log 는 80개까지라 연출이 잘리지 않게)
 function drive(r, style, rnd, now) { // 사람이 고를 차례가 될 때까지 컴퓨터가 둠
@@ -35,7 +35,7 @@ function drive(r, style, rnd, now) { // 사람이 고를 차례가 될 때까지
   r.game = g;
 }
 // 자리를 비운 사람 대신 둘 수(없으면 엔진의 무난한 수)
-function proxy(g, k, mind) { const q = g.pend; if (!g.players[k].away || (q && SAFE[q.k])) return null; return B.choose(g, k, "normal", Object.keys(W.STYLES)[0], mind); }
+function proxy(g, k, mind) { const q = g.pend; if (!g.players[k].away || (q && SAFE[q.k])) return null; const m = B.choose(g, k, "normal", Object.keys(W.STYLES)[0], mind); return m.k === "item" ? null : m; } // 자리를 비운 사람의 아이템은 쓰지 않음
 const unready = (r) => r.seats.forEach((x) => { if (x) delete x.ready; });
 // 다시 온 사람: 컴퓨터 대행을 끝내고, 지금 고를 차례면 시간을 새로 줌
 function back(r, seat, now) { const g = r.game, p = g && g.players[seat]; if (r.status !== "play" || !p || !p.away || !p.alive) return false; p.away = 0; if (G.actor(g) === seat && g.due) g.due = now + E.turnSeconds * 1000; g.rev++; return true; }
@@ -61,7 +61,7 @@ function judge(node, uid, p, now, seed) {
   if (!node && p.guest) fail("link", LINK);
   if (!node) fail("noroom", "그런 방이 없어요. 방 번호를 확인해 주세요.");
   const r = JSON.parse(node.j), was = r.status; r.cid = r.cid || {}; r.wait = r.wait || []; let style = node.x || {}, w = Object.assign({}, node.w);
-  if (r.status === "play") K.use(r.ver); // 시작할 때의 숫자로 끝까지(모르는 버전이면 need)
+  if (r.status === "play") { K.use(r.ver); MP.use(r.game && r.game.map); } // 시작할 때의 숫자로 끝까지(모르는 버전이면 need)
   const pack2 = () => { if (r.status === "end" && r.game) r.styles = style; const o = pack(r, now, style, w); if (was === "play" && r.status === "end") o.score = score(r, now); return o; };
   let seat = seatOf(r, uid); const keyed = !!r.key && p.key === r.key;
   if (p.guest && seat < 0 && !(p.op === "join" && keyed)) fail("link", LINK); // 방 번호만으로는 방이 있는지도 알 수 없음
@@ -149,7 +149,7 @@ function judge(node, uid, p, now, seed) {
       if (p.auto !== true && r.seats.some((x, k) => x && x.uid && d.picks[k] == null)) break;
       const who = r.seats.filter(Boolean); delete r.draw;
       const chars = CH.fill(who.map((x) => (x.uid && x.char) || null), rnd); // 안 고른 사람과 컴퓨터는 무작위
-      r.game = G.create({ players: who.map((x, k) => (x.com ? { name: x.name, kind: "com", level: x.com, char: chars[k] } : { name: x.name, char: chars[k] })), team: r.opt.team, mode: r.opt.mode, timer: true, duel: O.deal(who.length, r.opt.team, rnd, d.picks) }, rnd, now);
+      r.game = G.create({ players: who.map((x, k) => (x.com ? { name: x.name, kind: "com", level: x.com, char: chars[k] } : { name: x.name, char: chars[k] })), team: r.opt.team, mode: r.opt.mode, map: r.opt.map, timer: true, duel: O.deal(who.length, r.opt.team, rnd, d.picks) }, rnd, now);
       r.game.due += DUEL; unready(r); r.wait.forEach((v) => { w[v.uid] = "no"; }); r.wait = [];
       Object.assign(r, { ids: who.map((x) => x.uid || null), t0: now, ver: K.ver, ops: 0, out: 0 }); delete r.odd; delete r.stop;
       style = {}; B.styles(who.length, rnd).forEach((v, k) => { if (who[k].com) style[k] = v; });

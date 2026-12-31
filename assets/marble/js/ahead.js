@@ -14,14 +14,14 @@
 
     // from 칸에서 steps 칸 앞이 목적지. text 가 비면 명패 없이 칸만
     function show(seat, from, steps, text, tone = "plain") {
-      if (steps < 1) return; go = { col: s.seats[seat].color, to: (from + steps) % 40, from, steps, done: 0, text, tone, t0: performance.now(), off: 0, plates: [...document.querySelectorAll("#plates .hp")].map((e) => e.getBoundingClientRect()) }; s.ask();
+      if (steps < 1) return; go = { col: s.seats[seat].color, to: (from + steps) % T.length, from, steps, done: 0, text, tone, t0: performance.now(), off: 0, plates: [...document.querySelectorAll("#plates .hp")].map((e) => e.getBoundingClientRect()) }; s.ask();
     }
     const pass = (left) => { if (go) { go.done = go.steps - left; if (left <= 0) hide(); } }, hide = () => { if (go && !go.off) { go.off = performance.now(); s.ask(); } }, drop = () => { go = null; };
 
     function floor(q, now) { // 건물보다 먼저: 징검돌과 켜진 칸
       if (!go) return; const age = now - go.t0, gone = go.off ? Math.min(1, (now - go.off) / 200) : 0; if (gone >= 1) { go = null; return; } const still = s.still, u = U();
       for (let n = Math.max(1, go.done + 1); n < go.steps; n++) { // 앞에서부터 차례로 놓임
-        const k = still ? 1 : Math.min(1, Math.max(0, (age - n * 26) / 150)); if (!k) continue; const [x, y] = pt(...via((go.from + n) % 40)), r = u * .14 * out(k);
+        const k = still ? 1 : Math.min(1, Math.max(0, (age - n * 26) / 150)); if (!k) continue; const [x, y] = pt(...via((go.from + n) % T.length)), r = u * .14 * out(k);
         q.save(); q.translate(x, y); q.scale(1, SY); q.globalAlpha = k * (1 - gone); [["#0c2047", 1.5, u * .03], ["#e9cf8f", 1.22, 0], [go.col, .82, 0]].forEach(([c, m, d]) => { q.fillStyle = c; q.beginPath(); q.arc(0, d, r * m, 0, 7); q.fill(); }); q.restore();
       }
       const t = T[go.to], k = still ? 1 : Math.min(1, Math.max(0, (age - 60) / 260)); if (!k) return; const beat = still ? .5 : .5 + .5 * Math.sin(age / 210);
