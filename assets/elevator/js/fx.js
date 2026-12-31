@@ -17,7 +17,7 @@ EV.fx = (function () {
   /** from 층에서 k 층 내려간 곳의 번호. 4층은 없는 층이라 5 다음이 3 */
   const label = (from, k) => (from > 4 && from - k <= 4 ? from - k - 1 : from - k), count = (from, to) => from - to - (from > 4 && to < 4 ? 1 : 0);
 
-  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
+  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=3`; });
   /** 유리에 붙은 얼굴 없는 회사원을 어둠에 묻음: 색과 번들거림을 빼고, 얼굴은 한쪽만 희미하게, 몸은 윤곽만. 그림을 바꾸면 가운데 cx · 얼굴 가운데 cy · 턱 chin 만 다시 잼 */
   function bury(g, w, h) {
     const cx = 334, cy = 330, chin = 560, I = g.getImageData(0, 0, w, h), d = I.data;
@@ -96,12 +96,13 @@ EV.fx = (function () {
   function spew(f) { const W = win(), s = f.x < 0 ? -1 : 1, top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3; EV.marks.add("vomit", { side: s < 0 ? "L" : "R", x: Math.max(.2, Math.min(.8, (f.x - (s * W.x - W.w / 2)) / W.w)), y: (top - f.h * .85) / (top - low), k: f.spewed ? .7 : 1 }); f.spewed = true; }
   /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
   function claw(f, r, t) {
-    if (!(EV.EASY.people[f.rig] || f.horde) || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
+    if (f.rig === "mover") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
+    if (!(EV.EASY.people[f.rig] || f.horde || f.slow) || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
     f.armF = 0; f.noArm = s + 1; f.palms = []; f.palms[s] = { x: (s ? 1 : -1) * f.h * (.13 - .055 * e), z: f.h * (.6 + .115 * e) + .012 * Math.sin(t * 31), w: PALM.w * 1.1, h: PALM.h * 1.12, f: .72 * e, k: .84, pale: 1 };
   }
   /** 문을 벌리는 두 팔: 아래팔이 문 가장자리(가운데에서 o m)의 손가락까지 이어짐. 손가락은 js/finger.js 가 문 위에 그림 */
   function pry(f, o) {
-    if (f.over) return; if (!(EV.EASY.people[f.rig] || f.horde)) { f.armF = .4; return; } const k = 1.9 / (1.9 + f.y - (f.loom || 0)), H = EV.finger.at(); if (H[0] == null && H[1] == null) { f.palms = null; f.noArm = false; f.armF = 0; return; } f.armF = 0; f.noArm = H[0] == null ? 2 : H[1] == null ? 1 : true;          // 아직 안 나온 손의 팔은 그대로 둠
+    if (f.over) return; if (!(EV.EASY.people[f.rig] || f.horde || f.slow)) { f.armF = .4; return; } const k = 1.9 / (1.9 + f.y - (f.loom || 0)), H = EV.finger.at(); if (H[0] == null && H[1] == null) { f.palms = null; f.noArm = false; f.armF = 0; return; } f.armF = 0; f.noArm = H[0] == null ? 2 : H[1] == null ? 1 : true;          // 아직 안 나온 손의 팔은 그대로 둠
     f.palms = []; H.forEach((z, s) => { if (z != null) f.palms[s] = { x: (s ? 1 : -1) * (o + .03) / k - f.x * T.KX, z: 1.5 + (z - 1.5) / k, w: 0, h: 0, f: 0, k: 1 }; });
   }
   /** 달려오는 동안 두 팔이 아래에서 올라옴. r 0~1 */
@@ -120,7 +121,7 @@ EV.fx = (function () {
     const kick = (e, A, w, k) => (e > 0 ? A * Math.exp(-e * k) * Math.sin(e * w) : 0); st.jy = kick(u, .02, 9, 3.5) - kick(u - o.d + .1, .034, 13, 4);      // 출발 · 도착 때만 무게가 실림
     sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
     /* 층의 불은 도중에 밝아지거나 어두워지지 않음. 켜진 층은 켜진 채로, 꺼진 층은 꺼진 채로 지나감 */
-    const P = {}; if (o.kind || o.jump === "drop") { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; } else for (let j = 1; j < o.n; j++) P[j] = EV.passby.floor(o.plain ? 0 : label(o.from, j));          // 서지 않고 지나가는 층(passby.js)
+    const P = {}; if (o.kind || o.jump === "drop") { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; } else for (let j = 1; j < o.n; j++) P[j] = EV.passby.floor(o.plain ? 0 : label(o.from, j), q - j);          // 서지 않고 지나가는 층(passby.js)
     P[o.n] = { light: end, figs: o.figs, grey: o.gloom ? 1 : 0 }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
     if (o.mist) { const g = o.mist.g, b = 1 - u / 2.4; st.glass = b > .05 ? [Object.assign({}, g, { z: g.z + g.h * (1 - b) / 2, w: g.w * b, h: g.h * b })] : null; }
     if (o.kind === "press") {          // 콘크리트에 붙어 있던 것이 벽과 함께 올라오다 유리를 붙잡고 멈춤 → 손을 댐 → 놓치고 아래로 떨어짐. 손자국은 남아 문이 열릴 때 문짝과 함께 비켜남

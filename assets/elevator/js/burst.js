@@ -11,7 +11,10 @@ EV.burst = (function () {
   const V = `attribute vec4 p;attribute vec4 q;varying vec3 u;varying vec3 c;void main(){gl_Position=vec4(p.xyz,p.w);gl_Position.z=0.;u=vec3(q.xy,q.w);c=vec3(q.z);}`;
   const F = `precision highp float;varying vec3 u;varying vec3 c;uniform sampler2D a0;uniform sampler2D a1;void main(){vec3 t=u.z<.5?texture2D(a0,u.xy).rgb:u.z<1.5?texture2D(a1,u.xy).rgb:vec3(1.,1.02,.97);gl_FragColor=vec4(t*c,1.);}`;
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, R = (a, b) => a + (b - a) * rnd(), cl = (v) => Math.max(0, Math.min(1, v)), ss = (v) => { v = cl(v); return v * v * (3 - 2 * v); };
-  let G, P, buf, D = [], brick, cells, sh, dust, sim = 0, was = null;
+  /** 벽에서 나온 사람(285, 굽는 코드 scripts/elevator/burst.py). cut 그림에서 벽이 끝나는 자리 · size 그림 너비(m) · top 그림 맨 위 높이(m) · hand 벽을 쥔 손의 자리 · out 나오는 초 */
+  const MAN = { cut: .25, size: 1.16, top: 1.92, hand: [.185, .4, .29, .56], out: .24 };
+  const FM = `precision highp float;varying vec3 u;varying vec3 c;uniform sampler2D a0;void main(){vec4 q=texture2D(a0,u.xy);if(q.a<.5)discard;gl_FragColor=vec4(mix(vec3(.016,.017,.016),q.rgb,c.x*mix(1.,smoothstep(.235,.4,u.x),u.z)),1.);}`;
+  let PM, late = [], G, P, buf, D = [], brick, cells, sh, dust, sim = 0, was = null;
 
   /** 타일 뒤의 몰탈과 벽돌(붓으로 그린 듯 거칠게, 잿빛) */
   function under() {
@@ -57,15 +60,15 @@ EV.burst = (function () {
   const tri = (a, b, c) => { vert(...a); vert(...b); vert(...c); }, fan = (L) => { for (let i = 1; i < L.length - 1; i++) tri(L[0], L[i], L[i + 1]); };
   const area = (L) => { let a = 0; const q = L.map((p) => G.proj(p[0], p[1], p[2])); q.forEach((p, i) => { const n = q[(i + 1) % q.length]; a += p[0] * n[1] - n[0] * p[1]; }); return a; };
   const scr = (p) => { const [x, z] = G.proj(p[0], p[1], p[2]); return [x * .5 + .5, z * .5 + .5]; };                       // 떠 둔 화면에서의 자리
-  function flush() {
-    if (!D.length) return; const gl = G.gl; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
-    G.bind("bs-w", 0); G.bind("bs-b", 1); gl.uniform1i(P.u.a0, 0); gl.uniform1i(P.u.a1, 1); gl.drawArrays(gl.TRIANGLES, 0, D.length / 8); gl.disableVertexAttribArray(1); gl.activeTexture(gl.TEXTURE0); D = [];
+  function flush(a = "bs-w", P0 = P) {
+    if (!D.length) return; const gl = G.gl, P = P0; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+    G.bind(a, 0); G.bind("bs-b", 1); gl.uniform1i(P.u.a0, 0); gl.uniform1i(P.u.a1, 1); gl.drawArrays(gl.TRIANGLES, 0, D.length / 8); gl.disableVertexAttribArray(1); gl.activeTexture(gl.TEXTURE0); D = [];
   }
   const lum = (y) => { const l = G.lit(y); return Math.min(.62, Math.sqrt(l[1]) * .62); };
 
   function draw(t, g) {
-    G = g; const b = g.st.burst, gl = g.gl; if (!P || P.gl !== gl || !gl.isProgram(P.p)) { P = g.prog(V, F); P.gl = gl; buf = gl.createBuffer(); }
-    if (!g.has("bs-b")) g.up("bs-b", brick || (brick = under())); g.copy("bs-w"); step(b, t); (b.kind === "wall" ? broken : rail)(b, t); flush(); if (b.body) b.body(g, b, t); if (b.kind === "rail") front(b, t); flush(); cloud();
+    G = g; const b = g.st.burst, gl = g.gl; if (!P || P.gl !== gl || !gl.isProgram(P.p)) { P = g.prog(V, F); PM = g.prog(V, FM); P.gl = gl; buf = gl.createBuffer(); }
+    if (!g.has("bs-b")) g.up("bs-b", brick || (brick = under())); g.copy("bs-w"); step(b, t); (b.kind === "wall" ? broken : rail)(b, t); flush(); if (b.kind === "wall") man(b, t); if (b.body) b.body(g, b, t); if (b.kind === "rail") front(b, t); flush(); cloud();
   }
   /** 금 간 벽 → 구멍 */
   function broken(b, t) {
@@ -79,7 +82,17 @@ EV.burst = (function () {
       const pt = hole.map(([y, z]) => [CY + y, CZ + z]); fan([[on(CY, CZ), 0, 0, .012, 2], ...pt.concat([pt[0]]).map(([y, z]) => [on(y, z), 0, 0, .012, 2])]);
       pt.forEach((p, i) => { const n = pt[(i + 1) % N], Q = [on(p[0], p[1]), on(n[0], n[1]), on(n[0], n[1], .2), on(p[0], p[1], .2)]; if (area(Q) * s > 0) return; const up = Math.abs(n[0] - p[0]) > Math.abs(n[1] - p[1]), k = L(p[0]) * (up ? p[1] < CZ ? 1.15 : .3 : .85), e = .5; fan([[Q[0], p[0] * 2, p[1] * 2, k, 1], [Q[1], n[0] * 2, n[1] * 2, k, 1], [Q[2], n[0] * 2 + .2, n[1] * 2, k * .12, 1], [Q[3], p[0] * 2 + .2, p[1] * 2, k * .12, 1]]); });      // 벽 두께
     }
-    const S = sh.map((q) => [q, q.p ? q.p[1] : 99]).sort((a, c) => c[1] - a[1]); for (const [q] of S) piece(q, X, s, b, t, h1, h2); if (!blown) crack(b, X - s * .012, h1, h2);
+    const S = sh.map((q) => [q, q.p ? q.p[1] : 99]).sort((a, c) => c[1] - a[1]); for (const [q, y] of S) if (blown && y < CY - .05) late.push(() => piece(q, X, s, b, t, h1, h2)); else piece(q, X, s, b, t, h1, h2); if (!blown) crack(b, X - s * .012, h1, h2);
+  }
+  /** 벽을 뚫고 나온 사람: 구멍 안쪽에서 옆으로 튀어나와 뚝 멈춤. 그림은 옮기기만 하고 늘이거나 비틀지 않음. 가까운 쪽 벽을 몸 위에 다시 덮고, 다 나온 뒤에 손이 그 벽을 쥠 */
+  function man(b, t) {
+    const X = wall(b), e = t - b.blow - .03, done = () => { late.forEach((f) => f()); late = []; }; if (!(e >= 0) || !G.has("bw-a")) return done();
+    const q = 1 - (1 - cl(e / MAN.out)) ** 3, near = hole.filter(([y]) => y < .06).map(([y, z]) => [G.proj(X, CY + y, CZ + z), CZ + z]).sort((a, c) => a[1] - c[1]), o = G.proj(X, CY, MAN.top), r = G.proj(X + 1, CY, MAN.top - 1), mx = r[0] - o[0], mz = o[1] - r[1];
+    const cut = Math.min(...near.filter((p) => p[1] > 1 && p[1] < 1.62).map((p) => p[0][0])), x = (u) => cut + ((u - MAN.cut) * MAN.size - (1 - q) * .66) * mx, z = (v) => o[1] - v * MAN.size * mz, l = Math.sqrt(cl(G.lit(CY).reduce((a, v, i) => a + v * [.3, .59, .11][i], 0) * 2.2)) * 1.12, pic = G.has("bw-b") && t >= b.turn ? "bw-b" : "bw-a";
+    const raw = (L) => { for (const i of [0, 1, 2, 0, 2, 3]) { const p = L[i]; D.push(p[0], p[1], 0, 1, p[2], p[3], p[4], p[5]); } }, quad = ([u0, v0, u1, v1], dark) => { raw([[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(([u, v]) => [x(u), z(v), u, v, l, dark])); flush(pic, PM); };
+    flush(); G.blob(X + .42 * q, CY, 0, .5, .09, 0, .55 * q); G.copy("bs-v"); quad([MAN.cut, 0, 1, 1], 1);
+    for (let i = 0; i < near.length - 1; i++) { const a = near[i][0], c = near[i + 1][0], p = (x, z) => [x, z, x * .5 + .5, z * .5 + .5, 1, 0]; raw([p(-1, a[1]), p(a[0], a[1]), p(c[0], c[1]), p(-1, c[1])]); } flush("bs-v");
+    if (e > MAN.out * .8) quad(MAN.hand, 0); done();
   }
   /** 금: 가운데에서 뻗는 꺾은 줄. 첫 쿵에 짧게, 둘째 쿵에 끝까지 */
   function crack(b, X, h1, h2) {
@@ -103,5 +116,5 @@ EV.burst = (function () {
   function cloud() {
     const L = Math.min(1, lum(2.6) * 1.05); for (const d of dust) { if (d.e < 0) continue; const [x, y, z] = d.p; if (d.dot) { G.blob(x, y, z, d.dot * .5 * G.px, d.dot * .5 * G.px, L * .75, d.a, true); continue; } const q = d.e / d.life, r = d.r * (.5 + 1.6 * Math.sqrt(q)); G.blob(x, y, z, r, r * .85, L * .72, d.a * ss(d.e / .06) * (1 - q) ** 1.4); }
   }
-  return { draw, CY, CZ };
+  return { draw, CY, CZ, PICS: [["bw-a", "img/who/burst-wall.webp"]] };
 })();
