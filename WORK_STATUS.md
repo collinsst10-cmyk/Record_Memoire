@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-cyf056 | **v9.1.2** CREW MARBLE 4명(개인전 · 2대2) 월급 +200: `economy.js` 의 `quad`, `engine.js` 의 `purse · rule`. 온라인 함수도 함께 배포. 컴퓨터끼리 자동 대전은 사용자가 하지 말라고 함 | c6474b7 | 버전 · 소식 줄 | 해 본 소감은 사용자 확인 대기 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-eyt9r4 | **v9.1.1** CREW MARBLE 찬스카드 새로 셋(부동산 강탈 · 현금 강탈 · 랜드마크 방문) · 바꾼 넷(주사위 지원금 · 모두 홀짝 · 성수기 · 리조트 한 장), 27종 41장: `chance.js` · `chance-fx.js`(strike · rob · grab · sight · parity · throw · boost) · `engine.js`(bill · charge) · `room.js` · `app.js`(victim · parity · cast). 온라인 판정 함수도 함께 배포 | d532cfa7 | 버전 · 소식 줄 | 그림 넷은 임시(`scripts/marble/chancetemp.py`), 최종 그림이 오면 `chance/{id}/art.webp` 만 교체. 규칙은 `docs/marble/CHANCE.md` |
 | Claude | PR 대기 (병합 · 배포는 준호 「배포」 후) | claude/project-thread-96ju2o | **v9.1.0** 심야 승강기 새 기능 둘: 같은 귀신도 매번 다르게(`assets/elevator/js/vary.js`), 두고 온 주민이 귀신으로 돌아옴(`js/back.js`). 테스트판 92판(0682e7fd) | 4c1ae38 | 버전 줄 · 심야 승강기 | assets/elevator/README.md, handoff/HANDOFF_FROM_CLAUDE_20261231_심야승강기-돌아온사람.md |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-7rdjel | **v9.0.2** CREW MARBLE 따라잡기(강탈) 25 → 40%, 추격전 1등 50 → 70%, 뺏는 돈 10 · 15 · 20% 무작위: `economy.js` 의 `catch` · `chase`, `engine.js` 의 `catchUp`(기록에 `rate`). 온라인 함수도 배포해야 함 | d532cfac | 버전 줄 | 70%가 추격전 1등 확률인지 사용자 확인 중 |
