@@ -9,7 +9,7 @@
 window.EV = window.EV || {};
 EV.bang = (function () {
   const LOOK = {
-    noface: { n: "pounce/park-x-z", c: [98, 62], w: 78 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "pounce/granny-z", c: [103, 60], w: 88 },
+    noface: { n: "pounce/park-x-z", c: [98, 62], w: 78 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "who/miss", c: [150, 58], w: 52, big: .7 },
     big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: .85 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
     mask: { n: "who/mask-m2", c: [114, 66], w: 74, lit: .7 }, echo: { n: "who/mover-m1", c: [128, 62], w: 74 }, blank: { n: "who/jogger-z", c: [115, 66], w: 74 },          // 다 변한 얼굴(캐릭터팀 5 · 11). blank 는 밤 운동 주민의 빈 얼굴
