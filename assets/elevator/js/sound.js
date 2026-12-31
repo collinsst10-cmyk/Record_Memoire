@@ -3,14 +3,14 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=27", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=28", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
     "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck", "pinch0", "pinch1", "pinch2", "write", "pulse", "grab", "strain1", "strain2", "strain3", "cut", "haul1", "haul2", "haul3", "drag1", "drag2", "drag3", "drag4", "wedge", "pry1", "pry2", "pry3", "unpry", "paw1", "paw2", "paw3", "paw4", "ram", "skid", "sqin", "sq1", "sq2", "sq3", "sqout", "sink1", "sink2", "sink3", "pass1", "pass2", "behind", "behind2", "near", "p_wrench", "p_noface", "p_back", "p_ceil", "p_smile", "p_hand", "p_grin", "p_big", "p_slide", "p_dup", "p_squash", "p_dash", "p_pre1", "p_pre2", "rattle1", "rattle2", "p_horde", "hcue", "retch1", "retch2", "t_gasp", "t_grab", "t_yank", "t_away", "t_thud", "t_drag", "b_door", "b_ceil", "b_lamp", "b_frame", "b_wall", "mutter", "c_door", "c_ceil", "c_lamp", "c_frame", "c_wall"];
   ["shoe", "boot", "bare", "snk", "heel"].forEach((k) => [1, 2, 3, 4].forEach((i) => FILES.push("r_" + k + i)));                          // 뛰는 발. heel 은 또각또각(걷기에도 씀)
-  FILES.push("d_cl1", "d_cl2", "d_cl3", "d_br1", "d_br2", "d_br3", "d_br4", "d_off1", "d_off2", "d_off3"); FILES.push("n_hum", "n_frame", "n_tilt", "n_grip1", "n_grip2", "n_palm1", "n_palm2", "n_palm3"); [1, 2, 3, 4].forEach((i) => FILES.push("n_mass" + i, "n_pad" + i));
+  FILES.push("d_cl1", "d_cl2", "d_cl3", "d_br1", "d_br2", "d_br3", "d_br4", "d_off1", "d_off2", "d_off3"); FILES.push("s_bone", "s_breath", "n_hum", "n_frame", "n_tilt", "n_grip1", "n_grip2", "n_palm1", "n_palm2", "n_palm3"); [1, 2, 3, 4].forEach((i) => FILES.push("n_mass" + i, "n_pad" + i));
   FILES.push("hrun", "hglass", "p_pre3", "x_br1", "x_br2", "x_sc1", "x_sc2", "x_mu1", "x_mu2");
   /* 아직 장면이 없거나 꺼 둔 소리. 테스트판은 파일 512개까지라 올리지 않음. 장면을 넣으면 여기서 빼고 파일도 같이 올릴 것 */
-  const OFF = /^(n_(frame|tilt|grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|hrun|hglass|hcue|p_horde|j_hang|[gm]_mask|retch\d)$/;
+  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|[gm]_slide|j_hang|[gm]_mask|s_bone|s_breath|hrun|hglass|hcue|p_horde|retch\d)$/;
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 값은 모두 여기서 바꿈 */
   const K = {
@@ -113,7 +113,7 @@ EV.sound = (function () {
   /** 그 층의 작은 일이 화면에서 일어나는 순간 한 번. y 는 거기까지 거리(m), x 는 좌우 */
   const little = (y = 4, x = 0) => (EVENT.includes(spot) ? from("e_" + spot, y, { x, vol: K.little }) : null);
   const slide = (sec = .95) => play("slide", { vol: K.slide, rate: .98 / sec });                                 // 문이 닫히는 시간에 맞춤
-  const shut = () => { gap(0); runCut(); if (packNow) packNow.stop(.02); packNow = null; play("shut", { vol: K.shut, soft: .02 }); };                                                 // 두 문짝이 맞물린 순간
+  const shut = () => { if (slowS) slowS.stop(.02); slowS = null; gap(0); runCut(); if (packNow) packNow.stop(.02); packNow = null; play("shut", { vol: K.shut, soft: .02 }); };                                                 // 두 문짝이 맞물린 순간
   /** 배경음. bgm(true) 한 판 시작 · bgm(false) 끝(결과 화면 · 첫 화면) · bgm("box") 다른 곡으로. 문이 열리고 닫힐 때의 크기는 still · rideOn 이 알아서 바꿈 */
   let tune = "", grief = false;
   /* 깊이 0(맨 위층)~1(1층)에 따라 쇠 울음이 낮아지고 거친 겹(b_deep 37초)과 활 긋는 겹(b_bow 31초)이 올라옴. 셋의 길이가 달라 같은 되풀이로 안 들림 */
@@ -225,7 +225,11 @@ EV.sound = (function () {
   const pass = (k = 0) => { turn = (turn + 1) % 12; const m = k >= .5; const a = play("pass" + (turn % 2 + 1), { vol: .9, pan: -.35, rate: m ? .85 : 1 }); play(m ? "behind2" : "behind", { vol: m ? .55 : .42, at: m ? .62 : .5, pan: -.08, lp: 3800, wet: .06 }); return a; };
   /** 문 앞에서 조용히 변함(js/turn.js). turn("dark") 불이 나갈 때마다: 툭 끊기고 1.1초 동안 배경음까지 정적(두 번 부르면 이어짐) · turn("near") 코앞에 나타난 순간: 낮은 숨 한 번. 큰 소리는 덮침에만 */
   let dim = 0;
-  const turned = (what) => {
+  /* 불을 켠 채 스르르: 둘레의 웅웅거림이 1.2초에 걸쳐 빠지고 1.45초에 아주 작은 소리 하나. one "bone" 마디 · "breath" 숨 · "none" 없음(멈칫하는 주민. 똑같이 빠졌다가 2초쯤 뒤 돌아옴) */
+  let slowS = null;
+  const fadeOut = (sec, back) => { const t = ctx.currentTime; Object.keys(loops).forEach((n) => { const l = loops[n]; if (l.g && l.vol) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, sec / 4); l.g.gain.setTargetAtTime(l.vol, t + back, .8); } }); };
+  const turned = (what, y, x = 0, one = "bone") => {
+    if (what === "slow") { if (!ctx) return null; fadeOut(1.2, one === "none" ? 1.6 : 7); if (slowS) slowS.stop(.02); return slowS = one === "none" ? null : play(one === "breath" ? "s_breath" : "s_bone", { vol: K.turn, at: 1.45, pan: x * .3, hall: true }); }
     if (what === "near") return play("near", { vol: K.turn });
     if (what !== "dark" || !ctx) return null; hushAll(1.1); dim = 1 - dim; return play("cut", { vol: K.cut2 * .9, rate: dim ? 1 : .88 });
   };
@@ -290,7 +294,7 @@ EV.sound = (function () {
   };
   /** 승강기가 멈추며 덜컹(도착음 바로 앞) */
   const stop = () => play("stop", { vol: .4 });
-  const quiet = () => { runCut(); humV = 0; redOn = null; if (lips) mutter(false); if (packNow) packNow.stop(.02); packNow = null; if (beatNow) beatNow.stop(.02); beatNow = null; Object.keys(loops).forEach((n) => loop(n, 0, .15)); };
+  const quiet = () => { runCut(); if (slowS) slowS.stop(.02); slowS = null; humV = 0; redOn = null; if (lips) mutter(false); if (packNow) packNow.stop(.02); packNow = null; if (beatNow) beatNow.stop(.02); beatNow = null; Object.keys(loops).forEach((n) => loop(n, 0, .15)); };
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
   return { go: () => go(), K, clap, WHO, red, palm, lean, mass, deep, hollow, whisperOnce, closer, tok, hush, need, pulse, grab, strain, cut, haul, paw, grip, sink, pass, turn: turned, pounce, horde, retch, taken, tell, burst, mutter, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };

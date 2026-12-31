@@ -19,7 +19,7 @@ EV.bang = (function () {
   const BLOW = [0, .8, 1.5], HOLD = .27, HAND = .235;
   const S = () => EV.stage, W = () => EV.fx.win(), im = {}, made = {}, ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   const load = (n) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => ok(null); i.src = `img/${n}.webp?v=1`; }));
-  const look = (f) => f.bangAs || LOOK[f.kind] || { n: "who/" + f.who, c: [((EV.RIG[f.rig || f.who] || {}).c || .5), 58], w: 74, eyes: true };
+  const look = (f) => f.bangAs || LOOK[f.kind] || { n: "who/" + (f.base || f.who), c: [((EV.RIG[f.rig || f.who] || {}).c || .5), 58], w: 74, eyes: true };
   /** 층에 들어갈 때 미리 받아 둠 */
   const ready = (f) => look(f).sheet ? Promise.resolve(im[look(f).n] = im[look(f).n] || EV.hang.cell(f.kind)) : Promise.resolve(load(look(f).n)).then((i) => { if (!i) { f.bangAs = LOOK.noface; return load(LOOK.noface.n); } });          // 그림을 못 받으면 얼굴 없는 회사원의 것
 

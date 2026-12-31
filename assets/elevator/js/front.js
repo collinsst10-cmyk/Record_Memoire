@@ -27,7 +27,7 @@ EV.front = (function () {
   const blood = (r, a) => { const v = r(); return `rgb(${52 + v * 36 | 0} ${6 + v * 6 | 0} ${6 + v * 6 | 0}/${a})`; };
 
   async function start(canvas, num, on, calm, soft, early) {
-    let BACK, BLANK, FACE, HAND, PALM, full = false; const pic = {}, get = (n) => load(`img/who/${n}.webp?v=83`);                                   // 주소는 stage.js 의 V 와 같게(두 번 받지 않음)
+    let BACK, BLANK, FACE, HAND, PALM, full = false; const pic = {}, get = (n) => load(`img/who/${n}.webp?v=90`);                                   // 주소는 stage.js 의 V 와 같게(두 번 받지 않음)
     const back = get("park-b").then((i) => (BACK = i)); more.then(() => Promise.all([back, ...["park-x", "glass-face", "gap-hand", "glass-palm"].map(get)])).then((a) => { [BACK, BLANK, FACE, HAND, PALM] = a; full = a.every(Boolean); });
     const RB = { c: .56, neck: .853 }, RF = { c: .438, neck: .853 }; let W = 0, H = 0, L, F, base, dark, i = 0, t0 = 0, last = -1, key = "", ready = false, shown = "", hands = false;
     const X = (x) => F.x + x * F.k, Y = (y) => F.y + y * F.k;
