@@ -75,7 +75,7 @@ EV.EASY = {
   echo: false,
   /* 덮치는 장면(js/pounce.js · act.js)은 화면팀 10이 새로 짜는 중(콜린스가 시안을 거절). 정해지면 true */
   pounce: false,
-  floors: [[25, "H:park", "M:noface:popside"], [24, "H:doyun"], [22, "M:bend"], [21, "M:back:turn"], [20, "H:jogger:run"], [17, "X:hair", "E:"], [16, "M:crawl"], [15, "H:hood", "H:granny:turn"], [13, "M:hand"], [12, "H:walker"], [10, "H:cello", "M:echo:tail"], [9, "E:red"], [8, "H:nurse", "H:guard:with", "H:grandpa:late"], [7, "M:hang"], [6, "H:mover"], [3, "M:dup"]],
+  floors: [[25, "H:park", "M:noface:popside"], [24, "H:doyun"], [22, "M:bend"], [21, "M:back:turn"], [20, "H:jogger:run"], [17, "X:hair", "E:"], [16, "M:crawl"], [15, "H:hood", "H:granny:turn"], [13, "M:hand"], [12, "H:walker"], [10, "H:cello", "M:echo:tail"], [9, "E:red"], [8, "H:nurse", "H:guard:with", "H:grandpa:late"], [7, "M:hang"], [6, "H:mover"], [3, "M:dup:run"]],
   halls: [11, 1, 13, 8, 7, 2, 14, 16, 12, 15, 5, 10, 32, 9, 6, 19], odd: [31], pool: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 3], last: 19, avoid: { hand: [3], ceil: [6], big: [6] }, apart: [[3, 5], [4, 13], [10, 14], [7, 11], [6, 13], [3, 12], [3, 19], [12, 19]],      // 복도 번호(corridors/복도목록.md). odd 뜻밖의 장소(두 번째 판부터 한 판에 한 번, 여럿이면 판마다 돌아가며) · avoid 그 괴물을 두지 않는 복도 · apart 이웃해 두지 않는 짝
   /* 첫 판의 연출 자리(층 순서, 0부터): soon 바로 나타남 · slam 문을 침 · lurk 유리 앞에 서 있음 · lit 복도가 밝음 · pinch 손가락 · cut 등 꺼짐. ride 는 그 층으로 내려가는 동안의 창문 */
   cues: { 0: { pane: "lurk", soon: true }, 1: { snuff: "none" }, 6: { pane: "slam" }, 9: { slit: "gaunt" }, 10: { pane: "slam" }, 15: { pinch: true, lit: true } }, ride: { 2: "press", 8: "jump" }, passby: { 19: "far", 18: "mid", 11: "near", 5: "glass", 2: "gone" },          // passby 서지 않고 지나가는 층(js/passby.js). 안 적은 층은 빈 복도. 두 번째 판부터는 서는 층의 번호도 판마다 섞음(game.js 의 stops)
