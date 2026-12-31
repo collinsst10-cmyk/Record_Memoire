@@ -989,7 +989,7 @@
     A.play("ding", { vol: .8 }); if (g.i) await wait(.55); await openDoor(g.i ? 0 : .6); if (g.over) return;
     if (!full) { const me = g; btn(false); await until(() => full || g !== me); if (g !== me || g.over) return; btn(true); if ((ready = early(acts))) { ready.speed = g.speed * .78 * (ready.vk || 1); st.figs = [ready]; } }          // 사람 그림이 아직이면 빈 복도 그대로. 그동안 닫기 단추는 안 눌림
     if (acts.ring && A.ring) { const me = g; wait(1).then(() => { if (g === me && !g.over && !g.shut && g.acts === acts) A.ring(); }); }
-    const gone = []; if (acts.dark) { await unlit(acts, gone); if (g.over) return; }
+    if (acts.red) EV.red.walk(); const gone = []; if (acts.dark) { await unlit(acts, gone); if (g.over) return; }
     for (let i = 0; i < acts.length && !acts.dark; i++) {
       const [k, a, how] = acts[i].split(":"); const w = acts.with && acts.with[i]; if (w && k === "H") { if (!w.done && !g.shut) { drop(w); await come(w); if (g.over) return; } if (w.done !== "in") gone.push(a); continue; }          // 함께 오는 주민: 이미 걸어오고 있으므로 타기만 기다림
       if (w && !g.shut) { drop(w); await come(w); if (g.over) return; if (w.done !== "bad" && !w.fought) learn(a); continue; }          // 겹쳐 오는 귀신(헬)
@@ -1017,7 +1017,7 @@
       }
     }
     if (!g.shut) { g.idle = clock; g.nag = true; await shutIn(4.5); g.nag = false; if (!g.shut) closeDoor(); }
-    await until(() => st.door <= 0 || g.over); if (g.over) return; if (acts.red || acts.includes("E:red")) { await EV.red.pane(); if (g.over) return; } if (acts.includes("E:sheet")) { await EV.flood.pane(); if (g.over) return; } if (g.rushed) { const r = g.rushed, t = clock + 1.6; await until(() => (g.won || r.rush && r.rush.hit) || clock > t); if (!acts.pane) await wait(.75); st.figs.forEach((f) => { f.rush = null; }); r.rush = null; g.rushed = null; g.pane = true; } st.figs.filter((f) => f.y > 0).forEach((f) => blocked(f)); if (gone.length) EV.music.grief(); gone.forEach(lost);
+    await until(() => st.door <= 0 || g.over); if (g.over) return; if (acts.includes("E:red") || acts.red === "pane" && !gone.length && !g.rushed && !st.figs.some((f) => f.y > 0)) { await EV.red.pane(); if (g.over) return; } if (acts.includes("E:sheet")) { await EV.flood.pane(); if (g.over) return; } if (g.rushed) { const r = g.rushed, t = clock + 1.6; await until(() => (g.won || r.rush && r.rush.hit) || clock > t); if (!acts.pane) await wait(.75); st.figs.forEach((f) => { f.rush = null; }); r.rush = null; g.rushed = null; g.pane = true; } st.figs.filter((f) => f.y > 0).forEach((f) => blocked(f)); if (gone.length) EV.music.grief(); gone.forEach(lost);
     if (gone.length) await plead(gone[0]); else if (st.figs.some((f) => f.kind && f.done === "out" && (acts.pane || EV.bang.WATCH.includes(f.kind)))) {
       const f = st.figs.find((x) => x.kind); if (acts.pane === "mutter" && await mutter(f)) return; await face(f, acts.pane === "slam" && !EV.bang.WATCH.includes(f.kind));
     }
@@ -1113,10 +1113,11 @@
       put({ pinch: true }, m.filter((i) => lastM(i, /^M:(noface|dup)/))); const nb = m.filter((i) => !EV.bang.WATCH.some((k) => lastM(i, new RegExp("^M:" + k))) && !run(i) && i < list.length - 1); for (let k = 0; k < E.L.after[0]; k++) put({ pane: "slam" }, nb); for (let k = 0; k < E.L.after[1]; k++) put({ pane: "lurk" }, m.filter((i) => !run(i)));          // 치는 층 · 보기만 하는 층의 수는 난이도의 after
       /* 멀리서 가까워지는 휴대폰 벨(음향팀, A.ring): 한 판에 한 번. 끝까지 빈 층 · 늦게 나오는 진짜 · 귀신을 고르게 섞어 벨만 듣고는 답을 알 수 없게. 닫힌 뒤 4.8초 동안 소리가 이어지므로 바로 다음 길의 창문 장면은 뺌 */
       { const c = mixUp([/^E:$/, /:linger$/, /^M:(hang|lean|peek|nun|blink)\b/]).map((re) => list.findIndex((f, i) => i > 1 && i < list.length - 1 && f.length === 1 && re.test(f[0]))).find((i) => i > 0); if (c != null) { list[c].ring = true; delete win[c + 1]; } }
+      EV.red.plan(list, win);          // 붉은 비상등이 켜진 채 사람이나 귀신이 걸어오는 층(js/red.js)
     }
     const bare = (f) => /^E:|^M:(hang|bend|lean|peek|nun|blink|dart|tentacle|pry|limbs|gasp|drag|clump)\b|^S:|^X:(hair|wall|rail)$|:linger$|:lurk$/.test((f || [])[0]) && !(f[0] === "M:bend" && EV.fold.has()), hung = list.findIndex((f) => /^M:(hang|lean)$/.test(f[0]));          // 빈 층처럼 시작하는 층(끌린 자국) · 거꾸로 매달린 주민의 층
-    if (g.i && !fixed) prev = num[g.i - 1]; g.num = num; const trip = fixed ? {} : EV.ride.plan(num, E.from, (i) => !!win[i] || !!win[i - 1] || !!(list[i - 1] || {}).ring || /E:(red|soak|creep|sheet)/.test((list[i - 1] || []).join()), list);          // 여러 층을 내려가는 동안 생기는 일(js/ride.js)
-    EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || !!trip[i - 1] || /E:(red|soak|creep|sheet)/.test((list[i - 2] || []).join()) || !!(list[i - 2] || {}).ring, fixed, soft, list.flat().some((x) => x.startsWith("M:crawl")));
+    if (g.i && !fixed) prev = num[g.i - 1]; g.num = num; const trip = fixed ? {} : EV.ride.plan(num, E.from, (i) => !!win[i] || !!win[i - 1] || !!(list[i - 1] || {}).ring || (list[i - 1] || {}).red === "pane" || /E:(red|soak|creep|sheet)/.test((list[i - 1] || []).join()), list);          // 여러 층을 내려가는 동안 생기는 일(js/ride.js)
+    EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || !!trip[i - 1] || /E:(red|soak|creep|sheet)/.test((list[i - 2] || []).join()) || !!(list[i - 2] || {}).ring || (list[i - 2] || {}).red === "pane", fixed, soft, list.flat().some((x) => x.startsWith("M:crawl")));
     /* 승강기 안 이벤트: 첫 판은 EASY.inside.at, 두 번째 판부터는 창문 연출과 지나가는 층이 없는 구간에서 둘을 떨어뜨려 고름. 그림이 있을 때만. 천장 뚫기(화면팀 15, breakceil)가 있는 판에는 천장 뚜껑을 넣지 않음 */
     const lastM0 = (i) => +/^M:/.test(list[i][list[i].length - 1]);          // 두 번 나오는 난이도에서는 귀신을 막은 바로 다음 길부터 고름
     const plan = fixed ? Object.assign({}, E.inside.at) : {}; if (!fixed) { const l = mixUp(list.map((f, i) => i).filter((i) => i > 3 && i < list.length - 1 && !win[i] && EV.fx.count(num[i - 1], num[i]) === 1 && (E.L.inside < 2 || ![i, i - 1].some((j) => BUSY.test(list[j].join()))))); if (E.L.inside > 1) l.sort((a, b) => lastM0(b - 1) - lastM0(a - 1)); if (l.length) { const up = list.some((f) => f.some((x) => /:breakceil$/.test(x))); if (!up) plan[l[0]] = "hatch"; const b = l.find((i) => (up || Math.abs(i - l[0]) > 3) && list.slice(0, i - 1).some((f) => f.includes("H:hood"))); if (b != null) plan[b] = "rider"; const c = l.find((i) => !plan[i] && Object.keys(plan).every((x) => Math.abs(x - i) > 2)); if (c != null) plan[c] = "box"; } }
