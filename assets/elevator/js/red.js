@@ -83,7 +83,7 @@ EV.red = (function () {
   function legs(f) {
     const K = T.legs, y2 = K.face, seg = [[0, K.from]]; let t = 0; const go = (y, d) => seg.push([t += d, y]);
     st.low = { z: K.z, s: K.s, soft: K.soft, rise: K.rise, neck: K.neck, lamp: K.lamp, lit: K.lit }; go(K.hold, (K.from - K.hold) / K.v); go(y2, (K.hold - y2) / K.v2); const fc = t; go(-1.4, (y2 + 1.4) / (y2 / K.last)); f.legs = { face: fc, sill: fc + K.last };
-    const L = !!S.img("w:lg-white"), W = !L ? null : f.kind === "noface" ? ["lg-plain", "lg-r1", "lg-r2", "lg-white"] : f.who === "park" ? ["lg-office"] : null; if (W) { f.who = W[0]; f.h = W[1] ? 1.72 : 1.74; f.style = null; f.hand = W[1] ? "lg" : f.hand; }          // 새 그림체: 회사원 · 눈이 뒤집히는 남자
+    const L = !!S.img("w:lg-white"), W = !L ? null : f.kind === "white" ? ["lg-plain", "lg-r1", "lg-r2", "lg-white"] : f.who === "park" ? ["lg-office"] : null; if (W) { f.who = W[0]; f.h = W[1] ? 1.72 : 1.74; f.style = null; f.hand = W[1] ? "lg" : f.hand; }          // 새 그림체: 회사원 · 눈이 뒤집히는 남자
     G.A.cut && G.A.cut(f.legs.face);          // 얼굴이 드러날 때까지 발소리만
     Object.assign(f, { hold: false, go: 1, pt: 0, sil: false, born: null, cut: null, snuff: null, balk: 0, x: 0, tx: 0, rv: 1, noLit: true, y: K.from, step: null });
     let ph = .25, was = K.from; const amp = .8; f.path = (u) => { let i = 1; while (i < seg.length - 1 && u > seg[i][0]) i++; const [a, p] = seg[i - 1], [b, q] = seg[i], e = Math.min(1, Math.max(0, (u - a) / (b - a || 1))), y = p + (q - p) * e; ph += (was - y) / 1.4; was = y; if (W && W[1]) f.who = W[K.roll.filter((r) => u >= fc + r).length]; return { y, ph, amp, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };

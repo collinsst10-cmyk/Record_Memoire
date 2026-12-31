@@ -52,11 +52,11 @@ EV.end = (function () {
   }
   /** 세로 실패 화면: 어둠 속에 크게 다가온 얼굴과, 내가 태운 모습의 작은 사진. mon = [그림, 짝이 되는 주민] */
   async function face(g, w, sh, top, mon) {
-    const [who, rig] = mon, up = who === "ceil", blank = up || ["park-x", "rope", "sliver", "crawl"].includes(who), F0 = await load(blank ? who : rig), P0 = await load(who); if (!F0 || !P0) return; const F = EV.bust(blank ? who : rig, F0), P = EV.bust(who, P0); const c = F.width * EV.RIG[rig].c, k = w * .78 / 124, X = w * .6, Y = top + 8, a = document.createElement("canvas"); a.width = 124; a.height = 150;
-    const q = a.getContext("2d"); q.drawImage(F, up ? 322 : c - 62, up ? 452 : 0, 124, 150, 0, 0, 124, 150); q.globalCompositeOperation = "source-atop";
+    const [who, rig] = mon, up = who === "ceil", blank = up || ["park-x", "lg-white", "rope", "sliver", "crawl"].includes(who), F0 = await load(blank ? who : rig), P0 = await load(who); if (!F0 || !P0) return; const F = EV.bust(blank ? who : rig, F0), P = EV.bust(who, P0); const c = F.width * EV.RIG[rig].c, k = w * .78 / 124, X = w * .6, Y = top + 8, near = who === "lg-white" && await load("../pounce/white-head"), Z = near ? 3 : 1, a = document.createElement("canvas"); a.width = 124 * Z; a.height = 150 * Z;          // near: 가까운 얼굴 그림이 따로 있으면 그것을 곱게
+    const q = a.getContext("2d"); q.scale(Z, Z); if (near) q.drawImage(near, 12, -2, 320 * .31, 420 * .31); else q.drawImage(F, up ? 322 : c - 62, up ? 452 : 0, 124, 150, 0, 0, 124, 150); q.globalCompositeOperation = "source-atop";
     if (!blank) { for (const e of [-1, 1]) { const x = 62 + e * 14, G = q.createRadialGradient(x, 56, 2, x, 56, 15); G.addColorStop(0, "rgb(2 2 2/1)"); G.addColorStop(.55, "rgb(2 2 2/.92)"); G.addColorStop(1, "rgb(2 2 2/0)"); q.fillStyle = G; q.fillRect(x - 16, 40, 32, 32); q.fillStyle = "#e9e6d6"; q.fillRect(x - 1, 57, 2, 2); } }
     let L = q.createRadialGradient(80, 62, 8, 74, 66, 70); L.addColorStop(0, "rgb(20 26 26/.12)"); L.addColorStop(.5, "rgb(8 11 11/.55)"); L.addColorStop(1, "rgb(3 4 4/.97)"); q.fillStyle = L; q.fillRect(0, 0, 124, 150); L = q.createLinearGradient(0, 96, 0, 148); L.addColorStop(0, "rgb(3 4 4/0)"); L.addColorStop(1, "rgb(3 4 4/1)"); q.fillStyle = L; q.fillRect(0, 0, 124, 150);
-    g.fillStyle = "#040505"; g.fillRect(0, 0, w, sh); g.imageSmoothingEnabled = false; g.drawImage(a, X - 62 * k, Y, 124 * k, 150 * k); for (let i = 0; i < 150; i++) { const y = Y + R() * 150 * k, x = X + (R() - .5) * 130 * k; g.fillStyle = R() < .7 ? "rgb(0 0 0/.5)" : "rgb(150 165 160/.1)"; g.fillRect(x | 0, y | 0, 1, 4 + R() * 14 | 0); }
+    g.fillStyle = "#040505"; g.fillRect(0, 0, w, sh); g.imageSmoothingEnabled = !!near; g.drawImage(a, X - 62 * k, Y, 124 * k, 150 * k); for (let i = 0; i < 150; i++) { const y = Y + R() * 150 * k, x = X + (R() - .5) * 130 * k; g.fillStyle = R() < .7 ? "rgb(0 0 0/.5)" : "rgb(150 165 160/.1)"; g.fillRect(x | 0, y | 0, 1, 4 + R() * 14 | 0); }
     photo(g, w, top, mon, P);
   }
   /** 왼쪽 위의 작은 사진: 내가 태운 모습 */

@@ -13,13 +13,14 @@ EV.pounce = (function () {
   const LOOK = {
     noface: { act: "clerk", z: "park-x-z", c: .5 }, grin: { z: "grin-z", c: .5, cloth: "#8b8d88" }, big: { z: "cello-x-z", c: .5, wide: 1.25, cloth: "#4a4a4a" }, smile: { z: "guard-x-z", c: .5 }, slide: { z: "guard-x-z", c: .5 },
     back: { z: "granny-z", c: .42, cloth: "#66645f" },                                       // 뒤로 걷던 할머니는 덮칠 때 처음으로 얼굴을 보임
+    white: { act: "white", z: "white-z", c: .485 },                                                // 눈이 뒤집힌 남자(굽는 곳 scripts/elevator/white.py)
     ceil: { from: "top", z: "ceil-z", cloth: "#7c7c78" }, hand: { from: "below", z: "hand-up-z" },
   };
   const C = (x) => Math.max(0, Math.min(1, x)), im = {}, V = "?v=1";
   const img = (n, src) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => { im[n] = null; ok(null); }; i.src = src + V; }));
   const art = (n) => img("p:" + n, `img/pounce/${n}.webp`), who = (n) => img("w:" + n, `img/who/${n}.webp`);
   let cv, g, now = null, still = null;
-  function looks() { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); return Promise.all(["clerk-body", "clerk-head", "clerk-arm", "noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => (v.pose ? [v.z, v.pose[0]] : [v.z])))].map(art)); }
+  function looks() { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); return Promise.all(["noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => [v.z, ...(v.pose ? [v.pose[0]] : []), ...(v.act ? ["body", "head", "arm"].map((p) => v.act + "-" + p) : [])]))].map(art)); }
   /** 덮치기 전(정적 동안)에 그 괴물의 그림을 받아 둠 */
   const ready = (o) => { return LOOK[o.kind] ? null : who(o.who); };
   const pic = (i, x, y, w, h) => { if (i && i.width) g.drawImage(i, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
