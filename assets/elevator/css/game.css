@@ -249,9 +249,12 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
 
 /* 함께 하기(js/duo.js): CLOSE 아래 두 사람의 등 · 상대가 누른 자리 · 기다림 띠 · 기다리는 방 */
-#duo { position: absolute; left: 0; right: 0; top: calc(100% + var(--dot) * 5); display: grid; gap: calc(var(--dot) * 2); padding: calc(var(--dot) * 3); background: #0b100f; box-shadow: 0 0 0 var(--dot) #050707, 0 calc(var(--dot) * 2) 0 rgb(196 208 200 / .16); pointer-events: none; }
-#duo p, .duo-s { display: flex; align-items: center; gap: calc(var(--dot) * 4); color: #77817b; line-height: 1.2; white-space: nowrap; overflow: hidden; font-size: calc(var(--fd) * 10); font-family: "EVsmall", "EVdot"; }
-#duo i, .duo-s i { flex: none; width: calc(var(--dot) * 7); height: calc(var(--dot) * 7); background: #2a1c0c; box-shadow: inset 0 0 0 var(--dot) #4a3720; }
+#duo { position: absolute; left: 0; right: 0; top: calc(100% + var(--dot) * 5); display: grid; grid-template-columns: 1fr 1fr; background: #0b100f; box-shadow: 0 0 0 var(--dot) #050707, 0 calc(var(--dot) * 2) 0 rgb(196 208 200 / .16); pointer-events: none; }
+#duo p { display: grid; justify-items: center; align-content: center; gap: calc(var(--dot) * 3); min-width: 0; padding: calc(var(--dot) * 4) 0 calc(var(--dot) * 3); color: #8b958e; line-height: 1; white-space: nowrap; overflow: hidden; font-size: calc(var(--fd) * 12); } #duo p + p { box-shadow: calc(var(--dot) * -1) 0 0 #050707; }
+#duo i { width: calc(100% - var(--dot) * 8); height: calc(var(--dot) * 4); background: #2a1c0c; box-shadow: inset 0 0 0 var(--dot) #4a3720; }
+/* 별명이 길면(세 자부터) 나란히 안 들어가서 위아래로 */
+#duo.is-long { grid-template-columns: minmax(0, 1fr); padding: calc(var(--dot) * 2) calc(var(--dot) * 3); } #duo.is-long p { display: flex; align-items: center; padding: calc(var(--dot) * 1) 0; box-shadow: none; font-size: calc(var(--fd) * 10); font-family: "EVsmall", "EVdot"; } #duo.is-long i { flex: none; width: calc(var(--dot) * 6); height: calc(var(--dot) * 6); }
+.duo-s { display: flex; align-items: center; gap: calc(var(--dot) * 4); color: #77817b; line-height: 1.2; white-space: nowrap; overflow: hidden; } .duo-s i { flex: none; width: calc(var(--dot) * 7); height: calc(var(--dot) * 7); background: #2a1c0c; box-shadow: inset 0 0 0 var(--dot) #4a3720; }
 #duo .on { color: #ffd489; } #duo .on i, .duo-s.on i { background: #ff9d3a; box-shadow: inset 0 0 0 var(--dot) #ffd489; }
 .duo-mark { position: fixed; z-index: 3; width: calc(var(--dot) * 22); height: calc(var(--dot) * 22); margin: calc(var(--dot) * -11); pointer-events: none; background: radial-gradient(circle, #ffd489 0 18%, rgb(255 157 58 / .55) 20% 55%, #ffbe55 57%); clip-path: polygon(30% 0, 70% 0, 70% 15%, 85% 15%, 85% 30%, 100% 30%, 100% 70%, 85% 70%, 85% 85%, 70% 85%, 70% 100%, 30% 100%, 30% 85%, 15% 85%, 15% 70%, 0 70%, 0 30%, 15% 30%, 15% 15%, 30% 15%); animation: duo-mark .65s steps(5) forwards; }
 @keyframes duo-mark { from { transform: scale(.55); opacity: 1; } to { transform: scale(1.15); opacity: 0; } }
