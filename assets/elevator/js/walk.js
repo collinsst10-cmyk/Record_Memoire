@@ -90,16 +90,18 @@ const WALK = (() => {
   }
   /* 한 사람이 다가오는 길. 시간 t(초)를 넣으면 draw 에 바로 넘길 값 {y ph amp run fast crouch armF breath} 과 state 를 돌려줌
      mode "walk" 걷기 · "fast" 빠른 걸음(덜 놀라게) · "run" 뛰어와 stop 에서 급히 멈춰 hold 초 보다가 다시 걸음
+     "through" 뛰어온 빠르기(speed) 그대로 문턱을 넘어 to(승강기 안)까지. 멈추지 않음
      from 시작 자리 · to 문턱 · time 은 walk/fast 는 to 까지, run 은 stop 까지 걸리는 시간 · speed 는 멈춘 뒤 걷는 빠르기
      시민과 괴물에 같은 값을 넘기면 시간표가 완전히 같음 */
   function path({ mode = "walk", from = 8, stop = 1.9, to = .2, time = 5.5, hold = 1.5, speed = 1.2 }) {
     const H = 1 / 120, K = [], isRun = mode === "run", go = isRun ? from - stop : from - to, up = isRun ? .35 : .4, dn = isRun ? .5 : .001, v0 = go / (time - up / 2 - dn / 2);
-    let y = from, ph = .3, t = 0, w = 0, state = "come", T0 = 0, amp = 0;
+    const thru = mode === "through"; let y = from, ph = .3, t = 0, w = 0, state = "come", T0 = 0, amp = 0;
     const put = (v, run, fast, x = {}) => {
       const want = v < .02 ? 0 : cl(v / (run > .3 ? 2.2 : 1), .35, 1); amp += (want - amp) * Math.min(1, H * (v < .02 ? 9 : 22));
       const m = 1 - .1 * Math.cos(TW * 2 * (ph - .1)) * (1 - run), d = v * m * H; y -= d; ph += d / (stride(run, fast) * Math.max(amp, .35));
       K.push({ t, y, ph, amp, run, fast, crouch: 0, armF: 0, breath: .004 * Math.sin(t * 2.1), state, ...x }); t += H; };
-    const end = isRun ? stop : to;
+    if (thru) for (let i = 0; i < 4000 && y > to; i++) { const v = speed * sm(t / .4) * (y < -.45 ? .5 : 1); put(v, sm((v - 1) / 1.3), 0, { crouch: 0 }); }
+    const end = thru ? 99 : isRun ? stop : to;
     for (let i = 0; i < 4000 && y > end + .004; i++) { let v = v0 * sm(t / up); if (isRun) v = Math.min(v, Math.sqrt(2 * (v0 / dn) * Math.max(0, y - end)) + .03); const rn = isRun ? sm((v - 1.3) / 1.8) : 0, brk = isRun && t > up ? 1 - v / v0 : 0; w = brk; state = brk > .06 ? "brake" : "come"; put(v, rn, mode === "fast" ? 1 : 0, { crouch: .055 * sm(brk), armF: .5 * sm(brk * 1.2) * brk }); }
     if (isRun) {
       T0 = t; state = "stare"; for (; t - T0 < hold;) { const q = t - T0; put(0, 0, 0, { crouch: .055 * Math.exp(-q * 6) * Math.cos(q * 7), armF: .5 * Math.exp(-q * 4.2) * Math.cos(q * 8), breath: .009 * sm(q / .3) * Math.sin(q * 7.5) }); }
