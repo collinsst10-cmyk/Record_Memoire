@@ -56,8 +56,14 @@
   const bought = (e) => BUY.play(D, e, { to: cardXY(e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) * (e.k === "build" ? TP.buildCard : 1) / rate(), snd, shut });
 
   // 랜덤으로 고른 사람(온라인에서 안 고른 사람도)에게 어떤 직업이 됐는지 출발할 때 보여 줌 — 사용자 2026-12-31 「랜덤은 게임 시작하면 어떤 직업 골라졌는지 알게하자」
-  const dealt = new Set(); // 한 기기: 자리 번호 · 온라인: "me"
-  function lucky() { const on = (k) => (net.mine == null ? dealt.has(k) : k === net.mine && (dealt.has("me") || !!(room && room.seats[k] && !room.seats[k].char))), who = D.players.map((p, k) => ({ id: p.char, name: p.name, color: color(k), k })).filter((p) => D.players[p.k].kind !== "com" && p.id && on(p.k)); dealt.clear(); if (who.length) snd("good", .6); return who.length ? X.lucky(who, TP.lucky / rate()) : null; }
+  // 시작하기 전(고르기 · 대기실 · 선공 카드 · 「출발!」)에는 어디에도 보이지 않게 가려 둠(veil): 얼굴은 자리 번호, 말은 아직 안 나옴
+  const dealt = new Set(); // 한 기기에서 랜덤을 고른 자리(온라인은 방 정보에 직업이 비어 있음)
+  const veil = (s) => { s.players.forEach((p, k) => { if (p.kind !== "com" && (room ? room.seats[k] && !room.seats[k].char : dealt.has(k))) { p.char = null; p.veil = 1; } }); return s; };
+  async function lucky() {
+    const ks = D.players.map((p, k) => k).filter((k) => D.players[k].veil); dealt.clear(); if (!ks.length) return; const at = S, g = gen; snd("good", .6);
+    await X.lucky(ks.map((k) => ({ id: at.players[k].char, name: D.players[k].name, color: color(k) })), TP.lucky / rate()); if (g !== gen || !D) return;
+    ks.forEach((k) => { D.players[k].char = at.players[k].char; delete D.players[k].veil; }); scene.redraw(D); drawPlates();
+  }
 
   /* ---------- 일어난 일 연출 ---------- */
   const EV = {
@@ -300,10 +306,10 @@
   function onState(s) {
     const fresh = !S || S.id !== s.id; if (!fresh && others(s)) return; S = s; if (!fresh) return entering ? undefined : pump(); // 구름을 지나는 동안 온 것은 도착한 뒤에
     CM.cut.warm([A.hot.emblem, ...Object.values(CM.cut.STAGE), ...(s.hot ? s.hot.t.map((i) => A.mini(G.idOf(i)).src) : [])]);
-    LV.start(net); const g = gen, first = s.log.find((e) => e.k === "begin"), show = DR.reveal(s, first, (ms) => new Promise((k) => setTimeout(k, ms / (pref.speed * (short() ? 1.8 : 1))))); entering = true; drawn = show ? first.n : 0; // 고르던 카드를 뒤집은 뒤에 구름을 지나 판으로
+    LV.start(net); const g = gen, first = s.log.find((e) => e.k === "begin"), show = DR.reveal(veil(clone(s)), first, (ms) => new Promise((k) => setTimeout(k, ms / (pref.speed * (short() ? 1.8 : 1))))); entering = true; drawn = show ? first.n : 0; // 고르던 카드를 뒤집은 뒤에 구름을 지나 판으로
     Promise.resolve(show).then(() => g === gen && ST.through(() => {
       if (g !== gen) return; home.hidden = true; hud.hidden = false; document.body.classList.add("is-play"); logs = []; logEl.innerHTML = ""; shut();
-      if (s.seq <= 3) { D = clone(s); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); } else if (net.mine != null && S.phase !== "end" && CS.isOpening(S, net.now())) { D = CS.opening(S); seen = 0; scene.setView(D); drawPlates(); HUD.settle(D, true); } /* 컴퓨터가 먼저 둔 수도 처음부터 보여 줌 */ else { jumpTo(S); if (S.phase === "end") finale = S.id; } fit(); CM.sound.state(D);
+      if (s.seq <= 3) { D = veil(clone(s)); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); } else if (net.mine != null && S.phase !== "end" && CS.isOpening(S, net.now())) { D = veil(CS.opening(S)); seen = 0; scene.setView(D); drawPlates(); HUD.settle(D, true); } /* 컴퓨터가 먼저 둔 수도 처음부터 보여 줌 */ else { jumpTo(S); if (S.phase === "end") finale = S.id; } fit(); CM.sound.state(D);
     }, "down")).then(() => { if (g !== gen) return; entering = false; if (S) pump(); });
   }
   let early = 0, told = 0; const sideOf = (x) => (x / innerWidth) * 2 - 1; // 화면 가로 자리 → 소리가 나는 쪽(-1 ~ 1)
@@ -535,12 +541,12 @@
   }
   function crew(k, by) { // 사람마다 차례로 캐릭터 고르기(컴퓨터는 아직 안 나온 캐릭터 가운데 무작위)
     const o = last; while (k < o.n && o.kinds[k] !== "human") k++; if (k >= o.n) return startLocal(o);
-    X.picker(show, { who: o.names[k], color: color(k), sel: o.chars[k], by }, (id, any) => { o.chars[k] = id; dealt[any ? "add" : "delete"](k); crew(k + 1, by.concat([[id, color(k), o.names[k]]])); }, () => { const p = by.length ? o.names.findIndex((n, i) => i < k && o.kinds[i] === "human" && color(i) === by[by.length - 1][1]) : -1; if (p < 0) setup(); else crew(p, by.slice(0, -1)); });
+    X.picker(show, { who: o.names[k], color: color(k), sel: o.chars[k], by }, (id) => { o.chars[k] = id; crew(k + 1, by.concat([[id, color(k), o.names[k]]])); }, () => { const p = by.length ? o.names.findIndex((n, i) => i < k && o.kinds[i] === "human" && color(i) === by[by.length - 1][1]) : -1; if (p < 0) setup(); else crew(p, by.slice(0, -1)); });
   }
   async function startLocal(o) {
     localStorage.setItem("cm.setup", JSON.stringify(o)); const ch = CH.fill(o.chars.slice(0, o.n).map((c, k) => (o.kinds[k] === "human" ? c : null)), Math.random), team = o.n === 4 && o.team;
-    const players = o.names.slice(0, o.n).map((name, k) => Object.assign({ char: ch[k] }, o.kinds[k] === "human" ? { name } : { name: "컴퓨터 " + (k + 1), kind: "com", level: o.kinds[k] })), picks = await DR.local(players, team); if (!picks) return;
-    gen++; running = entering = false; S = null; room = null; net = CM.net.local({ players, team, picks, mode: o.mode, onState });
+    const players = o.names.slice(0, o.n).map((name, k) => Object.assign({ char: ch[k] }, o.kinds[k] === "human" ? { name } : { name: "컴퓨터 " + (k + 1), kind: "com", level: o.kinds[k] })), luck = players.map((p, k) => o.kinds[k] === "human" && !CH.has(o.chars[k])), picks = await DR.local(players.map((p, k) => (luck[k] ? Object.assign({}, p, { char: null }) : p)), team); if (!picks) return;
+    dealt.clear(); luck.forEach((v, k) => { if (v) dealt.add(k); }); gen++; running = entering = false; S = null; room = null; net = CM.net.local({ players, team, picks, mode: o.mode, onState });
   }
 
   /* ---------- 온라인 ---------- */
@@ -570,7 +576,7 @@
   const send = (d) => (net ? net.ask(d).catch((e) => toast(e.message)) : Promise.resolve());
   function char() { // 대기실에서 내 캐릭터 고르기
     const r = room, k = net.mine; picking = true; const end = () => { picking = false; if (room) onRoom(room, here); };
-    X.picker(show, { who: r.seats[k].name, color: color(k), sel: r.seats[k].char, by: r.seats.map((x, i) => [x && x.char, color(i), x && x.name]).filter((x, i) => x[0] && i !== k) }, async (id, any) => { dealt[any ? "add" : "delete"]("me"); await send({ op: "char", char: id }); end(); }, end);
+    X.picker(show, { who: r.seats[k].name, color: color(k), sel: r.seats[k].char || (r.seats[k].any ? "random" : null), by: r.seats.map((x, i) => [x && x.char, color(i), x && x.name]).filter((x, i) => x[0] && i !== k) }, async (id) => { await send({ op: "char", char: id }); end(); }, end);
   }
 
   /* ---------- 시작 ---------- */
@@ -588,7 +594,7 @@
     ST.mode = () => pref.cine; await Promise.all([A.local(), ST.first()]); scene = ST.scene = CM.scene.create($("#board"), onTile); scene.speed(pref.speed); scene.coins = POP.coins; POP.rate = rate; /* 돈은 현황판 위로도 보이게 pop.js 가 날림 */
     await Promise.all([scene.prepare((p) => ST.progress(.06 + p * .94)), ST.clouds()]); await ST.wait(320); ST.warm(); // 비행기가 끝까지 간 뒤에 첫 화면으로
     fit(); addEventListener("resize", (e) => { fit(); if (e.isTrusted) recheckLater(); }); new ResizeObserver(recheck).observe($("#board")); addEventListener("orientationchange", recheckLater); addEventListener("pageshow", recheckLater); document.addEventListener("visibilitychange", recheckLater); if (root.visualViewport) visualViewport.addEventListener("resize", recheckLater); scene.setView({ players: [], own: {}, visits: {}, x2: {}, hot: { t: [], next: 0 }, oly: [], cuts: [], pot: 0, phase: "end", round: 1 });
-    CM.app = { get S() { return S; }, get D() { return D; }, get busy() { return running; }, get net() { return net; }, scene, load(s) { gen++; running = entering = false; S = null; room = null; clearUI(); net = CM.net.local({ state: s, onState }); } }; // load: 개발 확인용
+    CM.app = { get S() { return S; }, get D() { return D; }, get busy() { return running; }, get net() { return net; }, scene, load(s) { gen++; running = entering = false; S = null; room = null; dealt.clear(); clearUI(); net = CM.net.local({ state: s, onState }); } }; // load: 개발 확인용
     const q = new URLSearchParams(location.search), j = q.get("room"), key = (/^[\w-]{8,40}$/.exec(q.get("key") || "") || [])[0]; if (j && key) { inv = { code: j, key }; if (CM.config.google && !localStorage.getItem("jj.idToken")) localStorage.setItem("cm.guest", "1"); } if (localStorage.getItem("jj.idToken")) localStorage.removeItem("cm.guest"); if (j && CM.config.online) { const r = CM.net.lastRoom(); if (r && r.code === j) go(j, r.name, key || r.key); else who(j, key); } else menu();
   })();
 })(globalThis);
