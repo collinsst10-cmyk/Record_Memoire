@@ -58,7 +58,8 @@ EV.inside = (function () {
     at(x0 + sw - 10, y0 + n - 1, 21, 9, "#070605"); at(x0 + sw - 9, y0 + n, 19, 6, C1(1.05)); at(x0 + sw - 9, y0 + n + 5, 19, 2, C1(.55)); return y0 + n;
   }
   /* 그림: 너비를 정해 점 단위로 찍음. 크기가 바뀔 때만 다시 줄임 */
-  const small = {}; function shot(n, w) { const i = pics[n], id = n + Math.round(w); if (small[id]) return small[id]; const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(w * i.height / i.width); const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, c.width, c.height); return (small[id] = c); }
+  const small = {}; function shot(n, w) { const i = pics[n], id = n + Math.round(w); if (small[id]) return small[id]; const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(w * i.height / i.width); const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, c.width, c.height);
+    const I = g.getImageData(0, 0, c.width, c.height), d = I.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; for (let o = 0; o < d.length; o += 4) { const p = o / 4, q = (B[(p / c.width & 3) * 4 + (p % c.width & 3)] / 16 - .5) * 9; d[o + 3] = d[o + 3] > 120 ? 255 : 0; for (let e = 0; e < 3; e++) d[o + e] = Math.round((d[o + e] + q) / 13) * 13; } g.putImageData(I, 0, 0); return (small[id] = c); }          // 배경과 같은 점: 가장자리는 딱 끊고 명암을 몇 단으로
 
   function ceiling(r, t) {
     if (!EV.stage.st.cab) { k.fillStyle = "#020303"; k.fillRect(0, 0, W, H); return; }          // 등이 나간 사이

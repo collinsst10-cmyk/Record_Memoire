@@ -15,8 +15,9 @@ def key(green):
     else: m = np.minimum(np.minimum(R, B), G + .03); c[..., 0] = np.where(s > .03, np.minimum(R, m + np.clip(R - B, 0, 1)), R); c[..., 2] = np.where(s > .03, np.minimum(B, m + np.clip(B - R, 0, 1)), B)
     return c, al
 y = np.arange(1500)[:, None]; (cg, ag), (cm, am) = key(True), key(False); up = y < LINE; c = np.where(up[..., None], cg, cm); al = np.where(up, ag, am); al[al < .12] = 0
-# 톤: 게임의 어두운 잿빛에 맞춤(채도 낮추고, 밝은 살을 눌러 줌)
-l = (c * [.3, .59, .11]).sum(-1, keepdims=True); c = l + (c - l) * .55; c = np.clip(c, 0, 1) ** 1.12 * [.86, .9, .87]
+# 그림체(콜린스 10:48 「이 느낌이잖아」: 색 빠진 잿빛, 테두리 선 없음, 큰 명암 덩어리): 가는 선과 붓결을 뭉개 큰 덩어리로, 살의 반짝임을 누름
+q = Image.fromarray((np.clip(c, 0, 1) * 255).astype("uint8")).resize((1000, 750), Image.LANCZOS).filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.MedianFilter(7)).resize((2000, 1500), Image.BICUBIC); c = np.asarray(q).astype(float) / 255 * .85 + c * .15
+l = (c * [.3, .59, .11]).sum(-1, keepdims=True); c = l + (c - l) * .4; c = np.clip(c, 0, 1); c = np.where(c > .45, .45 + (c - .45) * .6, c) ** 1.1 * [.84, .88, .84]
 m = Image.new("L", (2000, 1500)); d = ImageDraw.Draw(m); [d.polygon(p, fill=255) for p in WRIST]; m = np.asarray(m.filter(ImageFilter.GaussianBlur(1))) / 255
 def save(n, al, y0, w=664):
     i = Image.fromarray((np.dstack([c, al]) * 255).round().astype("uint8"), "RGBA").crop((X0, y0, X1, Y1)); pm = i.convert("RGBa").resize((w, round(i.height * w / i.width)), Image.LANCZOS).convert("RGBA"); pm.save(f"{OUT}/{n}.webp", quality=88, method=6); print(n, pm.size, os.path.getsize(f"{OUT}/{n}.webp"))
