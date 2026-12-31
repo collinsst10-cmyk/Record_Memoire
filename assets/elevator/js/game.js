@@ -185,7 +185,7 @@
     const v = Math.min(r.v, f.y > .14 ? 99 : 0); f.y = Math.max(.13, f.y - v * dt); f.x += ((f === g.rushed && (g.rushed.near || st.door > .16) ? 0 : r.x) - f.x) * dt * 6; f.run = walk ? Math.min(1, r.t * 5) : 0; f.amp = walk ? 1 : 0; f.fast = 1; EV.fx.claw(f, Math.min(1, r.t * 4.5), clock); f.lean = 0; f.ph += walk ? v * dt / 1.9 : 0;
     if (f.rv != null) f.rv = Math.min(1, f.rv + dt * 4); const n = Math.floor(f.ph * 2); if (walk && n !== f.n) { f.n = n; foot(f, true); }
     if (f.y <= .14 && !g.grip) { f.run = f.amp = 0; if (st.door <= 0) { r.hit = true; if (!g.won && !(g.acts && g.acts.pane === "mutter")) { EV.door.hit(clock, .9, { soft }); if (EV.EASY.people[f.rig]) { f.x = r.x; f.hand = "mon"; EV.fx.hands(f, 1); EV.marks.add("crack", EV.touch.at(f, 1)); } else if (EV.bang.start(f, r.x, clock, { once: true })) EV.bang.hit(f, 0, soft); else EV.marks.slam(1, f.x > 0 ? "R" : "L"); A.slam(soft ? 0 : 2, soft ? .5 : .1, f.kind); if (!soft && navigator.vibrate) navigator.vibrate(60); } } }
-    if (!r.hit && !g.won && !f.over && EV.EASY.people[f.rig] && f.y < 1.5 && !(f === g.rushed && g.rushed.near)) { f.hand = "mon"; EV.fx.hands(f, Math.max(.3, Math.min(1, (1.5 - f.y) / .9)), { off: [1, 1] }); }          // 두 손을 앞으로 뻗은 채 부딪힘
+    if (!r.hit && !g.won && !f.over && EV.EASY.people[f.rig] && f.y < 1.5 && !(f === g.rushed && g.rushed.near)) if (f.duck) { f.palms = null; f.noArm = false; f.armF = .85 * Math.min(1, (1.5 - f.y) / .5); } else { f.hand = "mon"; EV.fx.hands(f, Math.max(.3, Math.min(1, (1.5 - f.y) / .9)), { off: [1, 1] }); }          // 두 손을 앞으로 뻗은 채 부딪힘. 모자 쓴 여자는 손바닥을 띄우지 않고 제 긴 팔을 앞으로 뻗음(뒤집힌 얼굴을 가리지 않게)
   }
   /** 닫히던 문을 두 손이 잡음 */
   function grab(f) {
