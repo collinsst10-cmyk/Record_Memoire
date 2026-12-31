@@ -9,7 +9,7 @@ def calm(L,r,eps):                                             # 가장자리는
     m=nd.uniform_filter(L,r);v=nd.uniform_filter(L*L,r)-m*m;a=v/(v+eps);b=m*(1-a);return nd.uniform_filter(a,r)*L+nd.uniform_filter(b,r)
 def cut(src,H=640):
     a=np.asarray(Image.open(src).convert('RGB')).astype(np.float32);h,w=a.shape[:2]
-    a[:int(.06*h),:int(.1*w)]=(255,0,255)
+    a[:int(.06*h),:int(.1*w)]=(255,0,255);a=np.pad(a,((0,0),(12,12),(0,0)),constant_values=0);a[:,:12]=a[:,-12:]=(255,0,255)      # 몸이 그림 가장자리에 닿아도 오려지게
     r,g,b=a[...,0],a[...,1],a[...,2];mg=np.minimum(r,b)-g;m=(mg<70)&(g-np.maximum(r,b)<70)
     m=nd.binary_opening(m,iterations=2);l,n=nd.label(m);m=l==1+np.argmax(nd.sum(m,l,range(1,n+1)));m=nd.binary_dilation(m,iterations=1)
     s=h/2496;core=nd.binary_erosion(m,iterations=max(1,round(9*s)));idx=nd.distance_transform_edt(~core,return_distances=False,return_indices=True)
@@ -84,4 +84,13 @@ def core(c,M,face=86.,cloth=56.,D=300,live=1.,keep=(),at=None,hands=True,red=(),
     return Image.fromarray(np.dstack([np.clip(p,0,255),al*255]).astype(np.uint8),'RGBA')
 def run(src,H=640,**k):
     i=core(*cut(src,H),**k);return i.resize((i.width*4,i.height*4),0)
+def plain(src,H=640,D=300,gain=1.,top=118.,cap=.05,sharp=1.6,deep=1,punch=1.,mid=70.):
+    """처음부터 이 그림체로 어둡게 그려진 그림(440 · 263c): 얼굴의 명암은 다시 나누지 않음. 오려 내고, 점 크기를 맞추고, 색을 빼고, 가슴 아래만 어둠에 잠기게"""
+    c,M=cut(src,H);W=M.shape[1];w=round(W*D/H);dn=lambda x:np.asarray(Image.fromarray(x.astype(np.float32)).resize((w,D),Image.BOX));al=dn(M.astype(np.float32))>.5
+    p=np.dstack([dn(c[...,k]) for k in range(3)]);l=np.maximum(p@np.array([.3,.59,.11],np.float32),3);hue=np.clip(p/l[...,None]-1,-cap,cap);l=np.where(l>40,np.maximum(mid+(l-mid)*punch,24),l);y=(np.arange(D)/D)[:,None]
+    v=l*gain*(np.interp(y,[0,.17,.27,.42,.6,1],[1,1,.9,.62,.42,.34]) if deep else np.interp(y,[0,.6,.75,1],[1,1,.7,.35]));v=np.where(v>top*.7,top*.7+(v-top*.7)*.45,v)
+    hd=np.clip((.2-y)/.03,0,1)*deep;xx=np.arange(w)[None];hx=np.median(np.where(al[:int(D*.14)])[1]);v=v*(1-hd*(1-np.interp((xx-hx)/12.,[-1.3,-.6,.4,1.2],[.9,1,.85,.45])))
+    u=v+(v-nd.gaussian_filter(v,1.1))*sharp+(v-nd.gaussian_filter(v,3.))*.5;LV=np.array([8,16,26,37,49,62,76,91,107,125.]);v=LV[np.abs(u[...,None]-LV).argmin(-1)]      # 또렷한 점과 딱 끊기는 명암만. 굴곡은 원본 그대로
+    for _ in range(2): md=nd.median_filter(v,3);lone=sum((np.roll(v,q,(0,1))==v).astype(int) for q in ((0,1),(0,-1),(1,0),(-1,0)))==0;v=np.where(lone,md,v)
+    p=np.maximum(v,7)[...,None]*(1+hue*(v>30)[...,None])*np.array([1.03,1.,.93]);return Image.fromarray(np.dstack([np.clip(p,0,255),al*255]).astype(np.uint8),'RGBA')
 if __name__=='__main__': run(sys.argv[1]).save(sys.argv[2])
