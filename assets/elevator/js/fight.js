@@ -4,25 +4,29 @@
  * 진행은 game.js 의 fight, 값은 data.js 의 EASY.miss(칸) · EASY.fight. 숫자 · 막대 · 글은 띄우지 않음
  *
  * EV.mash — 두드리기 하나로 쓰는 곳(머리카락 · 문틈도 이것을 씀). 진행 중인 것은 늘 하나
- *   const m = EV.mash.on({ n 횟수, sec 초, at(x, y) 맞은 자리인지(화면 px, 없으면 아무 데나), hit(m, x, y, who), nudge(m) 손을 안 댈 때 저 혼자 움찔 })
+ *   const m = EV.mash.on({ n 횟수, sec 초, at(x, y) 맞은 자리인지(화면 px, 없으면 아무 데나), hit(m, x, y, who), each 함께 할 때 한 사람의 몫, nudge(m) 손을 안 댈 때 저 혼자 움찔 })
  *   await until(() => m.done) → m.won. 그리는 쪽은 m.q(0~1 몰아낸 정도) · m.kick(두드린 순간 1 → 0) · m.left(0~1 남은 시간)
- *   여러 손가락을 모두 셈. 시간은 게임 시계로만 흐르고 무작위가 없어 두 휴대폰에서 같게 움직임. 손가락 입력은 mash.route 를 바꾸면 가로챌 수 있음(협동)
+ *   여러 손가락을 모두 셈. 시간은 게임 시계로만 흐르고 무작위가 없어 두 휴대폰에서 같게 움직임. 손가락 입력은 game.js 가 mash.route 에서 EV.duo.send → act → mash.tap 으로 돌림
  */
 window.EV = window.EV || {};
 EV.mash = (function () {
   let m = null;
-  const on = (o) => (m = Object.assign({ n: 10, sec: 3.4, c: 0, q: 0, t: 0, kick: 0, left: 1, idle: 0, done: false, won: false }, o)), off = () => { m = null; };
+  const on = (o) => (m = Object.assign({ n: 10, sec: 3.4, c: 0, each: 0, by: [0, 0], q: 0, t: 0, kick: 0, left: 1, idle: 0, done: false, won: false }, o)), off = () => { m = null; };
   const end = (won) => { m.done = true; m.won = won; };
-  function tap(x, y, who = 0) { if (!m || m.done || (m.at && !m.at(x, y))) return false; m.c++; m.q = Math.min(1, m.c / m.n); m.kick = 1; m.idle = 0; m.hit && m.hit(m, x, y, who); if (m.c >= m.n) end(true); return true; }
+  const aim = (x, y) => !!m && !m.done && (!m.at || !!m.at(x, y));
+  /** each 는 함께 할 때 한 사람이 적어도 맡을 몫(0~1). 한 사람 것은 n - 그만큼까지만 셈. 맞은 자리인지(aim)는 부르기 전에 봄 */
+  function tap(x, y, who = 0) { if (!m || m.done) return false; const top = m.each ? m.n - Math.ceil(m.n * m.each) : m.n; m.c++; m.by[who]++; m.q = Math.min(1, (Math.min(top, m.by[0]) + Math.min(top, m.by[1])) / m.n); m.kick = 1; m.idle = 0; m.hit && m.hit(m, x, y, who); if (m.q >= 1) end(true); return true; }
   function tick(dt) {
     if (!m || m.done) return; m.t += dt; m.kick = Math.max(0, m.kick - dt * 6); m.left = Math.max(0, 1 - m.t / m.sec); m.idle += dt;
     if (m.idle > .55) { m.idle = .1; m.kick = Math.max(m.kick, .55); m.nudge && m.nudge(m); }          // 누르면 밀린다는 것을 글 없이 보여 줌
     if (m.t >= m.sec) end(false);
   }
-  const api = { on, off, tap, tick, route: tap, get now() { return m && !m.done ? m : null; } };
+  /** 상대가 끊겨 혼자 남음: 남은 몫을 혼자 몫으로 줄임 */
+  const alone = (k) => { if (m && m.each) { m.by = [m.c / k, 0]; m.n = Math.max(4, Math.round(m.n / k)); m.each = 0; } };
+  const api = { on, off, alone, tap, tick, aim, route: (x, y) => aim(x, y) && tap(x, y), get count() { return m ? m.c : -1; }, get now() { return m && !m.done ? m : null; } };
   const mine = (e) => document.body.dataset.mode === "play" && !(e.target.closest && e.target.closest("#pause, #modal, #over"));
-  addEventListener("pointerdown", (e) => { if (api.now && mine(e)) api.route(e.clientX, e.clientY, 0); }, true);
-  addEventListener("keydown", (e) => { if (api.now && e.code === "Space" && !e.repeat && mine(e)) api.route(innerWidth * .4, innerHeight * .45, 0); }, true);
+  addEventListener("pointerdown", (e) => { if (api.now && mine(e)) api.route(e.clientX, e.clientY); }, true);
+  addEventListener("keydown", (e) => { if (api.now && e.code === "Space" && !e.repeat && mine(e)) api.route(innerWidth * .4, innerHeight * .45); }, true);
   return api;
 })();
 /** 다친 정도: 화면 가장자리의 피(점으로 찍음) · 어두워지는 승강기 불(st.hurt, stage.js) · 심장. lv 0 멀쩡 · 1 · 2 */

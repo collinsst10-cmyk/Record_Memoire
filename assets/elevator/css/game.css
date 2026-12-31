@@ -247,3 +247,15 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
 /* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
+
+/* 함께 하기(js/duo.js): CLOSE 아래 두 사람의 등 · 상대가 누른 자리 · 기다림 띠 · 기다리는 방 */
+#duo { position: absolute; left: 0; right: 0; top: calc(100% + var(--dot) * 5); display: grid; gap: calc(var(--dot) * 2); padding: calc(var(--dot) * 3); background: #0b100f; box-shadow: 0 0 0 var(--dot) #050707, 0 calc(var(--dot) * 2) 0 rgb(196 208 200 / .16); pointer-events: none; }
+#duo p, .duo-s { display: flex; align-items: center; gap: calc(var(--dot) * 4); color: #77817b; line-height: 1.2; white-space: nowrap; overflow: hidden; font-size: calc(var(--fd) * 10); font-family: "EVsmall", "EVdot"; }
+#duo i, .duo-s i { flex: none; width: calc(var(--dot) * 7); height: calc(var(--dot) * 7); background: #2a1c0c; box-shadow: inset 0 0 0 var(--dot) #4a3720; }
+#duo .on { color: #ffd489; } #duo .on i, .duo-s.on i { background: #ff9d3a; box-shadow: inset 0 0 0 var(--dot) #ffd489; }
+.duo-mark { position: fixed; z-index: 3; width: calc(var(--dot) * 22); height: calc(var(--dot) * 22); margin: calc(var(--dot) * -11); pointer-events: none; background: radial-gradient(circle, #ffd489 0 18%, rgb(255 157 58 / .55) 20% 55%, #ffbe55 57%); clip-path: polygon(30% 0, 70% 0, 70% 15%, 85% 15%, 85% 30%, 100% 30%, 100% 70%, 85% 70%, 85% 85%, 70% 85%, 70% 100%, 30% 100%, 30% 85%, 15% 85%, 15% 70%, 0 70%, 0 30%, 15% 30%, 15% 15%, 30% 15%); animation: duo-mark .65s steps(5) forwards; }
+@keyframes duo-mark { from { transform: scale(.55); opacity: 1; } to { transform: scale(1.15); opacity: 0; } }
+#duo-wait[hidden], #duo[hidden] { display: none; }
+#duo-wait { position: fixed; z-index: 4; left: 0; right: 0; top: 38%; padding: calc(var(--dot) * 12); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: calc(var(--dot) * 9); text-align: center; background: rgb(5 7 7 / .9); } #duo-wait div:not([hidden]) { display: flex; justify-content: center; gap: calc(var(--dot) * 5); } #duo-wait .bt { width: auto; padding: 0 calc(var(--dot) * 10); } #duo-wait p { font-size: calc(var(--fd) * 12); }
+.duo-n { display: grid; gap: calc(var(--dot) * 3); color: #8f978f; font-size: calc(var(--fd) * 12); } .duo-n input { min-width: 0; width: 100%; min-height: 48px; padding: 0 calc(var(--dot) * 7); border: 0; border-radius: 0; outline-offset: 0; background: #050706; color: #f1ead6; font: inherit; font-size: max(16px, calc(var(--fd) * 12)); box-shadow: 0 0 0 var(--dot) #0a0e0d, 0 calc(var(--dot) * 2) 0 rgb(196 208 200 / .16); -webkit-user-select: text; user-select: text; }
+.duo-s { min-height: 44px; padding: 0 calc(var(--dot) * 7); background: #050706; font-size: calc(var(--fd) * 12); font-family: inherit; } .duo-s.on { color: #f1ead6; } .duo-s b { font-weight: 400; } .duo-t { padding: calc(var(--dot) * 3) 0; text-align: center; color: #8f978f; font-size: calc(var(--fd) * 12); line-height: 1.5; word-break: keep-all; } .plate .bt:disabled { opacity: .55; }
