@@ -910,117 +910,58 @@
     await until(() => { t += clock - was; was = clock; const q = Math.min(1, t / T), e = q * q * (3 - 2 * q), v = y0 + (y - y0) * e; f.ph += Math.abs(f.y - v) / 1.7; f.y = v; f.x = X0 + (x - X0) * Math.min(1, e * 1.25); f.amp = Math.min(1, Math.abs(y0 - y)) * (1 - ss((q - .75) / .25)); f.run = run ? f.amp : 0; return g !== me || q >= 1; }); f.amp = f.run = 0; f.step = 0;
   }
   const mixUp = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
-  /** 두 번째 판부터의 층(기획: plan/보통_첫판.md 맨 아래, 연구반영.md 맨 앞). 조건에 맞는 순서가 나올 때까지 다시 뽑음. 못 뽑으면 첫 판 순서 */
-  function mixed() {
-    /* 기획팀 1 plan/첫판_네가지.md: 주민인 척 여섯 · 대놓고 귀신 둘(갑자기 나오는 것만) · 주민 열하나 · 빈 층 둘. 할머니 · 할아버지 · 경비원 · 학생 모습의 괴물은 없음(back 은 여자 그림이 올 때까지만 할머니) */
-    /* 정비공(rope) · 문틈에 눌린 주민(sliver) · 천장의 이웃(ceil) · 너무 큰 주민(big)은 콜린스가 2026-12-31 뺌. 코드와 그림은 두고 여기와 첫 판에서만 안 부름 */
-    const REAL = { hand: "walker", echo: "mover", back: "granny", noface: "park" }, N = 16, L = N - 1, look = { peek: "hang", hang: "lean", lean: "nun", nun: "blink", blink: "dart", dart: "drag" }[localStorage.getItem("ev.look")] || "peek";          // 몸이 꺾인 주민은 걸어오다 꺾이는 새 모습이 오면 grin 과 번갈아
-    for (let t = 0; t < 40000; t++) {
-      const hw = pick(["park", "noface"]), H = mixUp(EV.EASY.first.filter((h) => h !== "grandpa")), F = Array.from({ length: N }, () => null), e = [4 + ((Math.random() * 3) | 0), 10 + ((Math.random() * 3) | 0)], grab = (ok) => { const i = H.findIndex(ok); return i < 0 ? null : H.splice(i, 1)[0]; };
-      e.forEach((i) => { F[i] = [["E"]]; }); const end = Math.random() < .6, last = pick(["dup", "noface"]); F[L] = end ? [["M", last]] : [["H", grab((h) => h !== "walker" && h !== "doyun"), "sil"]];
-      const two = mixUp(F.map((f, i) => i).filter((i) => !F[i])).slice(0, 4), [tr, hh, tl, hm] = two; if (tr < 1) continue;
-      F[tr] = [["H", grab((h) => h !== "walker")], ["H", H.pop(), "with"], ["H", "grandpa", "late"]]; F[hh] = [["H", H.pop()], ["H", H.pop()]]; F[tl] = [["H", grab((h) => !/walker|mover/.test(h))], ["M", "echo", "tail"]];
-      const M = mixUp(["noface", "hand", "back", "dup", look !== "nun" && Math.random() < .5 ? "nunas" : "grin"].filter((m) => !end || m !== last)), G = mixUp([look, look === "drag" ? "gasp" : "crawl"]); F[hm] = [["H", H.pop()], ["M", M.pop()]]; if (F[hm][0][1] === REAL[F[hm][1][1]] || F[hm][1][1] === "nunas") continue;
-      const rest = mixUp(H.map((h) => ["H", h]).concat(M.map((m) => ["M", m]), G.map((m) => ["M", m]))), one = F.map((f, i) => i).filter((i) => !F[i]); if (rest.length !== one.length) throw new Error("mixed " + rest.length + " " + one.length); one.forEach((i, k) => { F[i] = [rest[k]]; }); Object.keys(REAL).forEach((k) => { const a = one.find((i) => F[i][0][1] === k), b = one.find((i) => F[i][0][1] === REAL[k]); if (a > b) [F[a], F[b]] = [F[b], F[a]]; });          // 둘 다 혼자 나오는 층이면 가짜가 앞으로 오게 바꿈
-      const gh = F.map((f, i) => i).filter((i) => G.includes(F[i][0][1])), at = (k) => F.findIndex((f) => f.some((x) => x[1] === k)); if (gh.includes(0) || gh.some((v, i) => i && v - gh[i - 1] < 2)) continue; if (!F[0].some((x) => x[0] === "M")) continue;
-      /* 가짜가 먼저, 같은 모습의 진짜가 나중 */
-      const seq = F.flat().filter((x) => x[0] !== "E"), S1 = (c, k) => seq.findIndex((x) => x[0] === c && x[1] === k); if (Object.keys(REAL).some((k) => S1("M", k) > S1("H", REAL[k]))) continue; if (S1("M", "dup") <= seq.findIndex((x) => x[0] === "H" && /park|jogger|hood|cello|nurse|mover/.test(x[1]))) continue;
-      let same = 1, alt = 1, ms = 1, ma = 1; for (let i = 1; i < seq.length; i++) { if (seq[i][0] === seq[i - 1][0]) { same++; alt = 1; } else { alt++; same = 1; } ms = Math.max(ms, same); ma = Math.max(ma, alt); } if (ms > 3 || ma > 5) continue;
-      const solo = (i, c) => i > 0 && i < L && F[i].length === 1 && F[i][0][0] === c, all = F.map((f, i) => i), wild = (i) => F[i] && F[i].some((x) => x[0] === "M" && /rope|sliver|crawl|drag/.test(x[1])), calmBy = (i) => !wild(i - 1) && !wild(i + 1) && F[i - 1][0][0] !== "E" && F[i + 1][0][0] !== "E";
-      if (all.some((i) => wild(i) && F[i + 1][0][0] === "E")) continue;          // 새 괴물 바로 뒤에 빈 층을 두지 않음
-      /* 윤곽만 보이다 오는 주민 하나, 뛰어오는 주민 하나 */
-      const hs = mixUp(all.filter((i) => solo(i, "H") && F[i][0][1] !== "walker")), rn = hs.find(calmBy); if (rn == null || hs.length < 2) continue; F[rn][0][2] = "run"; const sl = hs.find((i) => i !== rn); if (hs.length > 2) F[sl][0][2] = "sil";
-      F.flat().forEach((x) => { const h = { ceil: "popceil", sliver: "pop", rope: "stalk", crawl: "popside" }[x[1]]; if (h) x[2] = h; if (x[1] === "back" || (x[1] === "granny" && !x[2] && Math.random() < .6)) x[2] = "turn"; });
-      let hard = 0, mh = 0; F.forEach((f) => { hard = f.some((x) => x[0] === "M" || /sil|run/.test(x[2])) ? hard + 1 : 0; mh = Math.max(mh, hard); }); if (mh > 4) continue;
-      /* 또각또각 한 층: 회사원과 얼굴 없는 회사원 가운데 hw 가 혼자 나오는 층 */
-      { const i = all.find((i) => solo(i, hw === "park" ? "H" : "M") && F[i][0][1] === hw && !F[i][0][2] && ![rn - 1, rn + 1].includes(i)); if (i == null) continue; F[i][0][2] = "heel"; }
-      /* 옆문: 주민 하나 · 괴물 하나 */
-      const sd = (c) => mixUp(F.slice(1).flatMap((f) => f.length < 3 && f[f.length - 1][2] !== "tail" ? f.filter((x) => x[0] === c && !x[2] && /^(park|jogger|hood|cello|nurse|mover|guard|noface|dup)$/.test(x[1])) : []))[0], a1 = sd("H"), b1 = sd("M"); if (a1) a1[2] = "near"; if (b1) b1[2] = "far";
-      /* 빈 복도 셋: E 끝까지 비어 있음 · linger 늦게 나오는 진짜(혼자 오는 주민 하나) · 튀어나오는 귀신(lull.ghost) */
-      const li = mixUp(all.filter((i) => i > 1 && solo(i, "H") && /^(park|jogger|hood|cello|nurse|mover|guard)$/.test(F[i][0][1]) && /^(near|sil)?$/.test(F[i][0][2] || "") && F[i - 1][0][0] !== "E" && F[i + 1][0][0] !== "E"))[0]; if (li == null) continue; F[li][0][2] = "linger";
-      const free = mixUp(all.filter((i) => solo(i, "H") && !F[i][0][2])); [["P", "park-x"], ["D", ""]].forEach((x, k) => { if (free[k] != null) F[free[k]].unshift(x); });
-      /* 보였다가 사라지고 진짜가 오는 층 둘(기획팀 1): 등이 깜박이면 와 있는 사람 · 멀리 뜬 수녀의 얼굴. 하나는 사라진 뒤 주민이 오고 하나는 지켜보는 동안 옴. 이웃한 멈춤에 두지 않음 */
-      { const c = mixUp(all.filter((i) => i > 1 && i < L && F[i][0][0] === "H" && !/walker/.test(F[i][0][1]) && /^(near|sil)?$/.test(F[i][0][2] || "") && F[i].length < 3 && F[i].every((x) => !/with|tail/.test(x[2])) && ![i - 1, i + 1].includes(at(look)))), i = c[0], j = c.find((v) => Math.abs(v - i) > 1); if (j == null) continue; const v = mixUp([["gone"], []]); if (look === "blink" && Math.random() < .5) F[at("blink")][0][2] = "wall"; [[i, "blink"], [j, "nun"]].forEach(([n, w], k) => { delete F[n][0][2]; F[n].unshift(["S", w, ...v[k]]); }); }
-      F.flat().forEach((x) => { if (x[1] === "nunas") { x[1] = "nun"; x[2] = "as"; } });
-      /* 구석에 윤곽만 서 있는 층(tense.dart): 뛰어오는 판에는 주민도 한 번 같은 윤곽으로, 아닌 판에도 가끔 주민이거나 서 있다가 사라짐 */
-      F.forEach((f, i) => { if (i && f.length === 1 && f[0][0] === "H" && f[0][2] === "sil" && !/walker|grandpa|granny/.test(f[0][1]) && (look === "dart" || Math.random() < .4)) f[0][2] = "lurk"; if (look !== "dart" && look !== "blink" && f[0][0] === "S" && f[0][1] === "blink" && Math.random() < .5) f[0][1] = "dart"; });
-      if (Math.random() < .7) F.flat().forEach((x) => { if (x[1] === "noface" && x[2] !== "heel") { x[1] = "mask"; delete x[2]; } });          // 얼굴 없는 회사원 자리에 빨간 마스크
-      const ev = mixUp([pick(["watch", "hair"]), pick(["red", ""])]);          // 보였다 사라지고 아무도 안 오는 층 하나 · 붉은 비상등이나 끝까지 빈 복도
-      e.forEach((i, k) => { F[i] = !ev[k] ? [["E"]] : ev[k] === "red" ? [["E", "red"]] : [["X", ev[k]], ["E"]]; });
-      return F.map((f) => f.map((x) => (x.length < 2 ? x[0] + ":" : x.join(":")).replace(/^([A-Z]:\w+):$/, "$1")));
-    }
-    return EV.EASY.floors.map((f) => f.slice(1));
-  }
   /** 두 번째 판부터 서는 층의 번호. 서는 수는 그대로 두고 지나가는 일곱 층(4층은 없는 건물)을 한 층씩 · 두 층씩 섞어 둠. 두 층짜리는 떨어뜨리고, 마지막 길에는 두지 않음. 규칙이 읽히지 않게 판마다 다름 */
   function stops(n) {
     const by = pick([[2, 2, 1, 1, 1], [2, 1, 1, 1, 1, 1]]); for (;;) { const w = mixUp(by.concat(Array(n - by.length).fill(0))), d = w.map((v, i) => (v > 1 ? i : -1)).filter((i) => i >= 0); if (w[n - 1] > 1 || (d.length > 1 && d[1] - d[0] < 4)) continue; let v = EV.EASY.from; const out = [v]; for (let i = 0; i < n - 1; i++) { v = EV.fx.label(v, w[i] + 1); out.push(v); } return out; }
   }
-  const cast = () => EV.EASY.first, hallOf = (n) => "h" + String(n).padStart(2, "0");
-  /** 층마다의 복도. 옆문 연출이 있는 층에는 그쪽 문이 있는 복도만, 헷갈리는 짝은 이웃하지 않게. 마지막은 늘 나무 벽 */
-  function deal(list) {
-    const E = EV.EASY, n = list.length - 1, need = list.slice(0, n).map((f) => { const s = f.join(" "); return { limbs: /M:limbs/.test(s), hair: /X:hair/.test(s), two: /X:(?!hair)/.test(s), any: /:far|:near|:linger|:popside|P:|D:/.test(s), no: Object.keys(E.avoid).filter((k) => s.includes("M:" + k)).flatMap((k) => E.avoid[k]) }; });
-    const can = (h, q) => { const d = S.doors(hallOf(h)); if (q.hair) return h === 2; if (q.limbs) return h === 1; return (!q.two || d.length > 1) && (!q.any || d) && !q.no.includes(h); }, near = (a, b) => E.apart.some((p) => p.includes(a) && p.includes(b));
-    for (let t = 0; t < 400; t++) {
-      const left = mixUp(E.pool), out = []; let ok = true; const order = need.map((q, i) => i).sort((a, b) => ((need[b].hair || need[b].limbs) * 4 + need[b].two * 2 + need[b].any) - ((need[a].hair || need[a].limbs) * 4 + need[a].two * 2 + need[a].any));
-      for (const i of order) { const k = left.findIndex((h) => can(h, need[i]) && (need[i].hair || need[i].limbs || need[i].two || need[i].any || !S.doors(hallOf(h)) || t > 60) && !near(h, out[i - 1]) && !near(h, out[i + 1]) && !(i === n - 1 && near(h, E.last))); if (k < 0) { ok = false; break; } out[i] = left.splice(k, 1)[0]; }
-      if (ok) return out.concat(E.last);
-    }
-    return null;
-  }
-  /** 뜻밖의 장소 하나를 섞은 복도에 끼움: 다섯 번째 멈춤 ~ 끝에서 세 번째, 옆문이 필요 없는 층(plan/층_구성.md). 맞는 층이 없으면 그 판은 건너뜀 */
-  function oddHall(list, halls) {
-    const O = EV.EASY.odd, r = 2 * (+localStorage.getItem("ev.runs") || 0), at = mixUp(list.map((f, i) => i).filter((i) => i >= 3 && i <= list.length - 3 && !/X:|P:|D:|E:red|:far|:near|:linger|:popside|:run|:lurk|:heel|:dart|:stalk|M:(crawl|hand|big|tentacle|bite)/.test(list[i].join(" "))));          // 옆문 · 뛰어오는 것처럼 배경 모양을 타는 층은 뺌
-    const a = at[0], b = at.find((i) => Math.abs(i - a) > 3); [a, b].forEach((i, k) => { if (i != null) halls[i] = O[(r + k) % O.length]; }); return halls;
-  }
+  const cast = () => g && g.cast || EV.EASY.first, hallOf = (n) => "h" + String(n).padStart(2, "0");
   /** 떼(js/swarm.js)는 한 판에 하나만, 늘 뒤에 누가 옴. 판마다 돌아가며: 뛰어오는 주민(그 판의 :run 주민) → 쫓아오는 좀비(그 판의 crawl · grin 대신) → 다 지나간 뒤 걸어오는 괴물. 주민과 괴물 수는 그대로. 쥐 · 바퀴벌레는 판마다 번갈아. 바닥 구멍은 좀비와 괴물에게만. 층 표에는 따로 적지 않음. 끄기는 data.js 의 EASY.swarm */
+  const BUSY = /M:(tentacle|pry|limbs|clump)|X:(moth|hair)|^[NZB]:/;          // 손이 바쁘거나 떼가 오는 층. 떼 · 승강기 안 이벤트 · 창을 덮는 머리카락은 이 옆에 두지 않음
   function swarmIn(list) {
     if (!EV.EASY.swarm || !EV.swarm || list.flat().some((x) => /^X:(rats|roaches)/.test(x))) return; const n = +localStorage.getItem("ev.runs") || 0, kind = n % 2 ? "X:rats" : "X:roaches";
-    const at = (re) => pick(list.map((f, i) => i).filter((i) => i >= 2 && i < list.length - 1 && list[i].length === 1 && re.test(list[i][0]))), way = () => kind + (Math.random() < .5 ? ":dark" : "");
+    const at = (re) => pick(list.map((f, i) => i).filter((i) => i >= 2 && i < list.length - 1 && list[i].length === 1 && ![i - 1, i + 1].some((j) => BUSY.test(list[j].join())) && re.test(list[i][0]))), way = () => kind + (Math.random() < .5 ? ":dark" : "");
     const W = [() => { const i = at(/^H:\w+:run$/); if (i == null) return; list[i] = [kind + ":dark", list[i][0].replace(/run$/, "flee")]; return true; }, () => { const i = at(/^M:(crawl|grin)/); if (i == null) return; list[i] = [way(), "M:bite"]; return true; }, () => { const i = at(/^M:(noface|dup|smile|grin|nun|back)(:(turn|heel))?$/); if (i == null) return; list[i].unshift(way()); return true; }];
     for (let k = 0; k < 3; k++) if (W[(n + k) % 3]()) return;
   }
-  /** 두 번째 판부터 주민인 척하는 하나의 자리에 손님을 넣음: 촉수(캐릭터팀 15)와 택배 상자(캐릭터팀 14)가 판마다 번갈아. 그 코드가 합쳐져 있을 때만. 앞뒤가 빈 층이거나 대놓고 나오는 귀신인 자리는 뺌 */
-  function guest(list) {
-    const w = +localStorage.getItem("ev.runs") % 2 ? ["parcel", "tentacle"] : ["tentacle", "parcel"], k = w.find((k) => EV[k]), hot = (f) => /^E|^X|^S|^M:(hang|bend|lean|peek|nun|blink|dart|crawl|bite)/.test((f || [])[0]); if (!k) return;
-    const c = mixUp(list.map((f, i) => i).filter((i) => i >= (k === "tentacle" ? 4 : 2) && i < list.length - 2 && list[i].length === 1 && /^M:(noface|mask|dup|grin|back|hand|nun:as)(:\w+)?$/.test(list[i][0]))), n = (i) => +hot(list[i - 1]) + +hot(list[i + 1]);
-    const i = c.sort((x, y) => n(x) - n(y))[0]; if (i != null) { Object.keys(list[i]).forEach((x) => { if (isNaN(x)) delete list[i][x]; }); list[i][0] = "M:" + k; }
-  }
-  /** 두 번째 판부터의 층 순서와 첫 복도 그림을 첫 화면에 있는 동안 미리 준비 */
-  let ahead = null, loaded = false, full = false, hurry = false; const shuffle = () => { let list = mixed(), halls; do halls = deal(list); while (!halls && (list = mixed())); return { list, halls }; };
-  const prep = (n = 2) => { if (+localStorage.getItem("ev.runs") && !ahead) ahead = shuffle(); (ahead ? ahead.halls : EV.EASY.halls).slice(0, n).forEach((n) => S.fetchHall(hallOf(n))); };
+  /** 한 판의 층을 뽑음(js/deal.js). 첫 화면에 있는 동안 미리 뽑아 첫 복도 그림을 받아 둠. 첫 판에는 떼가 없음. 못 뽑으면 null: data.js 의 고정된 층 표를 씀. 최근 세 판에 나온 것은 localStorage 의 ev.seen */
+  let ahead = null, loaded = false, full = false, hurry = false; const SEEN = () => { try { return JSON.parse(localStorage.getItem("ev.seen")) || {}; } catch (e) { return {}; } };
+  const shuffle = () => { const first = !+localStorage.getItem("ev.runs"); return EV.deal.run(SEEN(), { first, doors: (h) => S.doors(hallOf(h)), dress: first ? null : swarmIn }); };
+  const prep = (n = 2) => { ahead = ahead || shuffle(); (ahead ? ahead.halls : EV.EASY.halls).slice(0, n).forEach((n) => S.fetchHall(hallOf(n))); };
   async function easy() {
-    const me = g, E = EV.EASY, first = g.first = !+localStorage.getItem("ev.runs") || g.test; if (g.duo) ahead = g.duo.go.ahead && JSON.parse(JSON.stringify(g.duo.go.ahead)); let list = E.floors.map((f) => f.slice(1)), prev = g.i ? E.floors[g.i - 1][0] : E.from, halls = E.halls.slice(); if (!first) { ({ list, halls } = ahead || shuffle()); ahead = null; } if (g.duo && DU.skip.length) { const has = new Set(list.flat()), out = (x) => DU.skip.includes(x.split(":")[1]) && /^[A-Z]:/.test(x), spare = DU.spare.filter((x) => !has.has(x)); list = list.map((f) => { const l = f.map((x) => !out(x) ? x : /^M/.test(x) ? spare.shift() || "E:" : null).filter(Boolean); if (l.length === f.length && l.every((x, i) => x === f[i])) return f; return Object.assign(l.length ? l : ["E:"], Object.fromEntries(Object.entries(f).filter(([k]) => isNaN(k)))); }); }          // 두 화면이 아직 안 맞는 장면은 함께 할 때만 다른 것으로(data.js EASY.duo)
-    if (!first) { oddHall(list, halls); localStorage.setItem("ev.look", ["drag", "peek", "hang", "lean", "blink", "dart", "nun"].find((k) => list.some((f) => f[0].startsWith("M:" + k))) || ""); swarmIn(list); guest(list);          // 판마다 돌아가며: 젖은 머리 주민 → 거꾸로 주민 → 옆에서 들여다보는 주민 → 수녀
-      } halls.slice(0, full ? 3 : 1).forEach((n) => S.fetchHall(hallOf(n)));
+    const me = g, E = EV.EASY, first = g.first = !+localStorage.getItem("ev.runs") || g.test, run0 = g.duo ? g.duo.go.ahead && JSON.parse(JSON.stringify(g.duo.go.ahead)) : g.test ? null : g.dealt || ahead || shuffle(), fixed = !run0; if (!g.duo) ahead = null;          // fixed: 확인용이거나 못 뽑아서 고정된 층 표를 쓰는 판
+    let list = fixed ? E.floors.map((f) => f.slice(1)) : run0.list, halls = fixed ? E.halls.slice() : run0.halls, prev = g.i ? E.floors[g.i - 1][0] : E.from; g.cast = [...new Set(list.flat().filter((x) => /^[HN]:/.test(x)).map((x) => x.split(":")[1]))]; count(); if (g.duo && DU.skip.length) { const has = new Set(list.flat()), out = (x) => DU.skip.includes(x.split(":")[1]) && /^[A-Z]:/.test(x), spare = DU.spare.filter((x) => !has.has(x)); list = list.map((f) => { const l = f.map((x) => !out(x) ? x : /^M/.test(x) ? spare.shift() || "E:" : null).filter(Boolean); if (l.length === f.length && l.every((x, i) => x === f[i])) return f; return Object.assign(l.length ? l : ["E:"], Object.fromEntries(Object.entries(f).filter(([k]) => isNaN(k)))); }); }          // 두 화면이 아직 안 맞는 장면은 함께 할 때만 다른 것으로(data.js EASY.duo)
+    if (!fixed && !g.duo) localStorage.setItem("ev.seen", JSON.stringify(EV.deal.note(SEEN(), run0.mark)));
+    halls.slice(0, full ? 3 : 1).forEach((n) => S.fetchHall(hallOf(n)));
     localStorage.setItem("ev.runs", (+localStorage.getItem("ev.runs") || 0) + 1); const odd = +localStorage.getItem("ev.runs") % 2; pace(0);
     const E0 = (i) => (list[i] || []).some((x) => /^[EZ]:/.test(x)), ok = (i) => i > 1 && !E0(i) && !E0(i - 1), run = (i) => (list[i] || []).some((x) => x.endsWith(":run")); let win = {}, hop = 0, was = false, hard = false, num = E.floors.map((f) => f[0]);
-    if (first) { for (const i in E.cues) Object.assign(list[i], E.cues[i]); win = Object.assign({}, E.ride); if (soft) win = {}; g.lit = list.findIndex((f) => f.lit); }
+    if (first && !fixed) list[0].soon = true;
+    if (fixed) { for (const i in E.cues) Object.assign(list[i], E.cues[i]); win = Object.assign({}, E.ride); if (soft) win = {}; g.lit = list.findIndex((f) => f.lit); }
     else {
       /* 또각또각(기획팀 1 · 3): 한 판에 한 번, 회사원과 얼굴 없는 회사원 가운데 하나. 첫 층 · 마지막 층 · 뛰어오는 층의 옆은 피함. 회사원이면 주민 층의 순간 어둠을 이것으로 셈 */
       const hl = list.findIndex((f) => /:heel$/.test(f[f.length - 1]));
       /* 등이 나갔다 켜지는 층: 옆문에서 나오거나 뛰어오지 않는 시민 하나 · 괴물 하나. 첫 층과 둘이 오는 층은 뺌 */
-      const one = (c) => mixUp(list.map((f, i) => i).filter((i) => i && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && new RegExp("^" + c + ":(?!hang|bend|lean|peek|nun|blink|dart|tentacle|parcel|gasp|drag|limbs|clump)\\w+(:turn)?$").test(list[i][list[i].length - 1])))[0]; if (TN.cut.on) { const m = one("M"), h = one("H"); if (list[m]) list[m].cut = true; if (list[h] && !(hl >= 0 && /^H/.test(list[hl][list[hl].length - 1]))) list[h].snuff = "none"; }
+      const one = (c) => mixUp(list.map((f, i) => i).filter((i) => i && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && new RegExp("^" + c + ":(?!hang|bend|lean|peek|nun|blink|dart|tentacle|parcel|white|hat|arm|case|pry|limbs|drop|rise|gasp|drag|clump)\\w+(:turn)?$").test(list[i][list[i].length - 1])))[0]; if (TN.cut.on) { const m = one("M"), h = one("H"); if (list[m]) list[m].cut = true; if (list[h] && !(hl >= 0 && /^H/.test(list[hl][list[hl].length - 1]))) list[h].snuff = "none"; }
       /* 닫히는 틈의 얼굴 반쪽은 주민 혼자 타는 층 하나 */
       const rd = list.findIndex((f) => f.includes("E:red")); if (rd > 0) [rd - 1, rd + 1].forEach((i) => { if (list[i]) list[i].cut = list[i].snuff = null; });          // 붉은 비상등의 앞뒤 층은 등이 안 꺼짐
       const sl = mixUp(list.map((f, i) => i).filter((i) => i && i < list.length - 1 && !list[i].cut && !list[i].snuff && i !== hl && /^H:/.test(list[i][list[i].length - 1]) && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && !E0(i + 1)))[0]; if (sl != null) list[sl].slit = "gaunt";
       /* 서는 층의 번호를 섞고, 창문 연출 둘(유리에 댄 얼굴 · 갑자기 뜨는 것)을 한 층만 지나가는 길에. 빈 층의 앞뒤, 뛰어오는 층의 앞뒤, 연달아는 피함 */
       let use; for (let t = 0; t < 300; t++) { num = stops(list.length); use = []; for (const i of mixUp(list.map((f, i) => i).filter((i) => ok(i) && !run(i) && !run(i - 1) && EV.fx.count(num[i - 1], num[i]) === 2))) if (use.length < 2 && use.every((v) => Math.abs(v - i) > 2)) use.push(i); if (use.length > 1) break; } (soft ? [] : ["press", "jump"]).forEach((k, n) => { if (use[n] != null) win[use[n]] = k; });
       /* 맞게 닫은 괴물(기획: 연구반영.md 15 · 16 · 19번): 두 층은 문을 치고, 한 층은 유리 앞에 서 있고, 한 층은 손가락. 첫 괴물 · 빈 층 바로 앞 · 연달아는 안 됨 */
-      const M0 = list.findIndex((f) => f.some((x) => x[0] === "M")), set = [], put = (o, c) => { const i = c.find((i) => set.every((v) => Math.abs(v - i) > 1)); if (i != null) { set.push(i); Object.assign(list[i], o); } }, lastM = (i, re) => re.test(list[i][list[i].length - 1] || ""), m = mixUp(list.map((f, i) => i).filter((i) => i !== M0 && !E0(i + 1) && !run(i + 1) && lastM(i, /^M:(?!hand|ceil|hang|bend|lean|peek|nun|blink|tentacle|parcel|gasp|drag|limbs|clump)/)));
+      const M0 = list.findIndex((f) => f.some((x) => x[0] === "M")), set = [], put = (o, c) => { const i = c.find((i) => set.every((v) => Math.abs(v - i) > 1)); if (i != null) { set.push(i); Object.assign(list[i], o); } }, lastM = (i, re) => re.test(list[i][list[i].length - 1] || ""), m = mixUp(list.map((f, i) => i).filter((i) => i !== M0 && !E0(i + 1) && !run(i + 1) && lastM(i, /^M:(?!hand|ceil|hang|bend|lean|peek|nun|blink|tentacle|parcel|white|hat|arm|case|pry|limbs|drop|rise|gasp|drag|clump)/)));
       put({ pinch: true }, m.filter((i) => lastM(i, /^M:(noface|dup)/))); const nb = m.filter((i) => !EV.bang.WATCH.some((k) => lastM(i, new RegExp("^M:" + k))) && !run(i) && i < list.length - 1); put({ pane: "slam" }, nb); put({ pane: "slam" }, nb); put({ pane: "lurk" }, m.filter((i) => !run(i)));          // 치는 층 둘, 보기만 하는 층 하나
       /* 멀리서 가까워지는 휴대폰 벨(음향팀, A.ring): 한 판에 한 번. 끝까지 빈 층 · 늦게 나오는 진짜 · 귀신을 고르게 섞어 벨만 듣고는 답을 알 수 없게. 닫힌 뒤 4.8초 동안 소리가 이어지므로 바로 다음 길의 창문 장면은 뺌 */
       { const c = mixUp([/^E:$/, /:linger$/, /^M:(hang|lean|peek|nun|blink)/]).map((re) => list.findIndex((f, i) => i > 1 && i < list.length - 1 && f.length === 1 && re.test(f[0]))).find((i) => i > 0); if (c != null) { list[c].ring = true; delete win[c + 1]; } }
     }
-    const bare = (f) => /^E:|^M:(hang|bend|lean|peek|nun|blink|dart|tentacle|clump|gasp|drag|limbs)|^S:|^X:hair$|:linger$|:lurk$/.test((f || [])[0]) && !(f[0] === "M:bend" && EV.fold.has()), hung = list.findIndex((f) => /^M:(hang|lean)$/.test(f[0]));          // 빈 층처럼 시작하는 층(끌린 자국) · 거꾸로 매달린 주민의 층
-    if (g.i && !first) prev = num[g.i - 1]; g.num = num; EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || (list[i - 2] || []).includes("E:red") || !!(list[i - 2] || {}).ring, first, soft, list.flat().some((x) => x.startsWith("M:crawl")));
+    const bare = (f) => /^E:|^M:(hang|bend|lean|peek|nun|blink|dart|tentacle|pry|limbs|gasp|drag|clump)|^S:|^X:hair$|:linger$|:lurk$/.test((f || [])[0]) && !(f[0] === "M:bend" && EV.fold.has()), hung = list.findIndex((f) => /^M:(hang|lean)$/.test(f[0]));          // 빈 층처럼 시작하는 층(끌린 자국) · 거꾸로 매달린 주민의 층
+    if (g.i && !fixed) prev = num[g.i - 1]; g.num = num; EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || (list[i - 2] || []).includes("E:red") || !!(list[i - 2] || {}).ring, fixed, soft, list.flat().some((x) => x.startsWith("M:crawl")));
     /* 승강기 안 이벤트: 첫 판은 EASY.inside.at, 두 번째 판부터는 창문 연출과 지나가는 층이 없는 구간에서 둘을 떨어뜨려 고름. 그림이 있을 때만. 천장 뚫기(화면팀 15, breakceil)가 있는 판에는 천장 뚜껑을 넣지 않음 */
-    const plan = first ? Object.assign({}, E.inside.at) : {}; if (!first) { const l = mixUp(list.map((f, i) => i).filter((i) => i > 3 && i < list.length - 1 && !win[i] && EV.fx.count(num[i - 1], num[i]) === 1)); if (l.length) { const up = list.some((f) => f.some((x) => /:breakceil$/.test(x))); if (!up) plan[l[0]] = "hatch"; const b = l.find((i) => (up || Math.abs(i - l[0]) > 3) && list.slice(0, i - 1).some((f) => f.includes("H:hood"))); if (b != null) plan[b] = "rider"; const c = l.find((i) => !plan[i] && Object.keys(plan).every((x) => Math.abs(x - i) > 2)); if (c != null) plan[c] = "box"; } }
-    const one = pick(Object.keys(plan)); for (const i in plan) if (i !== one || /tentacle/.test((list[i] || []).join() + (list[i - 1] || []).join())) delete plan[i];          // 한 판에 하나(화면팀 9), 촉수 층 앞뒤는 피함
+    const plan = fixed ? Object.assign({}, E.inside.at) : {}; if (!fixed) { const l = mixUp(list.map((f, i) => i).filter((i) => i > 3 && i < list.length - 1 && !win[i] && EV.fx.count(num[i - 1], num[i]) === 1)); if (l.length) { const up = list.some((f) => f.some((x) => /:breakceil$/.test(x))); if (!up) plan[l[0]] = "hatch"; const b = l.find((i) => (up || Math.abs(i - l[0]) > 3) && list.slice(0, i - 1).some((f) => f.includes("H:hood"))); if (b != null) plan[b] = "rider"; const c = l.find((i) => !plan[i] && Object.keys(plan).every((x) => Math.abs(x - i) > 2)); if (c != null) plan[c] = "box"; } }
+    const one = pick(Object.keys(plan)); for (const i in plan) if (i !== one || [i, i - 1].some((j) => BUSY.test((list[j] || []).join()))) delete plan[i];          // 한 판에 하나(화면팀 9), 촉수 층 앞뒤는 피함
     const within = (i, n) => { const k = plan[i]; return E.inside.on && k && n === 1 && !win[i] && EV.inside.has(k) && (k !== "rider" || g.aboard.includes("hood")) ? k : null; };
     const go = async (i, to) => {
       if (i < list.length) A.corridor(halls[i]); else { A.corridor(g.left.length * 2 > cast().length ? 26 : 25); A.bgm(false); } g.hall = st.next = hallOf(halls[i] || 1); if (prev === to) { st.trail = bare(list[i]); await both(S.fetchHall(g.hall)); st.hall = g.hall; S.hang(true); g.ready = full ? early(list[i]) : null; st.figs = g.ready ? [g.ready] : full && crowd(list[i]) || []; g.dim = false; g.gloom = st.gloom = gloomAt(i); st.grey = g.gloom ? 1 : 0; lights(clock); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
       A.deep && A.deep(1 - to / E.from);          // 내려갈수록 배경음이 깊어짐
-      const n = EV.fx.count(prev, to), mon = g.mir, pane = g.pane, w = win[i], free = !mon && !g.grief && n > 1 && !was, kind = mon ? "mirror" : free && w === "press" ? w : "", jump = free && w === "jump" ? first ? "drop" : pick(["face", "drop", "blink"].concat(EV.shroud.ok && !Object.values(EV.passby.map).includes("hair") && !list.flat().includes("M:peek") ? "hair" : []).filter((k) => k !== localStorage.getItem("ev.jump") && !(k === "drop" && hung >= 0 && hung <= i + 3))) : "";          // 첫 판은 콜린스가 고른 거꾸로 주민
+      const n = EV.fx.count(prev, to), mon = g.mir, pane = g.pane, w = win[i], free = !mon && !g.grief && n > 1 && !was, kind = mon ? "mirror" : free && w === "press" ? w : "", jump = free && w === "jump" ? fixed ? "drop" : pick(["face", "drop", "blink"].concat(EV.shroud.ok && !Object.values(EV.passby.map).includes("hair") && !list.flat().includes("M:peek") && ![i, i - 1].some((j) => BUSY.test((list[j] || []).join())) ? "hair" : []).filter((k) => k !== localStorage.getItem("ev.jump") && !(k === "drop" && hung >= 0 && hung <= i + 3))) : "";          // 첫 판은 콜린스가 고른 거꾸로 주민
        if (jump) localStorage.setItem("ev.jump", jump); if (w && !kind && !jump && !mon && ok(i + 1) && !win[i + 1] && !run(i + 1)) win[i + 1] = w; was = !!(kind || jump); g.mir = null; g.pane = false;
       const pal = mon && pick(g.aboard.filter((h) => h !== mon.rig).concat(g.aboard.some((h) => h !== mon.rig) ? [] : [null]));
       const long = mon && mon.maw > 1 ? 20 : kind === "pass" ? 4 : kind === "mirror" ? 6.4 : kind ? 5.4 : jump === "drop" ? EV.jump.DROP.len : jump === "hair" ? EV.shroud.RIDE.len : jump === "blink" ? 4.6 : Math.max(2.1 + n * .7 + (hard ? 1 : 0), EV.passby.time(prev, n)); const by = { pass: 1.1, press: 1.6, mirror: 2.2 }[kind] || (jump ? 1.1 : 0); if (by) { EV.marks.wash(.1, by - .1); EV.glass.clean(.1, by - .1, clock); } else { EV.marks.wash(.5, Math.min(4.5, long - .9)); EV.glass.clean(.7, Math.min(3.4, long - 1.2), clock); }          // 내려가는 동안 유리가 다시 깨끗해짐(콜린스). 창에 얼굴이 뜨는 이동은 뜨기 전에 다 씻김
@@ -1224,12 +1165,12 @@
   document.addEventListener("contextmenu", (e) => e.preventDefault());
 
   /* 함께 하기: 기다리는 방 · 두 휴대폰을 잇는 것은 js/duo.js */
-  const STORE = ["ev.runs", "ev.look", "ev.jump", "ev.side", "ev.know", "ev.fought", "ev.comb", "ev.type"];
+  const STORE = ["ev.runs", "ev.seen", "ev.jump", "ev.side", "ev.know", "ev.fought", "ev.comb", "ev.type"];
   EV.duo.bind({ act, tick, clock: () => clock, full: () => full, unlock: () => A.unlock(), hush: (v) => A.pause(v || paused), paused: () => paused, quit: home,
     name(v) { if (v) LS.setItem("ev.name", v); return LS.getItem("ev.name") || ""; }, status: () => ({ f: full ? 1 : 0, soft: soft ? 1 : 0, calm: calm ? 1 : 0, c: Math.ceil(clock) }),
     /** 방장이 정하는 것: 저장값 · 층 순서 · 창의 자리 */
-    make() { const store = {}; for (const k of STORE) if (LS.getItem(k) != null) store[k] = LS.getItem(k); if (+store["ev.runs"] && !ahead) ahead = shuffle(); const o = { store, ahead: +store["ev.runs"] ? ahead : null, pane: EV.fx.win().x }; ahead = null; return o; },
-    begin(go) { if (!go.keep) LS.setItem("ev.runs", (+LS.getItem("ev.runs") || 0) + 1); if (g && g.duo) [soft, calm] = g.duo.was; begin(false, false, true, go); },
+    make() { const store = {}; for (const k of STORE) if (LS.getItem(k) != null) store[k] = LS.getItem(k); ahead = ahead || shuffle(); const o = { store, ahead, pane: EV.fx.win().x }; ahead = null; return o; },
+    begin(go) { if (!go.keep) LS.setItem("ev.runs", (+LS.getItem("ev.runs") || 0) + 1); if (!go.keep && go.ahead) { let o = {}; try { o = JSON.parse(LS.getItem("ev.seen")) || {}; } catch (e) { o = {}; } LS.setItem("ev.seen", JSON.stringify(EV.deal.note(o, go.ahead.mark))); } if (g && g.duo) [soft, calm] = g.duo.was; begin(false, false, true, go); },
     keep: () => Object.assign({}, g.duo.go, { keep: g.kept, seed: g.duo.go.seed + 13, run: undefined }), print: () => { let h = 7; const add = (v) => { h = (Math.imul(h, 31) + (typeof v === "number" ? Math.round(v * 1e3) : String(v).split("").reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7))) | 0; }; [clock, g.i, st.door, g.aboard.length, g.left.length, timers.length, off, blink, g.miss, EV.mash.count].forEach(add); for (const f of st.figs) [f.rig, f.x, f.y, f.ph].forEach((v) => add(v || 0)); return h; },
     /** 상대가 끊겨 혼자 이어 함 */
     solo() { if (g && g.duo) { lent = null; [soft, calm] = g.duo.was; g.duo = null; g.halved = false; EV.mash.alone(DU.mash); EV.inside.act(1 - EV.duo.me, "ilet"); if (st.shroud) st.shroud.need = EV.shroud.NEED; doorTo && (st.door = Math.max(st.door, .99)); } } });
@@ -1247,5 +1188,5 @@
     return S.rest([...Object.keys(EV.EASY.people), ...EV.EASY.looks, ...(EV.EASY.horde ? EV.horde.WHO : []), "back"]); })
     .then(() => EV.fx.looks()).then(() => EV.red.looks()).then(() => EV.jump.looks()).then(() => EV.shroud.looks()).then(() => EV.hang.looks()).then(() => EV.clump.looks()).then(() => EV.limbs.looks()).then(() => EV.fold.looks()).then(() => EV.tentacle.looks()).then(() => EV.passby.looks()).then(() => EV.maw.looks()).then(() => EV.inside.looks()).then(() => EV.pounce.looks(!EV.EASY.pounce)).then(() => EV.taken.looks()).then(() => EV.finger.looks()).then(() => { full = true; $("#load").remove(); A.go(); new Image().src = "img/scream.webp?v=1"; })
     .catch(bad);
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { inside: (k) => { const a = EV.EASY.inside.at; Object.keys(a).forEach((i) => delete a[i]); a[(g.i || 0) + 1] = k; }, get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, stops, mixed: () => { const l = mixed(), h = deal(l); guest(l); return [l, h && oddHall(l, h)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { inside: (k) => { const a = EV.EASY.inside.at; Object.keys(a).forEach((i) => delete a[i]); a[(g.i || 0) + 1] = k; }, get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, stops, mixed: () => { const d = shuffle(); return d && [d.list, d.halls, d.mark]; }, deal: (d) => { ahead = d; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
