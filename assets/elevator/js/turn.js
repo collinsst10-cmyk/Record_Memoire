@@ -33,6 +33,10 @@ EV.turn = (function () {
     while (f.at < 4 && f.turned >= t[f.at]) { f.at++; if (f.at === 1) dark(DIM); else if (f.at === 2) wear(f, 1); else if (f.at === 3) dark(1); else { wear(f, 2); f.y = soft ? .9 : T.y; f.x *= .3; f.tx = f.x; EV.turn.sound && EV.turn.sound("near", f); } }
     f.amp = f.run = 0; f.glow = f.at === 4 ? .95 : f.at > 1 ? .8 : 1.05; return f.at === 4 && f.turned >= t[3] + half + T.near;
   }
+  /** 앞사람 뒤에 붙어 온 청년(echo): 멈추지 않고 걸으면서 어둠 한 번 사이에 바뀜. 걷기는 game.js 가 그대로 함. 스르르 변하는 그림이 오면 여기만 바꿈(캐릭터팀 5) */
+  function amble(f, dt) {
+    if (f.turned == null) { f.turned = 0; f.at = 1; f.base = f.who; f.h0 = f.h; f.cut = null; dark(DIM); } f.turned += dt; if (f.at === 1 && f.turned >= T.dark / 2) { f.at = 2; const y = f.yaw; wear(f, 1); f.style = null; f.yaw = y; f.glow = .9; } return false;
+  }
   /** 뒤로 걷다 들킴: 멈춤 → 등을 보인 채 뜀 → 어둠 → 코앞의 얼굴. 다 끝나면 true */
   function flee(f, dt, soft) {
     f.turned += dt; const W = EV.EASY.wear;
@@ -48,7 +52,7 @@ EV.turn = (function () {
   function caughtOut(f, dt) { if (f.kind !== "back" || f.turned != null || f.y < 1.2) return false; f.fz = (f.fz || 0) + dt; f.amp = f.run = 0; return f.fz < .3; }
   /** game.js step() 의 맨 앞에서. 변하는 동안이면 true(다른 움직임을 멈춤). 다 변하면 문턱을 넘게 하고 넘김 */
   function run(f, dt, g, soft, turnTo) {
-    const W = EV.EASY.wear; if (f.rush || f.hold || !f.on || f.done || (f.tail && !f.free) || (f.turned == null && (g.dark || f.y > (f.kind === "back" ? W.seen : W.at) || f.y <= .1 || g.shut))) return false; if (f.turned == null) start(f);
+    const W = EV.EASY.wear; if (f.rush || f.hold || !f.on || f.done || (f.tail && !f.free) || (f.turned == null && (g.dark || f.y > (f.kind === "back" ? W.seen : W.at) || f.y <= .1 || g.shut))) return false; if (f.kind === "echo") return amble(f, dt); if (f.turned == null) start(f);
     turnTo(f, dt); if (!(f.kind === "back" ? flee : step)(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false;
   }
   /** 문이 닫히는 것을 보고 달려드는 동안: 불이 한 번 나갔다 들어오면 이미 변해 있음 */
