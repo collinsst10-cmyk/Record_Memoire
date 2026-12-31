@@ -10,20 +10,17 @@ EV.turn = (function () {
   /* 초. lead 변하기 시작해 문턱까지(걸음 빠르기에 맞춰 시작하는 자리가 정해짐) · dark 어둠 · near y 코앞에 서 있는 초와 자리(m, 뒤로 걷다 들킨 것만) */
   const T = { lead: 2.32, dark: .3, near: .4, y: .42, seen: .4, gone: 1.6 };
   let now = "";
-  /** 빈 얼굴 [위에서 가운데까지, 옆 반지름, 위아래 반지름(키에 대한 비율)]: 그림의 옅은 붓 자국이 주름으로 불거지지 않게 매끈한 달걀 모양의 그늘만 */
-  const EGG = { "jogger-z": [.1, .056, .078] };
-  function egg(m, w, c, [z, rx, ry]) { const H = m.height, W = m.width, o = m.data; for (let y = 0; y < H * .2; y++) for (let x = 0; x < w / 2; x++) { const a = (x - c * w / 2) / H / rx, b = (y / H - z) / ry, e = Math.hypot(a, b); if (e > 1.15) continue; const k = Math.min(1, (1.15 - e) / .25), i = (y * W + x) * 4; o[i] += (127.5 + 85 * a - o[i]) * k; o[i + 1] += (127.5 - 60 * b - o[i + 1]) * k; } }
   /** 이 층에서 변할 사람의 두 모습을 미리 올림(turn1 멀리 · turn2 코앞) */
   function ready(rig, back) {
     if (back) return !!EV.stage.img("w:" + rig + "-run"); const S = EV.stage, I = S.img("w:" + rig), id = rig + (back ? "-b" : ""); if (!I || !EV.RIG[rig]) return false; if (now === id) return true; now = id;
-    const z = S.img("w:" + rig + "-z") ? rig + "-z" : null, set = (k, name, base, im) => { EV.RIG[k] = EV.RIG[name] || EV.RIG[base]; EV.body.CUT[k] = EV.body.CUT[name] || EV.body.CUT[base]; S.put("w:" + k, im); const b = EV.body.cut(k, im); S.put("b:" + k, b); if (EV.relief) { const m = EV.relief.map(b, 0); if (EGG[name]) egg(m, b.width / 5, EV.RIG[k].c, EGG[name]); S.put("nb:" + k, m); } };
+    const z = S.img("w:" + rig + "-z") ? rig + "-z" : null, set = (k, name, base, im) => { EV.RIG[k] = EV.RIG[name] || EV.RIG[base]; EV.body.CUT[k] = EV.body.CUT[name] || EV.body.CUT[base]; S.put("w:" + k, im); const b = EV.body.cut(k, im); S.put("b:" + k, b); if (EV.relief) { const m = EV.relief.map(b, 0); S.put("nb:" + k, m); } };
     const front = z ? S.img("w:" + z) : dead(I, EV.RIG[rig]), b = back && S.img("w:" + rig + "-b-z"), zz = S.img("w:" + rig + "-zz");
     if (b) set("turn1", rig + "-b-z", rig + "-b", b); else set("turn1", rig + "-z", rig, front); set("turn2", zz ? rig + "-zz" : rig + "-z", rig, zz || front); return true;
   }
   /** 변한 그림이 아직 없는 주민: 색이 빠지고 눈과 얼굴 반쪽이 그늘에 잠김 */
   function dead(I, r) {
     const c = document.createElement("canvas"); c.width = I.width; c.height = I.height; const g = c.getContext("2d", { willReadFrequently: true }), cx = r.c * I.width, H = I.height; g.drawImage(I, 0, 0); const im = g.getImageData(0, 0, c.width, H), d = im.data;
-    for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const p = i / 4, y = (p / c.width | 0) / H, x = (p % c.width - cx) / H, L = .32 * d[i] + .58 * d[i + 1] + .1 * d[i + 2], eye = Math.exp(-(((y - .097) / .022) ** 2) - ((Math.abs(x) - .021) / .017) ** 2), k = (.62 - .4 * Math.min(1, y * 1.3)) * (1 - .95 * eye) * (y < .17 ? .78 - .32 * Math.tanh(x * 60) : 1); d[i] = L * k * .98; d[i + 1] = L * k; d[i + 2] = L * k * .96; }
+    for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const p = i / 4, y = (p / c.width | 0) / H, x = (p % c.width - cx) / H, L = .32 * d[i] + .58 * d[i + 1] + .1 * d[i + 2], eye = Math.exp(-(((y - .097) / .022) ** 2) - ((Math.abs(x) - .021) / .017) ** 2), k = (1 - .4 * Math.min(1, y * 1.3)) * (1 - .95 * eye) * (y < .17 ? .78 - .32 * Math.tanh(x * 60) : 1); d[i] = L * k * .98; d[i + 1] = L * k; d[i + 2] = L * k * .96; }
     g.putImageData(im, 0, 0); return c;
   }
   /* ---- 스르르(콜린스 2026-12-31 「불꺼지면서 변하는것도 있지만 스르르 변하는것도 있어야지」) ----
@@ -31,9 +28,9 @@ EV.turn = (function () {
      초: skin 나머지가 번지는 때 · head 끝 얼굴로 바뀌는 때 · clean 이 안에 누르면 손이 문을 잡지 않음 */
   const M = { clean: 1.2, skin: [.3, .9], head: .95 };
   /** 먼저 변하는 자리 [그림 위에서, 가운데에서 옆으로, 반지름(키에 대한 비율), 시작, 끝]. 눈이 하나씩, 둘째 눈은 작은 소리가 나는 1.45초에. 새 그림이 오면 자리를 다시 잼 */
-  const SPOT = { mover: [[.092, -.0235, .021, .1, .25], [.092, .0235, .021, .5, .65]] };
+  const SPOT = { mover: [[.089, -.0215, .019, .1, .22], [.089, .0215, .019, .5, .62]] };
   /** 걸음을 멈추지 않고 걸어오는 채로 변하는 사람: 나머지가 번지는 때, 끝 얼굴로 바뀌는 때. 앞사람이 다 탄 순간부터 잼(연구팀 17: 머리 하나만 1초 안에, 그 뒤 문까지 2초 넘게) */
-  const STRIDE = { mover: { skin: [.3, .9], head: .95 } };
+  const STRIDE = { mover: { skin: [.3, .8], head: 1.15 } };
   /** 퍼지지 않고 쓸리듯 바뀌는 사람 [중간 그림: 시작, 끝, 방향], [끝 그림: 시작, 끝, 방향]. 방향 -1 아래에서 위로(손이 올라옴) · 1 위에서 아래로(마스크가 내려감) */
   const WIPE = { mask: [[0, .45, -1, .06, .5], [.5, 1, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
   /** 중간 · 끝 그림에서 손을 얼굴로 올린 쪽(1 화면 오른쪽 · -1 왼쪽). 그 팔은 따로 떼어 흔들지 않고 몸에 붙여 둠 */

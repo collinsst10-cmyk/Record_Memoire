@@ -26,7 +26,7 @@ EV.passby = (function () {
   };
   let map = {}, side = 1;
   const who = "face";
-  const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; }, load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
+  const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; }, load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=6`; });
   const RIM = [.1, .8];          // 얼굴 밝기 [묻힌 곳, 턱선 · 뺨 끝]
   /** 얼굴을 붓으로 칠한 면처럼: 둘레 네 조각 가운데 가장 고른 조각의 색으로 바꾸고(윤곽은 남고 잔 살결은 사라짐) 이목구비를 어둠에 묻음 */
   function brush(c, F, side) {
