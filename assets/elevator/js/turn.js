@@ -31,11 +31,13 @@ EV.turn = (function () {
   const SPOT = { mover: [[.092, -.0235, .016, .4, .7], [.092, .0235, .016, 1.3, 1.45]] };
   /** 퍼지지 않고 쓸리듯 바뀌는 사람 [중간 그림: 시작, 끝, 방향], [끝 그림: 시작, 끝, 방향]. 방향 -1 아래에서 위로(손이 올라옴) · 1 위에서 아래로(마스크가 내려감) */
   const WIPE = { mask: [[.3, 1.2, -1, .06, .5], [1.35, 2.2, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
+  /** 중간 · 끝 그림에서 손을 얼굴로 올린 쪽(1 화면 오른쪽 · -1 왼쪽). 그 팔은 따로 떼어 흔들지 않고 몸에 붙여 둠 */
+  const UP = { mask: 1 };
   let melt = null;
   function soak(rig) {
     const S = EV.stage, I = ["", "-m1", "-m2"].map((n) => S.img("w:" + rig + n)); if (I.some((i) => !i) || !(SPOT[rig] || WIPE[rig])) return false; if (melt && melt.rig === rig) { paint(0, true); return true; }
     const k = "turnm", r = EV.RIG[k] = EV.RIG[rig]; EV.body.CUT[k] = EV.body.CUT[rig];
-    const A = [2, 1, 0].map((n) => EV.body.cut(k, I[n])).reverse(); if (A.some((a) => !a || a.width !== A[0].width)) return false;          // 마지막에 자른 것(m0)이 몸 조각의 자리로 남음
+    const cut = (n) => { EV.body.CUT[k] = n && UP[rig] ? Object.assign({}, EV.body.CUT[rig], { up: UP[rig] }) : EV.body.CUT[rig]; return EV.body.cut(k, I[n]); }, A = [2, 1, 0].map(cut).reverse(); if (A.some((a) => !a || a.width !== A[0].width)) return false;          // 마지막에 자른 것(m0)이 몸 조각의 자리로 남음
     const w = A[0].width / 5, H = A[0].height, N = A[0].width * H, T = new Float32Array(N), T2 = new Float32Array(N).fill(M.head), P = SPOT[rig] || [], V = WIPE[rig], c = r.c * w;
     for (let y = 0; y < H; y++) for (let X = 0; X < A[0].width; X++) {
       const x = (X % w - c) / H, z = y / H, n = Math.sin(X * 12.99 + y * 78.23) * 43758.5, q = (n - Math.floor(n)) * .05 + .05 * Math.sin(X * .19 + 2 * Math.sin(y * .13));
@@ -43,13 +45,19 @@ EV.turn = (function () {
       let v = null; for (const p of P) { const e = Math.hypot(x - p[1], z - p[0]) / p[2]; if (e < 1) v = p[3] + (p[4] - p[3]) * Math.min(1, Math.max(0, e + q)); }
       T[y * A[0].width + X] = v == null ? M.skin[0] + (M.skin[1] - M.skin[0]) * Math.min(1, Math.max(0, Math.hypot(x, z - .11) / .42 + q)) : v;
     }
-    melt = { rig, A, T, T2, end: V ? V[1][1] : M.head, out: new ImageData(new Uint8ClampedArray(A[0].data), A[0].width, H), t: 0, last: false }; S.put("w:" + k, I[0]); S.put("b:" + k, melt.out); return true;
+    melt = { rig, A, T, T2, end: V ? V[1][1] : M.head, out: new ImageData(new Uint8ClampedArray(A[0].data), A[0].width, H), t: 0, last: false }; S.put("w:" + k, I[0]); S.put("b:" + k, melt.out);
+    if (EV.relief) { melt.R = A.map((a) => EV.relief.map(a, 0)); const r = melt.R[0]; melt.puff = new ImageData(new Uint8ClampedArray(r.data), r.width, r.height); S.put("nb:" + k, melt.puff); } return true;          // 빛과 그늘(js/relief.js)도 단계마다 따로. 처음 그림의 주름이 바뀐 자리에 남지 않게
+  }
+  /** 빛과 그늘 그림(반 크기)을 t 초의 모습으로 */
+  function puff(t) {
+    const m = melt; if (!m.R) return; const o = new Uint32Array(m.puff.data.buffer), R = m.R.map((a) => new Uint32Array(a.data.buffer)), w = m.puff.width, W = m.out.width;
+    for (let i = 0; i < o.length; i++) { const j = (i / w | 0) * 2 * W + (i % w) * 2; o[i] = R[t >= m.end || m.T2[j] <= t ? 2 : m.T[j] <= t ? 1 : 0][i]; } EV.stage.patch("nb:turnm", m.puff);
   }
   /** t 초의 모습으로. 바뀐 점만 옮겨 적음 */
   function paint(t, reset) {
-    const m = melt, o = new Uint32Array(m.out.data.buffer); if (reset) { o.set(new Uint32Array(m.A[0].data.buffer)); m.t = 0; m.last = false; EV.stage.patch("b:turnm", m.out); return; }
+    const m = melt, o = new Uint32Array(m.out.data.buffer); if (reset) { o.set(new Uint32Array(m.A[0].data.buffer)); m.t = 0; m.last = false; EV.stage.patch("b:turnm", m.out); puff(-1); return; }
     if (m.last) return; if (t >= m.end) { o.set(new Uint32Array(m.A[2].data.buffer)); m.last = true; } else { if (t - m.t < .05) return; const [, B, C] = m.A.map((a) => new Uint32Array(a.data.buffer)), T = m.T, U = m.T2; for (let i = 0; i < o.length; i++) if (U[i] <= t) { if (U[i] > m.t) o[i] = C[i]; } else if (T[i] <= t && T[i] > m.t) o[i] = B[i]; }
-    m.t = t; EV.stage.patch("b:turnm", m.out);
+    m.t = t; EV.stage.patch("b:turnm", m.out); puff(t);
   }
   function ooze(f, dt) { const was = f.turned; f.turned += dt; f.amp = f.run = 0; paint(f.turned); if (!was) EV.turn.sound && EV.turn.sound("slow", f, WIPE[f.rig] ? "breath" : "bone"); return f.turned >= M.end; }
   /* plain: 얼굴은 보여 주지 않고 등을 보인 그대로(첫 판의 뒤로 걷는 할머니, 기획팀 1) */
