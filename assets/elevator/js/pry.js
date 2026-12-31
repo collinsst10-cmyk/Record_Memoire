@@ -2,7 +2,7 @@
  * 심야 승강기 — 닫히던 문틈을 두 손으로 벌리고 얼굴을 들이미는 주민(화면팀 17). 콜린스 「이런 연출도 하자」 2026-12-31
  * 그림 410(문틈의 남자와 두 손) · 411(들이닥치는 순간) · 412(창밖에 선 두 사람). 만드는 법은 scripts/elevator/pry.py, 점 하나 = 화면 점 하나
  * st.hang = { kind "pry", t0 손이 문을 잡은 때, face 얼굴이 보인 때, q 0~1 문을 밀어 닫은 정도, jerk CLOSE 를 누른 순간 1, won 막은 때, near 1~3 덮치는 장, soft }
- * 층의 흐름은 game.js 의 prying, 값은 data.js 의 tense.pry. hang.js 가 kind 를 보고 여기로 넘김
+ * 층의 흐름은 game.js 의 prise, 값은 data.js 의 tense.pry. hang.js 가 kind 를 보고 여기로 넘김
  */
 window.EV = window.EV || {};
 EV.pry = (function () {
@@ -38,7 +38,7 @@ EV.pry = (function () {
   /** 못 막았을 때 석 장: 문이 벌컥 열린 자리 → 화면 가득 → 더 가까이(다른 그림) */
   function over(t, b) {
     const h = st.hang, k = h.near; if (!N || !k) return; b.pic(black(b), k > 1 ? b.x0 : -b.hw, k > 1 ? b.z1 - b.h : 0, k > 1 ? b.w : b.hw * 2, k > 1 ? b.h : b.top, k > 3 ? 0 : 1, k === 1 ? .55 : 1); if (k > 3) return; const R = CELL["n" + k], n = "pr-n" + k; if (!b.has(n)) b.tex(n, cut(N, R));
-    if (k === 1) { b.pic(n, -b.hw, 0, b.hw * 2, Math.min(b.top, Math.round(R[3] * b.hw * 2 / R[2])), 1); return; } const s = Math.max(b.w / R[2], b.h / R[3]); b.pic(n, b.x0 + (b.w - R[2] * s) / 2, b.z1 - R[3] * s, R[2] * s, R[3] * s, 1);
+    if (k === 1) { b.pic(n, -b.hw, 0, b.hw * 2, Math.min(b.top, Math.round(R[3] * b.hw * 2 / R[2])), 1); return; } const s = Math.max(b.w / R[2], b.h / R[3]); b.pic(n, b.x0 + (b.w - R[2] * s) / 2 + (h.kx || 0), b.z1 - R[3] * s + (h.kz || 0), R[2] * s, R[3] * s, 1);
   }
   function still(cv) { if (!N) return null; const R = CELL.n2, c = document.createElement("canvas"), g = c.getContext("2d"); c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; const s = Math.max(c.width / R[2], c.height / R[3]); g.drawImage(N, R[0], R[1], R[2], R[3], (c.width - R[2] * s) / 2, 0, R[2] * s, R[3] * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
   return { CELL, looks, back, hands, over, still };
