@@ -20,7 +20,7 @@ EV.stage = (function () {
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=129";
+  const V = "?v=130";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -540,7 +540,7 @@ EV.stage = (function () {
       tier = 0; gl.disable(gl.SCISSOR_TEST); setHall(st.hall); st.light = L0; st.low = low0; st.figs = F0; st.doors = D0; st.fog = g0; st.grey = y0; st.q = q; glowIn = .72 + .28 * Math.min(1, see);
     } else if (open || wide) { const e = st.dip ? t - st.dip.t : 9; storey(e < 2.4 ? Math.round((e < .1 ? Math.sin(e / .1 * 1.571) : Math.exp(-(e - .1) * (st.dip.k >= 1.3 ? 2.3 : 3.6)) * Math.cos((e - .1) * 11)) * 5 * st.dip.k) * dot / S : 0, far, st.trail); }          // 탄 사람의 무게로 승강기가 내려앉은 만큼 복도가 위로 올라감
     if (wide && st.wear != null && worn !== st.wear && (st.sag == null || t - st.sag > .1 || t < st.sag)) soil(st.wear);          // 등이 약해진 사이에 얼룩이 늘어남
-    const zt = wide ? TOP : DH, hw = DW * KX / 2, px = dot / S, o = Math.round(st.door * hw / px) * px, sg = st.sag == null ? 1 : EV.rust.sag(t - st.sag, st.sag1), c = st.cab * (1 - .17 * (st.hurt || 0)) * (st.calm ? 1 : sg) * glowIn * (B ? .35 + .65 * B.dark : 1) * (1 - .34 * (st.cold || 0)), d = wide ? "wdoor" : "door";
+    const zt = wide ? TOP : DH, hw = DW * KX / 2, px = dot / S, o = Math.round(st.door * hw / px) * px, sg = st.sag == null ? 1 : EV.rust.sag(t - st.sag, st.sag1), c = st.cab * (1 - .17 * (st.hurt || 0)) * (1 - (st.curse || 0)) * (st.calm ? 1 : sg) * glowIn * (B ? .35 + .65 * B.dark : 1) * (1 - .34 * (st.cold || 0)), d = wide ? "wdoor" : "door";
     if (st.swarm) { if (st.door < .5) swarm("pane"); }
     const onGlass = (st.marks.length ? EV.fx.marks(t) : []).concat(st.glass || []); if (onGlass.length && st.door < .996) { const put1 = (g) => { const o2 = g.x < 0 ? -o : o, F = Math.min(1, KX * .72), X = g.x * KX + o2 + (g.off || 0) * F, w = g.w * F, z = 1.4 + (g.z - 1.4) * F; const xa = X - w / 2, xb = X + w / 2, ca = g.one && g.x > 0 ? Math.max(xa, 0) : xa, cb = g.one && g.x < 0 ? Math.min(xb, 0) : xb; pic(g.n, ca, z, cb, z + g.h * F, (ca - xa) / w, (cb - xa) / w, g.k || 1, g.a, g.v || 1); };
       for (const g of onGlass) if (g.a > .004) { if (!g.ref) { put1(g); continue; } if (!m) continue;          // ref 유리에 비친 것: 바깥이 어두운 높이에서만 보이고, 불 켜진 층이 지나가는 만큼 씻겨 나감(서서히 나타나지 않음)

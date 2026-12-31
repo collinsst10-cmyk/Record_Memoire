@@ -15,6 +15,7 @@
 - `js/cab.js`: 콜린스 그림 `img/closed.webp` 한 장을 잘라 문 · 틀 · 버튼판 · CLOSE 로 다시 놓음. 폰 가로는 복도 65%. 그림을 바꾸면 자리표 `A` 만 맞춤
 - `js/deal.js`: 판마다 층을 새로 뽑음(귀신 · 등장 방식 · 복도, 규칙은 plan/로그라이크.md). 새 귀신은 GHOST 에 한 줄. 최근 세 판은 localStorage 의 `ev.seen`. data.js 의 floors · halls · cues 는 못 뽑았을 때와 확인용으로만 씀. 새 주민의 끝 화면 얼굴은 `scripts/elevator/dot.py`
 - `js/back.js`: 진짜 주민을 두고 닫으면 그 사람이 2~5번 뒤 층에 귀신으로 다시 옴(`M:ret-이름`, 주민 뒤면 `:tail`). 돌아올 수 있는 주민은 FACE, 나머지는 얼굴 없는 회사원이 대신. 자리는 무작위 없이 층 표로만 정해 함께 하기에서도 같음
+- **저주(`js/curse.js`, 기획팀 11)**: 두고 온 진짜 주민이 `EASY.L.curse`(없으면 `EASY.curse`, 5)명이 되면 판이 끝남. 한 번 쌓이면 줄지 않음(콜린스 「저주는 안 풀리게 해」). 글 · 숫자 없이 검은 손자국 · 어두운 등 · 등 뒤의 숨 · 승객 화면의 검은 사람으로만 알림. 끝 장면은 `js/inside.js` 의 `haunt`, 결말 「다시 온 사람들」은 이제 이 장면.
 - `js/stage.js`: 모두 그린 뒤 세로 270점 도트로 줄임. 글자 크기는 CSS `--dot` 의 12배
 - 글꼴 `font/`: Galmuri11(보통) · Galmuri11 Bold(제목 · 이름 · 숫자 · 단추) · Galmuri9(작은 설명) · 송명(모두 OFL). 크기는 `--fd` × 12 · 24, 작은 설명은 × 10 — 다른 배수를 쓰면 획이 뭉개짐. 임시 괴물 그림 `who/park-x` · `who/granny-b`
 
