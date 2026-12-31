@@ -52,6 +52,7 @@ EV.end = (function () {
   }
   /** 세로 실패 화면: 어둠 속에 크게 다가온 얼굴과, 내가 태운 모습의 작은 사진. mon = [그림, 짝이 되는 주민] */
   async function face(g, w, sh, top, mon) {
+    const Z = EV.tale.SIZE[rig] && EV.tale.K[rig]; if (Z) { const I = await load(Z.to); if (I) { const [cx, cy, z] = Z.end, h = w * 1.02, k = h / (z * I.height), y = top + 8; g.fillStyle = "#040505"; g.fillRect(0, 0, w, sh); g.imageSmoothingEnabled = false; g.save(); g.beginPath(); g.rect(0, y, w, h); g.clip(); g.drawImage(I, w * .56 - cx * I.width * k, y + h * .5 - cy * I.height * k, I.width * k, I.height * k); const G = g.createLinearGradient(0, y + h * .62, 0, y + h); G.addColorStop(0, "rgb(4 5 5/0)"); G.addColorStop(1, "rgb(4 5 5/1)"); g.fillStyle = G; g.fillRect(0, y, w, h); g.restore(); return photo(g, w, top, mon); } }          // 세계 귀신(js/tale.js): 변한 모습 그대로
     const [who, rig] = mon, up = who === "ceil", blank = up || ["park-x", "rope", "sliver", "crawl"].includes(who), F0 = await load(blank ? who : rig), P0 = await load(who); if (!F0 || !P0) return; const F = EV.bust(blank ? who : rig, F0), P = EV.bust(who, P0); const c = F.width * EV.RIG[rig].c, k = w * .78 / 124, X = w * .6, Y = top + 8, a = document.createElement("canvas"); a.width = 124; a.height = 150;
     const q = a.getContext("2d"); q.drawImage(F, up ? 322 : c - 62, up ? 452 : 0, 124, 150, 0, 0, 124, 150); q.globalCompositeOperation = "source-atop";
     if (!blank) { for (const e of [-1, 1]) { const x = 62 + e * 14, G = q.createRadialGradient(x, 56, 2, x, 56, 15); G.addColorStop(0, "rgb(2 2 2/1)"); G.addColorStop(.55, "rgb(2 2 2/.92)"); G.addColorStop(1, "rgb(2 2 2/0)"); q.fillStyle = G; q.fillRect(x - 16, 40, 32, 32); q.fillStyle = "#e9e6d6"; q.fillRect(x - 1, 57, 2, 2); } }
@@ -62,7 +63,7 @@ EV.end = (function () {
   /** 왼쪽 위의 작은 사진: 내가 태운 모습 */
   async function photo(g, w, top, [who, rig], P) {
     P = P || await load(who); if (!P) return; const up = who === "ceil";
-    const pw = Math.round(w * .24), ph = Math.round(pw * 1.36), m = P.height * .5 / ph, cc = P.width * EV.RIG[EV.RIG[who] ? who : rig].c, px = Math.round(w * .05), py = Math.round(top + 10); g.fillStyle = "#77827c"; g.fillRect(px - 2, py - 2, pw + 4, ph + 4); g.fillStyle = "#1a2322"; g.fillRect(px, py, pw, ph); g.imageSmoothingEnabled = true; g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); if (up) g.drawImage(P, 224, 200, 320, 435, px, py, pw, ph); else g.drawImage(P, cc - pw * m / 2, -10, pw * m, ph * m, px, py, pw, ph); g.restore();
+    const pw = Math.round(w * .24), ph = Math.round(pw * 1.36), m = P.height * .5 / ph, cc = P.width * ((EV.tale.K[who] || {}).face || EV.RIG[EV.RIG[who] ? who : rig].c), px = Math.round(w * .05), py = Math.round(top + 10); g.fillStyle = "#77827c"; g.fillRect(px - 2, py - 2, pw + 4, ph + 4); g.fillStyle = "#1a2322"; g.fillRect(px, py, pw, ph); g.imageSmoothingEnabled = true; g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); if (up) g.drawImage(P, 224, 200, 320, 435, px, py, pw, ph); else g.drawImage(P, cc - pw * m / 2, -10, pw * m, ph * m, px, py, pw, ph); g.restore();
   }
   /** cv 화면 전체 캔버스. 점 수는 게임 화면과 같게 */
   async function draw(cv, kind, aboard, left, mon) {

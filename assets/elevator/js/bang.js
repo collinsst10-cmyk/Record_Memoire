@@ -16,7 +16,7 @@ EV.bang = (function () {
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
   /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크, 이사 온 청년), 큰 손바닥(hand), 머리가 거꾸로인 것(bend · hang, 이마로 치면 머리만 떠 보임). 새 괴물은 종류 이름만 더함 */
-  const WATCH = ["back", "mask", "blink", "echo", "hand", "bend", "hang"];
+  const WATCH = ["back", "mask", "blink", "echo", "hand", "bend", "hang", "dulla", "bolong", "chang"];
   /** 콜린스 2026-12-31 「주먹이 아니고 손바닥이면 어색하지」: 손바닥으로는 치지 않음. 주먹 그림(420)이 오면 true 로 하고 arm() 에 그림을 이음.
       그 전에는 손 없이 이마로만 세 번 침(따로 붙인 손은 몸과 이어져 보이지 않음). PLANT 초 전에 얼굴을 창에 가까이 댐 */
   const FIST = false, PLANT = .4, BACK = .84;
