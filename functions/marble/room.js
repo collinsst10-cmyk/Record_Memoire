@@ -115,8 +115,9 @@ function judge(node, uid, p, now, seed) {
     }
     case "char": // 자기 캐릭터 고르기(시작 전에만)
       if (r.status !== "lobby") fail("started", "이미 시작했어요.");
+      if (p.char === "random") { delete r.seats[seat].char; delete r.seats[seat].ready; r.seats[seat].any = 1; break; } // 랜덤: 시작할 때 정함(그 전에는 아무도 모름)
       if (!CH.has(p.char) || (!CH.RULE.dup && r.seats.some((x, k) => x && k !== seat && x.char === p.char))) fail("rule", "고를 수 없는 캐릭터예요.");
-      r.seats[seat].char = p.char; delete r.seats[seat].ready; break;
+      r.seats[seat].char = p.char; delete r.seats[seat].any; delete r.seats[seat].ready; break;
     case "swap": { // 두 자리 바꾸기 = 편 바꾸기(자리 0 · 2 BLUE, 1 · 3 RED)
       if (!host || r.status !== "lobby") fail("forbidden", "지금은 할 수 없어요.");
       const ok = (k) => Number.isInteger(k) && k >= 0 && k < MAX; if (!ok(p.a) || !ok(p.b)) fail("rule", "바꿀 수 없는 자리예요.");
