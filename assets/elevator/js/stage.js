@@ -258,7 +258,7 @@ EV.stage = (function () {
     return [v * st.tint[0] + .012, v * st.tint[1] + .012 + g, v * st.tint[2] + .014 + g * .3];
   }
   /** 걸어오는 동안 드러나는 정도(0 검은 윤곽 ~ 1 다 보임). 보통 7.3m 부터 4.8m 까지 — 다 드러난 뒤 문턱까지 3.2초가 남음. 실루엣 층은 더 가까이 와야 보임. 옆문은 game.js 가 f.rv 로 정함 */
-  const SHOW = [7.3, 4.8], SHOWD = [5.5, 3.9], NEAR = [5.6, 3.8], reveal = (f) => { if (f.rv != null) return f.rv; if (!st.shade && !f.sil) return 1; const [a, b] = EV.EASY.L.show && st.gloom ? EV.EASY.L.show : st.gloom ? NEAR : f.sil ? SHOWD : SHOW, u = f.ceil ? 1.7 : 0, q = Math.min(1, Math.max(0, (a + u - f.y) / (a - b))); return q * q * (3 - 2 * q); };
+  const SHOW = [7.3, 4.8], SHOWD = [5.5, 3.9], NEAR = [6, 4.2], reveal = (f) => { if (f.rv != null) return f.rv; if (!st.shade && !f.sil) return 1; const [a, b] = EV.EASY.L.show && st.gloom ? EV.EASY.L.show : st.gloom ? NEAR : f.sil ? SHOWD : SHOW, u = f.ceil ? 1.7 : 0, q = Math.min(1, Math.max(0, (a + u - f.y) / (a - b))); return q * q * (3 - 2 * q); };
   /** 가로질러 지나가는 윤곽. 옆문 안쪽에 있는 몸은 벽에 가려 잘라 냄 */
   function passer(f) {
     const cz = st.fx ? st.cz || 0 : 0, k = E / (E + f.y - cz), X = f.x * KX, h = f.h, w = h * .667 / .96, lim = WALL * KX * (E + f.y - cz) / (E + f.y - SIDE.h - cz), a = Math.max(X - w / 2, -lim), b = Math.min(X + w / 2, lim); if (b - a < .01) return;

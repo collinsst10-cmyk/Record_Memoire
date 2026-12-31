@@ -10,6 +10,8 @@ EV.turn = (function () {
   /* 초. lead 변하기 시작해 문턱까지(걸음 빠르기에 맞춰 시작하는 자리가 정해짐) · dark 어둠 · near y 코앞에 서 있는 초와 자리(m, 뒤로 걷다 들킨 것만) */
   const T = { lead: 2.32, dark: .3, near: .4, y: .42, seen: .4, gone: 1.6 };
   let now = "";
+  /** 제 발로 똑바로 걸어오는 사람인지(뛰어오거나 옆문에서 나오거나 앞사람을 따라온 것, 변한 뒤 빨라지는 것은 아님) */
+  const walks = (f) => !f.path && !f.exit && !f.tail && !f.twin && !HASTE[f.rig];
   /** 이 층에서 변할 사람의 두 모습을 미리 올림(turn1 멀리 · turn2 코앞) */
   function ready(rig, back, face) {
     if (back) return !!EV.stage.img("w:" + rig + "-run"); const S = EV.stage, I = S.img("w:" + rig), id = rig + (back ? "-b" : "") + (face || ""); if (!I || !EV.RIG[rig]) return false; if (now === id) return true; now = id;
@@ -100,6 +102,12 @@ EV.turn = (function () {
   }
   /** 변하기 시작해 문턱까지의 초. 뒤의 vl 은 만날 때마다 다르게 앞당기는 초(js/vary.js) */
   const lead = (f) => f.lead || (WALKS[f.rig] || T.lead) * EV.EASY.quick + (f.vl || 0);
+  /** 걸어오는 사람이 변하기 시작하는 자리(m). 보통 얼굴이 다 드러난 뒤(stage.js NEAR · data.js show)여야 함: 전에는 4.4~5.2m 의 어둠 속에서 이미 변해 버려 「시민인 척하다 변하는 것」이 안 보였음(콜린스 2027-01-01 「일반 시민인척하다가 괴물로 변하는건 없나?」)
+   *  그 대신 변하는 동안 걸음이 늦춰져 문턱까지의 초(lead)는 그대로. 멈추지는 않음 */
+  const AT = [2.9, 3.5], EASE = .4;
+  const spot = (f) => Math.min(AT[1], AT[0] + .4 * (f.vl || 0));
+  function brake(f) { const v0 = f.vv > .3 ? f.vv : f.speed, sec = f.lead || (WALKS[f.rig] || T.lead) * EV.EASY.quick; f.ramp = null; f.far = f.go = 1; f.brake = { t: 0, v0, v1: Math.min(v0, Math.max(.5, (f.y - .06 - v0 * EASE / 2) / (sec - EASE / 2))) }; f.speed = v0; }
+  function slower(f, dt) { const b = f.brake; if (!b || b.t >= EASE) return; b.t += dt; f.speed = b.v0 + (b.v1 - b.v0) * Math.min(1, b.t / EASE); }
   /** 옆문에서 굽은 길로 나오는 사람: 몸이 문 밖으로 나왔고 남은 길이 lead 초 안인지 */
   const out = (f) => { const e = f.exit, end = e.L[e.L.length - 1][2]; return e.s > e.wall + .3 && (e.len - e.s + end) / e.v <= lead(f); };
   /** game.js step() 의 맨 앞에서. 등을 보인 주민이 뛰어오는 동안만 true(다른 움직임을 멈춤). 걸어오며 변하는 것은 늘 false */
@@ -108,10 +116,10 @@ EV.turn = (function () {
     if (f.kind === "back") { const W = EV.EASY.wear; if (f.turned == null) { if (g.dark || f.y > (f.crack ||= EV.vary.crack()) + W.seen - 3.95 || f.y <= .1 || g.shut) return false; start(f); } turnTo(f, dt); if (!flee(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false; }
     if (dt) { const v = ((f.yy == null ? f.y : f.yy) - f.y) / dt; f.vv = f.vv == null ? v : f.vv + (v - f.vv) * Math.min(1, dt * 5); } f.yy = f.y;
     if (f.turned == null) {
-      if (g.shut || f.y <= .1 || (f.twin ? g.dark || !EV.twin.due(f) : f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : f.kind === "ret" && f.tail ? false : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.exit && f.exit.v ? !out(f) : f.y > Math.min(7, Math.max(.9, f.vv * lead(f)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
+      if (g.shut || f.y <= .1 || (f.twin ? g.dark || !EV.twin.due(f) : f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : f.kind === "ret" && f.tail ? false : f.tail ? g.dark || f.tail.y > -.45 : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.exit && f.exit.v ? !out(f) : f.y > (walks(f) ? Math.min(spot(f), Math.max(.9, f.vv * lead(f))) : Math.min(7, Math.max(.9, f.vv * lead(f))))))) return false; if (walks(f)) brake(f);          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
       f.turned = 0; f.at = 0; f.base = f.slow ? f.rig : f.who; if (f.slow) EV.turn.sound && EV.turn.sound("stride", f, WIPE[f.rig] ? "breath" : "bone");
     }
-    if (f.slow) { const was = f.turned; f.turned += dt; paint(f.turned); cues(f, was); } else step(f, dt); return false;
+    slower(f, dt); if (f.slow) { const was = f.turned; f.turned += dt; paint(f.turned); cues(f, was); } else step(f, dt); return false;
   }
   /** 문이 닫히는 것을 보고 달려드는 동안: 불이 한 번 나갔다 들어오면 이미 변해 있음 */
   function rush(f, dt) {
@@ -122,5 +130,5 @@ EV.turn = (function () {
       if (f.idle > .12 && f.y < 1) f.who = R + ["-b", "-1", ""][h]; else { f.who = R + (h ? "-r" + h + (odd ? "b" : "a") : "-run"); if (!h) f.turn = odd ? -1 : 1; } return; }
     if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { if (!f.freed) drop(f); f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } if (f.to) { EV.tale.swap(f); f.rv = 1; } else if (HASTE[f.rig]) { f.who = f.rig + "-z"; f.rv = 1; } else vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
   }
-  return { ready, soak, run, rush, T, M };
+  return { ready, soak, run, rush, spot, brake, slower, walks, T, M };
 })();
