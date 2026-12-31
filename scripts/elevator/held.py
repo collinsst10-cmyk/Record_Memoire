@@ -1,6 +1,6 @@
 """든 것이 이상한 주민 둘(캐릭터팀 14): python3 held.py 원본폴더 결과폴더 [미리보기.png]
   arm  320c-2 가방 대신 사람 팔 · 321-2 그 팔을 들어 인사 → arm.webp + arm-s.webp(인사 · 흔듦 둘)
-  case 327-1 지퍼 틈의 손가락 · 328-2 얼굴과 팔 → case.webp + case-s.webp(손가락 까딱 · 나옴 · 더 뻗음)
+  case 327-1 지퍼 틈의 손가락 · 328-2 얼굴과 팔 → case.webp(327r-2 닫힌 가방 = 진짜 주민) + case-s.webp(손가락 · 손가락 까딱 · 나옴 · 더 뻗음)
   새 그림체로 나온 원본이라 haze 의 명암 나누기 없이 어둡게 · 색 빼기 · 굵은 점만. 움직이는 조각은 비틀지 않고 통째로 옮기거나 돌림"""
 import sys,numpy as np,haze
 from PIL import Image
@@ -26,6 +26,8 @@ def save(n,F):
     for k,i in enumerate(F[1:]): S.paste(i,(k*W,0))
     S.save(OUT+n+'-s.webp',lossless=True,quality=90,method=6);return F
 def mid(a): x=np.where((a[20:90,:,3]>120).any(0))[0];b=a[430:470,:,3]>120;return (x[0]+x[-1])/2
+def ear(i):                                  # 머리카락 밖으로 나온 귓바퀴 몇 점이 흰 조각처럼 떠 보여서 어둡게
+    a=np.array(i).astype(float);yy,xx=np.mgrid[:a.shape[0],:a.shape[1]];a[(yy>40)&(yy<56)&((xx<82)|((xx>111)&(xx<118)))]*=(.4,.4,.4,1);return Image.fromarray(a.astype(np.uint8),'RGBA')
 if __name__=='__main__':
     # ---- arm
     A,B=same(get('320c-2'),get('321-2'));yy,xx=np.mgrid[:H,:A.shape[1]]
@@ -35,12 +37,13 @@ if __name__=='__main__':
         p=turn(B,piece,g,243,172) if g else np.where(piece[...,None],B,0);o=base.copy();m=(p[...,3]>120)&~(own&(B[...,3]>120));o[m]=p[m];zone=(xx>196)&(yy<214);F.append(tone(o,zone,zone&(yy>88)&(yy<150)))
     arm=save('arm',F)
     # ---- case
-    A,B=same(get('327-1'),get('328-2'));yy,xx=np.mgrid[:H,:A.shape[1]];LA,LB=A[...,:3]@K,B[...,:3]@K;box=lambda x0,y0,x1,y1:(xx>=x0)&(xx<x1)&(yy>=y0)&(yy<y1)
+    R=get('327r-2');Z,A=same(R,get('327-1'));_,B=same(R,get('328-2'));yy,xx=np.mgrid[:H,:Z.shape[1]];A=lay(Z,A,(xx>196)&(yy>358));B=lay(lay(Z,B,(xx>196)&(yy>358)),B,(yy<112)&(np.abs(xx-124)<46))      # 여자와 옷은 327r 한 장, 가방과 (내려다보는) 얼굴만 바꿈
+    LA,LB=A[...,:3]@K,B[...,:3]@K;box=lambda x0,y0,x1,y1:(xx>=x0)&(xx<x1)&(yy>=y0)&(yy<y1)
     fing=nd.binary_dilation(nd.binary_opening(box(230,428,270,482)&(LA>66)),iterations=1);A2=A.copy();A2[fing,:3]=A2[fing,:3]*.12
     mv=np.roll(fing,(4,-3),(0,1));A2[mv]=np.roll(A,(4,-3),(0,1))[mv]
     limb=nd.binary_closing(nd.binary_opening(box(234,486,346,566)&(LB>74)),iterations=2);head=box(234,425,268,488)&(LB>40)
     B2=B.copy();ed=nd.binary_dilation(limb,iterations=2)&box(234,486,346,566);B2[ed]=np.where((xx<262)[...,None],B2*np.array([.12,.12,.12,1]),A)[ed];mv=np.roll(limb,(5,6),(0,1))&(B[...,3]>120);B2[mv]=np.roll(B,(5,6),(0,1))[mv]
-    case=save('case',[tone(A,fing),tone(A2,np.roll(fing,(4,-3),(0,1))),tone(B,limb|head),tone(B2,np.roll(limb,(5,6),(0,1))|head)])
+    case=save('case',[ear(i) for i in [tone(Z,fing&False),tone(A,fing),tone(A2,np.roll(fing,(4,-3),(0,1))),tone(B,limb|head),tone(B2,np.roll(limb,(5,6),(0,1))|head)]])
     for n,F in(('arm',arm),('case',case)): print(n,F[0].size,F[0].width/H)
     if len(sys.argv)>3:
         V=Image.new('RGB',(sum(i.width for i in arm+case),H),(30,33,31));x=0

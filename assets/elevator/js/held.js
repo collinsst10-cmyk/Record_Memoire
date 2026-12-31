@@ -7,10 +7,10 @@
  */
 window.EV = window.EV || {};
 EV.held = (function () {
-  /* h 키(m) · lead 변하기 시작해 문턱까지의 초 · idle 변하기 전에 가끔 보이는 그림 · seq 변한 뒤 되풀이하는 [그림, 초] · up 변한 그림에서 몸에 붙은 팔 · dark 바뀌는 순간 등이 깜박임 · hit 막히면 유리를 치는 자리 [옆 m, 높이 m] */
+  /* first 처음 그림(0 은 진짜 주민 H:case 의 닫힌 가방) · h 키(m) · lead 변하기 시작해 문턱까지의 초 · idle 변하기 전에 가끔 보이는 그림 · seq 변한 뒤 되풀이하는 [그림, 초] · up 변한 그림에서 몸에 붙은 팔 · dark 바뀌는 순간 등이 깜박임 · hit 막히면 유리를 치는 자리 [옆 m, 높이 m] */
   const SPEC = {
     arm: { h: 1.77, n: 4, lead: 2.4, up: 1, dark: .1, from: .05, seq: [[1, .3], [2, .17], [3, .19], [2, .17], [3, .19], [1, .42]], hit: [.34, 1.5], sound: "stride" },
-    case: { h: 1.64, n: 4, lead: 2.4, idle: 1, seq: [[2, .36], [3, .1], [2, .14], [3, .24], [2, .5]], sound: "tear" },
+    case: { h: 1.64, n: 5, lead: 2.4, first: 1, idle: 2, seq: [[3, .36], [4, .1], [3, .14], [4, .24], [3, .5]], sound: "tear" },
   };
   let set = null;
   const part = (I, x, w) => { const c = document.createElement("canvas"); c.width = w; c.height = I.height; c.getContext("2d", { willReadFrequently: true }).drawImage(I, -x, 0); return c; };
@@ -21,12 +21,12 @@ EV.held = (function () {
     set = { id, cut, puff: EV.relief && cut.map((c) => EV.relief.map(c, 0)), i: 0 }; S.put("w:" + k, A); S.put("b:" + k, cut[0]); if (set.puff) S.put("nb:" + k, set.puff[0]); return true;
   }
   function show(i, force) { if (!set || (set.i === i && !force)) return; set.i = i; EV.stage.patch("b:heldm", set.cut[i]); if (set.puff) EV.stage.patch("nb:heldm", set.puff[i]); }
-  function make(f, id) { f.box = { m: EV.held, id, t: 0 }; if (ready(id)) f.who = "heldm"; f.base = id; f.slow = true; if (id === "case") f.style = { arms: .3 }; return f; }
+  function make(f, id) { f.box = { m: EV.held, id, t: 0 }; if (ready(id)) { f.who = "heldm"; show(SPEC[id].first || 0, true); } f.base = id; f.slow = true; if (id === "case") f.style = { arms: .3 }; return f; }
   function run(f, dt) {
     const b = f.box, s = SPEC[b.id]; if (!f.on || f.done && !f.rush) return; if (dt) { const v = ((b.y == null ? f.y : b.y) - f.y) / dt; b.v = b.v == null ? v : b.v + (v - b.v) * Math.min(1, dt * 5); } b.y = f.y; b.t += dt;
     if (f.turned == null) {
       if (f.rush || f.y < Math.min(5, Math.max(1.4, (b.v || 1) * s.lead))) { f.turned = 0; b.k = 0; b.q = 0; if (s.dark && EV.turn.dark) EV.turn.dark(s.dark, 1); if (s.sound === "tear") EV.parcel.sound && EV.parcel.sound("tear", f); else EV.turn.sound && EV.turn.sound(s.sound, f, "bone"); }
-      else return show(s.idle && f.y < 7 && b.t % 1.1 < .13 ? s.idle : 0);
+      else return show(s.idle && f.y < 7 && b.t % 1.1 < .13 ? s.idle : s.first || 0);
     }
     f.turned += dt; if (f.turned < (s.from || 0)) return;
     if (s.hit && f.rush && EV.stage.st.door <= 0) { b.g = (b.g || 0) + dt; const T = [.4, 1.05, 1.5], n = b.h || 0; if (T[n] != null) { const u = b.g - T[n]; if (u > -.14 && u < 0) { f.y = Math.min(.36, f.y + dt * 2.4); return show(2); } if (u >= 0) { f.y = .13; b.h = n + 1; show(3); EV.parcel.hit && EV.parcel.hit(f, n, s.hit); return; } return show(3); } }
