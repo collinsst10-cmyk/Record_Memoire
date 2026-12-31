@@ -39,7 +39,7 @@ EV.tale = (function () {
   function path(k, from, o) {
     const t = K[k], A = E.start - 4.5, far = Math.max(0, from - 4.5), T1 = o.far * far / A, T = T1 + o.near * Math.min(from, 4.5) / 4.5, turn = T - o.lead, end = t.wall ? turn : T, P = end / Math.max(1, Math.round(end / t.tug));
     const lin = (u) => (u < T1 ? from - A * u / o.far : Math.min(from, 4.5) - 4.5 * (u - T1) / o.near), f = (u) => {
-      const back = t.wall && u >= turn, n = Math.floor(u / P), q = u / P - n, y = lin(back ? u : (n + ss(q / .62)) * P);
+      const back = t.wall && u >= turn, n = Math.floor(u / P), q = u / P - n, pull = (u, n = Math.floor(u / P)) => lin((n + ss((u / P - n) / .62)) * P), y = back ? lin(u) : t.paw && u >= turn ? pull(turn) * Math.max(0, T - u) / (T - turn) : pull(u);          // 호랑이는 드러난 뒤 멈칫하지 않고 고르게 걸어옴
       return { y, ph: back ? (lin(turn) - y) / WALK.STRIDE : 0, amp: back ? Math.min(1, (u - turn) / .3) : 0, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, beat: back ? -1 : n, lift: !t.leg.length ? .018 * Math.sin(Math.PI * Math.min(1, q / .62)) : 0, done: false, state: back ? "back" : "come" };
     }; let e = T; while (e > turn && f(e - .02).y <= .06) e -= .02; f.total = e; return f;
   }
@@ -59,6 +59,6 @@ EV.tale = (function () {
     if (q >= PAW.hit && n > f.pawn && d) { f.pawn = n; const near = Math.max(0, 1 - Math.max(0, f.y) / 6); if (jolt) jolt(PAW.jolt * (.35 + .65 * near)); EV.sound.play("body" + (1 + n % 2), { vol: .22 + .4 * near, rate: .62, pan: f.x, lp: 500 + 900 * near }); }
   }
   /** 등이 꺼진 사이 바뀜(js/turn.js) */
-  function swap(f) { const t = K[f.tale]; if (f.swapped) return; f.swapped = true; f.who = t.to; f.h *= SIZE[t.to].k || 1; f.turn = 1; f.lift = 0; if (t.paw) { f.paws = 0; f.pawn = -1; f.py = f.y; f.x = f.tx = t.px || 0; } if (t.wall) { f.tx = 0; f.pull = 2; f.step = null; } }
+  function swap(f) { const t = K[f.tale]; if (f.swapped) return; f.swapped = true; f.who = t.to; f.h *= SIZE[t.to].k || 1; f.turn = 1; f.lift = 0; if (t.paw) { f.paws = 0; f.pawn = -1; f.broad = 2.3; f.py = f.y; f.x = f.tx = t.px || 0; } if (t.wall) { f.tx = 0; f.pull = 2; f.step = null; } }
   return { K, SIZE, LEAD, list, make, path, tick, swap };
 })();
