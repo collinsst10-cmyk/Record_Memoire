@@ -26,9 +26,13 @@ EV.sneak = (function () {
     const F = (w, q) => { const f = Object.assign({ who: w, rig: w, kind: "sneak", sneak: true, human: false, h: ART[w][1], ph: 0, step: 0, hold: true, on: false, rv: .9, glow: 1.1, noSmear: true }, q); st.figs.push(f); return f; };
     const eat = F("bite-2", { x: -s * .46, x0: -s * .46, y: T.y }), v = o.person(who, { x: 0, y: d.y + .3, tx: s * .36, rv: .8, step: 0, sneak: true }); Object.assign(v, { hold: true, on: false, door: d, amp: 0, ph: .25, room: .5, turn: 1 }); st.figs.push(v);
     const way = o.curve(v), L = way.L.slice(), end = L[L.length - 1]; L.push([end[0] + end[2], end[1], 0]); const len = end[0] + end[2], out = way.wall + .2, e0 = Math.max(0, way.wall - .1);          // e0 문틈에서 몸 반쪽이 보이는 자리
-    let e = e0, off = 0, vel = 0, mode = "eat", t0 = now(), span = met ? rnd(...T.eat[0]) : T.first, round = 0, idle = 0, moved = false, bad = 0, chew = 0, id = null, key = false, was = now(), start = now(), n = null, res = null, late = 0;
-    const down = (ev) => { if (id == null && !(ev.target.closest && ev.target.closest("button"))) id = ev.pointerId; }, up = (ev) => { if (ev.pointerId === id) id = null; }, clear = () => { id = null; key = false; }, kd = (ev) => { if (ev.code === "Enter" || ev.code === "ArrowUp") { key = true; ev.preventDefault(); } }, ku = (ev) => { if (ev.code === "Enter" || ev.code === "ArrowUp") key = false; };
-    const ear = [["pointerdown", down], ["pointerup", up], ["pointercancel", up], ["blur", clear], ["keydown", kd], ["keyup", ku]]; ear.forEach(([k, f]) => addEventListener(k, f)); const deaf = () => ear.forEach(([k, f]) => removeEventListener(k, f));
+    let e = e0, off = 0, vel = 0, mode = "eat", t0 = now(), span = met ? rnd(...T.eat[0]) : T.first, round = 0, idle = 0, moved = false, bad = 0, chew = 0, id = null, key = false, sent = false, sign = false, was = now(), start = now(), n = null, res = null, late = 0;
+    /* 누름과 뗌은 EV.duo.send 를 거쳐 돌아옴(혼자면 바로). 함께 하기: 둘 다 눌러야 움직이고, 고개를 들었을 때 하나라도 누르고 있으면 들킴 */
+    const H = [false, false], two = !!me.duo, press = () => { const h = id != null || key; if (h !== sent && !o.paused()) { sent = h; o.press(h); } }; me.sneak = (w, h) => { H[w] = !!h; };
+    const down = (ev) => { if (id == null && !(ev.target.closest && ev.target.closest("button"))) id = ev.pointerId; press(); }, up = (ev) => { if (ev.pointerId === id) id = null; press(); }, clear = () => { id = null; key = false; press(); }, kd = (ev) => { if (ev.code === "Enter" || ev.code === "ArrowUp") { key = true; press(); ev.preventDefault(); } }, ku = (ev) => { if (ev.code === "Enter" || ev.code === "ArrowUp") { key = false; press(); } };
+    const ear = [["pointerdown", down], ["pointerup", up], ["pointercancel", up], ["blur", clear], ["keydown", kd], ["keyup", ku]]; ear.forEach(([k, f]) => addEventListener(k, f)); const deaf = () => { ear.forEach(([k, f]) => removeEventListener(k, f)); me.sneak = null; if (sign) EV.cue.off(); sign = false; };
+    /** 피 묻은 손자국(js/cue.js): 씹는 동안 손을 떼고 있을 때만, 주민의 발치 쪽 유리에. 고개를 들려 하면 바로 사라짐 */
+    const spot = () => { const k = 1.9 / (1.9 + v.y); return [o.toScreen(v.x * o.S.KX * k / o.S.HW, 1.5 - 1.5 * k + .02)]; }, hint = (on) => { if (on === sign) return; sign = on; if (on) EV.cue.on("hold", { size: .19, wait: met || moved ? .75 : .35, at: spot }); else EV.cue.off(); };
     const to = (m) => { mode = m; t0 = now(); if (POSE[m]) eat.who = eat.rig = POSE[m]; };
     /** 길 위 e m 자리에 세움 */
     const place = () => { let i = 1; while (i < L.length - 1 && L[i][0] < e + off) i++; const a = L[i - 1], b = L[i], q = cl((e + off - a[0]) / (b[0] - a[0] || 1)); v.x = (a[1] + (b[1] - a[1]) * q) / o.S.KX; v.y = a[2] + (b[2] - a[2]) * q; const w = Math.atan2(b[1] - a[1], a[2] - b[2]); v.yaw = w * Math.min(1, .45 + .5 * Math.abs(w)) * cl((e - e0) / .4 + .3); v.exit = {}; v.rv = .8 + .2 * cl((e - e0) / .8); };
@@ -39,7 +43,7 @@ EV.sneak = (function () {
     /* ---------- 몰래 ---------- */
     await until(() => {
       const t = now(), dt = Math.min(.05, t - was), q = t - t0; was = t; if (gone()) return true;
-      const held = id != null || key, aboard = res === "in";
+      const held = two ? H[0] && H[1] : H[0], any = H[0] || H[1], aboard = res === "in"; hint(mode === "eat" && !aboard && !(two ? H[EV.duo.me] : held));
       if (mode === "eat") {
         gnaw(eat, t, 1); if (t > chew) { chew = t + rnd(.3, .46); A.chew ? A.chew(eat.y, eat.x) : A.play("slip" + (1 + (Math.random() * 3 | 0)), { vol: .3, rate: rnd(.5, .66), lp: 1500, pan: eat.x, hall: true }); }
         if (q > span) { to("cue"); A.hush && A.hush(T.cue[+soft] + .5); gnaw(eat, 0, 0); }
@@ -53,7 +57,7 @@ EV.sneak = (function () {
         /* 문틈: 씹는 동안에는 나올 듯 말 듯 몸을 내밀고(아직 안 눌렀을 때 더 크게), 고개를 들면 얼른 숨음 */
         { const home = e - e0 < .12 && !vel, to1 = !home ? 0 : mode === "eat" ? (moved ? .06 : .12 - .16 * Math.cos((t - start) * 2.6)) : -.26; off += (to1 - off) * Math.min(1, dt * (mode === "eat" ? 5 : 11)); if (home) v.tilt = -s * .1 * cl(off / .25); }
         const sl = .55 * Math.atan(o.S.WALL * o.S.KX / (d.y + 1.9)), a1 = Math.max(sl, .75) + (1.45 - Math.max(sl, .75)) * ss((e - e0) / .5); ang += (a1 - ang) * Math.min(1, dt * 6);
-        if (mode === "look" && q > T.grace && vel > .12) bad += dt; if (bad > .06) return true;
+        if (mode === "look" && q > T.grace && (vel > .12 || two && any)) bad += dt; if (bad > .06) return true;
         if (v.y <= .06) board();
       } else if (mode === "look" && q > .3) return true;          // 다 탔는데 안 닫고 있으면 불빛을 보고 옴
       return me.shut || t - start > T.most;
@@ -77,7 +81,7 @@ EV.sneak = (function () {
       if (run) for (const f of run) { const u = q - T.rise - f.lag; if (u < 0 || f.hit) continue; if (dash(f, u, T1) && !A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); if (f.y < 2) jolt(.1); if (st.door < T.bar && f.y < .34) { f.y = .3; f.hit = true; f.x = (f.x < 0 ? 1 : -1) * o.PANE(); A.slam && A.slam(1, .05, "slide"); EV.door.hit(t, .9, { x: f.x < 0 ? -1 : 1, soft }); jolt(.8); } if (f.y <= .06 && st.door >= T.bar) { me.lostTo = f; for (const x of st.figs) if (x !== f) x.human = true; return true; } }
       return me.shut && st.door <= 0 && run && run.every((f) => f.hit);
     });
-    if (gone()) return null; if (me.lostTo) { me.lostTo = null; o.caught("sneak"); return null; }
+    if (gone()) return null; if (me.lostTo) { const last = me.lostTo; me.lostTo = null; if (!await o.hit(last) || gone()) return null; me.pane = true; return res === "in" ? "in" : "left"; }          // 노말은 두드려 밀어내고 생명력 한 칸, 하드코어는 바로 끝
     /* 닫힌 문을 몇 번 치다 멀어짐 */
     for (let i = 0; i < 3; i++) { await wait(.34 + .12 * i); if (gone()) return null; A.slam && A.slam(i % 2, .02, "slide"); EV.door.hit(now(), .5 - .1 * i, { x: i % 2 ? 1 : -1, soft }); }
     me.pane = true; return res === "in" ? "in" : "left";
