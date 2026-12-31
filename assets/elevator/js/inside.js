@@ -7,12 +7,12 @@
  */
 window.EV = window.EV || {};
 EV.inside = (function () {
-  /* 숫자는 초. give 얼굴이 보인 때부터 막을 시간 · soft 「덜 놀라게」 · nudge 손을 안 대면 저 혼자 움직여 보여 주는 때 · pull 다 닫는 데 끌어내릴 길이(화면 높이의 비율) */
-  const T = { give: 2.8, soft: 3.8, nudge: 1.4, look: .42, hatch: { knock: [.5, 1.15], crack: 1.75, face: 2.25, pull: .15 }, rider: { shake: 1.5, dark: .4, swipe: 40 } };
+  /* 숫자는 초. give 얼굴이 보인 때부터 막을 시간 · soft 「덜 놀라게」 · nudge 손을 안 대면 저 혼자 움직여 보여 주는 때 · late 바로 안 나올 확률(콜린스 「바로 나오거나 안나오다가 나중에 나오거나」) · ajar 조금 열린 뚜껑을 올려다보는 동안 · calm 시선이 내려온 뒤 다시 터질 때까지 · face 뚜껑이 들리고 얼굴까지 · pull 다 닫는 데 끌어내릴 길이(화면 높이의 비율) */
+  const T = { give: 2.8, soft: 3.8, nudge: 1.4, look: .42, hatch: { knock: [.5, 1.15], crack: 1.75, face: .5, pull: .15, late: .5, ajar: [1.4, 2.6], calm: [.9, 2.4] }, rider: { shake: 1.5, dark: .4, swipe: 40 } };
   const LOOK = .56, C = .95, F = .81, OPEN = .8, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));          // LOOK 천장이 차지하는 화면 높이 · C 눈에서 천장까지(m) · F 화면 너비에 대한 초점 거리 · OPEN 뚜껑이 들린 각(라디안)
   const GRIP = 124 / 1284;                                                   // hatch-hands 그림에서 뚜껑 가장자리의 높이(scripts/elevator/inside.py)
   const HX = .285, Y0 = .47, Y1 = .86;                                        // 뚜껑: 반 너비 · 가까운 쪽(경첩) · 먼 쪽(열리는 쪽)
-  let cv, k, pics = {}, G = null, run = null, base = null, key = "", look = 0;
+  let force = null, cv, k, pics = {}, G = null, run = null, base = null, key = "", look = 0;
   const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/inside/${n}.webp?v=1`; });
   const has = (n) => !!pics[n];
   async function looks(list = ["hatch", "hatch-hands", "rider"]) { (await Promise.all(list.map(get))).forEach((i, n) => { pics[list[n]] = i; }); }
@@ -83,8 +83,12 @@ EV.inside = (function () {
     const h = T.hatch, give = G.soft ? T.soft : T.give, r = run = { kind: "hatch", a: 0, to: 0, face: 0, hands: 0, jx: 0, lit: 1, dust: [], hold: false, pull: 0, t0: G.clock }; fit(); cv.hidden = false; const t0 = r.t0, since = () => G.clock - t0;
     /* 두 번 밟는 소리 뒤에 시선이 올라감 */
     for (const [i, at] of h.knock.entries()) { await G.until(() => since() >= at || !live(me)); if (!live(me)) return end(); play(i ? "slam2" : "body1", i ? .8 : .55, .7); G.jolt(i ? .8 : .4); puff(r, G.clock, i ? 26 : 10); if (i) up(me); }
-    await G.until(() => since() >= h.crack || !live(me)); if (!live(me)) return end(); play("pry1", .8, .85); G.jolt(.3); r.to = .3; puff(r, G.clock, 16);
-    await G.until(() => { r.hands = cl((since() - h.crack - .12) / .06); return since() >= h.face || !live(me); }); if (!live(me)) return end();
+    await G.until(() => since() >= h.crack || !live(me)); if (!live(me)) return end(); const late = force == null ? Math.random() < h.late : force, some = (a) => a[0] + Math.random() * (a[1] - a[0]);
+    if (late) {          // 뚜껑만 조금 들리고 아무것도 없음 → 시선이 내려옴 → 조용함 → 한꺼번에 터짐
+      play("pry1", .45, .7); r.to = .13; puff(r, G.clock, 8); await G.wait(some(h.ajar)); if (!live(me)) return end(); await down(me); if (!live(me)) return end(); await G.wait(some(h.calm)); if (!live(me)) return end(); play("slam2", 1, .8); G.jolt(1); up(me);
+    }
+    const c0 = G.clock + (late ? .12 : 0); if (late) await G.wait(.12); if (!live(me)) return end(); play("pry1", .8, .85); G.jolt(.3); r.to = .3; puff(r, G.clock, 16);
+    await G.until(() => { r.hands = cl((G.clock - c0 - .12) / .06); return G.clock - c0 >= h.face || !live(me); }); if (!live(me)) return end();
     r.to = OPEN; r.seen = G.clock; r.live = true; play("n_tilt", 1); play("pry2", .7, .8); let nudged = false; const win = () => r.done;
     await G.until(() => {
       const e = G.clock - r.seen; r.face = .74 * cl(e / .1) + .26 * cl(e / give); if (!r.hold && !r.touched && !nudged && e > T.nudge) { nudged = true; r.kick = G.clock; play("pry3", .5, 1.1); }          // 손잡이가 저 혼자 덜컥
@@ -136,5 +140,5 @@ EV.inside = (function () {
     cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || G.paused) return; if (r.kind === "hatch") { const p = r.from + e.clientY - y0; if (Math.floor(p / 34) > Math.floor(r.pull / 34)) play("strain" + (1 + (p / 34 | 0) % 3), .55); r.pull = Math.max(0, p); if (p >= T.hatch.pull * innerHeight) r.sure = true; } else if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { r.dx = Math.sign(e.clientX - x0) || 1; r.done = true; } });
     for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; if (run && run.kind === "hatch" && run.hold) { run.hold = false; run.kick = null; } });
   }
-  return { T, looks, has, hatch, rider, tick, bind, end, get on() { return !!run; }, get run() { return run; } };
+  return { set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, end, get on() { return !!run; }, get run() { return run; } };
 })();
