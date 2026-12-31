@@ -4,7 +4,7 @@
  *   EV.marks.begin(soft)                새 판(모두 지움). soft 면 피가 물자국이 되고 튀지 않고 번져 나옴
  *   EV.marks.add(종류, {side: "L"|"R", x, y, who: "man"|"mon", ...})   x · y 는 그 유리창 안의 자리 0~1(왼쪽 위가 0)
  *     hand    손자국. man 작고 다섯 손가락 · 떨림, mon 두 배 크기에 긴 손가락 넷. blood 피 묻은 손 · slide 아래로 미끄러진 길이(m) · rot 기울기 · flip 반대 손
- *     breath  입김. 5초쯤에 줄어들어 사라짐(사람만)
+ *     breath  입김. 5초쯤에 줄어들어 사라짐(사람, 문틈의 괴물). k 크기 · a 짙기
  *     blood   피가 튐. k 크기 0.5~1.3
  *     drip    위에서 흘러내리는 피 한 줄. len(m)
  *   EV.marks.wash(wait, sec)            지금까지의 흔적이 흘러내려 씻김(game.js 의 go 가 이동마다 부름)
@@ -114,8 +114,8 @@ EV.marks = (function () {
 
   /* ---------- 입김 ---------- */
   function fog(o, t, u) {
-    const cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, k = ss(t / .55) * (1 - ss((t - 1.4) / 3.4)), RX = .15 * u * k, RY = .115 * u * k; if (k < .05) return;          // 흐려지지 않고 가장자리부터 줄어듦
-    for (let y = -Math.ceil(RY * 1.25); y <= RY * 1.25; y++) for (let x = -Math.ceil(RX * 1.25); x <= RX * 1.25; x++) { const X = Math.round(cx + x), Y = Math.round(cy + y), e = Math.hypot(x / RX, y / RY) + (noise(X / 7, Y / 7, o.n) - .5) * .42; if (e < 1.1) dot(X, Y, SKIN, Math.min(1, (1.1 - e) * 1.9) * .62 * (.78 + .3 * noise(X / 2, Y / 2, o.n + 4))); }
+    const cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, k = ss(t / .55) * (1 - ss((t - 1.4) / 3.4)), z = o.k || 1, RX = .15 * u * k * z, RY = .115 * u * k * z; if (k < .05) return;          // 흐려지지 않고 가장자리부터 줄어듦
+    for (let y = -Math.ceil(RY * 1.25); y <= RY * 1.25; y++) for (let x = -Math.ceil(RX * 1.25); x <= RX * 1.25; x++) { const X = Math.round(cx + x), Y = Math.round(cy + y), e = Math.hypot(x / RX, y / RY) + (noise(X / 7, Y / 7, o.n) - .5) * .42; if (e < 1.1) dot(X, Y, SKIN, Math.min(1, (1.1 - e) * 1.9) * (o.a || .62) * (.78 + .3 * noise(X / 2, Y / 2, o.n + 4))); }
   }
 
   /* ---------- 다시 깨끗해짐 ---------- */

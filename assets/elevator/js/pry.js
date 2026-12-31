@@ -7,8 +7,8 @@
 window.EV = window.EV || {};
 EV.pry = (function () {
   /* CELL 은 pry.py 가 적어 줌: [x, y, w, h] pry.webp 안의 자리 */
-  const CELL = /*cells*/{"el": 62, "er": 159, "mon": [0, 0, 226, 271, 0, 30], "l": [228, 0, 32, 46, 44, 134], "r": [262, 0, 36, 49, 142, 210], "n1": [0, 0, 218, 388, 0, 0], "n2": [220, 0, 268, 583, 0, 0], "n3": [490, 0, 268, 583, 0, 0]}/*end*/, st = EV.stage.st, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  let I = null, N = null; const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/pry/${n}.webp?v=3`; }), looks = async () => { [I, N] = await Promise.all([get("pry"), get("near")]); };
+  const CELL = /*cells*/{"el": 89, "er": 226, "big": 1.42, "mon": [0, 0, 226, 271, 0, 30], "l": [228, 0, 45, 65, 62, 190], "r": [275, 0, 45, 68, 208, 297], "eyel": [0, 0, 86, 150, 0, 30], "eyer": [88, 0, 86, 150, 0, 30], "pressl": [176, 0, 86, 150, 0, 30], "pressr": [264, 0, 86, 150, 0, 30], "n1": [0, 0, 218, 388, 0, 0], "n2": [220, 0, 268, 583, 0, 0], "n3": [490, 0, 268, 583, 0, 0]}/*end*/, st = EV.stage.st, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  let I = null, N = null, S = null; const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/pry/${n}.webp?v=5`; }), looks = async () => { [I, N, S] = await Promise.all([get("pry"), get("near"), get("side")]); };
   const cut = (J, [x, y, w, h], f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(J, x, y, w, h, 0, 0, w, h); if (f) f(g, w, h); return c; };
   const black = (b) => { if (!b.has("hg-n")) { const n = document.createElement("canvas"); n.width = n.height = 1; n.getContext("2d").fillRect(0, 0, 1, 1); b.tex("hg-n", n); } return "hg-n"; }, T = () => EV.EASY.tense.pry;
   const Z = (b, y) => b.top - T().top - y;                                  // 그림 속 y → 문턱에서 위로 잰 점
@@ -21,15 +21,23 @@ EV.pry = (function () {
   function back(t, b) {
     const h = st.hang; if (!I || h.near) return; b.pic(black(b), -b.hw, 0, b.hw * 2, b.top, 1, h.face ? .5 : .3); if (!h.face) { if (t >= h.t0) b.pic(black(b), -b.o, 0, b.o * 2, b.top, 1, .94); return; }          // 손만 보일 때 문틈은 새까맣게: 팔이 어둠에서 이어짐
     const R = CELL.mon, push = h.soft || h.won ? 0 : Math.round(3 * (1 - (h.q || 0)) + 1.2 * Math.sin(t * 23) * (h.jerk > .1 ? 1 : .4)), come = h.soft ? 0 : Math.round(16 * (1 - ss((t - h.face) / .09))), z = Z(b, T().look + R[5]) - R[3] - push - come;
-    if (!b.has("pr-mon")) b.tex("pr-mon", cut(I, R)); b.pic("pr-mon", Math.round(-R[2] / 2), z, R[2], R[3], 1); sink(b, 0, R[2] + 150, z + 100, .98);          // 한 몸이 문틈과 양쪽 창 뒤를 다 채움. 막아도 문 뒤에 그대로 있음
+    if (!b.has("pr-mon")) b.tex("pr-mon", cut(I, R)); b.pic("pr-mon", Math.round(-R[2] / 2), z, R[2], R[3], 1);
+    if (S && h.side) for (const [n, s] of [["l", -1], ["r", 1]]) {          // 양쪽 창의 얼굴: 눈을 뜨고(1) 유리로 달려들어 짓눌림(2). 띠의 안쪽 끝은 흐려져 몸에 이어짐
+      const a = h.side[n]; if (!a.eye || t < a.eye) continue; const u = t - a.hit, on = u >= 0 && u < a.len, C = CELL[(on ? "press" : "eye") + n], m = "pr-" + (on ? "p" : "e") + n; if (!b.has(m)) b.tex(m, cut(S, C));
+      const k = on && !h.soft ? 1 + .07 * ss(u / .05) + .012 * Math.sin(t * 31 + s) : 1, w = Math.round(C[2] * k), hh = Math.round(C[3] * k), x = s < 0 ? -R[2] / 2 - (w - C[2]) / 2 : R[2] / 2 - C[2] - (w - C[2]) / 2; b.pic(m, Math.round(x), Math.round(z + R[3] - C[3] - (hh - C[3]) * .45), w, hh, 1);
+    }
+    sink(b, 0, R[2] + 150, z + 100, .98);          // 한 몸이 문틈과 양쪽 창 뒤를 다 채움. 막아도 문 뒤에 그대로 있음
   }
+  const mirror = (c) => { const o = document.createElement("canvas"); o.width = c.width; o.height = c.height; const g = o.getContext("2d"); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; };
+  /** [조각, 어느 문짝, 나오는 때(1 이상은 얼굴이 보인 때부터 d - 1초 뒤), 그림 속 높이, 밝기] */
+  const HANDS = [["l", -1, 0, 174, 1], ["r", 1, .06, 200, 1], ["r", -1, 1.42, 256, .8], ["l", 1, 1.62, 282, .8]];
   /** 문짝 모서리를 돌아 나온 손가락. 문짝에 붙어 함께 움직임. 막으면 문틈으로 빠져나감 */
   function hands(t, b) {
     const h = st.hang; if (!I || h.near) return; const e = t - h.t0, out = h.won ? ss((t - h.won) / .07) : 0; if (e < 0 || out >= 1) return;
-    for (const [n, s, d] of [["l", -1, 0], ["r", 1, .06]]) {
-      const u = e - d; if (u < 0) continue; const R = CELL[n], C = CELL, m = "pr-" + n; if (!b.has(m)) b.tex(m, cut(I, R));
-      const edge = s < 0 ? C.el : C.er, lead = h.soft ? 0 : 1 - ss(u / .05), slip = Math.max(0, (h.q || 0) - .72) * 14 + (h.jerk || 0) * 1.5, x = R[4] - edge + s * b.o - s * Math.round(12 * lead + slip + 24 * out), z = Z(b, R[5]) - R[3] + Math.round(3 * lead);
-      b.pic(m, Math.round(x), z, R[2], R[3], b.k);
+    for (const [n, s, d, y0, z0] of HANDS) {          // 먼저 두 손, 얼굴이 보인 뒤 다른 두 손이 보태짐
+      const u = d < 1 ? e - d : h.face ? t - h.face - (d - 1) : -1; if (u < 0) continue; const R = CELL[n], C = CELL, flip = (n === "l") !== s < 0, m = "pr-" + n + (flip ? "f" : ""); if (!b.has(m)) b.tex(m, flip ? mirror(cut(I, R)) : cut(I, R));
+      const off = n === "l" ? R[4] - C.el : -(R[4] + R[2] - C.er), lead = h.soft ? 0 : 1 - ss(u / .05), slip = Math.max(0, (h.q || 0) - .72) * 14 + (h.jerk || 0) * 1.5, q = off - b.o + -Math.round(-12 * lead - slip - 24 * out), z = Z(b, y0) - Math.round(R[3] / 2) + Math.round(3 * lead);
+      b.pic(m, Math.round(s < 0 ? q : -q - R[2]), z, R[2], R[3], b.k * z0);
     }
   }
   /** 못 막았을 때 석 장: 문이 벌컥 열린 자리 → 화면 가득 → 더 가까이(다른 그림) */

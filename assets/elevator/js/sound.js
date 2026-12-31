@@ -3,15 +3,15 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=35", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=42", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
     "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck", "pinch0", "pinch1", "pinch2", "write", "pulse", "grab", "strain1", "strain2", "strain3", "cut", "haul1", "haul2", "haul3", "drag1", "drag2", "drag3", "drag4", "wedge", "pry1", "pry2", "pry3", "unpry", "paw1", "paw2", "paw3", "paw4", "ram", "skid", "sqin", "sq1", "sq2", "sq3", "sqout", "sink1", "sink2", "sink3", "pass1", "pass2", "behind", "behind2", "near", "p_wrench", "p_noface", "p_back", "p_ceil", "p_smile", "p_hand", "p_grin", "p_big", "p_slide", "p_dup", "p_squash", "p_dash", "p_pre1", "p_pre2", "rattle1", "rattle2", "p_horde", "hcue", "retch1", "retch2", "t_gasp", "t_grab", "t_yank", "t_away", "t_thud", "t_drag", "b_door", "b_ceil", "b_lamp", "b_frame", "b_wall", "mutter", "c_door", "c_ceil", "c_lamp", "c_frame", "c_wall"];
   ["shoe", "boot", "bare", "snk", "heel"].forEach((k) => [1, 2, 3, 4].forEach((i) => FILES.push("r_" + k + i)));                          // 뛰는 발. heel 은 또각또각(걷기에도 씀)
-  FILES.push("d_cl1", "d_cl2", "d_cl3", "d_br1", "d_br2", "d_br3", "d_br4", "d_off1", "d_off2", "d_off3"); FILES.push("v_hold1", "v_hold2", "v_tug1", "v_tug2", "v_tug3", "v_tug4", "v_off", "v_in", "w_eye", "w_cr1", "w_cr2", "h_roof1", "h_roof2", "h_lift", "h_peek", "h_pull1", "h_pull2", "h_pull3", "h_slam", "h_claw1", "h_claw2", "h_land", "h_choke", "h_shove", "h_burst", "h_fall", "p_hatch", "p_rider", "q_gr1", "q_gr2", "q_gr3", "q_out", "k_claw1", "k_claw2", "k_claw3", "k_claw4", "k_leash1", "k_leash2", "k_low", "k_rip", "p_mask", "p_pre4", "k_cr1", "k_cr2", "k_cr3", "k_cr4", "k_cr5", "k_cr6", "v_ride", "v_full", "q_wall1", "q_wall2", "q_wall3", "q_rail1", "q_rail2", "q_rail3", "p_nun", "q_ceil1", "q_ceil2", "q_floor1", "q_floor2", "s_bone", "s_breath", "n_hum", "n_frame", "n_tilt", "n_grip1", "n_grip2", "n_palm1", "n_palm2", "n_palm3"); [1, 2, 3, 4].forEach((i) => FILES.push("n_mass" + i, "n_pad" + i));
+  FILES.push("d_cl1", "d_cl2", "d_cl3", "d_br1", "d_br2", "d_br3", "d_br4", "d_off1", "d_off2", "d_off3"); FILES.push("o_hum", "o_land1", "o_land2", "o_land3", "o_wake1", "o_wake2", "o_hit1", "o_hit2", "o_hit3", "o_off1", "o_off2", "o_full", "pr_hands", "pr_face", "pr_push1", "pr_push2", "pr_push3", "pr_side1", "pr_side2", "pr_rest", "pr_won", "pr_lost", "bx_bump1", "bx_bump2", "bx_tear", "bx_out", "tn_wrap1", "tn_wrap2", "tn_wrap3", "tn_pluck1", "tn_pluck2", "tn_pluck3", "tn_jam", "tn_hang", "z_ring1", "z_ring2", "z_ring3", "z_ring4", "z_box", "z_th1", "z_th2", "z_th3", "neck1", "neck2", "w_sink", "p_crawl", "y_rat1", "y_rat2", "y_rat3", "y_bug1", "y_bug2", "y_bug3", "u_hurt1a", "u_hurt1b", "u_hurt2a", "u_hurt2b", "v_hold1", "v_hold2", "v_tug1", "v_tug2", "v_tug3", "v_tug4", "v_off", "v_in", "w_eye", "w_cr1", "w_cr2", "h_roof1", "h_roof2", "h_lift", "h_peek", "h_pull1", "h_pull2", "h_pull3", "h_slam", "h_claw1", "h_claw2", "h_land", "h_choke", "h_shove", "h_burst", "h_fall", "p_hatch", "p_rider", "q_gr1", "q_gr2", "q_gr3", "q_out", "k_claw1", "k_claw2", "k_claw3", "k_claw4", "k_leash1", "k_leash2", "k_low", "k_rip", "p_mask", "p_pre4", "k_cr1", "k_cr2", "k_cr3", "k_cr4", "k_cr5", "k_cr6", "v_ride", "v_full", "q_wall1", "q_wall2", "q_wall3", "q_rail1", "q_rail2", "q_rail3", "p_nun", "q_ceil1", "q_ceil2", "q_floor1", "q_floor2", "s_bone", "s_breath", "n_hum", "n_frame", "n_tilt", "n_grip1", "n_grip2", "n_palm1", "n_palm2", "n_palm3"); [1, 2, 3, 4].forEach((i) => FILES.push("n_mass" + i, "n_pad" + i));
   FILES.push("hrun", "hglass", "p_pre3", "x_br1", "x_br2", "x_sc1", "x_sc2", "x_mu1", "x_mu2");
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 아직 장면이 없거나 꺼 둔 소리. 테스트판은 파일 512개까지라 올리지 않음. 장면을 넣으면 여기서 빼고 파일도 같이 올릴 것 */
-  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|k_cr\d|[gm]_slide|j_hang|hrun|hglass|hcue|p_horde|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil|k_(low|rip)|q_\w+|p_(nun|mask|pre4))$/;
+  const OFF = /^(o_\w+|bx_\w+|n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|k_cr\d|[gm]_slide|j_hang|hrun|hglass|hcue|p_horde|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil|q_(wall|rail)\d|y_\w+|z_(ring\d|box)|p_nun)$/;
   /* 값은 모두 여기서 바꿈 */
   const K = {
     step: { near: 1, far: .24, pow: 1.5, lp: [1000, 9000], wet: [.7, .12], max: 9.5 },      // far 복도 끝의 크기 · lp 먹먹함(1000 아래로 내리면 휴대폰에서 안 들림) · wet 울림
@@ -20,12 +20,12 @@ EV.sound = (function () {
     leave: .7, inside: .8,                                                                 // 괴물 소리: 닫히는 문틈으로 · 태운 뒤
     slam: .34, tap: .5, win: .8, miss: .9, jump: 1, gore: .9, turn: .85, pounce: 1, horde: .6, taken: .9, tell: 1.3, burst: 1, mutter: .8, pulse: .7, grab: .8, cut2: .8,                                                                    // 닫힌 문을 괴물이 치는 소리 · 시민이 유리를 두드리는 소리
     bgm: "metal", bgmRide: .34, bgmOpen: .11,                                                // 배경음: 이름(cello · box · metal, 끄려면 "") · 내려가는 동안 · 문이 열려 있을 때의 크기
-    inside2: 1, claw: .9, mask: 1, croak: 1, shroud: 1, breach: 1, red: .8, palm: .8, lean: .9, mass: 1.15,                                                 // 붉은 비상등 · 유리에 닿는 손 · 옆에서 들여다봄 · 구르는 덩어리
+    inside2: 1, claw: .9, mask: 1, croak: 1, shroud: 1, breach: 1, pry: 1, moth: 1, parcel: 1, tent: 1, ring: 1, throat: 1.5, swarm: .8, red: .8, palm: .8, lean: .9, mass: 1.15,                                                 // 붉은 비상등 · 유리에 닿는 손 · 옆에서 들여다봄 · 구르는 덩어리
     dash: .5, closer: .9, tok: .8,                                                 // 혼자 달려오는 소리 · 등이 꺼질 때마다 가까워지는 소리 · 또각또각
     scare: 2,                                                                               // 배경음을 더 무섭게: 0 예전 그대로 · 1 은근하게 · 2 세게
     hall: .4, little: .6, lamp: .5,                                                        // 복도 분위기 · 그 층의 작은 일 · 분위기가 있을 때 형광등을 줄이는 비율
   };
-  let ctx, out, hall, hallLp, wetBus, on = localStorage.getItem("ev.mute") !== "1", g = 1, foot = 0, last = "", spot = 0, buf = {}, loops = {}, raw = {};
+  let ctx, out, hall, hallLp, wetBus, on = localStorage.getItem("ev.mute") !== "1", g = 1, foot = 0, last = "", spot = 0, buf = {}, loops = {}, raw = {}, quietTo = 0;
   /* 첫 층에 필요한 소리만 먼저, 나머지(5MB)는 그림을 다 받은 뒤 go() 부터. 한꺼번에 받으면 첫 문이 그만큼 늦게 열림 */
   const FIRST = /^(ding|open|buzz|close|press[BC]?|slide|shut|tick|(step|slip|snk|boot|board)\d)$/; let go; const later = new Promise((ok) => { go = ok; });
   /** 소리 하나 받기. 테스트판은 짧은 소리를 두 덩어리로 묶어 둠(scripts/elevator/soundpack.py 가 만든 js/pack.js). 없으면 파일 하나씩 */
@@ -46,7 +46,7 @@ EV.sound = (function () {
     if (ctx.state !== "running") ctx.resume().catch(() => {});
   }
   /** 덮침처럼 갑자기 나는 소리의 크기(콜린스 「덮치는 소리 너무 큰데」, 35판). 소리마다 잰 크기로 맞춤: 이어폰 -18, 휴대폰 -23을 넘지 않음 */
-  const LOW = { p_wrench: 0.39, p_noface: 0.38, p_back: 0.37, p_ceil: 0.37, p_smile: 0.37, p_hand: 0.39, p_grin: 0.38, p_big: 0.38, p_slide: 0.37, p_dup: 0.38, p_squash: 0.38, p_dash: 0.37, p_horde: 0.39, p_nun: 0.37, p_mask: 0.37, p_hatch: 0.37, p_rider: 0.38, p_pre1: 0.62, p_pre2: 0.56, p_pre3: 0.50, p_pre4: 0.60, q_ceil2: 0.32, q_floor2: 0.36, q_out: 0.43, q_wall2: 0.66, q_wall3: 0.50, q_rail2: 0.95, q_rail3: 0.50, v_full: 0.36, maw: 0.78, blood1: 0.45, blood2: 0.36, h_burst: 0.41, h_slam: 0.39, j_hang: 0.38, j_blink: 0.46, t_thud: 0.40, ram: 0.36, v_in: .70, t_yank: .70, sting: .35, zap: .45, scream: .45, bang: .50, retch1: .7, retch2: .7, slam3: .85, m_noface: .5, m_back: .7, m_slide: .6, m_dup: .5, m_hand: .7, m_ceil: .5, m_mask: .7 };
+  const LOW = { p_wrench: 0.39, p_noface: 0.38, p_ceil: 0.37, p_smile: 0.37, p_hand: 0.39, p_grin: 0.38, p_big: 0.38, p_slide: 0.37, p_dup: 0.38, p_squash: 0.38, p_dash: 0.37, p_horde: 0.39, p_nun: 0.37, p_mask: 0.37, p_hatch: 0.37, p_rider: 0.38, p_pre1: 0.62, p_pre2: 0.56, p_pre3: 0.50, p_pre4: 0.60, v_full: 0.36, maw: 0.78, blood1: 0.45, blood2: 0.36, h_burst: 0.41, h_slam: 0.39, j_hang: 0.38, j_blink: 0.46, t_thud: 0.40, ram: 0.36, v_in: .70, t_yank: .70, sting: .35, zap: .45, scream: .45, bang: .50, retch1: .7, retch2: .7, slam3: .85, m_noface: .5, m_back: .7, m_slide: .6, m_dup: .5, m_hand: .7, m_ceil: .5, m_mask: .7 };
   function play(n, o = {}) {
     if (!ctx || !buf[n] || !on) return null;
     const t = ctx.currentTime + (o.at || 0), s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = buf[n]; s.playbackRate.value = o.rate || 1; const vol = (o.vol == null ? 1 : o.vol) * (LOW[n] || 1); if (o.soft) { v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + o.soft); } else v.gain.value = vol; s.connect(v);
@@ -62,7 +62,7 @@ EV.sound = (function () {
     l.g.gain.value = 0; l.src.connect(l.g); l.g.connect(HALL[n] || n[0] + n[1] === "a_" ? hall : out); l.src.start(0, .03); l.g.gain.setTargetAtTime(l.vol, ctx.currentTime, l.sec / 3);
   }
   function loop(n, vol, sec = 1) {
-    const l = loops[n] || (loops[n] = {}); if (l.vol === vol) return; l.vol = vol; l.sec = sec; if (!ctx) return; if (!l.src) start(n); else { l.g.gain.cancelScheduledValues(ctx.currentTime); l.g.gain.setTargetAtTime(vol, ctx.currentTime, Math.max(.001, sec / 3)); }
+    const l = loops[n] || (loops[n] = {}); if (l.vol === vol) return; l.vol = vol; l.sec = sec; if (!ctx) return; if (!l.src) start(n); else { l.g.gain.cancelScheduledValues(ctx.currentTime); if (vol && ctx.currentTime < quietTo) l.g.gain.setTargetAtTime(0, ctx.currentTime, .01); l.g.gain.setTargetAtTime(vol, Math.max(ctx.currentTime, vol ? quietTo : 0), Math.max(.001, sec / 3)); }
   }
   /** 문틈 0(닫힘)~1(열림). 매 장면마다 st.door 를 넣으면 됨. 좁아질수록 먹먹하고, 닫히면 복도 소리가 없음 */
   function gap(v, now) {
@@ -82,6 +82,7 @@ EV.sound = (function () {
     const p = 1 - cl(y / K.step.max), v = K.dash * (o.vol || 1) * (.94 + Math.random() * .12), r = (o.rate || 1) * (.96 + Math.random() * .08), pan = (o.x || 0) * p, lp = 1500 * Math.pow(12000 / 1500, p), wet = mix(.75, .02, Math.pow(p, .7));
     foot = (foot + 1 + (Math.random() < .3 ? 1 : 0)) % 4; runN++; hushAll(.9);
     const l = [play((RUN[o.shoe] || "r_shoe") + (foot + 1), { vol: v * mix(.2, 1.15, Math.pow(p, 1.8)), rate: r, lp, wet, pan, hall: true })];
+    if (y < 0) l.push(play("board" + (runN % 3 + 1), { vol: .3 }));
     if (p > .3) l.push(play("d_cl" + (runN % 3 + 1), { vol: v * 1.1 * Math.pow(p, 2), rate: r * 1.05, lp, pan, at: .05, hall: true }));
     if (p > .4 && runN % 2) l.push(play("d_br" + ((runN >> 1) % 4 + 1), { vol: v * 1.25 * Math.pow(p, 2), rate: o.rate || 1, lp, pan, at: .03, hall: true }));
     runs = runs.concat(l).slice(-8); return l[0];
@@ -117,7 +118,7 @@ EV.sound = (function () {
   /** 그 층의 작은 일이 화면에서 일어나는 순간 한 번. y 는 거기까지 거리(m), x 는 좌우 */
   const little = (y = 4, x = 0) => (EVENT.includes(spot) ? from("e_" + spot, y, { x, vol: K.little }) : null);
   const slide = (sec = .95) => play("slide", { vol: K.slide, rate: .98 / sec });                                 // 문이 닫히는 시간에 맞춤
-  const shut = () => { if (slowS) slowS.stop(.02); slowS = null; gap(0); runCut(); if (packNow) packNow.stop(.02); packNow = null; play("shut", { vol: K.shut, soft: .02 }); };                                                 // 두 문짝이 맞물린 순간
+  const shut = () => { if (ringing()) ring("cut"); if (slowS) slowS.stop(.02); slowS = null; gap(0); runCut(); if (packNow) packNow.stop(.02); packNow = null; play("shut", { vol: K.shut, soft: .02 }); };                                                 // 두 문짝이 맞물린 순간
   /** 배경음. bgm(true) 한 판 시작 · bgm(false) 끝(결과 화면 · 첫 화면) · bgm("box") 다른 곡으로. 문이 열리고 닫힐 때의 크기는 still · rideOn 이 알아서 바꿈 */
   let tune = "", grief = false;
   /* 깊이 0(맨 위층)~1(1층)에 따라 쇠 울음이 낮아지고 거친 겹(b_deep 37초)과 활 긋는 겹(b_bow 31초)이 올라옴. 셋의 길이가 달라 같은 되풀이로 안 들림 */
@@ -202,7 +203,65 @@ EV.sound = (function () {
   /** 같은 장면을 셋으로 나눈 것: pinch(0) 문이 손가락에 걸려 버팀(0.62초) · 1 마저 닫힘 · 2 문턱에 떨어짐. write() 유리에 손가락으로 글이 써짐(2.5초, 아주 작게) */
   const pinch = (n = 0) => play("pinch" + Math.max(0, Math.min(2, n)), { vol: K.gore }), write = () => play("write", { vol: K.gore });
   const maw = () => { hushAll(3.6); return play("maw", { vol: K.gore }); };
-  const neck = (y = 4.8, x = 0) => from("neck", y, { x, vol: 1.2 });
+  /* 목이 꺾임. 처음 부르면 짧고 마른 것, 0.9초 안에 다시 부르면 더 깊고 큰 것 */
+  let nkT = -9, nkS = null;
+  const neck = (y = 4.8, x = 0) => { if (!ctx) return null; const t = ctx.currentTime, two = t - nkT < .9; nkT = two ? -9 : t; if (nkS) nkS.stop(.02); return nkS = from(two ? "neck2" : "neck1", y, { x, vol: two ? 1.35 : 1.2 }); };
+  /** 쥐떼 · 바퀴벌레떼(js/swarm.js). swarm("rat" · "roach", "scout" 첫 한두 마리 · "flood" 쏟아짐(쥐 4.9초, 바퀴벌레 4.5초) · "shut" 문이 다 닫힌 순간, 덜 놀라게). shut 은 앞의 소리를 끊고 먹먹한 바깥 소리로 바꿈(쥐 2.4초, 바퀴벌레는 유리를 톡톡 6초). swarm(false) 뚝 */
+  let swS = null;
+  const swarm = (kind, part, soft2) => {
+    if (!ctx) return null; if (swS) swS.stop(part === "flood" ? .1 : .05); swS = null; if (!kind) return null; const i = { scout: 1, flood: 2, shut: 3 }[part]; if (!i) return null; if (i === 2) hushAll(4.6);
+    return swS = play("y_" + (kind === "rat" ? "rat" : "bug") + i, { vol: K.swarm * (soft2 ? .5 : 1), hall: i < 3 });
+  };
+  /** 문틈을 벌리는 얼굴 괴물(pry.js). "hands" 두 손이 0.06초 사이로 턱, 턱 · "face" 여러 목의 낮은 신음(가운데 몸, 양쪽 창의 얼굴은 왼쪽 · 오른쪽에서)과 살덩이가 문을 미는 소리(7초까지) · "push" CLOSE 를 누를 때마다 · "won" 0.1초 뒤 쾅, 0.6초부터 유리 너머 먹먹한 신음 2.8초 · "lost" 벌컥 0.04초, 여러 목의 고함 0.1초, 덮침 0.32초 · false 뚝. 둘째 값 덜 놀라게 */
+  let prS = [], prN = 0;
+  const pryIn = (what, soft2) => {
+    if (!ctx) return null; const one = (n, o) => play(n, { ...o, vol: K.pry * (soft2 ? .5 : 1) * (o && o.vol || 1), lp: soft2 ? 3500 : 0, soft: soft2 ? .04 : 0 });
+    if (what === "push") return one("pr_push" + (prN++ % 3 + 1), { rate: .95 + .1 * Math.random() });
+    prS.forEach((p) => p && p.stop(what ? .015 : .03)); prS = []; if (!what) return null;
+    if (what === "face") { prS = [0, 3.5].flatMap((at) => [one("pr_face", { vol: .8, at }), one("pr_side1", { vol: 1.1, at: at + .1, pan: -.6 }), one("pr_side2", { vol: 1.1, at: at + .25, pan: .6 })]); return prS[0]; }
+    if (what === "won" || what === "lost") hushAll(what === "won" ? 1.8 : 2.4); if (what === "won") prS = [one("pr_rest", { at: .6 })]; return one({ hands: "pr_hands", won: "pr_won", lost: "pr_lost" }[what] || "pr_hands");
+  };
+  /** 큰 나방(moth.js). "hum" 다가오는 날갯짓(4.2초, 갈수록 커짐) · "land" · "wake" 날개를 펴고 0.34초에 짧게 욺 · "hit" 두드릴 때 · "off" 날아감 · "full" 눈앞을 덮음(1초). 둘째 값 세기 0~1. false 뚝. 벌레 기는 소리는 쓰지 않음 */
+  let moS = null, moN = 0;
+  const moth = (what, f = 1, x = 0) => {
+    if (!ctx) return null; if (what === false) { if (moS) moS.stop(.04); moS = null; return null; } const v = K.moth * (.45 + .55 * cl(f)), c = { land: 3, wake: 2, hit: 3, off: 2 }[what];
+    if (what === "hum") { if (moS) moS.stop(.05); return moS = play("o_hum", { vol: v, pan: x * .3, hall: true }); }
+    if (what !== "hit" && what !== "wake" && moS) { moS.stop(.05); moS = null; } if (what === "full") { hushAll(2); return play("o_full", { vol: v }); }
+    return c ? play("o_" + what + (moN++ % c + 1), { vol: v, pan: x * .3, rate: .95 + .1 * Math.random() }) : null;
+  };
+  /** 택배 상자. "bump" 안에서 한 번 툭(두 번 부르면 됨) · "tear" 테이프와 골판지 0.42초 · "out" 튀어나옴. y 는 거리(m), x 는 -1~1, 넷째 값 덜 놀라게 */
+  let bxN = 0;
+  const parcel = (what, y = 1.5, x = 0, soft2) => {
+    if (!ctx) return null; const n = { bump: "bx_bump" + (bxN % 2 + 1), tear: "bx_tear", out: "bx_out" }[what]; if (!n) return null; if (what === "bump") bxN++;
+    const d = cl((y - 1) / 7), o = what === "out" && soft2; return play(n, { vol: K.parcel * (o ? .4 : what === "out" ? .85 : 1) * mix(1, .45, d), lp: o ? 3500 : mix(14000, 3200, d), soft: o ? .05 : 0, pan: x * .3, hall: true, wet: .05 + .2 * d });
+  };
+  /** 촉수(tentacle.js). "wrap" 한 줄기가 문틀을 감을 때마다 · "pluck" 떼일 때(0.13초에 쑥 빠짐) · "jam" 문이 줄기에 걸림 · "hang" 매달려 조여 옴(6.4초, 갈수록 커짐). hang 은 닫히거나 끝날 때 tent(false). 둘째 값 x -1~1, 셋째 덜 놀라게 */
+  let tnS = null, tnN = 0;
+  const tent = (what, x = 0, soft2) => {
+    if (!ctx) return null; if (what === false || what === "hang") { if (tnS) tnS.stop(.06); tnS = null; if (!what) return null; }
+    const v = K.tent * (soft2 ? .6 : 1); if (what === "hang") return tnS = play("tn_hang", { vol: v }); if (what === "jam") return play("tn_jam", { vol: v });
+    return play("tn_" + (what === "pluck" ? "pluck" : "wrap") + (tnN++ % 3 + 1), { vol: v * (1 + .3 * Math.abs(x)), pan: x * .7, rate: .93 + .14 * Math.random() });
+  };
+  /** 휴대폰 벨소리. ring() 복도에서 네 번 되풀이하며 가까워지다(3.2초마다) 11.2초에 뚝 → 2.1초 정적 → 바로 뒤에서 오르골이 남은 두 음. 그 전에 문이 닫히면(shut) 거기서 뚝 끊기고 같은 정적과 두 음이 이어짐
+   *  ring("cut") 직접 끊음 · ring(false) 두 음도 없이 멈춤 · 우는 동안 ringing() 은 true. 거리의 울림은 소리 안에 들어 있음 */
+  let rgS = [], rgEnd = 0, bxS = null, bxT = 0;
+  const silence = (sec) => { hushAll(sec); quietTo = ctx.currentTime + sec; }, ringing = () => !!ctx && ctx.currentTime < rgEnd;
+  const ring = (what, x = 0) => {
+    if (!ctx) return null; const live = ringing(); rgS.forEach((p) => p && p.stop(.012)); rgS = []; rgEnd = 0; clearTimeout(bxT);
+    if (what === false) { if (bxS) bxS.stop(.05); bxS = null; return null; } const box = (at) => (bxS = play("z_box", { vol: K.ring * 1.4, at, pan: -.35 }));
+    if (what === "cut") { if (!live) return null; if (bxS) bxS.stop(.01); silence(4.8); return box(2.1); }
+    const L = 13 * .245; rgEnd = ctx.currentTime + 3 * L + 1.67; for (let i = 0; i < 4; i++) rgS.push(play("z_ring" + (i + 1), { vol: K.ring, at: i * L, pan: x * .3, hall: true }));
+    bxT = setTimeout(() => { if (ctx.currentTime >= rgEnd - .2 && rgS.length) silence(4.6); }, (3 * L + 1.67) * 1000); box(3 * L + 1.67 + 2.1); return rgS[0];
+  };
+  /** 목 긁는 소리(콜린스가 고른 것). throat("far") 긴 계단 끝 · ("near") 3m 앞 · ("ear") 둘레가 뚝 끊기고 1.5초 뒤 들숨과 바로 귀 옆에서 길게(9.5초) · throat(false) 뚝 */
+  let thS = null;
+  const throat = (what) => {
+    if (!ctx) return null; if (thS) thS.stop(.02); thS = null; if (!what) return null; if (what === "ear") silence(9);
+    return thS = play({ far: "z_th1", near: "z_th2", ear: "z_th3" }[what] || "z_th2", { vol: K.throat, at: what === "ear" ? 1.5 : 0, pan: what === "ear" ? .35 : what === "far" ? -.25 : .15, hall: what !== "ear" });
+  };
+  /** 생명력이 줄었을 때 심장 한 번에 거친 숨. hurt(1) 1.9초마다 · hurt(2) 1.05초마다 부를 것 */
+  let hN = 0;
+  const hurt = (lv = 1) => play("u_hurt" + (lv > 1 ? 2 : 1) + ((hN = 1 - hN) ? "a" : "b"), { vol: 1, rate: .97 + Math.random() * .06 });
   /** 긴박함. 시민과 괴물에게 똑같이 부를 것
    *  pulse(가까움 0~1) 심장 한 번. 부르는 간격은 게임에서(멀 때 1초쯤, 문 앞에서 0.45초쯤)
    *  grab(덜 놀라게) 닫히던 문을 손이 덥석 잡음 · strain(세기 0~1) 버티는 쇳소리, 버튼을 누를 때마다 · cut(초) 등이 툭 나감. 그동안 배경음까지 조용했다가 돌아옴 */
@@ -245,8 +304,9 @@ EV.sound = (function () {
   /** 마지막 괴물이 덮침(js/pounce.js 가 부딪히는 순간에). 괴물마다 다른 소리이고 이 게임에서 가장 큼. 0.62초에 울림까지 뚝, 그 뒤는 무음
    *  kind: wrench 29 · noface 1 · back 5 · ceil 13 · smile 웃는 경비원 · hand 12 · grin 28 · big 18 · slide 6 · dup 11 · squash 30 · dash 31. 없는 이름이면 dup
    *  pounce(kind, "leap") 달려들기 시작할 때(부딪히기 0.26초 앞): 천장은 손톱, 손은 바닥 두드림. 나머지는 소리 없음. 「덜 놀라게」에서는 부르지 말고 bad(n, last, true) */
-  const LEAP = ["wrench", "noface", "back", "ceil", "smile", "hand", "grin", "big", "slide", "dup", "squash", "dash", "horde", "nun", "mask", "hatch", "rider"];
+  const LEAP = ["wrench", "noface", "back", "ceil", "smile", "hand", "grin", "big", "slide", "dup", "squash", "dash", "horde", "nun", "mask", "hatch", "rider", "crawl"];
   const pounce = (kind, when) => {
+    if (kind === "crawl" && when === "sink") { runCut(); hushAll(5); return play("w_sink", { vol: K.pounce }); }   // 낮게 달려오는 주민이 화면 아래로 꺼짐(0.24초 뒤 정적)
     hushAll(when === "leap" ? 2.5 : 5); if (when === "leap") return kind === "ceil" ? play("p_pre1", { vol: K.pounce }) : kind === "hand" ? play("p_pre2", { vol: K.pounce }) : kind === "noface" ? play("p_pre3", { vol: K.pounce }) : kind === "mask" ? play("p_pre4", { vol: K.pounce }) : null;
     runCut(); return play("p_" + (LEAP.includes(kind) ? kind : "dup"), { vol: K.pounce });
   };
@@ -309,7 +369,7 @@ EV.sound = (function () {
   /** 벽 · 난간에서 튀어나옴(game.js bursting). kind "wall" · "rail", n 1 첫 소리 · 2 더 센 쿵이나 손이 탁(여기서 배경음까지 비워 정적) · 3 터짐이나 튀어 오름. x 는 -1~1, 비우면 벽 왼쪽 · 난간 오른쪽. 넷째 값 덜 놀라게 */
   const bursting = (kind, n = 1, x, soft2) => {
     if (!ctx) return null; if (brk) brk.stop(n > 1 ? .02 : .05); const k = kind === "rail" ? "rail" : "wall", i = Math.max(1, Math.min(3, n)), last = i === 3; if (i > 1) hushAll(last ? 2.4 : 1.4);
-    return brk = play("q_" + k + i, { vol: K.breach * (soft2 ? (last ? .32 : .6) : 1), pan: x == null ? (k === "rail" ? .4 : -.4) : x, lp: soft2 && last ? 3500 : 0, soft: soft2 && last ? .06 : 0, hall: true, wet: [.2, .08, .12][i - 1] });
+    return brk = play("q_" + k + i, { vol: K.breach * 1.4 * (soft2 ? (last ? .32 : .6) : 1), pan: x == null ? (k === "rail" ? .4 : -.4) : x, lp: soft2 && last ? 3500 : 0, soft: soft2 && last ? .06 : 0, hall: true, wet: [.2, .08, .12][i - 1] });
   };
   /** 빨간 마스크. mask("lower") 마스크가 내려가기 시작할 때(0.4초 뒤 입이 떨어지고 0.6초에 끝남) · mask("rip") 입이 더 찢어지기 시작할 때(1.35초, 뜯기다 멎기를 세 번). 확 다가올 때는 pounce("mask", "leap"), 부딪힐 때 pounce("mask") */
   let lipS = null;
@@ -355,8 +415,8 @@ EV.sound = (function () {
   };
   /** 승강기가 멈추며 덜컹(도착음 바로 앞) */
   const stop = () => play("stop", { vol: .4 });
-  const quiet = () => { runCut(); [lipS, thr, shr, insS].forEach((p) => p && p.stop(.02)); lipS = thr = shr = insS = null; if (brk) brk.stop(.02); brk = null; if (slowS) slowS.stop(.02); slowS = null; humV = 0; redOn = null; if (lips) mutter(false); if (packNow) packNow.stop(.02); packNow = null; if (beatNow) beatNow.stop(.02); beatNow = null; Object.keys(loops).forEach((n) => loop(n, 0, .15)); };
+  const quiet = () => { runCut(); quietTo = 0; ring(false); throat(false); pryIn(false); moth(false); tent(false); [lipS, thr, shr, insS, swS].forEach((p) => p && p.stop(.02)); lipS = thr = shr = insS = swS = null; if (brk) brk.stop(.02); brk = null; if (slowS) slowS.stop(.02); slowS = null; humV = 0; redOn = null; if (lips) mutter(false); if (packNow) packNow.stop(.02); packNow = null; if (beatNow) beatNow.stop(.02); beatNow = null; Object.keys(loops).forEach((n) => loop(n, 0, .15)); };
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
-  return { go: () => go(), K, clap, passby, WHO, inside, breachLate, claw, leash, mask, croak, shroud, bursting, snuff, breach, red, palm, lean, mass, deep, hollow, whisperOnce, closer, tok, hush, need, pulse, grab, strain, cut, haul, paw, grip, sink, pass, turn: turned, pounce, horde, retch, taken, tell, burst, mutter, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
+  return { go: () => go(), K, clap, passby, swarm, hurt, pry: pryIn, moth, parcel, tent, ring, ringing, throat, WHO, inside, breachLate, claw, leash, mask, croak, shroud, bursting, snuff, breach, red, palm, lean, mass, deep, hollow, whisperOnce, closer, tok, hush, need, pulse, grab, strain, cut, haul, paw, grip, sink, pass, turn: turned, pounce, horde, retch, taken, tell, burst, mutter, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();
