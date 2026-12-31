@@ -1,5 +1,5 @@
 /**
- * 심야 승강기 — 말 안 듣는 문(화면팀 22, 나이트메어에서만. 콜린스 2026-12-31 「1, 2번은 나이트메어」)
+ * 심야 승강기 — 말 안 듣는 문(화면팀 22, 난이도의 stiff: 나이트메어 · 헬. 콜린스 2026-12-31 「1, 2번은 나이트메어」)
  * 어떤 층은 문이 뻑뻑해 CLOSE 를 두 번 눌러야 닫힘. 한 판에 두세 번, 아래층일수록 자주
  *   미리 알림: 문이 열리다 한 번 걸려 떨고(삐걱), 다 열린 뒤에도 한쪽 문짝이 덜 들어간 채 남음 → 소리를 꺼도 보임
  *   첫 번째 누름: 늘 같은 빠르기로 닫히다가 at 에서 덜컥 걸림. 두 번째 누름에 마저 닫힘. 걸리기 전에 미리 두 번 눌러도 됨
@@ -12,9 +12,9 @@ EV.stiff = (function () {
   const T = { many: [2, 3], top: .3, apart: 3, at: .5, hold: 1.7, back: .7, grace: [1, 1.7], open: 2.35, lag: .19 };
   /** 걸어오는 사람 · 괴물만 있는 층. 문에 따로 일이 있는 층(촉수 · 문틈 · 옆문 팔 · 떼 …)은 뺌. 모르는 이름도 뺌 */
   const OK = /^(H:\w+|M:(?!hand|ceil|hang|bend|lean|peek|nun|blink|dart|tentacle|parcel|white|hat|arm|case|pry|limbs|drop|rise|gasp|drag|clump|bite)\w+)(:(turn|sil|with|late|tail|legs|heel))?$/;
-  const fits = (f) => !!f && f.length > 0 && !f.pinch && !f.slit && !f.ring && f.every((x) => OK.test(x));
+  const fits = (f) => !!f && f.length > 0 && !f.pinch && !f.slit && !f.ring && !f.hell && f.every((x) => OK.test(x));
   /** 뻑뻑한 층 → { 층 순서: 걸리는 문짝(0 왼 · 1 오른) }. 귀신 층만도 주민 층만도 아니게 섞음(문이 뻑뻑한 것이 정답을 알려 주지 않게) */
-  function plan(list, night = EV.level && EV.level.now === "night") {
+  function plan(list, night = EV.EASY.L.stiff) {
     if (!night) return {}; const n = list.length, bad = (i) => list[i].some((x) => x[0] === "M"), all = list.map((f, i) => i).filter((i) => i >= n * T.top && i < n - 1 && fits(list[i])), want = T.many[Math.random() < .5 ? 0 : 1]; let best = [];
     for (let k = 0; k < 40; k++) {
       const set = []; let left = all.slice(); while (set.length < want && left.length) { let r = Math.random() * left.reduce((a, i) => a + i / n * i / n, 0), p = left[left.length - 1]; for (const i of left) if ((r -= i / n * i / n) <= 0) { p = i; break; } set.push(p); left = left.filter((i) => Math.abs(i - p) >= T.apart); }

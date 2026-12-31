@@ -108,7 +108,7 @@ EV.inside = (function () {
   /** 지금 태운 주민의 자리. skip 은 따로 그리는 사람(변하는 기사) */
   const crowd = (me, skip) => me.aboard.filter((n) => n !== skip).slice(0, SEAT.length).map((n, i) => ({ n, x: SEAT[i][0], row: SEAT[i][1], s: i + 1 }));
   /** 휙 돌아봄(to 1 안쪽 · 0 문 쪽) */
-  async function face(me, to, sec = TURN) { const t0 = G.clock, a = turn; play("snk2", .6, .85); await G.until(() => { const e = (G.clock - t0) / sec; turn = lerp(a, to, ss(e)); return e >= 1 || !live(me); }); return live(me); }
+  async function face(me, to, sec = TURN) { if (!to && me.amid) me.amid.back = true; const t0 = G.clock, a = turn; play("snk2", .6, .85); await G.until(() => { const e = (G.clock - t0) / sec; turn = lerp(a, to, ss(e)); return e >= 1 || !live(me); }); return live(me); }
 
   /* ---------- 진행 ---------- */
   /** G 는 game.js 가 줌: 시계 · 기다리기 · 소리 · 흔들림. 막으면 true, 못 막으면 false */
@@ -117,11 +117,11 @@ EV.inside = (function () {
   async function up(me) { const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / T.look; look = ss(e); return e >= 1 || G.g !== me; }); }
   async function down(me) { const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / (T.look * 1.3); look = 1 - ss(e); return e >= 1 || G.g !== me; }); }
 
-  async function hatch(me) {
+  async function hatch(me, wait) {
     const h = T.hatch, r = run = { kind: "hatch", a: 0, to: 0, p: 0, len: 0, lenTo: 0, face: 0, part: 0, hands: 0, jx: 0, lit: 1, dust: [], kick: 0, n: 0, t0: G.clock, crowd: crowd(me) }; fit(); cv.hidden = false; const t0 = r.t0, since = () => G.clock - t0;
     /* 등 뒤 위에서 밟는 소리 → 돌아봄 → 한 번 더 → 시선이 올라감 */
     for (const [i, at] of h.knock.entries()) { await G.until(() => since() >= at || !live(me)); if (!live(me)) return end(); snd(i ? "roof2" : "roof1"); G.jolt(i ? .8 : .4); puff(r, G.clock, i ? 26 : 10); if (i) up(me); else { await G.wait(.2); if (!live(me) || !await face(me, 1)) return end(); } r.fear = i ? .7 : .3; }
-    await G.until(() => since() >= h.crack || !live(me)); if (!live(me)) return end(); const late = force == null ? Math.random() < h.late : force, some = (a) => a[0] + Math.random() * (a[1] - a[0]);
+    await G.until(() => since() >= h.crack || !live(me)); if (!live(me)) return end(); const late = wait != null ? wait : force == null ? Math.random() < h.late : force, some = (a) => a[0] + Math.random() * (a[1] - a[0]);
     if (late) {          // 뚜껑만 조금 들리고 머리카락 몇 가닥만 늘어짐 → 시선이 내려옴 → 조용함 → 한꺼번에 터짐
       snd("lift"); r.to = .13; r.lenTo = .12; puff(r, G.clock, 8); await G.wait(some(h.ajar)); if (!live(me)) return end(); await down(me); if (!live(me)) return end(); await G.wait(some(h.calm)); if (!live(me)) return end(); snd("roof2"); G.jolt(1); up(me);
     }

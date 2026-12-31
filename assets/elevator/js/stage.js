@@ -20,7 +20,7 @@ EV.stage = (function () {
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=133";
+  const V = "?v=137";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -307,6 +307,12 @@ EV.stage = (function () {
   }
   /** 복도 끝의 어둠에서 걸어 나옴. 갑자기 생기지 않게 다가온 만큼 짙어짐. 문이 열릴 때 이미 서 있던 사람(born 없음) · 옆문은 처음부터 다 보임 */
   const dawn = (f) => { if (f.mate) return f.mate.on && f.mate.y > 0 ? dawn(f.mate) : 1; if (f.tail) return f.tail.on && f.tail.y > 0 ? dawn(f.tail) : 1; if (!st.gloom || f.born == null || f.door || f.rv != null) return 1; const q = f.heavy ? Math.min(1, (f.pt || 0) / .8) : Math.min(1, Math.max(0, (EV.EASY.start + .1 - f.y) / 1.5)); return q * q * (3 - 2 * q); };
+  /** 이쪽으로 길게 드리운 그림자(js/waver.js). 가까이 올수록 짧아져 머리까지 늘 보임 */
+  function omen(f, X, a) {
+    const W = EV.waver, i = W.key(f), n = "omen" + i, L = Math.min(W.T.long, f.y * .93), w = W.T.wide / 2, cz = st.fx ? st.cz || 0 : 0, J = 40, at = (e) => { const k = E / (E + f.y - L * e - cz); return rect(X - w, 0, X + w, 0, k); }; if (!tex[n]) up(n, W.image(i)); if (a < .02) return;
+    use(pTex, quad); bind(n); gl.uniform1i(pTex.u.a0, 0);
+    for (let j = 0; j < J; j++) { const e0 = j / J, e1 = (j + 1) / J; if (f.y - L * e1 < .02) break; const p = at(e0), q = at(e1), m = at((e0 + e1) / 2); gl.uniform4fv(pTex.u.r, [m[0], q[1], m[2], p[1]]); gl.uniform4f(pTex.u.uv, 0, 1 - e1, 1, 1 - e0); gl.uniform4f(pTex.u.k, 0, 0, 0, (.82 - .3 * e0) * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  }
   const FACED = { a: [-.3, .3, .8, .22], b: [0, 0, 0, 1] };          // 승강기 문에서 나온 빛: 늘 앞에서
   const EVEN = { a: [0, 0, 0, 1], b: [0, 0, 0, 1] };          // 역광은 그림에 이미 그려 둠(who/shade.webp)
   function figure(f, r, h, low) {
@@ -344,6 +350,7 @@ EV.stage = (function () {
           for (let j = 0; j < n; j++) { const e0 = j / n, e1 = (j + 1.6) / n, m = (p, q, t) => p + (q - p) * t; const L0 = m(a0[0], a1[0], e0), R0 = m(a0[2], a1[2], e0), y0 = m(a0[1], a1[1], e0), y2 = m(a0[1], a1[1], Math.min(1, e1)); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, [L0, Math.min(y0, y2) - .012, R0, Math.max(y0, y2) + .012]); gl.uniform4f(pBlob.u.k, 0, 0, 0, a * (1 - e0 * .6)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
       const wd = f.broad || 1, q = rect(X - .34 * wd, -.06, X + .34 * wd, wd > 1 ? .12 : .05, k), q2 = rect(X - .2 * wd, -.035, X + .2 * wd, wd > 1 ? .08 : .025, k);          // broad 바닥에 넓게 선 몸(호랑이) use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8 * sd * dawn(f)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.uniform4fv(pBlob.u.r, q2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+    if (f.lie && f.lie.how === "shadow" && !f.wake && f.y > .15) omen(f, X, V * dawn(f));
     if (y <= -.1 && !f.ceil) { use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect(X - .32, -.05, X + .32, .05, k)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .7 * (1 - (f.clear || 0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     one(box[1], box[3], (f.wake || 1) * (1 - (f.clear || 0)) * dawn(f), 0);
     if (f.palms && f.rig !== "carry" && M && tex["hand:" + (f.hand || f.rig)]) f.palms.forEach((p, s) => {          // 팔 끝에 이어진 손바닥. 엄지가 안쪽. 유리에 닿아 있으면 문짝이 밀릴 때 같이 밀림(js/touch.js 의 자국과 같은 자리)
