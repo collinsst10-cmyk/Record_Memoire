@@ -8,7 +8,7 @@
 window.EV = window.EV || {};
 EV.turn = (function () {
   /* 초. lead 변하기 시작해 문턱까지(걸음 빠르기에 맞춰 시작하는 자리가 정해짐) · dark 어둠 · near y 코앞에 서 있는 초와 자리(m, 뒤로 걷다 들킨 것만) */
-  const T = { lead: 2.22, dark: .3, near: .4, y: .42, seen: .4, gone: 1.6 };
+  const T = { lead: 2.32, dark: .3, near: .4, y: .42, seen: .4, gone: 1.6 };
   let now = "";
   /** 빈 얼굴 [위에서 가운데까지, 옆 반지름, 위아래 반지름(키에 대한 비율)]: 그림의 옅은 붓 자국이 주름으로 불거지지 않게 매끈한 달걀 모양의 그늘만 */
   const EGG = { "jogger-z": [.1, .056, .078] };
