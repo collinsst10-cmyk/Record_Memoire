@@ -42,7 +42,7 @@
         h.ask(s, { k: "keep", card: x.id, have: p.card });
       } },
       olympicTour: { run(s) { h.goto(s, s.oly.length ? h.TILES[s.oly[0].t].id : "olympics"); } }, // 개최 도시로(도착 효과 그대로), 없으면 올림픽 칸으로 가서 개최
-      olympicHost: { aim: (s, seat) => ({ tiles: h.tilesOf(s, seat).filter(h.isCity) }), run(s, x) { h.ask(s, { k: "olympics", tiles: this.aim(s, x.seat).tiles }); }, direct: true }, // 올림픽 칸과 같은 개최로 이어짐: 내 일반 도시 하나 · 무료 · 랜드마크 가능
+      olympicHost: { aim: (s, seat) => ({ tiles: h.hostTiles(s, seat) }), run(s, x) { h.ask(s, { k: "olympics", tiles: this.aim(s, x.seat).tiles }); }, direct: true }, // 올림픽 칸과 같은 개최로 이어짐: 내 일반 도시 하나 · 무료 · 랜드마크 가능
 
       // 앞으로 가장 가까운 랜드마크로(내 것 · 상대 것 모두, 도착 효과 그대로). 하나도 없으면 통행료가 가장 큰 도시, 주인 있는 도시도 없으면 효과 없음
       landmark: { aim: (s, seat) => { const i = sight(s, seat); return { tiles: i == null ? [] : [i] }; }, run(s, x) { h.goto(s, h.TILES[sight(s, x.seat)].id); }, direct: true },

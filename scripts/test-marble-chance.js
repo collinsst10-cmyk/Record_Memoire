@@ -21,7 +21,7 @@ ok("29종 · 45장 · 묶음별 장수 · 첫 등장 확률", () => {
 });
 ok("유한 덱: 45장이 장수만큼 한 번씩만 나오고, 다 쓰면 버린 더미를 다시 섞음(보관 중인 카드는 빠짐)", () => {
   const s = game(), seen = [], F = require(D + "chance-fx.js"); A.equal(s.deck.draw.length, 45); s.players[1].card = s.deck.draw.splice(s.deck.draw.indexOf("angel"), 1)[0];
-  const f = F.make({ TILES: G.TILES, log: (x, k, d) => x.log.push(Object.assign({ k }, d)), done() {}, pay() {}, bill() {}, give() {}, goto() {}, ask() {}, mateOf: () => null, tilesOf: () => [], isCity: () => false, teamOf: (x, k) => k, won: Math.round }), r = G.rng(3); s.rnd = r; s.players[0].card = null; s.log = [];
+  const f = F.make({ TILES: G.TILES, log: (x, k, d) => x.log.push(Object.assign({ k }, d)), done() {}, pay() {}, bill() {}, give() {}, goto() {}, ask() {}, mateOf: () => null, tilesOf: () => [], hostTiles: () => [], isCity: () => false, teamOf: (x, k) => k, won: Math.round }), r = G.rng(3); s.rnd = r; s.players[0].card = null; s.log = [];
   for (let i = 0; i < 45; i++) { f.draw(s, r); const id = has(s, "chance").pop().id; seen.push(id); if (s.players[0].card) { s.deck.used.push(s.players[0].card); s.players[0].card = null; } }
   const first = seen.slice(0, 44); C.CARDS.forEach((c) => A.equal(first.filter((x) => x === c.id).length, c.id === "angel" ? 0 : c.qty, c.id)); A.equal(has(s, "reshuffle").length, 1); A.ok(!seen.includes("angel"));
 });

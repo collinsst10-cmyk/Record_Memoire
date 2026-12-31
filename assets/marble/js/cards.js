@@ -103,6 +103,7 @@
   const KIND = { gain: "good", move: "move", fee: "bad", attack: "bolt", defend: "guard" }, GRADE = { normal: "일반찬스", gold: "황금찬스" };
   const says = (c) => { const s = CM.app && CM.app.S; return CM.chance.textOf(c, s ? s.players.length : 0); };
   const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(says(c))}</p></div></div>`; };
+  const closed = (cls = "") => `<div class="cf cf--normal ${cls}"><img src="${A.chance("back-normal")}" alt="덮어 둔 찬스카드"></div>`; // 상대가 보관한 카드(무엇인지 모름)
   const back = (g) => { const im = A.chance("back-" + g); return `<div class="ch__b ch__b--${g}">${im ? `<img src="${im}" alt="">` : `<i></i><b>CHANCE</b><span>?</span>`}</div>`; };
   // 뽑은 카드: 두께 있는 3D(css/card3d.css). 옆면은 테를 여러 장 겹쳐 만듦
   const EDGE = Array.from({ length: 13 }, (_, i) => `<i class="c3__e" style="--z:${(i / 6 - 1).toFixed(3)}"></i>`).join("");
@@ -117,5 +118,5 @@
   }, { passive: true });
   const chance = (c) => pickCard(c.id);
 
-  CM.cards = { poster, deed, group, progress, chance, front, esc, SPECIAL };
+  CM.cards = { poster, deed, group, progress, chance, front, closed, esc, SPECIAL };
 })(globalThis);

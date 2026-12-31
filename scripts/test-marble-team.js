@@ -110,6 +110,10 @@ ok("함께 짓기: 팀원 도시에 내 돈으로, 주인은 그대로. 돈이 �
   s = go(start(), { k: "quit" }, 2); A.equal(s.pend, null); A.equal(s.turn, 1); let q = game(); put(q, 2, "ryokan"); A.equal(at(q, "ryokan").pend, null); // 관광지는 지을 것이 없음
   E.team.joint = false;
 });
+ok("올림픽: 팀원 도시에도 열 수 있고 상대 도시 · 개인전의 남의 도시는 안 됨", () => {
+  let s = game(); put(s, 2, "rome", 1); put(s, 1, "berlin", 1); s = at(s, "olympics"); A.deepEqual(s.pend.tiles, [B.at.rome]); A.throws(() => go(s, { k: "olympics", t: B.at.berlin }));
+  s = go(s, { k: "olympics", t: B.at.rome }); A.ok(G.hosting(s, B.at.rome)); A.equal(s.own[B.at.rome].o, 2);
+});
 ok("하이파이브: 주사위로 팀원 칸에 도착하면 둘 다 받음, START · 상대 · 개인전은 없음", () => {
   E.team.meet = 200; const on = (id, seat, o) => { const s = game(o); s.players[seat].pos = B.at[id]; return at(s, id); };
   let s = on("resort", 2); A.deepEqual(cash(s), [1700, 1500, 1700, 1500]); A.deepEqual([has(s, "meet")[0].to, has(s, "meet")[0].amt], [2, 200]); A.deepEqual(cash(on("resort", 1)), [1500, 1500, 1500, 1500]); A.deepEqual(cash(on("resort", 2, { team: false })), [1500, 1500, 1500, 1500]);

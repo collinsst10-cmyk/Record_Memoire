@@ -97,7 +97,7 @@
         else if (o.o === mate) v = E.team.joint && isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] : 0;
         else if (foes.includes(o.o)) { const c = G.fare(s, i, seat); v = -c * (c > me.cash ? 1.8 : 1); }
       } else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);
-      else if (t === "olympics") v = Math.max(0, ...G.tilesOf(s, seat).filter(isCity).map(hostGain)) * (L.smart ? 1 : W.visit * laps * foes.length);
+      else if (t === "olympics") v = Math.max(0, ...G.hostTiles(s, seat).map(hostGain)) * (L.smart ? 1 : W.visit * laps * foes.length);
       else if (t === "start" && E.startBuild) v = Math.max(0, ...G.growable(s, seat).map(grow));
       else v = W.square[t] || 0;
       return (memo[i] = v);

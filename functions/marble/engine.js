@@ -46,6 +46,7 @@
   }
   const hasX2 = (s, i) => i in s.x2, isHot = (s, i) => s.hot.t.includes(i);
   const canX2 = (s, i) => E.x2.home != null && isCity(i) && s.own[i].lv >= E.x2.home && !hasX2(s, i);
+  const hostTiles = (s, seat) => (E.team.host ? sideTiles : tilesOf)(s, seat).filter(isCity); // 올림픽을 열 수 있는 도시(팀전은 팀원 도시까지)
   const hosting = (s, i) => s.oly.some((x) => x.t === i);
   const premiumStage = (s, i) => { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return Math.min(s.visits[i] || 0, g.length - 1); };
   function stack(list) {
@@ -275,7 +276,7 @@
     if (P.buyable(idOf(i))) return landProperty(s, i);
     if (t === "resort") { p.rest = 1; s.again = false; log(s, "rest", { p: seat }); return done(s); }
     if (t === "olympics") {
-      const mine = tilesOf(s, seat).filter(isCity);
+      const mine = hostTiles(s, seat);
       if (!mine.length) { log(s, "nocity", { p: seat }); return done(s); }
       return ask(s, { k: "olympics", tiles: mine, skip: true }); // skip: 안 열어도 됨(칸에 도착했을 때만). 올림픽 개최 카드는 꼭 고름
     }
@@ -345,7 +346,7 @@
   const early = (s) => !!E.early && Math.max(...s.players.map((p) => p.laps)) < E.early.laps;
   // 후반: 누군가 E.late.laps 바퀴를 마친 뒤. 모두에게 똑같이 판이 커짐(지는 사람만 돕지 않음)
   const late = (s) => !!E.late && Math.max(...s.players.map((p) => p.laps)) >= E.late.laps;
-  const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
+  const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, hostTiles, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
   function judge(s) {
@@ -430,7 +431,7 @@
       p.rest++; s.pend = null; log(s, "stay", { p: s.turn, left: R.maxTurns + 1 - p.rest }); nextTurn(s);
     },
     olympics(s, m) {
-      if (!s.pend.tiles.includes(m.t)) bad("내 도시만 고를 수 있어요.");
+      if (!s.pend.tiles.includes(m.t)) bad("우리 도시만 고를 수 있어요.");
       s.pend = null; host(s, m.t); done(s);
     },
     fly(s, m) {
@@ -517,7 +518,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
+  const X = { early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
