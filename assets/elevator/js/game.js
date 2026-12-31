@@ -96,7 +96,6 @@
   function step(f, dt) {
     if (f.pet) claws(f);
     if (f.wear && EV.turn.run(f, dt, g, soft, turnTo)) return;          // 문 앞 변신(js/turn.js)
-    if (f.balk && f.y < WEAR.at && !g.shut && !f.path && !f.exit) { if (!f.hushed) { f.hushed = true; EV.turn.sound("slow", f, "none"); } f.balk -= dt; f.amp = Math.max(0, (f.amp || 0) - dt * 8); if (f.balk > 0) return; f.balk = 0; f.go = .3; }          // 시민도 가끔 같은 자리에서 멈칫
     if (f.horde && !f.rush) return swarm(f, dt);
     if (f.rush) { if (f.veil) return lunge(f, dt); turnTo(f, dt); if (!EV.turn.caughtOut(f, dt)) lunge(f, dt); return EV.turn.rush(f, dt, soft); } if (f.tail && !f.free && f.on) return follow(f, dt); if (f.exit && f.on) return exit(f, dt); if (f.hold || !f.on) return; if (f.cut && f.y < TN.cut.at) blackout(f); if (f.snuff && f.y < TN.snuff.at) snuff(f);
     if (f.dimmed && f.y < 4.26) f.rv = f.dimmed = null; if (f.kind === "grin" && !f.pop && f.y > SILL && !g.shut && snap(f, dt)) return;
@@ -133,7 +132,6 @@
     const me = g; if (f.over || f.ceil) return; sink(1.6); const t0 = clock, y0 = f.y, x0 = f.x; f.fade = 0;
     await until(() => { const u = (clock - t0) / .62, e = ss(u); f.y = y0 + (-.62 - y0) * e; f.x = x0 * (1 - e); f.ph += (f.step === 0 ? 0 : .55) * Math.min(.05, clock - (f.was || t0)); f.was = clock; f.fade = .3 * e; return g !== me || u >= 1; });
   }
-  const WEAR = EV.EASY.wear;
   EV.turn.sound = (k, f, one) => { if (k === "leash") { if (A.leash) A.leash(f.y - .6, f.x); return; } if ((k === "slow" || k === "stride") && !(A.turn && A.turn.length > 1)) return; if (A.turn) return A.turn(k, f.y, f.x, one); if (k === "dark") A.play("zap", { vol: .5 }); else if (k === "near") A.play("groan", { vol: soft ? .25 : .6, rate: .7 }); };
   EV.turn.foot = (f) => A.step(f.y, { run: true, x: f.x, shoe: SHOE[f.rig] });
   /** 변신을 가리는 짧은 어둠: 복도 등과 승강기 불이 함께 나갔다가 cab 밝기로 돌아옴. 한 번 변할 때 두 번뿐(1초에 세 번 아래) */
@@ -484,7 +482,7 @@
     await shutIn(1);
   }
   const known = () => { try { return JSON.parse(localStorage.getItem("ev.know")) || {}; } catch (e) { return {}; } }, know = () => Object.values(known()).some((n) => n > 1), learn = (k) => { const o = known(); o[k] = (o[k] || 0) + 1; localStorage.setItem("ev.know", JSON.stringify(o)); };
-  const make = ([k, a]) => { const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (f.wear && f.pet !== "hand") { f.wear = EV.turn.ready(f.rig, f.kind === "back"); f.plain = f.kind === "back" && g.first; if (f.wear && f.kind !== "back" && f.kind !== "dup" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } else if (k === "H" && Math.random() < WEAR.balk) f.balk = .3; return f; };
+  const make = ([k, a]) => { const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (f.wear && f.pet !== "hand") { f.wear = EV.turn.ready(f.rig, f.kind === "back"); f.plain = f.kind === "back" && g.first; if (f.wear && f.kind !== "back" && f.kind !== "dup" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } return f; };
   /** 실루엣 층은 승강기가 닿기 전부터 복도에 서 있음(창으로도 보임). go 가 내려가기 전에 부름 */
   const early = (acts) => { const d = acts && acts[0].split(":"); if (acts && acts[0] === "X:hair") return hairNew(); if (!d || !/^[HM]$/.test(d[0]) || !DARK(acts[0])) return null; return Object.assign(make(d), { on: false, hold: true, sil: true, amp: 0, x: d[1] === "big" ? 0 : pick([-1, 1]) * .62 }); };
   /** 함께 오는 사람들: H:이름:with 바로 뒤(1초) · H:이름:late 뒤처짐(2.5초 더) · M:이름:tail 마지막 주민 3m 뒤의 괴물. 앞사람을 만들 때 모두 같이 만듦 */
