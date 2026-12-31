@@ -131,6 +131,7 @@
     await until(() => { const u = (clock - t0) / .62, e = ss(u); f.y = y0 + (-.62 - y0) * e; f.x = x0 * (1 - e); f.ph += (f.step === 0 ? 0 : .55) * Math.min(.05, clock - (f.was || t0)); f.was = clock; f.fade = .3 * e; return g !== me || u >= 1; });
   }
   const WEAR = EV.EASY.wear;
+  EV.turn.cue = (k, f) => { if (k === "leap") A.pounce && A.pounce(f.rig, "leap"); else if (A.mask) A.mask(k, f.x); };          // 빨간 마스크(음향팀, sound.js 32판): lower 마스크를 내림 · rip 입이 더 찢어짐 · leap 확 다가옴
   EV.turn.sound = (k, f, one) => { if (k === "slow" && !(A.turn && A.turn.length > 1)) return; if (A.turn) return A.turn(k, f.y, f.x, one); if (k === "dark") A.play("zap", { vol: .5 }); else if (k === "near") A.play("groan", { vol: soft ? .25 : .6, rate: .7 }); };
   EV.turn.foot = (f) => A.step(f.y, { run: true, x: f.x, shoe: SHOE[f.rig] });
   /** 변신을 가리는 짧은 어둠: 복도 등과 승강기 불이 함께 나갔다가 cab 밝기로 돌아옴. 한 번 변할 때 두 번뿐(1초에 세 번 아래) */
