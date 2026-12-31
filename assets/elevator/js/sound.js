@@ -3,7 +3,7 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=35", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=40", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
     "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck", "pinch0", "pinch1", "pinch2", "write", "pulse", "grab", "strain1", "strain2", "strain3", "cut", "haul1", "haul2", "haul3", "drag1", "drag2", "drag3", "drag4", "wedge", "pry1", "pry2", "pry3", "unpry", "paw1", "paw2", "paw3", "paw4", "ram", "skid", "sqin", "sq1", "sq2", "sq3", "sqout", "sink1", "sink2", "sink3", "pass1", "pass2", "behind", "behind2", "near", "p_wrench", "p_noface", "p_back", "p_ceil", "p_smile", "p_hand", "p_grin", "p_big", "p_slide", "p_dup", "p_squash", "p_dash", "p_pre1", "p_pre2", "rattle1", "rattle2", "p_horde", "hcue", "retch1", "retch2", "t_gasp", "t_grab", "t_yank", "t_away", "t_thud", "t_drag", "b_door", "b_ceil", "b_lamp", "b_frame", "b_wall", "mutter", "c_door", "c_ceil", "c_lamp", "c_frame", "c_wall"];
   ["shoe", "boot", "bare", "snk", "heel"].forEach((k) => [1, 2, 3, 4].forEach((i) => FILES.push("r_" + k + i)));                          // 뛰는 발. heel 은 또각또각(걷기에도 씀)
@@ -11,7 +11,7 @@ EV.sound = (function () {
   FILES.push("hrun", "hglass", "p_pre3", "x_br1", "x_br2", "x_sc1", "x_sc2", "x_mu1", "x_mu2");
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 아직 장면이 없거나 꺼 둔 소리. 테스트판은 파일 512개까지라 올리지 않음. 장면을 넣으면 여기서 빼고 파일도 같이 올릴 것 */
-  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|h_roof\d|h_lift|h_peek|h_pull\d|h_slam|h_claw\d|h_land|h_choke|h_shove|h_burst|h_fall|p_hatch|p_rider|k_cr\d|[gm]_slide|j_hang|hrun|hglass|hcue|p_horde|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil|k_(low|rip)|q_\w+|p_(nun|mask|pre4))$/;
+  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|h_roof\d|h_lift|h_peek|h_pull\d|h_slam|h_claw\d|h_land|h_choke|h_shove|h_burst|h_fall|p_hatch|p_rider|k_cr\d|[gm]_slide|j_hang|hrun|hglass|hcue|p_horde|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil|k_(low|rip)|q_(wall|rail)\d|p_(nun|mask|pre4))$/;
   /* 값은 모두 여기서 바꿈 */
   const K = {
     step: { near: 1, far: .24, pow: 1.5, lp: [1000, 9000], wet: [.7, .12], max: 9.5 },      // far 복도 끝의 크기 · lp 먹먹함(1000 아래로 내리면 휴대폰에서 안 들림) · wet 울림

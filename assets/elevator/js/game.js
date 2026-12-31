@@ -538,9 +538,9 @@
   }
   /** 뚫린 천장(js/breach.js) 밑으로 주민이 걸어옴(화면팀 15). 층 목록: "H:nurse", "M:이름:breakceil". 바로 나오는 판은 주민이 막 지나간 뒤에 뚫리며 나오고, 나중에 나오는 판은 먼저 구멍이 나고 주민이 그 밑을 지나옴.
      귀신은 주민이 구멍을 지난 뒤에만 나오므로 태울 수 있고, 태우고도 닫을 시간이 남음. 가끔은 주민이 탄 뒤에야 나옴. 어려 보이는 주민과 강아지 주인은 쓰지 않음. 태웠으면 true, 두고 왔으면 false(구멍만 보고 닫은 것도), 뚫리기도 주민이 보이기도 전에 닫았으면 null */
-  async function broken(who, kind) {
+  async function broken(who, kind, from = "ceil") {
     const me = g, B = EV.breach, gone = () => g !== me || g.over; if (/^(doyun|walker)$/.test(who || "")) who = null; A.empty(); if (await shutIn(rnd(.5, 1.1)) || gone()) return null;
-    const b = B.start("ceil", clock, { soft, calm }), lead = B.len("ceil"), w = b.wait, look = B.look && B.look[kind]; let f = null; if (look) b.man = (R, k) => look(R, k, b);
+    const b = B.start(from, clock, { soft, calm }), lead = B.len(from), w = b.wait, look = B.look && B.look[kind]; let f = null; if (look) b.man = (R, k, o, top) => look(R, k, b, top);
     if (!who) { st.breach = b; await until(() => g.shut || gone() || clock >= b.grab); }
     else {
       f = make(["H", who]); f.balk = 0; f.x = rnd(-.2, .2); f.tx = 0; const v = f.speed * (f.far || 1), after = w > 0 && Math.random() < .2, y1 = after ? 0 : rnd(1.25, 1.85), walk = (f.y - y1) / v, late = rnd(.5, 1.2), never = B.never();          // never 셋 중 하나는 구멍만 나고 끝까지 아무도 안 내려옴(기획팀 1) · y1 주민이 여기까지 오면 나옴 · walk 거기까지 걸리는 초
@@ -552,8 +552,14 @@
         if (g.shut) return !!f.done || !f.on || st.door <= 0 && (f.y > 3.2 || f.hold); return !!f.done && (never || clock >= b.grab);
       });
     }
-    if (gone()) return null; const seen = clock >= b.out && b.man, got = f && (f.born != null || clock >= b.t + lead) ? f.done === "in" : null; if (g.shut || !b.man || b.out === Infinity) { if (seen) { g.pane = true; learn("breakceil"); } return got; }
-    if (B.seize) { st.breach = null; st.hang = null; await B.seize(me, b); } return got;
+    if (gone()) return null; const seen = clock >= b.out && b.man, got = f && (f.born != null || clock >= b.t + lead) ? f.done === "in" : null; if (g.shut || !b.man || b.out === Infinity) { if (seen) { g.pane = true; learn("break" + from); } return got; }
+    await burstIn(me, b, "break" + from); return got;
+  }
+  /** 뚫고 나온 것 앞에서 못 닫았을 때: 0.2초에 문을 넘어 들어오고 암전 */
+  async function burstIn(me, b, kind) {
+    g.over = true; g.miss++; g.mon = null; btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); const B = EV.breach;
+    if (soft) { A.bad(g.miss, true, true, "ceil"); await wait(.3); } else { b.rush = clock; A.pounce("ceil"); jolt(1); navigator.vibrate && navigator.vibrate([90, 40, 220]); await wait(B.RUSH); } if (g !== me) return;
+    blink = 1; st.cab = 0; await wait(TN.hang.black); if (g !== me) return; st.breach = null; EV.pounce.still = B.still($("#cv"), b.kind, S.img(b.kind === "ceil" ? "br:drop" : "br:rise")); blink = 0; lose(kind);
   }
   /** 떼도 승강기가 닿기 전부터 서 있음 */
   const crowd = (acts) => (g.pack = acts && /^Z/.test(acts[0]) ? EV.horde.pack(-PANE()) : null);
@@ -567,6 +573,7 @@
       if (g.shut) { if (k === "H") gone.push(a); continue; }
       if (how === "tail" && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
       if (how === "linger") { A.empty(); if (await shutIn(rnd(...EV.EASY.lull.late))) { if (g.over) return; continue; } }          // 빈 복도인 줄 알았는데 늦게 옆문에서 나오는 진짜 주민. 나오기 전에 닫으면 두고 온 사람으로 세지 않음
+      if (how === "breakfloor") { await broken(null, a, "floor"); if (g.over) return; continue; }          // 바닥은 주민 없이, 뚫리자마자 나옴
       if (how === "breakceil" || k === "H" && /:breakceil$/.test(acts[i + 1] || "")) { const h = k === "H" ? a : null, got = await broken(h, h ? acts[++i].split(":")[1] : a); if (g.over) return; if (h && got === false) gone.push(h); continue; }
       if (/^(hang|bend|lean|peek)$/.test(a)) { await { hang: hanging, bend: bending, lean: leaning, peek: leaning }[a](a); if (g.over) return; continue; }
       if (k === "E") { g.idle = clock + 1.2; A.empty(); if (a === "red") EV.red.far(); else if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }

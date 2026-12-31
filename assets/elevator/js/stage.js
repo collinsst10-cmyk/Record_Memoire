@@ -167,6 +167,7 @@ EV.stage = (function () {
   need.push(...["crawl", "crawl-reach", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
   need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:guard-z", "img/who/guard-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
   /* 그림체가 정해지면 넣을 것: mask-m1 · mask-m2(looks 에 mask) · mover-m1 · jogger-z */
+  need.push(["br:drop", "img/breach/drop.webp"], ["br:rise", "img/breach/rise.webp"]);          // 천장 · 바닥을 뚫고 나온 사람(js/breach.js)
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   const first = ([n]) => /^(cab|door|mid)$/.test(n) || n.startsWith(tallNow ? "h01t" : "h01w");
@@ -381,7 +382,7 @@ EV.stage = (function () {
   /** 뚫린 천장 · 바닥(js/breach.js). 구멍 속 → 뒤쪽 조각 → 뚫고 나온 사람(man 이 있으면) → 앞쪽 조각 → 먼지 */
   function breach() {
     const b = st.breach, A = EV.breach, C = (2.6 - EH) * kyOf(), X = WALL * KX; if (!b.B) b.B = A.make(b.kind, C, b.seed); const B = b.B, u = st.t - b.t; if (u < 0) return; const R = B.last; if (!R) return;
-    const light = (y) => { const L = lit(y); return Math.min(1.1, .04 + (L[0] + L[1] + L[2]) / 3 * .9); }, V = A.mesh(B, E, light);
+    const light = (y) => { const L = lit(y); return Math.min(1.1, (R.gap ? .008 : .04) + (L[0] + L[1] + L[2]) / 3 * .9); }, V = A.mesh(B, E, light);
     const tris = (a) => { if (!a.length) return; const p = pShard, u = p.u; gl.useProgram(p.p); for (let i = 0; i < 6; i++) { bind(HN + i, i); gl.uniform1i(u["a" + i], i); } gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
       gl.uniform1fv(u.l, st.light); gl.uniform1f(u.gr, (st.grey || 0) * HUE); gl.uniform4fv(u.art, art4); gl.uniform3fv(u.tint, st.tint); gl.uniform4f(u.geo, (DW + 2 * M) * KX, DH + 2 * M, (DH + M - EH) / (DH + 2 * M), 0); gl.uniform1f(u.ky, kyOf()); gl.uniform1f(u.up, UP); gl.uniform4f(u.vp, (CX + st.sx * S) / W * 2 - 1, 1 - (CY - (EH + st.sy) * S) / H * 2, S / W * 2, S / H * 2);
       gl.drawArrays(gl.TRIANGLES, 0, a.length / 8); gl.disableVertexAttribArray(1); };
@@ -389,7 +390,7 @@ EV.stage = (function () {
     if (Math.abs(R.lamp) > .004) { const a = [], w = .78, n = 12, m = 6, Y = lampsAt(); for (const [y0, k, h] of [[Y[0], 1, .4], [Y[1], .6, 1.1]]) { const at = (i, j) => { const x = (i / n * 2 - 1) * w, y = (j / m * 2 - 1) * h, q = (1 - (x / w) ** 2) * (1 - (y / h) ** 2); return [[x + R.lamp * .06 * k * Math.sqrt(q), y0 + y, C - Math.abs(R.lamp) * .02 * q], [x, y0 + y, C]]; }; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (const [p, s] of [at(i, j), at(i + 1, j), at(i, j + 1), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1)]) a.push(...p, 1, ...s, 0); } tris(a); }
     use(pBlob, quad); const spot = (x, y, z, w, h, c, o) => { const k = E / (E + y); gl.uniform4fv(pBlob.u.r, rect(x - w, z + EH - h, x + w, z + EH + h, k)); gl.uniform4f(pBlob.u.k, c[0], c[1], c[2], o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     if (b.kind === "ceil") spot(0, B.H.y - .2, -EH, .6, .16, [0, 0, 0], .5 * Math.min(1, u / .8)); for (const [x, y, w, o] of V.shade) spot(x, y, -EH, w * 1.5, w * .4, [0, 0, 0], o);
-    tris(V.hole); tris(V.back); if (b.man && R.man >= 0) b.man(R, { lit, rect, pic, kyOf, C }); tris(V.front);
+    tris(V.hole); tris(V.back); const K = b.man && R.man >= 0 && { t: st.t, lit, light, rect, pic, spot: (...a) => { use(pBlob, quad); spot(...a); }, kyOf, C, EH, lintel: TOP - EH }; if (K) b.man(R, K, b, false); tris(V.front); if (K) b.man(R, K, b, true);
     use(pBlob, quad); for (const p of B.puffs) { const e = B.t - p.t; if (e < 0 || e > p.l) continue; const q = 1 - Math.exp(-e * 2.6), y = Math.max(.35, p.c[1] + p.v[1] * q / 2.6), z = Math.max(-1.45, p.c[2] + p.v[2] * q / 2.6 * 1.6), r = p.s + p.g * q, l = light(y); spot(p.c[0] + p.v[0] * q / 1.6, y, z, r, r * .8, [.3 * l + .03, .3 * l + .03, .27 * l + .03], p.a * Math.min(1, e / .05) * (1 - e / p.l) ** 1.5); }
   }
   /** 문 바로 앞의 코앞 그림(튀어나오는 순간). 승강기 안 불빛만 받고 등이 꺼지면 같이 안 보임. 들어오는 두 장에는 옅은 자취 */
@@ -402,8 +403,8 @@ EV.stage = (function () {
   const bits = (k) => { const px = dot / S; return { hw: Math.round(DW * KX / 2 / px), top: Math.round(TOP / px), o: st.door * DW * KX / 2 / px, w: cv.width, h: cv.height, x0: -CX / S / px, z1: CY / S / px, cab: st.cab, k,
     tex: (n, i) => { up(n, i); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); }, has: (n) => !!tex[n], pic: (n, x, z, w, h, k, a = 1, u0 = 0, u1 = 1, v1 = 1) => pic(n, x * px, z * px, (x + w) * px, (z + h) * px, u0, u1, k, a, v1) }; };
   const nearHas = (k) => !!tex["near:" + k];
-  function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1, v1 = 1) {
-    use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, v1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1, v1 = 1, v0 = 0) {
+    use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, v1, u1, v0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   /** 화면 px 자리에 그림 */
   const at = (n, x, y, w, h, k) => pic(n, (x - CX) / S, (CY - y - h) / S, (x + w - CX) / S, (CY - y) / S, 0, 1, k);

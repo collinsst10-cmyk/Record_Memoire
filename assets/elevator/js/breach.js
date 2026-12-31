@@ -75,11 +75,14 @@ EV.breach = (function () {
     /* 늦게 나오는 판: 아무 때나 부스러기가 조금씩. 나오기 직전이라고 더 떨어지지 않으므로 신호가 되지 않음 */
     if (w && since > 1 && since < w) { if (B.next == null) B.next = 1.1 + 1.6 * B.R(); if (since > B.next) { B.next = since + .7 + 2.4 * B.R(); spill(B, 5 + ((B.R() * 7) | 0), 0); late(B, o, "grain"); } }
     if (w && since >= w && !B.came) { B.came = true; spill(B, soft ? 14 : 34, 1.6); late(B, o, "out"); }
+    /* 다가오는 소리: 천장은 등이 꺼지는 딸깍, 그 뒤로는 손이 닿을 때마다 하나씩 */
+    if (o.man && !o.rush) { const e = since - w, A = EV.sound, p = ceil ? (e - CUT[1]) / (END - CUT[1]) : (e - .7) / (END - .7); if (A && ceil && e >= CUT[0] && !B.off && !o.calm && !o.soft) { B.off = 1; A.cut && A.cut(CUT[1] - CUT[0]); } if (A && p > 0 && p < 1 && !(ceil && (o.calm || o.soft))) { const i = Math.floor(p * 4); if (i !== B.step) { B.step = i; A.paw && A.paw((ceil ? 1.1 : 1.4) * (1 - p) + NEAR * p, { x: i % 2 ? .3 : -.3 }); } } }
     const k = B.broke ? ss(since / .1) : 0;
     const lamp = ceil ? (B.t < .1 ? 0 : .8 * Math.exp(-(B.t - .1) * .9) * Math.sin((B.t - .1) * 9)) + (since > 0 ? 1.7 * Math.exp(-since * .8) * Math.sin(since * 10) : 0) : 0;
     /* 어두워지는 것은 1초에 두 번까지, 흔들림은 1초에 한 번 반쯤(세 번을 넘기지 말 것) */
     const f = o.calm ? 1 : since >= 0 && since < .16 ? .45 : ceil && ((B.t > .13 && B.t < .2) || (B.t > .74 && B.t < .84)) ? .6 : 1;
-    return B.last = { heave, k, lamp, light: [f * (o.calm ? 1 : 1 + .12 * lamp), f, 1, 1, 1], open: B.broke, since, man: since - w };
+    const e = since - w, gap = ceil && o.man && !o.calm && !o.soft && e >= CUT[0] && e < CUT[1];          // 매달린 채 등이 한 번 꺼지고, 켜지면 문 위까지 와 있음
+    return B.last = { gap, heave, k, lamp, light: gap ? [.03, .03, .03, .03, .03, .03] : [f * (o.calm ? 1 : 1 + .12 * lamp), f, 1, 1, 1], open: B.broke, since, man: since - w };
   }
   /** 삼각형 목록으로: 점마다 [x, y, z, 밝기, 원래 x, y, z, 겉면이면 0 · 깨진 콘크리트면 그 색]. light(y) 그 깊이의 밝기 */
   function mesh(B, E, light) {
@@ -111,5 +114,29 @@ EV.breach = (function () {
     }
     const Y = B.H.y; for (const [y, O] of many) { const D = y >= Y - (ceil ? 0 : .05) ? V.back : V.front; for (const v of O) D.push(v); } return V;
   }
-  return { start, never, cue, T, LATE, HOLE, make, run, mesh, len };
+  /* ---- 뚫고 나온 사람(그림 280-1 · 281-2, img/breach/, 굽는 코드 scripts/elevator/breach_people.py). 한 장에 두 칸: 몸 | 천장 · 바닥을 짚은 손(부서진 조각 위에 얹힘) ----
+   * m 점 하나의 크기(m) · row 천장(바닥) 높이에 오는 줄 · face 얼굴 가운데 줄 · y 처음 나온 자리 · grip 손이 짚는 때(그 전에는 구멍 속) */
+  const CUT = [1.05, 1.23], COLS = 219, ROWS = 292, MAN = { ceil: { tex: "br:drop", m: .0037, row: 41, face: 165, y: 2.1 }, floor: { tex: "br:rise", m: .0036, row: 211, face: 99, y: 1.4 } }, NEAR = .35, END = LATE.up + LATE.stay;
+  /** 다가오는 정도 0~1. 네 번에 나눠 울컥울컥, 그 사이에도 멈추지는 않음 */
+  const drag = (p) => { p = Math.max(0, Math.min(1, p)); const n = 4, i = Math.min(n - 1, Math.floor(p * n)), f = p * n - i; return { q: .35 * p + .65 * (i + ss(f / .6)) / n, bob: Math.sin(Math.PI * Math.min(1, f / .6)), i, side: i % 2 ? 1 : -1 }; };
+  /** R 지금(run) · K stage.js 가 주는 자(C 천장 · lintel 문 위 끝 · light · pic · rect · spot, 눈이 0) · top 앞쪽 조각 위에 그리는 차례인지 */
+  function person(R, K, b, top) {
+    const M = MAN[b.kind], ceil = b.kind === "ceil", u = R.man, calm = b.soft || b.calm, up = 1 - Math.pow(1 - Math.min(1, u / LATE.up), 2), rush = b.rush == null ? 0 : Math.min(1, (K.t - b.rush) / RUSH); let y = M.y, d = (1 - up) * 1.02, x = 0, line = ceil ? K.C : FLOOR, k, over = false;
+    if (ceil) {
+      if (u < CUT[1] || calm) { const s = Math.max(0, u - LATE.up); d -= .13 * ss(s / 1.1) + (calm ? .1 * ss((s - 1) / 1.6) : 0); x = .022 * Math.sin(s * 5.2) * ss(s / .2); k = 1.9 / (1.9 + y); line = K.C * k; }
+      else { const g = drag((u - CUT[1]) / (END - CUT[1])); y = 1.1 + (NEAR - 1.1) * g.q; k = 1.9 / (1.9 + y); line = K.lintel + .06 - .05 * g.bob * k; x = .03 * g.side * g.bob; over = true; }
+      if (rush) { k += (1.45 - k) * rush * rush; line -= .32 * rush; over = true; }
+    } else {
+      const p = (u - .7) / (END - .7), g = drag(calm ? p * .5 : p); d -= .03 * Math.sin(Math.PI * Math.min(1, Math.max(0, u - LATE.up) / .5)); if (p > 0) { y = M.y + (NEAR - M.y) * g.q; d -= .035 * g.bob; x = .025 * g.side * g.bob; over = y < 1.24; } k = 1.9 / (1.9 + y); line = FLOOR * k; if (rush) { k += (2 - k) * rush * rush; line += (FLOOR - line) * rush; }
+    }
+    if (over !== !!top && (over || top && d > .02)) return; const s = M.m * k, lum = K.light(y), L = lum < .1 ? lum : Math.min(1, .24 + lum * .8 + .1 * rush), z1 = line + (ceil ? 1 : -1) * d * k + M.row * s, h = ROWS * s, w = COLS * s, xc = x * k, E0 = K.EH;
+    /* 몸은 구멍 안쪽으로 조금만 보이게 자름(그보다 깊은 곳은 앞쪽 조각이 못 가림) */
+    const layer = (n, a, z) => { a = Math.max(0, a); z = Math.min(1, z); if (z > a) K.pic(M.tex, xc - w / 2, E0 + z1 - h * z, xc + w / 2, E0 + z1 - h * a, n / 2, (n + 1) / 2, L, 1, z, a); };
+    const cutTop = over ? 0 : ceil ? (z1 - (K.C + (d > .3 ? .04 : .2)) * k) / h : 0, cutEnd = ceil ? 1 : (z1 - (over ? line - .004 * k : (FLOOR - (d > .015 ? .045 : .09)) * k)) / h;
+    if (over || !top) { if (!ceil && over) K.spot(x, y - .04, FLOOR + .02, .42, .07, [0, 0, 0], .75); layer(0, cutTop, cutEnd); if (!ceil && over && !rush) for (const [w, h, a] of [[.24, .05, .8], [.3, .09, .6]]) K.spot(x, y - .01, FLOOR + .015 - d, w, h, [0, 0, 0], a); } if (over || top || d > .02) layer(1, 0, over || d <= .02 ? 1 : cutEnd);
+  }
+  const RUSH = .2, look = { drop: person, rise: person };
+  /** 결과 화면 뒤에 깔리는 멈춘 그림: 어둠 속 얼굴 */
+  function still(cv, kind, img) { if (!img) return null; const M = MAN[kind], c = document.createElement("canvas"), g = c.getContext("2d"), s = Math.max(1, Math.round(cv.width / 150)); c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, COLS, ROWS, Math.round(c.width / 2 - 109 * s), Math.round(c.height * .3 - M.face * s), COLS * s, ROWS * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
+  return { start, never, cue, T, LATE, HOLE, RUSH, CUT, END, make, run, mesh, len, look, still, drag };
 })();
