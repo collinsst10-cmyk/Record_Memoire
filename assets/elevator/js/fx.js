@@ -84,7 +84,7 @@ EV.fx = (function () {
     return u > 2.6;
   }
   /** 유리 앞에 선 사람의 입 높이에 피를 토함(캐릭터팀 7). 자국은 marks.js 의 vomit */
-  function spew(f) { const W = win(), s = f.x < 0 ? -1 : 1, top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3; EV.marks.add("vomit", { side: s < 0 ? "L" : "R", x: Math.max(.2, Math.min(.8, (f.x - (s * W.x - W.w / 2)) / W.w)), y: (top - f.h * .85) / (top - low), k: f.spewed ? .7 : 1 }); f.spewed = true; }
+  function spew(f) { const W = win(), s = f.x < 0 ? -1 : 1, top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3; EV.marks.add("vomit", { side: s < 0 ? "L" : "R", x: Math.max(.2, Math.min(.8, (f.x - (s * W.x - W.w / 2)) / W.w)), y: (top - f.h * .85) / (top - low), k: f.spewed ? .7 : 1, sheer: f.sheer }); f.spewed = true; }
   /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
   function claw(f, r, t) {
     if (f.rig === "mover") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
