@@ -11,7 +11,7 @@
 <link rel="preload" as="image" fetchpriority="high" href="img/screen/front.webp?v=1" media="(orientation: portrait)">
 <link rel="preload" as="image" fetchpriority="high" href="img/screen/front-w.webp?v=1" media="(orientation: landscape)">
 <link rel="preload" as="image" fetchpriority="high" href="img/who/park-b.webp?v=93">
-<link rel="stylesheet" href="css/game.css?v=85">
+<link rel="stylesheet" href="css/game.css?v=86">
 </head>
 <body data-mode="load">
 <canvas id="cv" aria-label="엘리베이터 안에서 본 복도"></canvas>
@@ -21,12 +21,13 @@
 <p id="hint" role="status" hidden></p>
 <header id="top"><button id="pause" aria-label="잠시 멈춤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><p id="count"></p></header>
 <div id="cctv" role="img" hidden></div>
-<div id="ctl"><button id="close" aria-disabled="true" aria-label="문 닫기"></button></div>
+<div id="ctl"><button id="close" aria-disabled="true" aria-label="문 닫기"></button><div id="duo" hidden></div></div>
+<div id="duo-wait" role="status" hidden><p></p><div hidden><button class="bt" data-alone>혼자 이어 하기</button><button class="bt bt--t" data-quit>처음으로</button></div></div>
 <canvas id="front" aria-hidden="true"></canvas>
 <main id="home">
   <h1><canvas id="logo" aria-hidden="true"></canvas><canvas id="bleed" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
   <p class="hm__p">문이 열리면 사람인지부터 보세요.</p>
-  <nav><button class="bt bt--go" data-go="easy">시작</button></nav>
+  <nav><button class="bt bt--go" data-go="easy">혼자 하기</button><button class="bt bt--go" data-go="duo">함께 하기</button></nav>
   <button id="eased" hidden><span>무서운 연출이 줄어 있어요</span><b>원래대로</b></button>
   <p id="rec" hidden></p>
   <div class="hm__s"><button id="opt" aria-haspopup="dialog">설정</button><a href="../../index.html#playroom">놀이 공간</a></div>
@@ -39,14 +40,14 @@
 <div id="load" role="status"><span>불러오는 중</span></div>
 <script>try { localStorage.getItem("ev") } catch (e) { Object.defineProperty(window, "localStorage", { value: { getItem: () => null, setItem() {} } }) }</script>
 <script src="js/rig.js?v=85"></script>
-<script src="js/data.js?v=85"></script>
+<script src="js/data.js?v=86"></script>
 <script src="js/cab.js?v=85"></script>
 <script src="js/door.js?v=85"></script>
 <script src="js/rust.js?v=85"></script>
 <script src="js/blood.js?v=85"></script>
 <script src="js/marks.js?v=85"></script>
 <script src="js/touch.js?v=85"></script>
-<script src="js/finger.js?v=85"></script>
+<script src="js/finger.js?v=86"></script>
 <script src="js/glass.js?v=85"></script>
 <script src="js/taken.js?v=85"></script>
 <script src="js/button.js?v=85"></script>
@@ -77,6 +78,7 @@
 <script src="js/meter.js?v=85"></script>
 <script src="js/end.js?v=85"></script>
 <script src="js/front.js?v=85"></script>
-<script src="js/game.js?v=85"></script>
+<script src="js/duo.js?v=86"></script>
+<script src="js/game.js?v=86"></script>
 </body>
 </html>
