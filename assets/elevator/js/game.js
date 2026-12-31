@@ -78,7 +78,7 @@
       if (f.y <= SILL) { caught("horde"); if (!soft && A.pounce && !EV.pounce) A.pounce("horde"); } return;          // js/pounce.js 가 있으면 그쪽이 소리를 냄
     }
     const e = H.pile(f, clock - f.t0, dt, soft), sd = f.x < 0 ? "L" : "R"; if (!e) return; if (!z.hit) { z.hit = clock; if (A.horde) A.horde("glass", 0, soft); }
-    if (e === "vomit") { EV.fx.spew({ x: X + (f.who === "bite-5" ? .1 : -.1), h: 1.66 }, soft); A.retch ? A.retch(soft) : A.play("blood1", { vol: soft ? .3 : .85, rate: .8 }); EV.door.hit(clock, soft ? .15 : .35, { x: sd === "L" ? -1 : 1, soft }); return; }
+    if (e === "vomit") { EV.fx.spew(f, soft); A.retch ? A.retch(soft) : A.play("blood1", { vol: soft ? .3 : .85, rate: .8 }); EV.door.hit(clock, soft ? .15 : .35, { x: sd === "L" ? -1 : 1, soft }); return; }
     if (e === "hit") { const k = f.n < 2; EV.door.hit(clock, k ? 1 : .5, { x: sd === "L" ? -1 : 1, soft }); A.slam(soft ? 0 : k ? 2 : 1, k ? .1 : .45, k ? "slide" : "horde"); if (!soft) { jolt(k ? 1 : .4); if (k && navigator.vibrate) navigator.vibrate(60); } return; }
     if (e === "smear") { EV.fx.prints(f, f.arm, { blood: true, slide: .3, slow: 2.2 }); A.slam(soft ? 0 : 1, .3, "horde"); return; }          // 토한 뒤 처음 짚는 손은 피 묻은 자국을 끌며 내려감
     if (f.n < 4) { A.tap ? A.tap(0, 1) : 0; if (!soft && f.n < 2) { EV.door.hit(clock, .22, { x: sd === "L" ? -1 : 1 }); A.slam(0, .55, "horde"); } }
