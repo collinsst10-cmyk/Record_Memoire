@@ -7,7 +7,7 @@
  */
 window.EV = window.EV || {};
 EV.taken = (function () {
-  const SAFE = ["doyun", "walker"], IMG = { palm: "glass-palm", grab: "hand", wrap: "gap-hand" }, BACK = {}, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
+  const SAFE = ["doyun", "walker"], IMG = { palm: "glass-palm", grab: "hand", arm: "../pounce/noface-arm" }, BACK = {}, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
   /* 첫 번째 · 두 번째부터(초). cut [어두워지는 때, 길이] 뒤에 차례로 잡힘 · 가까이 끌림 · 멀리 끌림 · 빈 복도 */
   const T = [
     { hit: [[0, 1], [.14, 1], [.28, 1], [.42, 1], [.56, 1], [.7, 1], [.84, 1]], cut: [[1, .15], [1.65, .11], [2.2, .11], [2.75, .22]], end: 4.3 },
@@ -20,7 +20,8 @@ EV.taken = (function () {
     await Promise.all(Object.keys(EV.EASY.people).filter((n) => !SAFE.includes(n)).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { A.back[n] = i; ok(); }; i.onerror = ok; i.src = `img/${BACK[n] || "who/" + n + "-b"}.webp?v=1`; })));
     /* 위에서 움켜쥔 손(목줄 아래만) · 뒤에서 감아 나온 손가락 넷(마디까지 또렷하게, 뿌리 쪽은 뒤로 돌아가며 어두움). 문을 잡는 손과 같은 핏기 없는 잿빛 */
     const a = A.grab, y0 = a.h * .385, c = G().mk(a.w, a.h - y0), g = g2(c); g.drawImage(a.img, 0, -y0); dead(c, 1.02); g.globalCompositeOperation = "source-atop"; const q = g.createLinearGradient(0, 0, 0, c.height); q.addColorStop(0, "rgba(3,4,4,1)"); q.addColorStop(.2, "rgba(3,4,4,.6)"); q.addColorStop(.42, "rgba(3,4,4,0)"); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); A.hand = c;
-    const b = A.wrap, d = G().mk(b.w, b.h), e = g2(d); e.drawImage(b.img, 0, 0); dead(d, 1.02); e.globalCompositeOperation = "source-atop"; const r = e.createLinearGradient(0, 0, b.w, 0); r.addColorStop(.45, "rgba(3,4,4,0)"); r.addColorStop(1, "rgba(3,4,4,.95)"); e.fillStyle = r; e.fillRect(0, 0, b.w, b.h); A.curl = d;
+    /* 뒤에서 돌아 나온 팔: 어두운 소매에서 손목 · 손등 · 손가락까지 한 그림. 소매는 어깨 뒤로 가며 어둠에 묻힘 */
+    const b = A.arm, d = G().mk(b.w, b.h), e = g2(d); e.drawImage(b.img, 0, 0); dead(d, 1.05); e.filter = "grayscale(.85) brightness(.62)"; e.drawImage(b.img, 0, 0, b.w, b.h * .56, 0, 0, b.w, b.h * .56); e.filter = "none"; e.globalCompositeOperation = "destination-out"; const r = e.createLinearGradient(0, 0, 0, b.h * .3); r.addColorStop(0, "rgba(0,0,0,1)"); r.addColorStop(1, "rgba(0,0,0,0)"); e.fillStyle = r; e.fillRect(0, 0, b.w, b.h); A.reach = d;
   }
   /** 죽은 살: 색을 거의 빼고 마디 · 주름의 명암을 거칠게 */
   function dead(c, k) { const g = c.getContext("2d", { willReadFrequently: true }), m = g.getImageData(0, 0, c.width, c.height), d = m.data, W = c.width; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, x = i / 4 % W, y = i / 4 / W | 0, v = 255 * k * Math.pow(l / 235, 2.5) * .66 * (.82 + .36 * G().noise(x / 7, y / 7)); d[i] = v + (d[i] - l) * .06; d[i + 1] = v * .99 + 1; d[i + 2] = v * .9; } g.putImageData(m, 0, 0); }
@@ -50,18 +51,16 @@ EV.taken = (function () {
   /* ---------- 장면 ---------- */
   /** 손 하나. (x, z) 손가락 뿌리의 자리(m) · s 손 길이(m) · rot 0 이면 손가락이 아래 */
   function hand(g, w, h, x, z, y, s, rot, flip, k = 1, sq = 1) { const [X, Y, m] = spot(P.pane, x, z, y), L = s * m * w, W = L * A.hand.width / A.hand.height * sq; g.save(); g.translate(X * w, Y * h); g.rotate(rot); if (flip) g.scale(-1, 1); g.imageSmoothingQuality = "high"; g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = L * .09; g.filter = `brightness(${k})`; g.drawImage(A.hand, -W / 2, -L * .42, W, L); g.restore(); }
-  /** 몸 뒤에서 감아 나온 손가락 넷. (x, z) 손가락 끝마디의 자리 · s 네 손가락의 폭(m) · flip 이면 왼쪽에서 */
-  function curl(g, w, h, x, z, y, s, rot, flip) { const [X, Y, m] = spot(P.pane, x, z, y), H = s * m * w, W = H * A.curl.width / A.curl.height * 1.25; g.save(); g.translate(X * w, Y * h); g.rotate(rot); if (flip) g.scale(-1, 1); g.imageSmoothingQuality = "high"; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = H * .1; g.drawImage(A.curl, -W * .3, -H / 2, W, H); g.restore(); }
-  /** 눈가의 그늘 */
-  function shade(g, w, h, x, H, a) { for (const o of [-1, 1]) { const [X, Y, m] = spot(P.pane, x + o * .027 * H, H * (EYES[P.who] || .904), .1), r = .03 * H * m * w, q = g.createRadialGradient(X * w, Y * h, 0, X * w, Y * h, r); q.addColorStop(0, `rgba(4,4,4,${a})`); q.addColorStop(.5, `rgba(4,4,4,${a * .7})`); q.addColorStop(1, "rgba(4,4,4,0)"); g.fillStyle = q; g.fillRect(X * w - r, Y * h - r, r * 2, r * 2); } }
+  /** 뒤에서 나온 팔. (x, z) 손등 가운데의 자리 · s 손목에서 손끝(m) · rot 0 이면 손가락이 아래. 밑에 눌린 그늘이 짐 */
+  function reach(g, w, h, x, z, y, s, rot, flip, sq = .74) { const [X, Y, m] = spot(P.pane, x, z, y), L = s * m * w / .44, W = L * A.reach.width / A.reach.height * sq; g.save(); g.translate(X * w, Y * h); g.rotate(rot); if (flip) g.scale(-1, 1); g.imageSmoothingQuality = "high"; for (const [b, o] of [[.07, .03], [.02, .008]]) { g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = L * b; g.shadowOffsetY = L * o; g.drawImage(A.reach, -W / 2, -L * .74, W, L); } g.restore(); }
   /** 허리 아래는 어둠에 잠김(윗옷 끝과 다리가 한 덩어리로 이어짐) */
-  function sunk(g, w, h, k) { const Y = (z) => spot(P.pane, 0, z * P.h, .1)[1] * h, a = Y(.62), b = Y(.36), q = g.createLinearGradient(0, a, 0, b); q.addColorStop(0, "rgba(3,4,4,0)"); q.addColorStop(.42, `rgba(3,4,4,${.8 * k})`); q.addColorStop(1, `rgba(3,4,4,${.96 * k})`); g.fillStyle = q; g.fillRect(0, a, w, h - a); }
-  /** 1 창에 붙은 채 잡힘. 머리를 움켜쥔 손과 입을 덮은 손. 주민의 두 손은 유리에 그대로 */
+  function sunk(g, w, h, k) { const Y = (z) => spot(P.pane, 0, z * P.h, Math.max(.1, P.f.y))[1] * h, a = Y(.66), b = Y(.36), q = g.createLinearGradient(0, a, 0, b); q.addColorStop(0, "rgba(3,4,4,0)"); q.addColorStop(.55, `rgba(3,4,4,${.9 * k})`); q.addColorStop(1, `rgba(3,4,4,${.96 * k})`); g.fillStyle = q; g.fillRect(0, a, w, h - a); }
+  /** 1 잡힌 순간. 한 팔은 어깨 뒤에서 돌아와 입을 덮고, 한 손은 반대쪽 어깨를 움켜쥠. 몸은 뒤로 젖혀지고 손바닥은 유리에서 떨어짐(tick) */
+  const LEAN = .03, BACK_Y = .3;
   function held(g, w, h) {
-    const H = P.h, s = P.i ? 1 : -1, x = P.x, u = P.t - P.at, j = .004 * Math.sin(u * 47), y = .1;
-    shade(g, w, h, x, H, .62);
-    hand(g, w, h, x - s * .01, H * .985 + j, y, .19, s * .14, s < 0, 1, .82);
-    curl(g, w, h, x - s * H * .006, H * .86 - j, y, .15, s * .12, s < 0); curl(g, w, h, x - s * H * .034, H * .812 + j, y, .15, -s * .2, s > 0);
+    const H = P.h, d = P.i ? -1 : 1, u = P.t - P.at, j = .004 * Math.sin(u * 47), y = P.f.y - .1, x = P.f.x + d * LEAN * 2.4;          // d 젖혀지는 쪽
+    hand(g, w, h, x - d * .15, H * .8 - j, y, .19, d * .12, d > 0, 1, .74);
+    reach(g, w, h, x + d * .025, H * .848 + j, y, .19, d * 1.8, d < 0, .6);
   }
   const side = (y) => P.x * (1 + y / S().geo().E * .9);          // 그 깊이에서 창 가운데로 보이는 자리
   /** 바닥에 엎드려 끌려감. y0 머리의 깊이 · one 한 팔만 뻗음 · sk 발 쪽이 옆으로 비껴난 정도(m) · L 밝기 */
@@ -82,7 +81,7 @@ EV.taken = (function () {
     g.restore();
   }
   /** 끌고 가는 것: 발치의 어둠. 형체는 보이지 않고 눈빛 둘만 */
-  function eyes(g, w, h, x, y, k) { const [X, Y, m] = spot(P.pane, x, 1.9, y), r = Math.max(1.6, .013 * m * w); for (const s of [-1, 1]) { const a = X * w + s * .038 * m * w, e = g.createRadialGradient(a, Y * h, 0, a, Y * h, r * 2.6); e.addColorStop(0, `rgba(196,206,190,${.8 * k})`); e.addColorStop(.3, `rgba(120,130,118,${.3 * k})`); e.addColorStop(1, "rgba(60,70,60,0)"); g.fillStyle = e; g.fillRect(a - r * 3, Y * h - r * 3, r * 6, r * 6); } }
+  function eyes(g, w, h, x, y, k) { const [X, Y, m] = spot(P.pane, x, 1.9, y), r = Math.max(1.6, .013 * m * w); for (const s of [-1, 1]) { const a = X * w + s * .038 * m * w, e = g.createRadialGradient(a, Y * h, 0, a, Y * h, r * 2.6); e.addColorStop(0, `rgba(196,206,190,${.9 * k})`); e.addColorStop(.3, `rgba(120,130,118,${.3 * k})`); e.addColorStop(1, "rgba(60,70,60,0)"); g.fillStyle = e; g.fillRect(a - r * 3, Y * h - r * 3, r * 6, r * 6); } }
   /** 복도 안쪽은 어둠에 잠김. y 보다 먼 바닥부터 위로 */
   function gloom(g, w, h, y, a) { const Y = spot(P.pane, 0, 0, y)[1] * h, q = g.createLinearGradient(0, Y - h * .1, 0, Y + h * .05); q.addColorStop(0, `rgba(2,3,3,${a})`); q.addColorStop(1, "rgba(2,3,3,0)"); g.fillStyle = q; g.fillRect(0, 0, w, h); }
 
@@ -93,10 +92,10 @@ EV.taken = (function () {
     if (n < 1) while (C.hit[P.hits] && t >= C.hit[P.hits][0]) { P.hits++; const [x, y] = spot(i, P.x, P.h * .87, .13); E.breath(i, x, y + .03, .5, .15); print(P.hits % 2); }
     if (n >= 1 && go(1, "grip")) { print(0); print(1); }
     if (n === 1 && !dark && go(2, "touch")) { P.at = t; for (let j = 0; j < 4; j++) { const [x, y] = spot(i, P.x, P.h * .9, .1); E.rub(i, A.palm, x, y + .02, x, y, 1.15, 0, 0, false); } }          // 김에 가리지 않게
-    if (safe ? n >= 1 : n >= 2) if (!P.gone) { P.gone = true; const b = [0, 1].map((s) => f.palms && f.palms[s] ? EV.touch.box(f, s) : null); st.figs = []; f.y = -9;          // 곁에 서 있던 것도 어둠과 함께 없어짐
+    if (safe ? n >= 1 : n >= 2) if (!P.gone) { P.gone = true; if (P.palms) { f.palms = P.palms; f.x = P.x; f.y = .1; } const b = [0, 1].map((s) => f.palms && f.palms[s] ? EV.touch.box(f, s) : null); st.figs = []; f.y = -9;          // 곁에 서 있던 것도 어둠과 함께 없어짐
       go(3, "yank"); if (!safe) b.forEach((q, s) => { if (q) { let x = q.x, y = q.y; for (let j = 0; j < 9; j++) { const X = q.x + (s ? 1 : -1) * .0028 * j + .004 * Math.sin(j), Y = q.y + .024 * (j + 1); E.rub(i, A.palm, x, y, X, Y, q.w, q.rot, .13 * (1 - j / 10), !s); x = X; y = Y; } } }); }
     if (n === 2 && !dark) go(4, "drag"); if (n === 4 && !dark) go(5, "back");
-    if (n === 1 && !safe) { f.y = .1; f.tilt = -.06 * (i ? 1 : -1); f.breath = .02 * Math.sin(t * 31); }
+    if (n === 1 && !safe) { const s = i ? 1 : -1, u = Math.max(0, t - (P.at || t)); f.y = BACK_Y + .11 * ss(u / .45); f.x = side(f.y - .1) + s * .05; f.tilt = s * .2; f.lean = -s * LEAN; f.pitch = -.12; f.breath = .02 * Math.sin(t * 31); if (f.palms && !P.palms) P.palms = f.palms.map((p) => p && { ...p }); if (P.palms) f.palms = P.palms.map((p, k) => p && { ...p, x: p.x * 1.05, z: p.z + (k === i ? .03 : -.13), f: Math.max(0, f.y - .16 - .05 * k), on: false, k: p.k * .72, rot: (p.rot || 0) + (k ? .2 : -.2) }); }
     st.cab = dark ? P.cab * .12 : n ? P.cab * .72 : P.cab;
     E.show([0, 1].map((k) => [k, (g, w, h, py, up) => {
       P.pane = k; if (dark && P.step < 6) { g.fillStyle = "rgb(1,2,2)"; g.fillRect(0, 0, w, h); return; } if (n < 2 && k === i) sunk(g, w, h, ss(t / .3)); if (safe) return;
