@@ -9,6 +9,7 @@ window.EV = window.EV || {};
 EV.swarm = (function () {
   /* n 마릿수 · size 몸길이 m · speed 초속 m · scout 구멍이 난 뒤 먼저 나오는 것들의 때 · flood 쏟아지기 시작 · pour 쏟아지는 초 · glass 닫힌 유리에 붙는 수 · inside 안으로 들어와 기어오르는 수 */
   const T = {
+    many: 1,          // 마릿수 배율. 많아 보이거나 휴대폰이 버거우면 이 한 줄만 낮춤(.6 이면 열에 여섯)
     rat: { n: 210, size: [.16, .27], speed: [1.5, 2.8], scout: [.55], flood: 1.25, pour: 3.1, glass: 0, inside: 0 },
     roach: { n: 600, size: [.062, .108], speed: [.8, 2.1], scout: [.5, .72, 1.02], flood: 1.45, pour: 3, glass: 110, inside: 3 },
   };
@@ -43,8 +44,9 @@ EV.swarm = (function () {
   /* ---------- 움직임 ---------- */
   function start(kind, clock, o = {}) {
     const K = T[kind], k = o.soft ? .45 : 1, s = { kind, t: clock, from: o.from || "hole", soft: o.soft, calm: o.calm, last: clock, L: [], glass: [], shut: null, born: 0, said: 0, seed: 1 + ((Math.random() * 1e6) | 0) };
-    s.R = () => (s.seed = s.seed * 16807 % 2147483647) / 2147483647; const R = s.R, rr = (a) => mix(a[0], a[1], R()), lead = s.from === "hole" ? EV.breach.len("floor") : 0; s.lead = lead; s.flood = lead + K.flood;
-    const n = Math.round(K.n * k), one = (at, first) => ({ at, first, size: rr(K.size) * (first ? 1.05 : 1), v: rr(K.speed) * (first ? .8 : 1), ph: R() * TAU, seed: R() * 99, tone: .7 + .6 * R(), bend: 0, amp: 1, stop: 0, next: .3 + R() * 2.5, role: R(), h: 0, up: [0, 0, 1], f: [0, -1, 0], p: [0, 0, -9], lift: 0, wob: .5 + R() });
+    s.R = () => (s.seed = s.seed * 16807 % 2147483647) / 2147483647; const R = s.R, rr = (a) => mix(a[0], a[1], R()), lead = s.from === "hole" ? EV.breach.len("floor") : 0; s.lead = lead; s.flood = lead + K.flood; s.roar = s.flood + (s.from === "dark" ? 1.7 : 0);          // roar 쏟아지는 소리: 복도 끝에서 올 때는 가까워질 때쯤
+   
+    const n = Math.round(K.n * k * T.many), one = (at, first) => ({ at, first, size: rr(K.size) * (first ? 1.05 : 1), v: rr(K.speed) * (first ? .8 : 1), ph: R() * TAU, seed: R() * 99, tone: .7 + .6 * R(), bend: 0, amp: 1, stop: 0, next: .3 + R() * 2.5, role: R(), h: 0, up: [0, 0, 1], f: [0, -1, 0], p: [0, 0, -9], lift: 0, wob: .5 + R() });
     K.scout.forEach((d) => s.L.push(one(lead + d, true))); for (let i = 0; i < n; i++) { const e = (i + R()) / n; s.L.push(one(s.flood + K.pour * (e < .75 ? e * .8 : .6 + (e - .75) * 1.6), false)); }          // 처음 넷 가운데 셋은 빽빽하게, 나머지는 드문드문
     return s;
   }
@@ -94,7 +96,7 @@ EV.swarm = (function () {
   }
   /** 닫힌 문의 바깥 유리를 기어오르는 바퀴벌레(배가 보임), 안쪽으로 올라오는 몇 마리(등이 보임). 문 바로 앞의 면(x, z)에서 다님 */
   function pane(s, t, dt, E) {
-    const K = T[s.kind], R = s.R; if (!K.glass) return; if (E.door < .02 && s.shut == null && s.L.some((a) => a.on)) { s.shut = t; const W = E.WIN, n = Math.round(K.glass * (s.soft ? .4 : 1) * cl(.3 + (t - s.t - s.flood) / 1.2));
+    const K = T[s.kind], R = s.R; if (E.door < .02 && s.shut == null && s.L.some((a) => a.on)) { s.shut = t; const W = E.WIN, n = Math.round(K.glass * T.many * (s.soft ? .4 : 1) * cl(.3 + (t - s.t - s.flood) / 1.2));
       for (let i = 0; i < n; i++) { const q = R(), sd = i % 2 ? 1 : -1; s.glass.push({ out: true, at: t + .05 + 1.9 * q, x: sd * (W.x + (R() - .5) * W.w * 1.1), z: W.z0 - .06 - .1 * R(), h: (R() - .5) * .9, size: mix(.06, .1, R()), v: .25 + .5 * R(), ph: R() * TAU, seed: R() * 99, tone: .8 + .4 * R(), amp: 1, stop: 0, next: .2 + R(), life: 4.2 + 3.5 * R() }); }
       if (!s.soft) for (let i = 0; i < K.inside; i++) s.glass.push({ at: t + .35 + 1 * i, x: E.HW * [1.42, -.62, 1.9][i % 3], z: -.12, h: [-.12, .25, .1][i % 3], size: .115, v: .62 + .15 * R(), ph: 0, seed: R() * 99, tone: 1, amp: 1, stop: 0, next: .5 + .4 * R(), life: 9 }); }
     for (const a of s.glass) { if (t < a.at || a.gone) continue; a.on = true; a.life -= dt; if (a.stop > 0) { a.stop -= dt; a.amp = Math.max(0, a.amp - dt * 9); } else { a.amp = Math.min(1, a.amp + dt * 8); a.next -= dt; if (a.next < 0) { a.next = .15 + .8 * R(); a.stop = R() < .6 ? .08 + .5 * R() * R() : 0; a.h += (R() - .5) * (a.out ? 1.7 : .8); } }
@@ -104,7 +106,7 @@ EV.swarm = (function () {
   }
   function run(s, t, E) {
     let left = Math.min(.1, t - s.last); s.last = t; if (left <= 0) return; const u = t - s.t, A = EV.sound, say = (n, k) => { if (s.said < n) { s.said = n; if (A && A.swarm) A.swarm(s.kind, k, s.soft); } };
-    if (u >= s.lead + T[s.kind].scout[0]) say(1, "scout"); if (u >= s.flood) say(2, "flood"); if (s.shut != null) say(3, "shut");
+    if (u >= s.lead + T[s.kind].scout[0]) say(1, "scout"); if (u >= s.roar) say(2, "flood"); if (s.shut != null) say(3, "shut");
     for (const a of s.L) if (!a.on && u >= a.at && !(E.door < .02)) birth(s, a, E);
     s.A = s.L.filter((a) => a.on && !a.gone); crowd(s); while (left > 1e-4) { const dt = Math.min(.025, left); left -= dt; for (const a of s.A) if (!a.gone) step(s, a, dt, E); pane(s, t, dt, E); }
   }
