@@ -19,11 +19,11 @@ def cut(src,H=640):
     c=np.dstack([d(a[...,i]*m) for i in range(3)])/np.maximum(al,.02)[...,None];M=al>.5
     idx=nd.distance_transform_edt(~M,return_distances=False,return_indices=True);c=c[idx[0],idx[1]]
     return c,M
-def core(c,M,face=86.,cloth=56.,D=300,live=1.,keep=(),at=None,hands=True,red=(),eyes=(),memo=None,back=False,blank=False,flat=0.):
+def core(c,M,face=86.,cloth=56.,D=300,live=1.,keep=(),at=None,hands=True,red=(),eyes=(),memo=None,back=False,blank=False,flat=0.,hs=1.):
     H,W=M.shape
     L=c@np.array([.3,.59,.11],np.float32);sat=(c.max(-1)-c.min(-1))/np.maximum(c.max(-1),1);yy,xx=np.mgrid[:H,:W]
     skin=(c[...,0]>c[...,2]*1.22)&(c[...,0]>70)&(L>55)
-    head=np.clip((108-yy)/14,0,1)                                                                    # 머리(키의 17%)
+    yh=yy/hs;head=np.clip((108-yh)/14,0,1)                                                                    # 머리(키의 17%)
     if at:                                                                                           # 기거나 숙인 자세: 머리 자리(가로 · 세로 비율, 반지름은 키에 대한 비율)를 적어 줌
         ax,ay,ar=at[0]*W,at[1]*H,at[2]*H;dd=np.hypot(xx-ax,(yy-ay)*.85)/ar;head=np.clip((1.25-dd)/.25,0,1)
     LT=nd.gaussian_filter(M.astype(np.float32),13);ny=np.gradient(LT,axis=0)*26                        # 윗면(정수리 · 어깨 · 손등)일수록 +
@@ -46,7 +46,7 @@ def core(c,M,face=86.,cloth=56.,D=300,live=1.,keep=(),at=None,hands=True,red=(),
             p=z==k0
             if 40<p.sum()<M.sum()*.022: hand|=p
         hand=nd.binary_closing(hand,iterations=2);hw=np.clip(nd.gaussian_filter(hand.astype(np.float32),1.8)*1.5,0,1);B=B*(1-hw)+np.maximum(B,18+60*norm(Lm,hand if hand.sum()>50 else body))*hw
-    q=norm(nd.gaussian_filter(L,.7)+(1.5-1.35*live)*loc,f);fl=np.interp(yy,[24,44,72,84,97,112],[.35,1,.97,.74+.16*live,.45+.25*live,.34]);fl=fl if not at else np.interp((yy-ay)/ar,[-1,-.6,.3,.7,1.1],[.5,1,.95,.7,.4]);side=np.interp((xx-hx)/(ar*.55 if at else 22),[-1.3,-.6,.4,1.2],[.85+.1*live,1,.8+.15*live,.25+.4*live])
+    q=norm(nd.gaussian_filter(L,.7)+(1.5-1.35*live)*loc,f);fl=np.interp(yh,[24,44,72,84,97,112],[.35,1,.97,.74+.16*live,.45+.25*live,.34]);fl=fl if not at else np.interp((yy-ay)/ar,[-1,-.6,.3,.7,1.1],[.5,1,.95,.7,.4]);side=np.interp((xx-hx)/(ar*.55 if at else 22),[-1.3,-.6,.4,1.2],[.85+.1*live,1,.8+.15*live,.25+.4*live])
     if blank: md=np.median(L[f]);q=np.clip(.86+.25*(calm(L,5,60.)-md)/60,.6,1)*np.clip((nd.gaussian_filter(L,.8)-md*.55)/(md*.2),0,1)                             # 얼굴이 없는 괴물: 살이 매끈하게 이어진 빈 얼굴
     q=(1-.45*live)*q*q*(3-2*np.minimum(q,1))+.45*live*q                                                                    # 밝음과 어둠으로 가르기
     F=9+face*1.5*np.clip(q*fl*side,0,1.1)
