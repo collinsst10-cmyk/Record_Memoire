@@ -10,7 +10,7 @@ EV.fx = (function () {
   const DIM = [.62, .95, 0, 0, 0, 2.6], ON = [.62, .95, .8, .9, .7, 1.1], BACK = [0, .25, 1.3, 1.9, 1.9, 1.2], mul = (a, k) => a.map((v) => v * k);
   /* 서서히 빨라짐 → 일정 → 느려짐, 끝에서 조금 지나쳤다가 맞춤 */
   const RIDE = {
-    q(t, m) { const D = m.d, a = .8, b = 1.05, V = m.n / (D - a / 2 - b / 2); let x; if (t <= 0) x = 0; else if (t < a) x = V * t * t / 2 / a; else if (t < D - b) x = V * (t - a / 2); else if (t < D) { const r = D - t; x = m.n - V * r * r / 2 / b; } else x = m.n; const e = t - D + .12; if (e > 0) x += .012 * Math.sin(Math.min(1, e / .55) * Math.PI); return x; },
+    q(t, m) { if (m.path) return m.path(t); const D = m.d, a = .8, b = 1.05, V = m.n / (D - a / 2 - b / 2); let x; if (t <= 0) x = 0; else if (t < a) x = V * t * t / 2 / a; else if (t < D - b) x = V * (t - a / 2); else if (t < D) { const r = D - t; x = m.n - V * r * r / 2 / b; } else x = m.n; const e = t - D + .12; if (e > 0) x += .012 * Math.sin(Math.min(1, e / .55) * Math.PI); return x; },
     v(t, m) { return cur && cur.kind ? 0 : ss(t / .7) * ss((m.d - t) / .9); },
   };
   let cur = null;
@@ -44,7 +44,7 @@ EV.fx = (function () {
   }
 
   /** 내려가기 시작. o: {t, d, n, from, kind, dim, mon:{who, rig}, pal} */
-  function start(o) { cur = o; const shaft = o.jump === "drop" || o.kind && o.kind !== "pass"; st.move = { t: o.t, d: o.d, n: o.n, trail: o.trail, from: o.from, mark: shaft || o.kind ? -1 : o.mark, wall: shaft ? .4 : o.n > 1 ? .62 : .92 }; st.move.gap = shaft ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
+  function start(o) { cur = o; const shaft = o.jump === "drop" || o.kind && o.kind !== "pass"; st.move = { path: o.path, t: o.t, d: o.d, n: o.n, trail: o.trail, from: o.from, mark: shaft || o.kind ? -1 : o.mark, wall: shaft ? .4 : o.n > 1 ? .62 : .92 }; st.move.gap = shaft ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
   /** 층 사이에서 멈춰 있는 동안(js/inside.js) 시간을 미룸 */
   const hold = (dt) => { if (cur && cur.t !== st.move.t) cur.t += dt; };
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
@@ -110,13 +110,13 @@ EV.fx = (function () {
   /** 바깥 벽과 같은 빠르기 V 로 움직이다 tau 초 동안 멈춰 선 거리. x 멈출 때까지 남은(또는 떠난 뒤의) 초 */
   const glide = (x, V, tau) => (x <= 0 ? 0 : V * (x < tau ? x * x / 2 / tau : x - tau / 2));
   function tick(clock, sign) {
-    if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n }), end = o.light || (o.dim ? DIM : ON), W = win();
+    if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n, path: o.path }), end = o.light || (o.dim ? DIM : ON), W = win();
     if (!st.move) { if (st.door > .99) { if (o.maw === 1) st.blood = Math.min(3, (st.blood || 0) + 1); st.glass = null; cur = null; } else if (o.maw) EV.maw.tick(o, u); return; }
     const kick = (e, A, w, k) => (e > 0 ? A * Math.exp(-e * k) * Math.sin(e * w) : 0); st.jy = kick(u, .02, 9, 3.5) - kick(u - o.d + .1, .034, 13, 4);      // 출발 · 도착 때만 무게가 실림
     sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
     /* 층의 불은 도중에 밝아지거나 어두워지지 않음. 켜진 층은 켜진 채로, 꺼진 층은 꺼진 채로 지나감 */
     const P = {}; if (o.kind || o.jump === "drop") { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; } else for (let j = 1; j < o.n; j++) P[j] = EV.passby.floor(o.plain ? 0 : label(o.from, j), q - j);          // 서지 않고 지나가는 층(passby.js)
-    P[o.n] = { light: end, figs: o.figs, grey: o.gloom ? 1 : 0 }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q); else if (!o.kind && !o.plain) EV.passby.tick(o, u, q);
+    P[o.n] = { light: end, figs: o.figs, grey: o.gloom ? 1 : 0 }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q); else if (!o.kind && !o.plain) EV.passby.tick(o, u, q); if (o.scene) o.scene(P, u, q);          // js/ride.js
     if (o.mist) { const g = o.mist.g, b = 1 - u / 2.4; st.glass = b > .05 ? [Object.assign({}, g, { z: g.z + g.h * (1 - b) / 2, w: g.w * b, h: g.h * b })] : null; }
     if (o.kind === "press") {          // 콘크리트에 붙어 있던 것이 벽과 함께 올라오다 유리를 붙잡고 멈춤 → 손을 댐 → 놓치고 아래로 떨어짐. 손자국은 남아 문이 열릴 때 문짝과 함께 비켜남
       const V = o.n * (T.TOP + EV.door.GAP * st.move.gap) / (o.d - .925), IN = 1.9, OUT = o.d - 1.9, F = Math.min(1, T.KX * .72), fall = Math.max(0, u - OUT), dz = -glide(IN - u, V, .45) / F - 5 * fall * fall, near = ss((u - IN + .45) / .45), z1 = W.z1 || T.TOP * .918, H = z1 - (W.z0 || T.TOP * .3), at = (v) => 1.4 + (z1 - H * v - 1.4) / F;          // at(v) 창 위 끝에서 v 만큼 내려온 높이

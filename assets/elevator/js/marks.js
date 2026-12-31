@@ -188,5 +188,5 @@ EV.marks = (function () {
     if (i === 1) { add("hand", { who: "mon", side: other, x: .55, y: .25, rot: .16, flip: true, slide: .22, slow: .9 }); add("crack", { side: other, x: .5, y: .72 }); }
     if (i === 2) { add("crack", { side: other, x: .5, y: .72, level: 3 }); add("blood", { side, x: .5, y: .8, k: .85, dir: -1.4 }); add("scratch", { side: other, x: .45, y: .84, len: .36, wait: .35 }); }
   }
-  return { begin, lift, stir, soft: (v) => { soft = !!v; }, add, fit, tick, left, slam, wash, get busy() { return !!wet; }, frame, door: (img) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, w, h); return c; }, get pane() { return pane; }, get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
+  return { press, begin, lift, stir, soft: (v) => { soft = !!v; }, add, fit, tick, left, slam, wash, get busy() { return !!wet; }, frame, door: (img) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, w, h); return c; }, get pane() { return pane; }, get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
 })();
