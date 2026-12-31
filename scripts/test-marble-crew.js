@@ -52,7 +52,7 @@ ok("변호사: 내가 내는 통행료만 할인, 내 땅의 통행료는 그대
   s.players[0].cash = 9000; const x = at(s, "new-york"), e = x.log.find((l) => l.k === "pay"); A.equal(e.amt, Math.round(t * (1 - cut))); A.equal(e.amt + e.off, t); A.equal(x.players[1].cash, s.players[1].cash + e.amt);
 });
 ok("만렙 능력: 직업마다 하나, Lv.4 부터만", () => {
-  const keep = E.top; E.top = { extend: 1, interest: .05, fund: 100, bull: 100, markup: .3, free: .1, invite: .15, vision: .15 };
+  const keep = E.top; E.top = { extend: 1, interest: .05, fund: 150, bull: 100, markup: .3, free: .1, invite: .15, vision: .15 };
   try {
     const g = (c, laps = 3, d = null) => { const s = game([c, d]); s.players[0].laps = laps; s.players[0].cash = 4000; return s; }, bonus = (s, why) => (s.log.find((e) => e.k === "bonus" && e.why === why) || {}).amt;
     Object.keys(CH.CHARS).forEach((c) => { const k = CH.CHARS[c].top.kind; A.ok(k in E.top); A.equal(CH.rate(c, 3, k), 0); A.equal(CH.rate(c, 4, k), E.top[k]); A.equal(CH.rate(c, 9, k), E.top[k]); });
@@ -61,7 +61,7 @@ ok("만렙 능력: 직업마다 하나, Lv.4 부터만", () => {
     // 투자자: 월급 전 현금의 5%, 상한 · 만렙이 되는 월급날부터
     A.equal(bonus(at(g("investor", 2), "start"), "interest"), 200); A.equal(bonus(at(g("investor", 1), "start"), "interest"), undefined); s = g("investor"); s.players[0].cash = 9000; A.equal(bonus(at(s, "start"), "interest"), 300);
     // 여행가: 한 번 더 굴릴 때마다 돈
-    s = at(g("traveler"), "casino"); x = go(s, { k: "pass" }, () => .01); A.deepEqual([x.turn, x.phase], [0, "roll"]); A.equal(bonus(x, "fund"), 100); A.equal(bonus(go(s, { k: "pass" }, () => .9), "fund"), undefined); s.players[0].laps = 2; A.equal(bonus(go(s, { k: "pass" }, () => .01), "fund"), undefined);
+    s = at(g("traveler"), "casino"); x = go(s, { k: "pass" }, () => .01); A.deepEqual([x.turn, x.phase], [0, "roll"]); A.equal(bonus(x, "fund"), 150); A.equal(bonus(go(s, { k: "pass" }, () => .9), "fund"), undefined); s.players[0].laps = 2; A.equal(bonus(go(s, { k: "pass" }, () => .01), "fund"), undefined);
     // 전략가: 노린 숫자가 나왔을 때만
     s = g("strategist"); s.players[0].pos = 5; A.equal(bonus(go(s, { k: "roll", aim: 9 }, seq(.31, .2, .2, .2)), "bull"), 100); A.equal(bonus(go(s, { k: "roll", aim: 9 }, seq(.99, 0, 0, .9, .9)), "bull"), undefined);
     // 협상가: 내 도시를 인수하는 사람은 웃돈을 내고, 그 돈은 협상가가 받음

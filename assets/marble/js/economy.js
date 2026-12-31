@@ -93,7 +93,7 @@
       negotiator: [.15, .2, .25, .3], lawyer: [.06, .08, .1, .12], gambler: [.06, .08, .1, .12], fortuneteller: [.5, .7, .85, 1] },
     // 만렙(Lv.4)에 얻는 능력 「만렙 찍으면 새로운 능력 다 하나씩 주자」 2026-12-31 [초기값]: extend 월급날 내 도시 하나가 공짜로 한 단계(무작위, 「대신 랜드마크로 올라가진 않아」) | interest 월급날 현금의 이자(interestMax 상한) | fund 한 번 더 굴릴 때마다 받는 돈
     //   bull 노린 숫자가 나오면 받는 돈 | markup 상대가 내 도시를 인수할 때 더 내는 비율(「협상가 만렙능력은 너무 사기」 로 인수 불가에서 바꿈) | free 통행료 전액 면제 확률 | invite 차례를 시작할 때 마카오로 갈지 물어보는 확률(「일정확률로 마카오로 가는거지. 대신 선택하는거야」 「30프로면 너무 자주」) | vision 차례를 시작할 때 찬스 칸으로 갈지 물어보는 확률(「점술가도 돈 주는거 말고 일정확률로 찬스칸에 가는걸로 하자」)
-    top: { extend: 1, interest: .05, fund: 100, bull: 100, markup: .3, free: .1, invite: .15, vision: .15 }, interestMax: 300,
+    top: { extend: 1, interest: .05, fund: 150, bull: 100, markup: .3, free: .1, invite: .15, vision: .15 }, interestMax: 300,
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, HALF: 30, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음. 30분은 사용자 2026-12-28 「30분 짜리 게임도 추가하자」
     mode: "STANDARD",
