@@ -9,7 +9,11 @@
 window.EV = window.EV || {};
 EV.tentacle = (function () {
   /* CELLS 시작 */
-  const CELLS = [];
+  const CELLS = [{s: "l", at: 0.209, a: [0, 0, 118, 121, 31, 36], b: [120, 0, 81, 107, -6, 22]},
+    {s: "r", at: 0.311, a: [0, 123, 138, 176, 101, 103], b: [140, 123, 114, 128, 101, 55]},
+    {s: "l", at: 0.61, a: [0, 301, 124, 186, 36, 70], b: [126, 301, 100, 112, 12, 70]},
+    {s: "r", at: 0.78, a: [0, 489, 113, 195, 82, 116], b: [115, 489, 76, 106, 82, 116]},
+    {s: "b", at: 0.337, a: [0, 686, 91, 211, 41, 174], b: [93, 686, 83, 156, 32, 174]}];
   /* CELLS 끝 */
   const st = EV.stage.st, N = 8, IN = .13, HURT = .11, OUT = .24, REACH = 32, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
   let I = null, B0 = null; const C = [];
@@ -49,7 +53,7 @@ EV.tentacle = (function () {
   function hands(t, b) { const h = st.hang; if (h.near || !ready()) return; for (const p of h.T.slice().sort((p, q) => (p.cut == null) - (q.cut == null))) one(t, b, p, h); }
   /** 못 막았을 때 석 장: 남은 줄기가 모두 화면 앞으로 밀려옴 → 암전 */
   function over(t, b) {
-    const h = st.hang; if (!h.near) return; b.pic("tn-n", b.x0, b.z1 - b.h, b.w, b.h, 1, h.near > 3 ? 1 : .5); if (h.near > 3) return; const z = [0, 1.35, 1.9, 2.7][h.near];
+    const h = st.hang; if (!h.near) return; b.pic("tn-n", b.x0, b.z1 - b.h, b.w, b.h, 1, h.near > 3 ? 1 : .86); if (h.near > 3) return; const z = [0, 1.35, 1.9, 2.7][h.near];
     for (let i = 0; i < CELLS.length; i++) { const q = CELLS[i], n = "tn-" + i + "b", c = q.b; if (!b.has(n)) b.tex(n, C[i].b); const [gx, gz] = grab(b, q), w = q.s === "b" ? 1 : 0, W = c[2] + w * 6, H = c[3] + (1 - w) * 6, cz = b.top * .5; b.pic(n, (gx - c[4]) * z * .8, cz + (gz + c[5] - H - cz) * z * .8, W * z, H * z, 1); }
   }
   /** 누른 자리(점)에 가장 가까운 줄기. 줄기에서 REACH 점(아이폰에서 45px쯤) 안이면 맞은 것 */

@@ -124,7 +124,7 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 
 ## 문으로 들어오는 촉수(캐릭터팀 15, 2026-12-31)
 - `js/tentacle.js` + 층의 `M:tentacle`(혼자만 둠). 다섯 줄기가 문틀을 감아쥠 → 하나씩 톡 눌러 뗌(`pluck`) → 다 떼고 CLOSE. 남아 있는데 CLOSE 를 누르면 문이 걸려 떨다가 도로 열림(`jammed`). 값은 `data.js` 의 `tense.tent`
-- 누르는 넓이는 `REACH`(줄기에서 32점, 아이폰에서 45px쯤). 그림이 없으면(`CELLS` 가 빔) 이 층은 그냥 빈 층으로 지나감
+- 누르는 넓이는 `REACH`(줄기에서 32점, 아이폰에서 45px쯤). 그림은 `scripts/elevator/tent.py 400c-1.png 401c-1.png` 로 오림(`CELLS` 도 함께 씀)
 - 함께 하기: 누름은 `EV.duo.send("pluck", 줄기 번호)` → `plucked`. 한 줄기에 두 번(`EASY.duo.tent`), 둘 다 CLOSE 를 눌렀을 때 남아 있으면 걸림
 
 ## 함께 하기(2인)
