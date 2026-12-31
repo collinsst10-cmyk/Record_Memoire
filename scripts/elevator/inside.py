@@ -1,6 +1,6 @@
 """승강기 안 이벤트 그림(기획팀 4). 원본(위 초록 = 뚜껑, 나머지 자홍 배경)을 뚜껑 가장자리에서 갈라 두 장으로 구움.
 python scripts/elevator/inside.py 381b-1.png  → assets/elevator/img/inside/hatch.webp(몸) · hatch-hands.webp(두 손)
-좌표는 2000 × 1500 으로 본 자리. 새 원본이면 다시 잴 것. 380b-2.png 뒤에 rider 를 붙이면 변한 배달 기사(rider.webp)를 구움. 원본이 이미 새 그림체(굵은 점 · 어두운 잿빛)라 오려 내고, 이마와 손만 조금 어둡게, 잘린 머리끝만 들쭉날쭉하게 함"""
+좌표는 2000 × 1500 으로 본 자리. 새 원본이면 다시 잴 것. 380b-2.png 뒤에 rider 를 붙이면 변한 배달 기사(rider.webp)를, 382-2.png,383-2.png 뒤에 box 를 붙이면 택배 상자 네 장을 구움. 원본이 이미 새 그림체(굵은 점 · 어두운 잿빛)라 오려 내고, 이마와 손만 조금 어둡게, 잘린 머리끝만 들쭉날쭉하게 함"""
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -10,6 +10,16 @@ if sys.argv[2:] == ["rider"]:
     y, x = np.mgrid[:h, :w]; red = a[..., 0] > a[..., 1] * 2.2; a = a * np.where(red, 1, np.interp(y / h, [.04, .2, .3, .55, .95], [.8, .84, .74, .62, .5]))[..., None]                 # 등이 위에 있으므로 아래로 갈수록 어둡게. 피는 그대로
     ys, xs = np.where(al > 0); i = Image.fromarray((np.dstack([a, al]) * 255).round().astype("uint8"), "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
     i = i.convert("RGBa").resize((round(i.width * 900 / i.height), 900), Image.LANCZOS).convert("RGBA"); i.save(f"{OUT}/rider.webp", quality=90, method=6); print("rider", i.size, os.path.getsize(f"{OUT}/rider.webp")); sys.exit()
+if sys.argv[2:] == ["box"]:          # 382(상자) 383(손 · 팔 · 머리)
+    def cut(f, box, w, n, tone, foot=0, hide=None):
+        a = np.asarray(Image.open(f).convert("RGB").resize((2000, 1500), Image.LANCZOS)).astype(float) / 255; k = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]; al = (k < .12).astype(float); a = np.where(k[..., None] > .05, a.min(-1, keepdims=True), a)
+        y, x = np.mgrid[:1500, :2000]
+        if hide: cx, cy, rx, ry = hide; a = a * (1 - .8 * np.clip(1.5 - np.hypot((x - cx) / rx, (y - cy) / ry), 0, 1))[..., None]                 # 머리카락 사이로 비친 코끝을 덮음
+        x0, y0, x1, y1 = box; a = a[y0:y1, x0:x1] * tone; al = al[y0:y1, x0:x1]; h = y1 - y0
+        if foot: a = a * np.clip((h - np.arange(h)) / (h * foot), .06, 1)[:, None, None] ** .8                 # 상자 안으로 들어가는 아래쪽은 어둠에
+        i = Image.fromarray((np.dstack([a, al]) * 255).round().astype("uint8"), "RGBA").convert("RGBa"); i = i.resize((w, round(h * w / (x1 - x0))), Image.LANCZOS).convert("RGBA"); i.save(f"{OUT}/{n}.webp", quality=90, method=6); print(n, i.size, os.path.getsize(f"{OUT}/{n}.webp"))
+    b, c = sys.argv[1].split(","); cut(b, (420, 150, 1580, 1372), 580, "box", .62)
+    cut(c, (60, 795, 456, 1200), 200, "box-hand", .74, .45); cut(c, (464, 290, 936, 1200), 236, "box-arm", .74, .4); cut(c, (924, 588, 1972, 1200), 524, "box-head", .74, .16, (1465, 1010, 70, 90)); sys.exit()
 LINE, TOP, X0, X1, Y1 = 381, 248, 118, 1882, 1500
 L = [(268, 240), (580, 240), (580, 400), (425, 520), (408, 566), (392, 577), (330, 574), (290, 548), (270, 490)]      # 손: 소매 바로 위까지
 WRIST = [L, [(2000 - x, y) for x, y in L]]
