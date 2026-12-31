@@ -26,20 +26,16 @@
   // 고른 캐릭터의 설명과 레벨별 숫자(고르기 · 설명 창이 같이 씀)
   const best = (id, lv) => { const t = CH.CHARS[id].top; return t ? `<p class="lvx${lv === CH.MAX ? " is-on" : ""}"><b>만렙 · ${t.name}</b> ${t.text}</p>` : ""; }; // 만렙(Lv.4)에 얻는 능력
   const steps = (id, lv) => `<ol class="lv">${CH.CHARS[id].grow.map((v, i) => `<li class="${i + 1 === lv ? "is-on" : ""}"><small>Lv.${i + 1}</small><b>${CH.show(id, i + 1)}</b></li>`).join("")}</ol>`;
-  // 고르기 화면: 왼쪽은 고른 캐릭터를 크게, 오른쪽은 세 칸씩 모든 캐릭터 + 맨 끝 「랜덤」(여덟 명까지 휴대폰 한 화면, 사용자 2026-12-28 「직업 종류 더 다양하게 하고. 랜덤도 넣어줘」). 랜덤은 결정할 때 화면에서 한 명을 뽑아 보통 고르기와 똑같이 보냄
+  // 고르기 화면: 왼쪽은 고른 캐릭터를 크게, 오른쪽은 세 칸씩 모든 캐릭터 + 맨 끝 「랜덤」(여덟 명까지 휴대폰 한 화면, 사용자 2026-12-28 「직업 종류 더 다양하게 하고. 랜덤도 넣어줘」). 랜덤은 여기서 뽑지 않고 「랜덤」으로만 넘김 — 누가 됐는지는 게임이 시작된 뒤 lucky 에서 처음 보임(사용자 2026-12-31)
   const ANY = "random", die = '<img src="ui/random.webp?v=1" alt="">';
   const okText = (id) => (id === ANY ? "랜덤으로 결정" : id ? CH.CHARS[id].name + "로 결정" : "캐릭터를 골라 주세요");
-  const hero = (id) => { if (id === ANY || !id) return `<div class="cp__i"><span class="ca is-any is-pic">${die}</span></div><div class="cp__t"><h3>${id ? "랜덤" : "누구로 떠날까요?"}</h3><p>${id ? "결정하면 한 명을 뽑아 드려요." : "캐릭터를 누르면 능력을 볼 수 있어요."}</p></div>`; const c = CH.CHARS[id]; return `<div class="cp__i">${art(id, true)}</div><div class="cp__t"><h3>${c.name}<small>${c.ability}</small></h3><p>${c.text}</p>${steps(id)}${best(id)}</div>`; };
+  const hero = (id) => { if (id === ANY || !id) return `<div class="cp__i"><span class="ca is-any is-pic">${die}</span></div><div class="cp__t"><h3>${id ? "랜덤" : "누구로 떠날까요?"}</h3><p>${id ? "게임이 시작되면 알려 드려요." : "캐릭터를 누르면 능력을 볼 수 있어요."}</p></div>`; const c = CH.CHARS[id]; return `<div class="cp__i">${art(id, true)}</div><div class="cp__t"><h3>${c.name}<small>${c.ability}</small></h3><p>${c.text}</p>${steps(id)}${best(id)}</div>`; };
   const pickHtml = (o) => `<section class="st cp" style="--c:${o.color}"><h2><i></i>${esc(o.who)}의 캐릭터</h2><div class="cp__m"><div class="cp__d" aria-live="polite" style="--k:${o.sel && o.sel !== ANY ? CH.CHARS[o.sel].color : "#28528f"}">${hero(o.sel)}</div><div class="cp__g" data-n="${IDS.length + 1}">${IDS.map((id) => { const c = CH.CHARS[id], by = o.by.filter((x) => x[0] === id); return `<button class="cc" data-char="${id}" aria-pressed="${o.sel === id}" aria-label="${c.name}, ${c.ability}" style="--k:${c.color}">${art(id)}<b>${c.name}</b>${by.length ? `<span class="cc__w">${by.map((x) => `<i style="background:${x[1]}">${esc(x[2])}</i>`).join("")}</span>` : ""}</button>`; }).join("")}<button class="cc cc--any" data-char="${ANY}" aria-pressed="${o.sel === ANY}"><span class="ca is-any is-pic">${die}</span><b>랜덤</b></button></div></div><div class="two"><button class="bt" data-cp="back">뒤로</button><button class="bt bt--go" data-cp="ok" ${o.sel ? "" : "disabled"}>${okText(o.sel)}</button></div></section>`;
   // 고를 때는 다시 그리지 않고 표시만 바꿈(새로 그리면 창 여는 효과가 되풀이됨)
   function picker(show, o, done, back) {
     show(pickHtml(o)); const h = document.querySelector(".cp"), d = h.querySelector(".cp__d"), k = h.querySelector('[data-cp="ok"]'), all = h.querySelectorAll("[data-char]");
     all.forEach((b) => { b.onclick = () => { o.sel = b.dataset.char; all.forEach((x) => x.setAttribute("aria-pressed", x === b)); d.style.setProperty("--k", o.sel === ANY ? "#28528f" : CH.CHARS[o.sel].color); d.innerHTML = hero(o.sel); k.disabled = false; k.textContent = okText(o.sel); }; });
-    h.querySelector('[data-cp="back"]').onclick = back; k.onclick = async () => {
-      if (o.sel !== ANY) return done(o.sel); const id = IDS[Math.floor(Math.random() * IDS.length)], cell = (x) => h.querySelector(`[data-char="${x}"]`), wait = (ms) => new Promise((f) => setTimeout(f, ms)); h.querySelectorAll("button").forEach((b) => { b.disabled = true; }); h.classList.add("is-spin");
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (let n = IDS.length * 2 + IDS.indexOf(id), i = 0; i <= n; i++) { const left = n - i; all.forEach((x) => x.setAttribute("aria-pressed", x === cell(IDS[i % IDS.length]))); await wait(left > 5 ? 55 : 55 + (6 - left) * 32); if (!h.isConnected) return; } // 칸을 돌다가 느려지며 멈춤(1.5초쯤)
-      all.forEach((x) => x.setAttribute("aria-pressed", x === cell(id))); d.style.setProperty("--k", CH.CHARS[id].color); d.innerHTML = hero(id); k.textContent = CH.CHARS[id].name + " 당첨!"; await wait(900); if (h.isConnected) done(id, true);
-    };
+    h.querySelector('[data-cp="back"]').onclick = back; k.onclick = () => done(o.sel);
   }
   // 출발할 때 「랜덤으로 뽑힌 직업」 한 장면. who = [{ id, name, color }], 누르면 넘어감
   async function lucky(who, ms) {
