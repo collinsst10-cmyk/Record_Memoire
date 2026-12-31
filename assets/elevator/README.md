@@ -24,6 +24,7 @@
 - `js/walk.js`(걸음, 캐릭터팀 3) → `js/body.js`(그림을 다섯 조각으로 잘라 관절에 맞춤. 새 사람은 `CUT` 과 `rig.js` 에 한 줄씩) → `stage.js`
 - `js/vid.js` + `img/walk/`: 걷는 영상으로 만든 걸음(시민 여섯과 얼굴만 다른 -x). 뛰기 · 손 뻗기 · 뒷모습은 `body.js` 로 넘어감. 걸음만으로는 괴물을 알 수 없음
 - `js/gait.js`: 괴물마다의 걸음(`tall` 너무 큰 주민 · `grin` 웃는 경비원 · `hag` 뛰어오는 할머니 · `back` 등을 보인 할머니). `f.path` 에 넣음. 층에는 `M:big` · `M:smile` · `H:granny:turn` · `M:back:turn` · 태운 할머니 `M:dup:run` · 시민 바로 뒤에 붙어 오기 `H:cello M:smile:tail`(`game.js` 의 `follow` · `TAIL`) · 여럿이 함께 `H:이름:with`(1초 뒤) · `H:이름:late`(2.5초 더, `company` · `PARTY`). 고개가 꺾인 주민 `M:grin` 은 `game.js` 의 `snap`
+- **문이 닫힐 때 창으로 이어지기(화면팀 27, 콜린스 「가운데로 달려오다가 문 닫히면 왼쪽으로 순간이동 하는게 어색함」)**: `f.x` 에 창 자리를 바로 넣지 말 것. 모두 `game.js` 에 있음: `paneOf(f)` 갈 창(치우친 쪽, 한가운데면 층마다 왼쪽 · 오른쪽) · `veer(f)` 달려오는 자리를 새로 놓은 바로 뒤에 부르면 문이 닫히는 만큼 창 쪽으로 꺾음(`f.k` 걸음 수) · `dashTo(f, at, gone)` 문이 닫힌 뒤 남은 길을 마저 달려 유리에 닿음(그림은 bite-4 · 5) · `sidle(f, x, dt)` 발을 옮겨 옆으로 감. 보통 괴물(`easyMonster`)은 `lunge` 가 알아서 함
 - `js/turn.js`: 문 앞 변신. `easyMonster` 에서 `wear: true` 인 괴물(echo · dup · back)만 `EASY.wear.at` m 에서 등이 두 번 나간 사이에 바뀜. 그림을 늘리거나 접지 않음. 얼굴은 `img/who/이름-z.webp`(등을 보인 것 `이름-b-z`, 코앞 얼굴이 따로 있으면 `이름-zz`) — 파일만 바꾸면 됨
 - `js/tale.js`: 세계 귀신 셋 `M:dulla`(머리를 든 기사) · `M:bolong`(등이 빈 여자) · `M:chang`(호랑이가 물고 온 청년, 변한 뒤는 `chang-t0~7` 걸음 여덟 장, `tale.py tiger 493.png 494.png`). 주민인 척 오다가 약 4m 앞에서 불이 .3초 꺼진 사이 바뀜(문턱까지 2.2초 이상). 그림은 `python3 scripts/elevator/tale.py 이름 처음.png 변한것.png` 로 다시 구움
 - 휴대폰은 세로(`cab.js` 의 `tall`, 콜린스 결정 2026-12-31: 버튼판 오른쪽), PC 는 가로(`build`). 태블릿 세로는 안내만

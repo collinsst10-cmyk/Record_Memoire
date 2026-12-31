@@ -116,7 +116,7 @@ EV.turn = (function () {
   /** 문이 닫히는 것을 보고 달려드는 동안: 불이 한 번 나갔다 들어오면 이미 변해 있음 */
   function rush(f, dt) {
     if (!f.wear || !f.on) return; if (f.kind === "back") {          // 문이 닫히는 동안에도 등을 보인 채 뛰어오고, 고개가 두 번에 마저 돌아옴
-      const v = ((f.py == null ? f.y : f.py) - f.y) / Math.max(dt, .001), m = f.who, R = f.rig; f.py = f.y; f.rv = 1; f.tilt = f.neck = f.pitch = f.crouch = 0; f.amp = f.run = 0; f.style = { face: -1 }; f.base = R + "-b"; f.step = 0;
+      const v = ((f.py == null ? f.y : f.py) - f.y) / Math.max(dt, .001) + Math.abs((f.px == null ? f.x : f.px) - f.x) * EV.stage.KX / Math.max(dt, .001), m = f.who, R = f.rig; f.py = f.y; f.px = f.x; f.rv = 1; f.tilt = f.neck = f.pitch = f.crouch = 0; f.amp = f.run = 0; f.style = { face: -1 }; f.base = R + "-b"; f.step = 0;
       if (f.nk == null) f.nk = m === R || /-r2/.test(m) ? 1 : /-r?1/.test(m) ? .2 : f.y < 3 ? 0 : null; if (f.nk != null) f.nk += dt; const h = f.nk == null ? 0 : f.nk > .42 ? 2 : f.nk > .06 ? 1 : 0; if (f.hd != null && h > f.hd) EV.turn.sound && EV.turn.sound("neck", f); f.hd = h;
       f.gone = (f.gone || 0) + Math.max(0, v) * dt; f.idle = v > .3 ? 0 : (f.idle || 0) + dt; const w = f.gone / .62, i = Math.floor(w), odd = i % 2; f.lift = f.idle ? 0 : .055 * Math.sin(Math.PI * (w - i)); f.turn = 1;
       if (f.idle > .12 && f.y < 1) f.who = R + ["-b", "-1", ""][h]; else { f.who = R + (h ? "-r" + h + (odd ? "b" : "a") : "-run"); if (!h) f.turn = odd ? -1 : 1; } return; }
