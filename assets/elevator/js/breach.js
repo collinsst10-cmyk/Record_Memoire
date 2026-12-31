@@ -119,19 +119,30 @@ EV.breach = (function () {
   const CUT = [1.05, 1.23], COLS = 219, ROWS = 292, MAN = { ceil: { tex: "br:drop", m: .0037, row: 41, face: 165, y: 2.1 }, floor: { tex: "br:rise", m: .0036, row: 211, face: 99, y: 1.4 } }, NEAR = .35, END = LATE.up + LATE.stay;
   /** 다가오는 정도 0~1. 네 번에 나눠 울컥울컥, 그 사이에도 멈추지는 않음 */
   const drag = (p) => { p = Math.max(0, Math.min(1, p)); const n = 4, i = Math.min(n - 1, Math.floor(p * n)), f = p * n - i; return { q: .35 * p + .65 * (i + ss(f / .6)) / n, bob: Math.sin(Math.PI * Math.min(1, f / .6)), i, side: i % 2 ? 1 : -1 }; };
+  /** 한 손을 짚고 반대쪽 손과 어깨를 든 모습: 그림을 짚은 손을 축으로 통째로 조금 기울임(한 단계 2.2도, 몸을 비틀지 않음). n 의 부호가 드는 쪽 */
+  function tip(K, M, n) {
+    const id = M.tex + n; if (K.has(id)) return id; const I = K.img(M.tex); if (!I) return M.tex; const c = document.createElement("canvas"), g = c.getContext("2d"), px = n > 0 ? 28 : 190, py = 226; c.width = COLS * 2; c.height = ROWS; g.imageSmoothingEnabled = false;
+    for (let i = 0; i < 2; i++) { g.save(); g.beginPath(); g.rect(i * COLS, 0, COLS, ROWS); g.clip(); g.translate(i * COLS + px, py); g.rotate(-n * .038); g.drawImage(I, i * COLS, 0, COLS, ROWS, -px, -py, COLS, ROWS); g.restore(); } K.up(id, c); return id;
+  }
+  /** 문을 넘어 들어온 정도 0~1(1 을 넘으면 더 코앞). 두드리는 동안(b.push 가 js/fight.js 의 진행)은 칠 때마다 밀리고, 다 밀어내면 0.16초에 뒤로 튕겨 나감. 못 밀어내면 마지막 0.2초에 더 들어옴 */
+  function hold(b, m, t) {
+    if (b.rush == null) return 0; const r = Math.min(1, (t - b.rush) / RUSH); if (m) { b.in = Math.max(.12, .72 * (1 - .75 * m.q) - .16 * m.kick + (b.soft ? 0 : .12 * (1 - m.left))); b.sway = b.soft ? 0 : .018 * Math.sin(m.t * 43) + .06 * m.kick * (m.c % 2 ? 1 : -1); return r * b.in; }
+    if (b.push) { b.beat = b.beat || t; b.sway = 0; return (b.in || 0) - 1.6 * Math.min(1, (t - b.beat) / .16); } b.sway = 0; return b.in ? b.in + (1 - b.in) * r : r;
+  }
   /** R 지금(run) · K stage.js 가 주는 자(C 천장 · lintel 문 위 끝 · light · pic · rect · spot, 눈이 0) · top 앞쪽 조각 위에 그리는 차례인지 */
   function person(R, K, b, top) {
-    const M = MAN[b.kind], ceil = b.kind === "ceil", u = R.man, calm = b.soft || b.calm, up = 1 - Math.pow(1 - Math.min(1, u / LATE.up), 2), rush = b.rush == null ? 0 : Math.min(1, (K.t - b.rush) / RUSH); let y = M.y, d = (1 - up) * 1.02, x = 0, line = ceil ? K.C : FLOOR, k, over = false;
+    const M = MAN[b.kind], ceil = b.kind === "ceil", u = R.man, calm = b.soft || b.calm, up = 1 - Math.pow(1 - Math.min(1, u / LATE.up), 2), p0 = b.push && b.push(), rush = hold(b, p0, K.t); let y = M.y, d = (1 - up) * 1.02, x = 0, line = ceil ? K.C : FLOOR, k, over = false, lift = 0;
     if (ceil) {
       if (u < CUT[1] || calm) { const s = Math.max(0, u - LATE.up); d -= .13 * ss(s / 1.1) + (calm ? .1 * ss((s - 1) / 1.6) : 0); x = .022 * Math.sin(s * 5.2) * ss(s / .2); k = 1.9 / (1.9 + y); line = K.C * k; }
       else { const g = drag((u - CUT[1]) / (END - CUT[1])); y = 1.1 + (NEAR - 1.1) * g.q; k = 1.9 / (1.9 + y); line = K.lintel + .06 - .05 * g.bob * k; x = .03 * g.side * g.bob; over = true; }
-      if (rush) { k += (1.45 - k) * rush * rush; line -= .32 * rush; over = true; }
+      if (rush) { k = rush < 0 ? k * (1 + .35 * rush) : k + (1.45 - k) * rush * rush; line -= .32 * rush; over = true; }
     } else {
-      const p = (u - .7) / (END - .7), g = drag(calm ? p * .5 : p); d -= .03 * Math.sin(Math.PI * Math.min(1, Math.max(0, u - LATE.up) / .5)); if (p > 0) { y = M.y + (NEAR - M.y) * g.q; d -= .035 * g.bob; x = .025 * g.side * g.bob; over = y < 1.24; } k = 1.9 / (1.9 + y); line = FLOOR * k; if (rush) { k += (2 - k) * rush * rush; line += (FLOOR - line) * rush; }
+      const p = (u - .7) / (END - .7), g = drag(calm ? p * .5 : p); d -= .03 * Math.sin(Math.PI * Math.min(1, Math.max(0, u - LATE.up) / .5)); if (p > 0) { y = M.y + (NEAR - M.y) * g.q; d -= .008 * g.bob; x = .02 * g.side * g.bob; over = y < 1.24; if (!calm) lift = Math.round(4 * g.bob) * g.side; } k = 1.9 / (1.9 + y); line = FLOOR * k; if (rush) { k = rush < 0 ? k * (1 + .35 * rush) : k + (2 - k) * rush * rush; line = rush < 0 ? FLOOR * k : line + (FLOOR - line) * rush; lift = Math.round(2 * Math.sign(b.sway || 0)); }
     }
+    x += b.sway || 0; const tex = lift ? tip(K, M, lift) : M.tex;
     if (over !== !!top && (over || top && d > .02)) return; const s = M.m * k, lum = K.light(y), L = lum < .1 ? lum : Math.min(1, .24 + lum * .8 + .1 * rush), z1 = line + (ceil ? 1 : -1) * d * k + M.row * s, h = ROWS * s, w = COLS * s, xc = x * k, E0 = K.EH;
     /* 몸은 구멍 안쪽으로 조금만 보이게 자름(그보다 깊은 곳은 앞쪽 조각이 못 가림) */
-    const layer = (n, a, z) => { a = Math.max(0, a); z = Math.min(1, z); if (z > a) K.pic(M.tex, xc - w / 2, E0 + z1 - h * z, xc + w / 2, E0 + z1 - h * a, n / 2, (n + 1) / 2, L, 1, z, a); };
+    const layer = (n, a, z) => { a = Math.max(0, a); z = Math.min(1, z); if (z > a) K.pic(tex, xc - w / 2, E0 + z1 - h * z, xc + w / 2, E0 + z1 - h * a, n / 2, (n + 1) / 2, L, 1, z, a); };
     const cutTop = over ? 0 : ceil ? (z1 - (K.C + (d > .3 ? .04 : .2)) * k) / h : 0, cutEnd = ceil ? 1 : (z1 - (over ? line - .004 * k : (FLOOR - (d > .015 ? .045 : .09)) * k)) / h;
     if (over || !top) { if (!ceil && over) K.spot(x, y - .04, FLOOR + .02, .42, .07, [0, 0, 0], .75); layer(0, cutTop, cutEnd); if (!ceil && over && !rush) for (const [w, h, a] of [[.24, .05, .8], [.3, .09, .6]]) K.spot(x, y - .01, FLOOR + .015 - d, w, h, [0, 0, 0], a); } if (over || top || d > .02) layer(1, 0, over || d <= .02 ? 1 : cutEnd);
   }

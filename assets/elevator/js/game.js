@@ -608,10 +608,12 @@
     if (gone()) return null; const seen = clock >= b.out && b.man, got = f && (f.born != null || clock >= b.t + lead) ? f.done === "in" : null; if (g.shut || !b.man || b.out === Infinity) { if (seen) { g.pane = true; learn("break" + from); } return got; }
     await burstIn(me, b, "break" + from); return got;
   }
-  /** 뚫고 나온 것 앞에서 못 닫았을 때: 0.2초에 문을 넘어 들어오고 암전 */
+  /** 뚫고 나온 것 앞에서 못 닫았을 때: 0.2초에 문을 넘어 들어옴 → 노말은 두드려 밀어내면 구멍 쪽으로 튕겨 나가고 생명력 한 칸(기획팀 6 의 fight), 못 밀어내거나 하드코어면 암전 */
   async function burstIn(me, b, kind) {
-    g.over = true; g.miss++; g.mon = null; btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); const B = EV.breach;
-    if (soft) { A.bad(g.miss, true, true, "ceil"); await wait(.3); } else { b.rush = clock; A.pounce("ceil"); jolt(1); navigator.vibrate && navigator.vibrate([90, 40, 220]); await wait(B.RUSH); } if (g !== me) return;
+    const B = EV.breach; g.miss++; b.rush = clock; let hit = false;
+    if (typeof fight === "function" && g.miss < EV.EASY.miss) { hit = true; b.push = () => EV.mash.now; if (await fight({ h: b, snd: "ceil" })) { if (g === me) st.breach = null; return; } if (g !== me) return; b.push = null; b.rush = clock; }
+    g.over = true; g.mon = null; btn(false); hint(""); say(); document.body.classList.remove("is-ride", "is-hang"); A.quiet(); A.bgm(false);
+    if (hit) { jolt(1); await wait(B.RUSH); } else if (soft) { A.bad(g.miss, true, true, "ceil"); await wait(.3); } else { A.pounce("ceil"); jolt(1); navigator.vibrate && navigator.vibrate([90, 40, 220]); await wait(B.RUSH); } if (g !== me) return;
     blink = 1; st.cab = 0; await wait(TN.hang.black); if (g !== me) return; st.breach = null; EV.pounce.still = B.still($("#cv"), b.kind, S.img(b.kind === "ceil" ? "br:drop" : "br:rise")); blink = 0; lose(kind);
   }
   /** 떼도 승강기가 닿기 전부터 서 있음 */
