@@ -156,7 +156,7 @@ EV.stage = (function () {
     cv = canvas; gl = cv.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
     if (!gl) throw new Error("webgl"); if (REF) gl.getExtension("OES_standard_derivatives");
     setup();
-    const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
+    const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp?v=80`])); let done = 0;
     await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
     await Promise.all(EV.EASY.tense.card.pics.map(async (k) => { const i = await load(`img/near/${k}.webp` + V).catch(() => null); if (i) { imgs.push(["near:" + k, i]); up("near:" + k, i); } }));
     art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
