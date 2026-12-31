@@ -15,7 +15,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 body { padding: var(--st) var(--sr) var(--sb) var(--sl); }      /* stage.js 가 노치 · 홈 막대 자리를 여기서 읽음 */
 #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-#hurt, #cue { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; } #cue { z-index: 3; } .is-look #cue { filter: brightness(.72); }
+#curse, #hurt, #cue { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; } #cue { z-index: 3; } .is-look #cue { filter: brightness(.72); }
 #grain { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 78% at 50% 46%, transparent 48%, rgb(0 0 0 / .62)); }
 
 /* 문 위 층 표시판 — 그림의 검은 판 위에 숫자만 */
@@ -248,7 +248,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 /* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
 /* 승강기 안 이벤트(js/inside.js): 뒤돌아볼 때 문 쪽 화면이 --turn 만큼 옆으로 밀려남 */
 #inside { position: fixed; left: 0; top: 0; z-index: 2; touch-action: none; image-rendering: pixelated; will-change: transform; } #inside[hidden] { display: none; }
-.is-look :is(#cv, #cctv, #sign, #ctl, #top #count) { translate: var(--turn) 0; }
+.is-look :is(#cv, #curse, #cctv, #sign, #ctl, #top #count) { translate: var(--turn) 0; }
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
 
 /* 함께 하기(js/duo.js): CLOSE 아래 두 사람의 등 · 상대가 누른 자리 · 기다림 띠 · 기다리는 방 */
@@ -280,12 +280,19 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
   [data-front="gap"] #home h1 { left: auto; right: 14px; top: 10.9%; transform: none; } [data-front="gap"] #home nav { left: auto; right: 0; align-items: flex-end; } [data-front="gap"] #home #rec { left: auto; right: 20px; }
   [data-front="gap"] #home .hm__s { right: auto; gap: 4px; } [data-front="gap"] #home .hm__w { left: auto; right: 20px; text-align: right; }
 }
-/* 유형 고르기(js/type.js): 고른 쪽만 밝고 손자국이 붉음 */
-#type { display: flex; gap: 14px; } #type button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 8px; color: #8b9089; font-family: "EVdot", sans-serif; font-size: 16px; white-space: nowrap; } #type [aria-checked="true"] { color: #e4e2d0; } #type canvas { width: 30px; height: 31.5px; image-rendering: pixelated; } #type [data-type="normal"][aria-checked="true"] canvas { animation: type-beat 1.25s steps(1) infinite; } @keyframes type-beat { 0%, 22%, 36% { transform: none; } 12%, 28% { transform: scale(1.1); } } @media (prefers-reduced-motion: reduce) { #type canvas { animation: none !important; } }
+/* 모드 고르기(js/type.js): 고른 쪽만 밝고 손자국이 붉음 */
+#type { display: flex; gap: 14px; } #type i { align-self: center; font: 400 12px "EVdot", sans-serif; color: #7f8780; white-space: nowrap; } #type button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 8px; color: #8b9089; font-family: "EVdot", sans-serif; font-size: 16px; white-space: nowrap; } #type [aria-checked="true"] { color: #e4e2d0; } #type canvas { width: 30px; height: 31.5px; image-rendering: pixelated; } #type [data-type="normal"][aria-checked="true"] canvas { animation: type-beat 1.25s steps(1) infinite; } @keyframes type-beat { 0%, 22%, 36% { transform: none; } 12%, 28% { transform: scale(1.1); } } @media (prefers-reduced-motion: reduce) { #type canvas { animation: none !important; } }
 @media (orientation: portrait) {
   #home #type { left: 0; right: 0; bottom: calc(var(--sb) + 62px); justify-content: center; } [data-front="hall"] #home nav { bottom: calc(var(--sb) + 110px); } [data-front="hall"] #home #rec { top: calc(15.6% + 60px); bottom: auto; }
-  [data-front="gap"] #home #type { left: auto; right: 12px; bottom: calc(var(--sb) + 194px); flex-direction: column; align-items: flex-end; gap: 0; } [data-front="gap"] #type button { flex-direction: row-reverse; }
+  [data-front="gap"] #home #type { left: auto; right: 12px; bottom: calc(var(--sb) + 194px); flex-direction: column; align-items: flex-end; gap: 0; } [data-front="gap"] #type button { flex-direction: row-reverse; } [data-front="gap"] #type i { align-self: flex-end; margin-right: 8px; }
 }
 @media (orientation: landscape) { #type { margin-left: -8px; } }
 @media (orientation: landscape) { #home { gap: 10px; } #home .bt--go { padding: 0; } }
+/* 난이도 고르기(js/level.js): 모드 바로 위의 따로 된 줄. 그림 없이 단어만, 고른 쪽에 가는 밑줄. 나이트메어는 붉게 */
+#level { display: flex; gap: 14px; } #level i { align-self: center; font: 400 12px "EVdot", sans-serif; color: #7f8780; white-space: nowrap; } #level button { min-height: 44px; padding: 0 8px; color: #8b9089; font-family: "EVdot", sans-serif; font-size: 16px; white-space: nowrap; } #level span { padding-bottom: 4px; border-bottom: 2px solid transparent; } #level [aria-checked="true"] { color: #e4e2d0; } #level [aria-checked="true"] span { border-color: #8d8a78; } #level [data-level="night"][aria-checked="true"] { color: #d4513f; } #level [data-level="night"][aria-checked="true"] span { border-color: #861411; }
+@media (orientation: portrait) {
+  #home #level { left: 0; right: 0; bottom: calc(var(--sb) + 106px); justify-content: center; } [data-front="hall"] #home nav { bottom: calc(var(--sb) + 154px); }
+  [data-front="gap"] #home #level { left: auto; right: 12px; bottom: calc(var(--sb) + 310px); flex-direction: column; align-items: flex-end; gap: 0; } [data-front="gap"] #level i { margin-right: 8px; align-self: flex-end; } @media (max-height: 750px) { [data-front="gap"] #home h1 { top: 6.6%; } [data-front="gap"] #home h1 canvas { width: calc(var(--w) / 1.98 * 1px); height: calc(var(--h) / 1.98 * 1px); } [data-front="gap"] #home #level { bottom: calc(var(--sb) + 300px); } }          /* 낮은 화면: 제목을 줄여 세로 한 줄로 둠. 옆으로 늘이면 얼굴을 가림 */
+}
+@media (orientation: landscape) { #level { margin-left: -8px; } }
 .is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */

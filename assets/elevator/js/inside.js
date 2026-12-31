@@ -260,6 +260,29 @@ EV.inside = (function () {
   }
   /** 다 나온 뒤에도 생명력이 남았을 때: 시선을 올리고 다시 내려감 */
   async function spare(me) { const t = G.clock; await G.until(() => { const e = (G.clock - t) / .5; look = 1 - ss(e); return e >= 1 || !live(me); }); EV.stage.st.cab = 1; if (live(me)) await face(me, 0); end(); }
+  /**
+   * 저주로 끝(js/curse.js): 멈춘 승강기의 등 뒤에서 발소리가 하나씩 → 등이 나갔다 켜지면 두고 온 사람들이 태운 주민 자리에 서 있음 → 등이 나갈 때마다 가까이 → 코앞 → 어둠. 막을 수 없음
+   * list [{ n 이름, x 그림 }] 앞에 설 사람이 맨 뒤. 「깜박임 줄이기」는 한 번 덜 꺼지고 천천히, 「덜 놀라게」는 코앞까지 오지 않음
+   */
+  const HAUNT = { walk: .27, out: [.5, .3, .2, .13], hold: [1.5, .95, .7, .36], zoom: [1, 1.32, 1.7, 2.45] };
+  async function haunt(me, list) {
+    const S = EV.stage.st, r = run = { kind: "haunt", crowd: [], dust: [], ghosts: list, z: 0 }; still = null; fit(); const sec = async (s) => { await G.wait(s); return live(me); };
+    if (!await sec(.8)) return end(); for (let i = 0; i < Math.min(6, list.length); i++) { play("step" + (1 + i % 3), .34 + .07 * i, .72); if (!await sec(HAUNT.walk)) return end(); } play("breath", .5, .7); if (!await sec(.7)) return end();
+    const dark = async (s) => { G.dim(true); S.cab = 0; play("cut", .7); if (!await sec(G.calm ? Math.max(.45, s) : s)) return false; S.cab = .85; G.dim(false); return true; };
+    if (!await dark(HAUNT.out[0])) return end(); cv.hidden = false; if (!await face(me, 1, .5)) return end(); play("groan", .3, .6); if (!await sec(HAUNT.hold[0])) return end();
+    for (const i of G.calm ? [2, 3] : [1, 2, 3]) { if (i === 3 && G.soft) break; if (!await dark(HAUNT.out[i])) return end(); r.z = i; if (i < 3) play("step" + i, .6, .7); else { G.A.pounce("ret"); G.jolt(1); if (navigator.vibrate) navigator.vibrate([90, 40, 160]); } G.jolt(.25); if (i === 2) await G.wait(.05); if (i === 2 && live(me)) { still = document.createElement("canvas"); still.width = W; still.height = cv.height; still.getContext("2d").drawImage(cv, 0, 0); } if (!await sec(HAUNT.hold[i])) return end(); }
+    G.dim(true); S.cab = 0; return false;
+  }
+  let still = null; const SPOT = [[0, 0], [-.25, 1], [.26, 1], [-.42, 2], [.43, 2], [-.13, 3], [.14, 3], [-.34, 3], [.35, 3]], gray = {};
+  /** 두고 온 사람 한 장: 색이 빠지고 아래로 갈수록 어둠에 묻힘 */
+  function pale(p, size) {
+    const i = pics["who-" + p.x] || (pics["who-" + p.x] = EV.stage.img("w:" + p.x) || EV.stage.img("w:" + p.n) || null); if (!i || !i.height) return null; const id = p.x + size; if (gray[id]) return gray[id]; const m = shot("who-" + p.x, Math.round(size * i.width / i.height)), c = document.createElement("canvas"); c.width = m.width; c.height = m.height; const g = c.getContext("2d"); g.drawImage(m, 0, 0); const I = g.getImageData(0, 0, c.width, c.height), d = I.data;
+    for (let o = 0; o < d.length; o += 4) if (d[o + 3]) { const y = Math.floor(o / 4 / c.width) / c.height, l = d[o] * .35 + d[o + 1] * .5 + d[o + 2] * .15, v = 1.3 * (1 - .84 * ss((y - .08) / .5)); for (const [e, t] of [[0, .92], [1, 1], [2, .97]]) d[o + e] = Math.min(228, Math.round((d[o + e] * .2 + l * .8) * t * v / 6) * 6); } g.putImageData(I, 0, 0); return (gray[id] = c);
+  }
+  function haunted(r, ox, oy) {
+    const g = k, h = cv.height, z = HAUNT.zoom[r.z], n = r.ghosts.length; g.drawImage(wall, ox, oy); g.fillStyle = "rgb(2 3 3/.45)"; g.fillRect(ox, oy, W, h);
+    for (let i = 0; i < n; i++) { const s = SPOT[n - 1 - i]; if (!s || (r.z === 3 && n - 1 - i > 2)) continue; const m = pale(r.ghosts[i], Math.round(h * TALL * (SMALL[r.ghosts[i].n] || 1) * z * (1 - .06 * s[1]))); if (!m) continue; const top = h * (r.z === 3 ? .25 : .885 - TALL + .012 * s[1] - .035 * r.z), x = ox + W * (.5 + s[0] * (1 + .32 * r.z)); g.drawImage(m, Math.round(x - m.width / 2), Math.round(oy + top)); }
+  }
   function end() { if (run) EV.cue.off(); run = null; look = turn = 0; way = 1; set(0); if (cv) cv.hidden = true; return null; }
   const frontX = () => -way * Math.round(turn * W * (1 + SIDE));          // 앞쪽(문)이 옆으로 밀려난 만큼(점)
   let shown = 0; const set = (v) => { if (v === shown) return; shown = v; const s = document.body.style; if (v) s.setProperty("--turn", v * D + "px"); else s.removeProperty("--turn"); document.body.classList.toggle("is-look", !!v); };
@@ -273,7 +296,7 @@ EV.inside = (function () {
     set(frontX()); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, W, h); if (turn > 0) {
       const geo = EV.stage.geo(), fx = frontX(), ox = fx + way * Math.round(W * (1 + SIDE)), sx = Math.round((st.sx || 0) * geo.S / D), sy = Math.round((st.sy || 0) * geo.S / D), cl0 = Math.round(h * TOPL), low = r.kind === "box", oy = Math.round(low ? -look * h * (LOW - .16) : look * (H - cl0)); if (turn < 1) k.drawImage(side, way > 0 ? fx + W : fx - side.width, 0);
       if (!st.cab) { k.fillStyle = "#020303"; k.fillRect(ox, 0, W, h); } else {
-        k.save(); k.beginPath(); k.rect(ox, 0, W, h); k.clip(); k.translate(sx, sy); rear(r, t, ox, oy); if (r.kind === "rider" && !r.swept) among(r, t, ox, oy);
+        k.save(); k.beginPath(); k.rect(ox, 0, W, h); k.clip(); k.translate(sx, sy); if (r.kind === "haunt") haunted(r, ox, oy); else rear(r, t, ox, oy); if (r.kind === "rider" && !r.swept) among(r, t, ox, oy);
         const cy = oy + cl0 - H; if (cy > -H) { k.save(); k.translate(ox, cy); if (r.kind === "hatch") ceiling(r, t); else k.drawImage(shut, 0, 0); k.restore(); } if (st.cab < .9 && !low) { k.fillStyle = "rgb(2 3 3/.4)"; k.fillRect(ox - 9, -9, W + 18, h + 18); } k.restore();
         if (low && look > 0) { if (r.dark) { k.fillStyle = "#020303"; k.fillRect(0, 0, W, h); } else parcel(r, t); }
       }
@@ -307,5 +330,5 @@ EV.inside = (function () {
     else if (n === "irub" && r.kind === "box" && r.step === "tape") { r.rub++; if (r.rub % 3 === 1) { (r.rub === 1 && box2("tear")) || snd("pull"); const S = spot(r); if (r.rub === 1) EV.cue.poke((S.x + .5 * S.w) * D, (S.y + .5 * S.w) * D); } r.tape = Math.min(1, r.tape + v / T.box.rub); }
     return true;
   }
-  return { box, spare, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
+  return { box, spare, haunt, get still() { return still; }, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
 })();
