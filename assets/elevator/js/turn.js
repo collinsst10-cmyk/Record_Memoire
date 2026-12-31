@@ -108,7 +108,7 @@ EV.turn = (function () {
     if (f.kind === "back") { const W = EV.EASY.wear; if (f.turned == null) { if (g.dark || f.y > (f.crack ||= EV.vary.crack()) + W.seen - 3.95 || f.y <= .1 || g.shut) return false; start(f); } turnTo(f, dt); if (!flee(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false; }
     if (dt) { const v = ((f.yy == null ? f.y : f.yy) - f.y) / dt; f.vv = f.vv == null ? v : f.vv + (v - f.vv) * Math.min(1, dt * 5); } f.yy = f.y;
     if (f.turned == null) {
-      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : f.kind === "ret" && f.tail ? false : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.exit && f.exit.v ? !out(f) : f.y > Math.min(7, Math.max(.9, f.vv * lead(f)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
+      if (g.shut || f.y <= .1 || (f.twin ? g.dark || !EV.twin.due(f) : f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : f.kind === "ret" && f.tail ? false : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.exit && f.exit.v ? !out(f) : f.y > Math.min(7, Math.max(.9, f.vv * lead(f)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
       f.turned = 0; f.at = 0; f.base = f.slow ? f.rig : f.who; if (f.slow) EV.turn.sound && EV.turn.sound("stride", f, WIPE[f.rig] ? "breath" : "bone");
     }
     if (f.slow) { const was = f.turned; f.turned += dt; paint(f.turned); cues(f, was); } else step(f, dt); return false;

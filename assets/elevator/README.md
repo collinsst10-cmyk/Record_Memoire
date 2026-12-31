@@ -215,3 +215,8 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 새 이벤트는 `make` 에 하나 더: `d`(초) · `path(u)`(내려온 층 수, 거꾸로 가도 됨) · `scene(P, u, q)`(매 장면) · `run`(소리 · 누르기). `plan` 의 kinds 에 이름.
 - 확인: localhost 에서 `EV.ride.force = "call"; EV.ride.opt = { none: false }; EV.debug.easy(1)`.
 - 아무 일 없는 길은 3초를 넘지 않음(노말도).
+
+## 똑같은 두 사람(기획팀 12, 2026-12-31, 나이트메어 전용)
+- `js/twin.js`. 층에 `"H:이름", "M:twin-이름:tail"`(진짜가 앞) · `"M:twin-이름:ahead"`(가짜가 앞, 오다가 변하고 진짜가 뛰어 앞질러 탐). 이름은 `EV.twin.WHO`(park · hood · mover · jogger)만
+- 먼저 문턱을 넘는 쪽이 늘 진짜. 태운 뒤 닫을 시간은 `T.react`(1.9 → 1.6초). 단서는 하나: 가짜만 고개를 옆 사람 쪽으로 기울임. 글로 설명하지 말 것
+- 층에 넣기: 나이트메어일 때 뽑은 층 표에 `EV.twin.dress(list)`(한 판에 한두 번, 주민 수는 그대로). 노말에서는 부르지 않음
