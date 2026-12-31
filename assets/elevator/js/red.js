@@ -3,13 +3,17 @@
  * 붉은 비상등: 빈 층(E:)의 cues 에 red: true. 등이 모두 나감 → 0.15초 뒤 비상등만 켜져 멀리 있던 것이 까만 윤곽으로 보임 → 흰 등이 들어오면 없음
  *   → 문이 닫힌 뒤 한 번 더: 창 너머 붉은 빛을 등진 사람들과 유리에 눌린 손 → 흰 등이 들어오면 없음(자국도 남지 않음)
  * 얼굴이 안 보이는 주민: 층에 M:shade. 빈 복도의 등이 나갔다 켜지면 저 끝 등 밑에 서 있고, 등이 나갔다 켜질 때마다 다가와 있음. 그 사람보다 가까운 등은 죽고 등 뒤의 등만 살아 온몸이 어둡고 어깨 · 머리 가장자리만 밝음(T.shade.back). 마지막은 걸어옴. 끝까지 얼굴이 안 보임(그림은 scripts/elevator/shade.py)
- * 한 판에 한 번씩만. 뚝 꺼지고 뚝 켜짐(페이드 없음). 붉은 화면은 2초쯤 켜져 있고, 꺼진 뒤 적어도 1.1초는 흰 등
+ * 사람이 오는 층(화면팀 26, 콜린스 2026-12-31 「빨간등은 왜 안버이노. 등장 확률 높여」): 층에 붙이는 표시 red. 빈 복도의 등이 나가고 비상등만 켜진 채 걸어오다가, 얼굴을 알아볼 자리 앞에서 흰 등이 돌아옴(walk). 진짜 주민과 귀신에게 똑같이 나옴 → 붉은 등만 보고는 답을 알 수 없음. 자리는 plan 이 난이도마다 many 층 고름
+ *   red 가 "pane" 이면 모두 태우고 문을 닫은 뒤 창 너머 장면(pane)까지. 서지 않고 지나가는 층 하나에도 붉은 등(js/passby.js 의 red)
+ * 빈 층의 것과 창 너머의 것은 한 판에 한 번씩만. 뚝 꺼지고 뚝 켜짐(페이드 없음). 붉은 화면은 2초쯤 켜져 있고, 꺼진 뒤 적어도 1.1초는 흰 등
  * 「깜박임 줄이기」면 캄캄한 틈 없이 어두운 붉은 등이 켜졌다 꺼지고, 「덜 놀라게」면 유리의 손과 소리가 줄어듦
  */
 window.EV = window.EV || {};
 EV.red = (function () {
   /* 숫자는 모두 초 · m. far: 문이 열리고 등이 나가기까지 · 붉은 등이 켜져 있는 시간 · 윤곽이 선 곳. pane: 문이 닫히고 나서. slap 붉은 등이 켜진 뒤 손이 새로 닿는 때 */
-  const T = { gap: .15, far: { wait: 1.3, on: 1.7, y: 6.6 }, pane: { wait: 1.1, on: 2.1, slap: [.55, .85, 1.35] }, shade: { at: [8.3, 5.1, 2.75], stand: [1.5, 1.1, .55], off: .42, walk: 2.3, back: [[.02, .02, .05, 1, .9, .6], [.02, .04, 1, .8, .6, .5], [.05, .95, .8, .6, .5, .4]], haze: 1.5 },
+  const T = { gap: .15, far: { wait: 1.3, on: 1.7, y: 6.6 }, pane: { wait: 1.1, on: 2.1, slap: [.55, .85, 1.35] }, 
+    /* many 난이도마다 사람이 오는 붉은 층 수 · apart 사이에 둘 층 · wait 문이 열리고 등이 나가기까지 · y · left 맨 앞사람이 이만큼(m) 오거나 문턱까지 이만큼(초) 남으면 흰 등(변신이 시작되는 때보다 늦추지 말 것. 달려드는 좀비는 멀리서 변하므로 그 자리 1m 앞) · min · max 켜져 있는 시간 */
+    walk: { many: { normal: 2, night: 3, hell: 3 }, apart: 3, wait: .4, y: 4.6, left: 2.5, min: .8, max: 6 }, shade: { at: [8.3, 5.1, 2.75], stand: [1.5, 1.1, .55], off: .42, walk: 2.3, back: [[.02, .02, .05, 1, .9, .6], [.02, .04, 1, .8, .6, .5], [.05, .95, .8, .6, .5, .4]], haze: 1.5 },
     /* z 문 앞에서 빛의 위 끝(m) · s 1m 멀어질 때마다 낮아지는 만큼 · from 발소리가 시작되는 곳 · v 걸음(m/초) · neck · face 경계가 키의 어디에 왔을 때 멈추는지 · stop · look 멈춰 선 시간 · last 얼굴이 드러난 곳에서 문턱까지. look + last 는 2.1초보다 길게 */
     legs: { z: 2.55, s: .34, soft: .2, from: 8.4, v: 1.2, neck: .79, hold: 3.4, rise: [2.2, 1.72], v2: .92, face: 1.72, last: 2.35, lit: .72, lamp: [.85, .26, .13, .05, 0, 0], roll: [-.08, .2, .42] } };
   /* 비상등: 복도 등 다섯 가운데 먼 쪽만 약하게. 비상구 등은 색을 못 바꾸므로 끔 */
@@ -61,10 +65,26 @@ EV.red = (function () {
     const me = G.g, F = T.far; me.red = 1; if (await G.shutIn(F.wait)) return; if (!live(me)) return; const f = shape("mover", 1.78, .1, F.y);
     await lamp(me, 1, () => st.figs.push(f), () => G.wait(F.on), () => G.drop(f));
   }
+  const crowd = () => { const W = EV.fx.win(); return CROWD.map(([w, h, s, x, y]) => shape(w, h, (s * W.x + x * W.w) * (1.9 + y) / 1.9, y)); };
+  /** 사람이 오는 층: 걸음은 그대로 두고 등만 바꿈. 걸어오는 것과 나란히 돎 */
+  async function walk() {
+    const me = G.g, acts = me.acts, K = T.walk; if (await G.shutIn(K.wait)) return; if (!live(me) || me.dark) return;
+    const close = () => st.figs.some((f) => f.on && !f.done && f.y > 0 && (f.y < (f.kind === "feign" ? EV.feign.from(f) + 1 : K.y) || f.y / Math.max(.3, f.speed * EV.vary.gait(f)) < K.left));
+    await lamp(me, 1, () => {}, () => { const t0 = G.clock; return G.until(() => { const u = G.clock - t0; return !live(me) || me.acts !== acts || me.shut || u > K.max || (u > K.min && close()); }); }, () => {});
+  }
+  /** 뽑은 층 표에서 붉은 층을 고름(Math.random 만). 주민만 오는 층과 귀신이 있는 층을 번갈아. win 다음 길에 창문 연출이 있는 층 */
+  const WALKER = /^(H:(?!walker|hat|carry)\w+|M:(noface|grin|dup|mask|nunas|echo|feign))(:(with|late|tail|ahead))?$/, TAKEN = ["ring", "cut", "snuff", "slit", "clue", "lit", "dark", "lie", "both", "soon"];
+  function plan(list, win = {}) {
+    const K = T.walk, mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]), foe = (i) => list[i].some((x) => x[0] === "M"), lit = (i) => (list[i] || []).some((x) => /^E:(red|soak|creep|sheet)$/.test(x)) || (list[i] || []).dark;
+    const all = mix(list.map((f, i) => i).filter((i) => i && i < list.length - 1 && !TAKEN.some((k) => list[i][k]) && !lit(i - 1) && !lit(i + 1) && list[i].every((x) => WALKER.test(x)))), set = []; let want = Math.random() < .5;
+    while (set.length < K.many[EV.level.now]) { const c = all.filter((i) => set.every((j) => Math.abs(i - j) >= K.apart)), i = c.find((i) => foe(i) === want) ?? c[0]; if (i == null) break; set.push(i); list[i].red = true; want = !foe(i); }
+    if (!list.flat().includes("E:red")) { const i = set.find((i) => !foe(i) && !win[i + 1]); if (i != null) list[i].red = "pane"; }
+    return set;
+  }
   /** 문이 닫힌 뒤 */
   async function pane() {
     const me = G.g, P = T.pane; if (me.red === 2) return; me.red = 2; me.pane = true; await G.until(() => !st.red || G.g !== me); await G.wait(P.wait); if (!live(me)) return;
-    const W = EV.fx.win(), men = CROWD.map(([w, h, s, x, y]) => shape(w, h, (s * W.x + x * W.w) * (1.9 + y) / 1.9, y)), slap = G.soft ? [9, 9, 9] : P.slap, n0 = st.glass; let done = 0;
+    const men = crowd(), slap = G.soft ? [9, 9, 9] : P.slap, n0 = st.glass; let done = 0;
     await lamp(me, 1.9, () => { st.figs.push(...men); }, async () => { const t0 = G.clock; await G.until(() => { const u = G.clock - t0; if (G.g !== me) return true; st.glass = press(u, slap); while (done < 3 && u >= slap[done]) { const n = done++, p = SPOT.find((q) => q.s === n); EV.door.hit(G.clock, .3, { x: p.sd, soft: G.soft }); G.A.palm ? G.A.palm() : G.A.slam && G.A.slam(0, .35, "slide"); if (navigator.vibrate) navigator.vibrate(25); } return u >= P.on; }); }, () => { men.forEach(G.drop); st.glass = n0 || null; }, true);
     await G.wait(.6);
   }
@@ -88,5 +108,7 @@ EV.red = (function () {
     Object.assign(f, { hold: false, go: 1, pt: 0, sil: false, born: null, cut: null, snuff: null, x: 0, tx: 0, rv: 1, noLit: true, y: K.from, step: null });
     let ph = .25, was = K.from; const amp = .8; f.path = (u) => { let i = 1; while (i < seg.length - 1 && u > seg[i][0]) i++; const [a, p] = seg[i - 1], [b, q] = seg[i], e = Math.min(1, Math.max(0, (u - a) / (b - a || 1))), y = p + (q - p) * e; ph += (was - y) / 1.4; was = y; if (W && W[1]) f.who = W[K.roll.filter((r) => u >= fc + r).length]; return { y, ph, amp, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };
   }
-  return { T, looks, press, far, pane, shade, legs, bind: (o) => { G = o; } };
+  /** 지나가는 층의 붉은 등(stage.js 가 그 층을 그릴 때만 씀) */
+  const pass = () => ({ light: LAMP.map((v) => v * 1.9 * (G && G.calm ? .55 : 1)), tint: TINT });
+  return { T, looks, press, far, walk, plan, crowd, pass, pane, shade, legs, bind: (o) => { G = o; } };
 })();

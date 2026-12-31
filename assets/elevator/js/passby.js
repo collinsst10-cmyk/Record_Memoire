@@ -23,6 +23,7 @@ EV.passby = (function () {
     near: { y: .85, glow: 1.6, light: [0, .12, .5, .9, 1.2, 1.1] },
     glass: { y: .06, loom: .62, glow: 1.6, light: [0, .06, .3, .6, .9, .9] },
     gone: { light: [0, 0, 0, 0, .12, .3] },
+    red: { light: [0, 0, 0, 0, 0, 0] },          // 붉은 비상등만 켜진 층, 까만 윤곽들이 이쪽을 보고 서 있음(js/red.js)
     hair: { light: [0, .1, .4, .8, 1.1, 1] },
     crawl: { light: [.12, .3, .5, .8, 1, .9] },
     float: { light: [0, .16, .4, .7, .9, .9] },
@@ -100,11 +101,13 @@ EV.passby = (function () {
       /* 남은 한 층짜리 길에 머리 없는 몸(판마다 float · drift 번갈아), 긴 생머리, 기는 주민을 하나씩. 한 길은 비워 둠. 자리가 모자라면 번갈아. low 이 판에 낮게 달려오는 주민(31)이 있으면 기는 주민은 뺌 */
       const free = rest.filter((a) => !map[a[0]]).map((a) => [Math.random(), a]).sort((x, y) => x[0] - y[0]).map((x) => x[1]), G = Math.random() < .5 ? ["hair", "crawl"] : ["crawl", "hair"]; if (!soft && free.length > 1) { const f = EV.store.getItem("ev.float") === "float" ? "drift" : "float"; EV.store.setItem("ev.float", f); G.unshift(f); } G.filter((k) => !(low && k === "crawl")).slice(0, Math.max(1, free.length - 1)).forEach((k, i) => { if (free[i]) put(free[i], k); });
     }
+    /* 붉은 층은 언제나 하나: 비워 둔 층에. 없으면 등이 꺼진 층 · 윤곽만 있는 층 대신 */
+    if (!first && EV.red) { const all = []; for (let i = 1; i < stops.length; i++) if (!busy(i)) for (let k = 1; k < EV.fx.count(stops[i - 1], stops[i]); k++) all.push(EV.fx.label(stops[i - 1], k)); const c = [(n) => !map[n] || map[n] === "empty", (n) => /^(gone|far)$/.test(map[n])].map((f) => all.filter(f)).find((a) => a.length); if (c) map[c[Math.random() * c.length | 0]] = "red"; }
     if (soft) for (const n in map) if (map[n] === "glass" || map[n] === "near") map[n] = "mid"; return map;
   }
   /** 그 층의 장면: fx.js 가 st.pass[j] 에 넣음 */
   function floor(n, d) {
-    const k = map[n] || "empty", L = LOOK[k], C = CAST[who]; if (k === "hair" || k === "crawl" || k === "drift") return { light: L.light, figs: ghost(k, d) }; if (L.y == null) return { light: L.light, figs: [] };
+    const k = map[n] || "empty", L = LOOK[k], C = CAST[who]; if (k === "red") { const r = EV.red.pass(); return { red: r, light: r.light, figs: EV.red.crowd() }; } if (k === "hair" || k === "crawl" || k === "drift") return { light: L.light, figs: ghost(k, d) }; if (L.y == null) return { light: L.light, figs: [] };
     const x = side * W().x * (E + L.y - (L.loom || 0)) / E; return { light: L.light, figs: [{ who: "pb-" + who + (who === "face" && side < 0 ? "-l" : ""), rig: "pb-" + who, h: C.h, x: Math.max(-1.1, Math.min(1.1, x)), y: L.y, loom: L.loom || 0, step: 0, glow: L.glow, rv: 1, noLit: true }] };
   }
   const any = (from, n) => { for (let j = 1; j < n; j++) if ((map[EV.fx.label(from, j)] || "gone") !== "gone") return true; return false; };
