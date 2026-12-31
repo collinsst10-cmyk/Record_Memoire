@@ -75,44 +75,44 @@ EV.inside = (function () {
 
   /* ---------- 진행 ---------- */
   /** G 는 game.js 가 줌: 시계 · 기다리기 · 소리 · 흔들림. 막으면 true, 못 막으면 false */
-  const live = (me) => G.g === me && !me.over, play = (n, vol, rate = 1) => G.A.play(n, { vol: vol * (G.soft ? .5 : 1), rate });
+  const live = (me) => G.g === me && !me.over, snd = (n) => G.A.inside(n, G.soft), play = (n, vol, rate = 1) => G.A.play(n, { vol: vol * (G.soft ? .5 : 1), rate });
   async function up(me) { const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / T.look; look = ss(e); return e >= 1 || G.g !== me; }); }
   async function down(me) { const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / (T.look * 1.3); look = 1 - ss(e); return e >= 1 || G.g !== me; }); }
 
   async function hatch(me) {
     const h = T.hatch, give = G.soft ? T.soft : T.give, r = run = { kind: "hatch", a: 0, to: 0, face: 0, hands: 0, jx: 0, lit: 1, dust: [], hold: false, pull: 0, t0: G.clock }; fit(); cv.hidden = false; const t0 = r.t0, since = () => G.clock - t0;
     /* 두 번 밟는 소리 뒤에 시선이 올라감 */
-    for (const [i, at] of h.knock.entries()) { await G.until(() => since() >= at || !live(me)); if (!live(me)) return end(); play(i ? "slam2" : "body1", i ? .8 : .55, .7); G.jolt(i ? .8 : .4); puff(r, G.clock, i ? 26 : 10); if (i) up(me); }
+    for (const [i, at] of h.knock.entries()) { await G.until(() => since() >= at || !live(me)); if (!live(me)) return end(); snd(i ? "roof2" : "roof1"); G.jolt(i ? .8 : .4); puff(r, G.clock, i ? 26 : 10); if (i) up(me); }
     await G.until(() => since() >= h.crack || !live(me)); if (!live(me)) return end(); const late = force == null ? Math.random() < h.late : force, some = (a) => a[0] + Math.random() * (a[1] - a[0]);
     if (late) {          // 뚜껑만 조금 들리고 아무것도 없음 → 시선이 내려옴 → 조용함 → 한꺼번에 터짐
-      play("pry1", .45, .7); r.to = .13; puff(r, G.clock, 8); await G.wait(some(h.ajar)); if (!live(me)) return end(); await down(me); if (!live(me)) return end(); await G.wait(some(h.calm)); if (!live(me)) return end(); play("slam2", 1, .8); G.jolt(1); up(me);
+      snd("lift"); r.to = .13; puff(r, G.clock, 8); await G.wait(some(h.ajar)); if (!live(me)) return end(); await down(me); if (!live(me)) return end(); await G.wait(some(h.calm)); if (!live(me)) return end(); snd("roof2"); G.jolt(1); up(me);
     }
-    const c0 = G.clock + (late ? .12 : 0); if (late) await G.wait(.12); if (!live(me)) return end(); play("pry1", .8, .85); G.jolt(.3); r.to = .3; puff(r, G.clock, 16);
+    const c0 = G.clock + (late ? .12 : 0); if (late) await G.wait(.12); if (!live(me)) return end(); snd("lift"); G.jolt(.3); r.to = .3; puff(r, G.clock, 16);
     await G.until(() => { r.hands = cl((G.clock - c0 - .12) / .06); return G.clock - c0 >= h.face || !live(me); }); if (!live(me)) return end();
-    r.to = OPEN; r.seen = G.clock; r.live = true; play("n_tilt", 1); play("pry2", .7, .8); let nudged = false; const win = () => r.done;
+    r.to = OPEN; r.seen = G.clock; r.live = true; snd("peek"); let nudged = false; const win = () => r.done;
     await G.until(() => {
-      const e = G.clock - r.seen; r.face = .74 * cl(e / .1) + .26 * cl(e / give); if (!r.hold && !r.touched && !nudged && e > T.nudge) { nudged = true; r.kick = G.clock; play("pry3", .5, 1.1); }          // 손잡이가 저 혼자 덜컥
+      const e = G.clock - r.seen; r.face = .74 * cl(e / .1) + .26 * cl(e / give); if (!r.hold && !r.touched && !nudged && e > T.nudge) { nudged = true; r.kick = G.clock; snd("pull"); }          // 손잡이가 저 혼자 덜컥
       r.jx = r.hold && !G.soft ? Math.round(Math.sin(G.clock * 47) * 1.4) : 0; return win() || e > give || !live(me);
     }); r.live = false; if (!live(me)) return end();
     if (!r.done) {          // 못 막음: 등이 나갔다 켜지면 뚜껑만 흔들리고 아무도 없음. 이미 안에 들어와 있음
-      const S = EV.stage.st, c0 = S.cab; r.lost = true; r.hold = false; play("cut", .8); G.dim(true); S.cab = 0; await G.wait(.3); if (!live(me)) return end(); play("paw2", .8, .7); G.jolt(.5); await G.wait(.25); if (!live(me)) return end(); r.gone = G.clock; r.face = r.hands = 0; G.dim(false); S.cab = c0 * .8; await G.wait(1.25); return live(me) ? false : end();
+      const S = EV.stage.st, c0 = S.cab; r.lost = true; r.hold = false; play("cut", .8); G.dim(true); S.cab = 0; await G.wait(.3); if (!live(me)) return end(); snd("land"); G.jolt(.5); await G.wait(.25); if (!live(me)) return end(); r.gone = G.clock; r.face = r.hands = 0; G.dim(false); S.cab = c0 * .8; await G.wait(1.25); return live(me) ? false : end();
     }
     /* 닫힘: 쾅 → 손가락이 빠지고 → 위에서 두어 번 긁다가 조용해짐 */
-    r.a = r.to = 0; r.face = r.hands = 0; r.hold = false; play("slam4", 1, .9); play("shut", .8, .8); G.jolt(1); puff(r, G.clock, 40); if (navigator.vibrate) navigator.vibrate(60);
-    await G.wait(.75); if (!live(me)) return end(); play("paw2", .5, .8); puff(r, G.clock, 5); await G.wait(.4); if (!live(me)) return end(); play("paw3", .3, .75); await G.wait(.45); if (!live(me)) return end(); await down(me); end(); return true;
+    r.a = r.to = 0; r.face = r.hands = 0; r.hold = false; snd("slam"); G.jolt(1); puff(r, G.clock, 40); if (navigator.vibrate) navigator.vibrate(60);
+    await G.wait(.75); if (!live(me)) return end(); snd("claw"); puff(r, G.clock, 5); await G.wait(.4); if (!live(me)) return end(); snd("claw"); await G.wait(.45); if (!live(me)) return end(); await down(me); end(); return true;
   }
 
   async function rider(me, who) {
     const h = T.rider, give = G.soft ? T.soft : T.give, r = run = { kind: "rider", z: 1, x: 0, y: 0, vis: 0, dust: [], push: 0 }; fit();
-    me.sick = who; const t0 = G.clock; let beat = 0; play("t_gasp", .6, .8); await G.until(() => { if (G.clock > beat) { beat = G.clock + .14; G.cctv(); } return G.clock - t0 > h.shake || !live(me); }); if (!live(me)) { me.sick = null; return end(); }
+    me.sick = who; const t0 = G.clock; let beat = 0; snd("choke"); await G.until(() => { if (G.clock > beat) { beat = G.clock + .14; G.cctv(); } return G.clock - t0 > h.shake || !live(me); }); if (!live(me)) { me.sick = null; return end(); }
     G.dim(true); play("cut", .8); EV.stage.st.cab = G.calm ? .3 : 0; await G.wait(h.dark); if (!live(me)) return end();
     me.sick = null; me.turned = who; me.aboard = me.aboard.filter((x) => x !== who); G.cctv(); G.dim(false); EV.stage.st.cab = 1; cv.hidden = false; r.vis = 1; r.seen = G.clock; r.live = true; play("blood1", .8, .8); let nudged = false;
     await G.until(() => {
       const e = G.clock - r.seen, q = cl(e / give); r.z = 1 + .34 * q * q; r.x = Math.sin(e * 3.1) * 3; if (!nudged && !r.done && e > T.nudge) { nudged = true; r.kick = G.clock; EV.door.hit(G.clock, .6, { soft: G.soft }); EV.stage.st.door = .1; play("body2", .7); }          // 스스로 비틀거려 문에 부딪히고 문이 조금 벌어짐
       return r.done || e > give || !live(me);
     }); r.live = false; if (!live(me)) return end(); if (!r.done) { r.lost = true; return false; }
-    r.off = G.clock; r.z0 = r.z; play("body1", 1, .9); await G.wait(.14); if (!live(me)) return end(); EV.stage.st.door = .72; r.thru = G.clock; play("slam4", 1); G.jolt(1.1); EV.door.hit(G.clock, 1, { soft: G.soft }); if (navigator.vibrate) navigator.vibrate(60);
-    await G.until(() => G.clock - r.thru > .55 || !live(me)); cv.hidden = true; if (!live(me)) return end(); await G.until(() => EV.stage.st.door <= 0 || !live(me)); if (!live(me)) return end(); await G.wait(.5); play("body2", .3, .6); end(); return true;
+    r.off = G.clock; r.z0 = r.z; snd("shove"); await G.wait(.14); if (!live(me)) return end(); EV.stage.st.door = .72; r.thru = G.clock; snd("burst"); G.wait(.5).then(() => { if (live(me)) snd("fall"); }); G.jolt(1.1); EV.door.hit(G.clock, 1, { soft: G.soft }); if (navigator.vibrate) navigator.vibrate(60);
+    await G.until(() => G.clock - r.thru > .55 || !live(me)); cv.hidden = true; if (!live(me)) return end(); await G.until(() => EV.stage.st.door <= 0 || !live(me)); if (!live(me)) return end(); await G.wait(1.1); if (!live(me)) return end(); end(); return true;
   }
   function man(r, t) {
     const S = EV.stage.geo(), door = EV.stage.HW * S.S / D, cx = S.CX / D, fl = S.CY / D + 12, g = k; let z = r.z, a = 1, dy = 0, x = r.x;
@@ -136,8 +136,8 @@ EV.inside = (function () {
   /* ---------- 손 ---------- */
   function bind(o) {
     G = o; cv = document.querySelector("#inside"); k = cv.getContext("2d"); let id = null, y0 = 0, x0 = 0;
-    cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || !r.live || G.paused || id != null) return; id = e.pointerId; cv.setPointerCapture(id); x0 = e.clientX; y0 = e.clientY; if (r.kind === "hatch") { r.hold = r.touched = true; r.from = (OPEN - r.a) / OPEN * T.hatch.pull * innerHeight; r.pull = r.from; play("strain1", .7); } });
-    cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || G.paused) return; if (r.kind === "hatch") { const p = r.from + e.clientY - y0; if (Math.floor(p / 34) > Math.floor(r.pull / 34)) play("strain" + (1 + (p / 34 | 0) % 3), .55); r.pull = Math.max(0, p); if (p >= T.hatch.pull * innerHeight) r.sure = true; } else if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { r.dx = Math.sign(e.clientX - x0) || 1; r.done = true; } });
+    cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || !r.live || G.paused || id != null) return; id = e.pointerId; cv.setPointerCapture(id); x0 = e.clientX; y0 = e.clientY; if (r.kind === "hatch") { r.hold = r.touched = true; r.from = (OPEN - r.a) / OPEN * T.hatch.pull * innerHeight; r.pull = r.from; snd("pull"); } });
+    cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || G.paused) return; if (r.kind === "hatch") { const p = r.from + e.clientY - y0; if (Math.floor(p / 34) > Math.floor(r.pull / 34)) snd("pull"); r.pull = Math.max(0, p); if (p >= T.hatch.pull * innerHeight) r.sure = true; } else if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { r.dx = Math.sign(e.clientX - x0) || 1; r.done = true; } });
     for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; if (run && run.kind === "hatch" && run.hold) { run.hold = false; run.kick = null; } });
   }
   return { set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, end, get on() { return !!run; }, get run() { return run; } };
