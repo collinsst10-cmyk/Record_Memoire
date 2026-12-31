@@ -24,7 +24,7 @@
     /* ---------- 부탁할 수 있는 것(화면 · 컴퓨터가 같은 목록을 씀) ---------- */
     // 자금 지원: [{ lv(구매 · 건설), total 낼 돈, short 모자란 돈, amt 지원금 }]
     function aidOffer(s) {
-      const q = s.pend; if (!q || s.phase !== "ask" || asked(q, "aid")) return [];
+      const q = s.pend; if (!q || s.phase !== "ask" || q.mate || asked(q, "aid")) return []; // mate: 팀원 도시에 짓는 것은 내 돈으로만
       const cash = me(s).cash, max = aidMax(s, s.turn); if (!max) return [];
       const one = (total, lv) => ({ lv, total, short: total - cash, amt: Math.min(total - cash, max) });
       if (q.k === "buy" || q.k === "build") return q.lv.filter((x) => x.cost > cash && x.cost - cash <= max).map((x) => one(x.cost, x.lv));

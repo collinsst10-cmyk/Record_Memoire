@@ -115,8 +115,9 @@ function judge(node, uid, p, now, seed) {
     }
     case "char": // 자기 캐릭터 고르기(시작 전에만)
       if (r.status !== "lobby") fail("started", "이미 시작했어요.");
+      if (p.char === "random") { delete r.seats[seat].char; delete r.seats[seat].ready; r.seats[seat].any = 1; break; } // 랜덤: 시작할 때 정함(그 전에는 아무도 모름)
       if (!CH.has(p.char) || (!CH.RULE.dup && r.seats.some((x, k) => x && k !== seat && x.char === p.char))) fail("rule", "고를 수 없는 캐릭터예요.");
-      r.seats[seat].char = p.char; delete r.seats[seat].ready; break;
+      r.seats[seat].char = p.char; delete r.seats[seat].any; delete r.seats[seat].ready; break;
     case "swap": { // 두 자리 바꾸기 = 편 바꾸기(자리 0 · 2 BLUE, 1 · 3 RED)
       if (!host || r.status !== "lobby") fail("forbidden", "지금은 할 수 없어요.");
       const ok = (k) => Number.isInteger(k) && k >= 0 && k < MAX; if (!ok(p.a) || !ok(p.b)) fail("rule", "바꿀 수 없는 자리예요.");
@@ -156,7 +157,8 @@ function judge(node, uid, p, now, seed) {
     }
     case "act": {
       if (r.status !== "play") fail("rule", "진행 중인 게임이 아니에요.");
-      if (p.rev !== r.game.rev) fail("stale", "방금 판이 바뀌었어요."); const seq0 = r.game.seq;
+      const same = p.m && p.m.k === "parity" && r.game.pend && r.game.pend.wait && r.game.pend.wait.includes(seat); // 다 함께 고르는 중에는 남이 먼저 골라 rev 가 올라도 받음
+      if (p.rev !== r.game.rev && !same) fail("stale", "방금 판이 바뀌었어요."); const seq0 = r.game.seq;
       if (p.m && p.m.k === "timeout" && G.isCom(r.game)) { if (now < r.game.due) fail("early", "아직 시간이 남았어요."); } else {
         const g = r.game, auto = p.m && p.m.k === "timeout" && g.due && now >= g.due ? proxy(g, G.actor(g), G.rng(Math.floor(rnd() * 4294967296))) : null;
         try { r.game = G.apply(g, seat, p.m, { rnd, now, auto }); } catch (e) { if (!auto) throw e; r.game = G.apply(g, seat, p.m, { rnd, now }); }

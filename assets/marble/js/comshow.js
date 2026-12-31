@@ -5,6 +5,7 @@
  */
 (function (root) {
   const CM = root.CM, G = CM.engine, A = CM.assets, E = CM.economy, M = CM.money, esc = CM.cards.esc, mid = document.getElementById("mid");
+  const DOTS = `<span class="cw__d">${[0, 1, 2].map((i) => `<i style="--i:${i}"></i>`).join("")}</span>`;
   const who = (p, k, t = "") => `<div class="cw" style="--c:${A.SEATS[k].color}"><span class="cw__f">${A.face(k, p.char)}</span><b>${esc(p.name)}</b>${t}</div>`;
   const put = (cls, h) => { mid.className = cls; mid.innerHTML = h; return mid.firstElementChild; };
   const drop = (el) => { if (el && el.isConnected) { mid.innerHTML = ""; mid.className = ""; } };
@@ -27,14 +28,14 @@
   function asked(s, e) {
     const k = e.k === "pass" ? e.what : e.k, t = e.t != null ? e.t : s.players[e.p].pos, own = s.own[t], yes = e.k !== "pass"; if (!["buy", "build", "acquire"].includes(k)) return null;
     if (k === "acquire") { if (!own) return null; const c = yes ? e.amt : G.takeCost(s, t, e.p); return c > s.players[e.p].cash ? null : { t, q: "인수할까?", list: ["지나가기", `인수 ${M(c)}`], hit: yes ? 1 : 0 }; }
-    if (k === "build") return { t, q: "더 지을까?", list: ["그대로 두기", yes ? E.levels[e.lv] : "건물 짓기"], hit: yes ? 1 : 0 };
+    if (k === "build") return { t, q: own && own.o !== e.p ? "팀원 도시에 지어 줄까?" : "더 지을까?", list: ["그대로 두기", yes ? E.levels[e.lv] : "건물 짓기"], hit: yes ? 1 : 0 };
     const city = G.place(t).type === "city", base = city ? E.levels[0] : "사기"; return { t, q: "살까?", list: ["지나가기", base].concat(yes && e.lv ? [E.levels[e.lv]] : []), hit: yes ? (e.lv ? 2 : 1) : 0 };
   }
   const has = (s, e) => !!asked(s, e);
   /* 고민: 그 도시 카드와 고를 것들. 눈길(is-look)이 다른 것을 한 번 보고 온 뒤 고른 것을 누름 */
   async function think(s, e, o) {
     const q = asked(s, e), p = s.players[e.p], id = G.idOf(q.t), T = o.T, img = A.card(id) || A.mini(id).src, other = q.hit === 0 ? 1 : q.hit - 1;
-    const box = put("is-com", `<div class="cm">${who(p, e.p, `<span class="cw__d">${[0, 1, 2].map((i) => `<i style="--i:${i}"></i>`).join("")}</span>`)}<div class="ct"><img src="${img}" alt=""><div><small>${esc(G.place(q.t).name)}</small><h3>${q.q}</h3><p>${q.list.map((x) => `<span>${esc(x)}</span>`).join("")}</p></div></div></div>`), b = box.querySelectorAll(".ct span"), look = (i) => b.forEach((x, k) => x.classList.toggle("is-look", k === i));
+    const box = put("is-com", `<div class="cm">${who(p, e.p, DOTS)}<div class="ct"><img src="${img}" alt=""><div><small>${esc(G.place(q.t).name)}</small><h3>${q.q}</h3><p>${q.list.map((x) => `<span>${esc(x)}</span>`).join("")}</p></div></div></div>`), b = box.querySelectorAll(".ct span"), look = (i) => b.forEach((x, k) => x.classList.toggle("is-look", k === i));
     const [dx, dy] = o.side(q.t); box.style.translate = `calc(var(--u) * ${dx}) calc(var(--u) * ${dy})`; // 말이 선 칸을 가리지 않게 반대쪽으로
     await o.sleep(T.comThink * .36); look(other); o.snd("tick", .3); await o.sleep(T.comThink * .34); look(q.hit); o.snd("tick", .3); await o.sleep(T.comThink * .3);
     b[q.hit].classList.add("is-hit"); box.classList.add("is-done"); o.snd("tap", .45); await o.sleep(T.comPick); drop(box);
@@ -48,5 +49,5 @@
   }
   const isOpening = (s, now) => s.log.length > 0 && s.log[0].k === "begin" && s.round <= 2 && now - s.at < 40000; // 하던 판에 다시 들어온 것은 지금 모습 그대로
 
-  CM.comShow = { roll, think, has, opening, isOpening };
+  CM.comShow = { who, DOTS, roll, think, has, opening, isOpening };
 })(globalThis);

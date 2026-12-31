@@ -10,17 +10,18 @@
   /* 주사위 게이지: 누르는 동안 막대가 차올랐다 내려가고(2~12), 놓은 자리가 목표 — 숫자는 보여 주지 않음. 짧게 톡 누르면 목표 없이 보통 주사위 */
   const DIE = (x, r, pips) => `<g transform="translate(${x} 0) rotate(${r} 15 15)"><rect width="30" height="30" rx="7"/>${pips.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.7"/>`).join("")}</g>`;
   const gaugeHtml = (c, top = "") => `<div class="gg" style="--c:${c}">${top}<button class="roll" aria-label="주사위 굴리기. 꾹 눌렀다 놓으면 세기를 고를 수 있어요"><svg viewBox="-4 -6 72 44" aria-hidden="true">${DIE(0, -9, [[8, 8], [15, 15], [22, 22]])}${DIE(34, 8, [[8, 8], [22, 8], [15, 15], [8, 22], [22, 22]])}</svg></button><div class="gg__bar" aria-hidden="true"><i></i></div></div>`; // 숫자는 보이지 않음 — 감으로 맞춤(사용자 2026-12-26)
-  function gauge(el, done) {
-    const b = el.querySelector(".roll"); let t0 = 0, raf = 0, aim = null, over = false;
+  const sweep = (ms) => { const u = (ms % SWEEP) / SWEEP; return u < .5 ? u * 2 : 2 - u * 2; }; // 누른 뒤 ms 가 지났을 때 막대의 자리(0~1)
+  function gauge(el, done, tell = () => {}) { // tell: 누르는 모습을 상대에게(js/live.js)
+    const b = el.querySelector(".roll"); let t0 = 0, raf = 0, aim = null, at = 0, over = false;
     const free = () => { const l = document.getElementById("layer"); return l.hidden || l.classList.contains("is-out"); }; // is-out: 닫히는 모습만 남은 창
-    const paint = () => { const u = ((performance.now() - t0) % SWEEP) / SWEEP, v = u < .5 ? u * 2 : 2 - u * 2; aim = 2 + Math.min(10, Math.floor(v * 11)); el.style.setProperty("--p", v.toFixed(3)); raf = requestAnimationFrame(paint); };
+    const paint = () => { const v = at = sweep(performance.now() - t0); aim = 2 + Math.min(10, Math.floor(v * 11)); el.style.setProperty("--p", v.toFixed(3)); raf = requestAnimationFrame(paint); };
     // 누른 채 단추 밖으로 빼면(손가락 흔들림은 EDGE 만큼 봐 줌) 막대가 비고, 그대로 떼면 취소 · 다시 단추 위로 오면 처음부터 차오름(사용자 2026-12-26)
     const EDGE = 18; let pid = null, box = null, away = false;
     const inside = (e) => e.clientX >= box.left - EDGE && e.clientX <= box.right + EDGE && e.clientY >= box.top - EDGE && e.clientY <= box.bottom + EDGE;
-    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) { pid = e.pointerId; box = b.getBoundingClientRect(); b.setPointerCapture(pid); } el.classList.add("is-hold"); paint(); };
-    const move = (e) => { if (!t0 || over || e.pointerId !== pid || inside(e) !== away) return; away = !away; cancelAnimationFrame(raf); el.classList.toggle("is-away", away); el.classList.toggle("is-hold", !away); if (away) el.style.removeProperty("--p"); else { t0 = performance.now(); paint(); } };
-    const cancel = () => { cancelAnimationFrame(raf); t0 = 0; pid = null; away = false; el.classList.remove("is-hold", "is-away"); el.style.removeProperty("--p"); };
-    const up = (e) => { if (!t0 || over || (e.pointerId != null ? e.pointerId !== pid : pid != null)) return; if (pid != null && !inside(e)) return cancel(); cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; el.classList.remove("is-away"); off(); done(tap ? null : aim); };
+    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) { pid = e.pointerId; box = b.getBoundingClientRect(); b.setPointerCapture(pid); } el.classList.add("is-hold"); paint(); tell("h"); };
+    const move = (e) => { if (!t0 || over || e.pointerId !== pid || inside(e) !== away) return; away = !away; cancelAnimationFrame(raf); el.classList.toggle("is-away", away); el.classList.toggle("is-hold", !away); tell(away ? "x" : "h"); if (away) el.style.removeProperty("--p"); else { t0 = performance.now(); paint(); } };
+    const cancel = () => { tell("x"); cancelAnimationFrame(raf); t0 = 0; pid = null; away = false; el.classList.remove("is-hold", "is-away"); el.style.removeProperty("--p"); };
+    const up = (e) => { if (!t0 || over || (e.pointerId != null ? e.pointerId !== pid : pid != null)) return; if (pid != null && !inside(e)) return cancel(); cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; el.classList.remove("is-away"); off(); tell(tap ? "t" : "u" + at.toFixed(2)); done(tap ? null : aim); };
     const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && free() && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(e); } };
     const off = () => { removeEventListener("keydown", kd); removeEventListener("keyup", ku); };
     b.addEventListener("pointerdown", down); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", (e) => { if (e.pointerId === pid) cancel(); }); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
@@ -47,5 +48,5 @@
   const style = (s, styles, k) => (styles && styles[k] && s.players[k].kind === "com" ? `<small class="sty">${W.LEVELS[s.players[k].level].name} · ${W.STYLES[styles[k]].name}</small>` : "");
   const badge = (p) => (p.kind === "com" ? `<em class="com">${W.LEVELS[p.level].name}</em>` : "");
   const next = (k) => LEVELS[(LEVELS.indexOf(k) + 1) % LEVELS.length];
-  CM.rulesUI = { MODES, gaugeHtml, gauge, clock, pot, resort, style, badge, next, levelName };
+  CM.rulesUI = { MODES, gaugeHtml, gauge, sweep, clock, pot, resort, style, badge, next, levelName };
 })(globalThis);
