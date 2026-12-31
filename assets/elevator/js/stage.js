@@ -20,7 +20,7 @@ EV.stage = (function () {
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=129";
+  const V = "?v=130";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -546,18 +546,19 @@ EV.stage = (function () {
       for (const g of onGlass) if (g.a > .004) { if (!g.ref) { put1(g); continue; } if (!m) continue;          // ref 유리에 비친 것: 바깥이 어두운 높이에서만 보이고, 불 켜진 층이 지나가는 만큼 씻겨 나감(서서히 나타나지 않음)
         gl.enable(gl.SCISSOR_TEST); let z = 0; for (const [a, b] of lits.slice().sort((p, q) => p[0] - q[0]).concat([[TOP, TOP]])) { if (a > z) { clip(z, a); put1(g); } z = Math.max(z, b); } gl.disable(gl.SCISSOR_TEST); } }
     if (st.sheet) { EV.flood.sheet(ruler()); const F = Math.min(1, KX * .72); for (const g of EV.flood.hands(t)) pic(g.n, g.x * KX - g.w * F / 2, 1.4 + (g.z - 1.4) * F, g.x * KX + g.w * F / 2, 1.4 + (g.z - 1.4 + g.h) * F, 0, 1, g.k); }          // 바깥 유리를 덮는 피(js/flood.js). 문 그림 뒤라 창으로만 보임
-    if (st.door < .996) {
+    const K2 = st.skew || [0, 0], oL = Math.max(0, o - Math.round(K2[0] * hw / px) * px), oR = Math.max(0, o - Math.round(K2[1] * hw / px) * px);          // 뻑뻑한 문짝은 덜 들어감(js/stiff.js)
+    if (st.door < .996 || st.skew) {
       gl.enable(gl.SCISSOR_TEST); const x0 = Math.round((CX - hw * S) / W * cv.width) * SS; gl.scissor(x0, 0, dw * SS, cv.height * SS);          // 문은 문틀 안쪽 주머니로 들어감
       if (o > 0) {                                                       // 문 두께(복도 빛을 받는 옆면)와 그 뒤 그늘
         const L = Math.min(.8, .2 + st.light[0] * .62), e = Math.max(1, Math.min(4, Math.round(o / px * .055) + 1)) * px, sh = 7 * px, f = Math.min(1, o / px / 6);
-        for (const s of [-1, 1]) { const a = s * o, b = s * (o - e), z = s * (o - e - sh); pic("dusk", b, 0, z, zt, 0, 1, 1, .7 * f); if (o > e) { pic("edge", Math.min(a, b), 0, Math.max(a, b), zt, 0, 1, L); pic("edge", Math.min(b, b + s * px), 0, Math.max(b, b + s * px), zt, 0, 1, L * .45); } }
+        for (const s of [-1, 1]) { const o = s < 0 ? oL : oR, a = s * o, b = s * (o - e), z = s * (o - e - sh); pic("dusk", b, 0, z, zt, 0, 1, 1, .7 * f); if (o > e) { pic("edge", Math.min(a, b), 0, Math.max(a, b), zt, 0, 1, L); pic("edge", Math.min(b, b + s * px), 0, Math.max(b, b + s * px), zt, 0, 1, L * .45); } }
       }
       const P = B ? B.push.map((v) => Math.round(v) * px) : [0, 0];       // 맞으면 이쪽으로 밀려 커 보이고 가운데가 살짝 벌어짐
       if ((P[0] > 0 || P[1] > 0) && o < 3 * px) pic("edge", -P[0] * .6, 0, P[1] * .6, zt, 0, 1, .8 * Math.min(1, st.light[0] * 1.3));
-      if (EV.marks) { const m = EV.marks.tick(t) || (!tex.marks && EV.marks.cv); if (m) { up("marks", m); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); } if (tex.marks && !EV.marks.empty) { const k = Math.min(1, c * .95 + .1); pic("marks", -hw - o - P[0] * 1.6, -P[0], -o - Math.max(0, P[0]) * .5, zt + P[0], 0, .5, k); pic("marks", o + Math.max(0, P[1]) * .5, -P[1], hw + o + P[1] * 1.6, zt + P[1], .5, 1, k); } }          // 유리에 남은 흔적(js/marks.js). 문 그림 바로 뒤라 창틀이 가장자리를 가림
-      pic(d, -hw - o - P[0] * 1.6, -P[0], -o - Math.max(0, P[0]) * .5, zt + P[0], 0, .5, c * (1 + P[0] / px * .02)); pic(d, o + Math.max(0, P[1]) * .5, -P[1], hw + o + P[1] * 1.6, zt + P[1], .5, 1, c * (1 + P[1] / px * .02));
-      if (st.blood) { const n = "stain" + st.blood; if (!tex[n]) put(n, EV.marks.frame(EV.blood.leaf(Math.round(hw * 2 / px), Math.round(zt / px), st.blood))); pic(n, -hw - o, 0, -o, zt, 0, .5, c); pic(n, o, 0, hw + o, zt, .5, 1, c); }
-      if (o > 0 && !st.move) { const f = Math.min(1, o / px / 3) * (1 - .75 * st.door) * Math.min(1, st.light[0] * 1.3), w = 13 * px; pic("leak", -o - w, 0, -o + w, zt, 0, 1, 1, f * .5); pic("leak", o - w, 0, o + w, zt, 0, 1, 1, f * .5); }          // 문틈에서 문 앞면으로 번지는 빛
+      if (EV.marks) { const m = EV.marks.tick(t) || (!tex.marks && EV.marks.cv); if (m) { up("marks", m); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); } if (tex.marks && !EV.marks.empty) { const k = Math.min(1, c * .95 + .1); pic("marks", -hw - oL - P[0] * 1.6, -P[0], -oL - Math.max(0, P[0]) * .5, zt + P[0], 0, .5, k); pic("marks", oR + Math.max(0, P[1]) * .5, -P[1], hw + oR + P[1] * 1.6, zt + P[1], .5, 1, k); } }          // 유리에 남은 흔적(js/marks.js). 문 그림 바로 뒤라 창틀이 가장자리를 가림
+      pic(d, -hw - oL - P[0] * 1.6, -P[0], -oL - Math.max(0, P[0]) * .5, zt + P[0], 0, .5, c * (1 + P[0] / px * .02)); pic(d, oR + Math.max(0, P[1]) * .5, -P[1], hw + oR + P[1] * 1.6, zt + P[1], .5, 1, c * (1 + P[1] / px * .02));
+      if (st.blood) { const n = "stain" + st.blood; if (!tex[n]) put(n, EV.marks.frame(EV.blood.leaf(Math.round(hw * 2 / px), Math.round(zt / px), st.blood))); pic(n, -hw - oL, 0, -oL, zt, 0, .5, c); pic(n, oR, 0, hw + oR, zt, .5, 1, c); }
+      if (o > 0 && !st.move) { const f = Math.min(1, o / px / 3) * (1 - .75 * st.door) * Math.min(1, st.light[0] * 1.3), w = 13 * px; pic("leak", -oL - w, 0, -oL + w, zt, 0, 1, 1, f * .5); pic("leak", oR - w, 0, oR + w, zt, 0, 1, 1, f * .5); }          // 문틈에서 문 앞면으로 번지는 빛
       pic("dusk", -hw, 0, -hw + 9 * px, zt, 0, 1, 1, .85); pic("dusk", hw, 0, hw - 9 * px, zt, 0, 1, 1, .85); gl.disable(gl.SCISSOR_TEST);            // 틀이 문보다 앞이라 생기는 그늘
     }
     if (wide) {
