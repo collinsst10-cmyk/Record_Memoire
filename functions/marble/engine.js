@@ -160,7 +160,7 @@
 
   function startTurn(s) {
     const p = me(s); s.dbl = 0; s.again = false; delete s.extra; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn });
-    if (p.rest > E.resort.maxTurns || (p.rest && perk(s, s.turn, "slip"))) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
+    if (p.rest > E.resort.maxTurns) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
     else if (p.rest) ask(s, { k: "resort", fee: resortFee(s, s.turn, p.rest), nth: p.rest, ticket: F.holds(s, s.turn, "resort") });
     else if (p.fly) { p.fly = false; const fee = airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, stay: E.airport.allowStay }); else log(s, "nofare", { p: s.turn }); }
     else { const c = perk(s, s.turn, "invite"); if (c && p.pos !== B.at.casino && p.cash >= (E.macau.least || 0) && s.rnd() < c) ask(s, { k: "invite", t: B.at.casino }); const v = perk(s, s.turn, "vision"); if (v && s.rnd() < v) { const a = TILES.filter((t) => t.type === "chance" && t.i !== p.pos); ask(s, { k: "invite", t: a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))].i }); } } // 만렙: 주사위 대신 승부사는 마카오, 점술가는 무작위 찬스 칸으로 갈지 고름. 걸어가지 않고 바로 옮김
@@ -191,7 +191,7 @@
   function done(s) { // 도착한 칸의 일이 모두 끝남
     if (s.phase === "end" || s.pend || charge(s)) return;
     if (me(s).alive && s.again) { s.again = false; s.phase = "roll"; log(s, "again", { p: s.turn }); return; }
-    const p = me(s), more = p.alive && !s.extra && !p.rest && !p.fly ? perk(s, s.turn, "more") : 0; if (more && s.rnd() < more) { s.extra = 1; s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, extra: 1 }); return; } // 여행가: 차례에 한 번까지
+    const p = me(s), more = p.alive && !s.extra && !p.rest && !p.fly ? perk(s, s.turn, "more") : 0; if (more && s.rnd() < more) { s.extra = 1; s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, extra: 1 }); bonus(s, s.turn, perk(s, s.turn, "fund"), "fund"); return; } // 여행가: 차례에 한 번까지
     nextTurn(s);
   }
   // 여러 사람이 차례로 내기(수하물 초과 요금): 내는 동안만 turn 이 그 사람을 가리켜 땅 팔기 · 팀원 지원 · 파산이 자기 차례와 똑같이 되고, 다 내면 카드를 뽑은 사람(home)으로 돌아옴
