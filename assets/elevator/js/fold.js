@@ -15,7 +15,7 @@ EV.fold = (function () {
   /** 걷는 도중 매 장면. 걸음은 건드리지 않음(문까지 fold.time 초가 안 남았을 때만 걸음을 조금 늦춤). 문이 닫히는 것을 보고 달려드는 동안에도 걸음마다 꺾임 */
   function run(f, dt, crack) {
     const K = EV.EASY.fold, last = S.filter((n) => n !== "bend-grab"), held = f.grab && f.palms; if (f.bent >= last.length - 1) f.who = held && S.length > last.length ? "bend-grab" : last[last.length - 1]; if (!f.on || f.hold || f.done) return; if (f.turned != null) f.turned += dt; f.crouch = Math.max(0, (f.crouch || 0) - dt * .3);
-    const n = Math.floor((f.ph || 0) * 2); if (f.pace == null) f.pace = n; const slip = f.who === N[2] && (f.slip = (f.slip || 0) + dt) >= K.flash; if (n === f.pace && !slip) return; f.pace = n; if ((f.bent || 0) >= last.length - 1 || !f.rush && f.y > K.at) return;
+    const n = Math.floor((f.ph || 0) * 2); if (f.pace == null) f.pace = n; const slip = f.who === N[2] && (f.slip = (f.slip || 0) + dt) >= K.flash; if (n === f.pace && !slip) return; f.pace = n; if ((f.bent || 0) >= last.length - 1 || !f.rush && f.turned == null && f.y > Math.max(3, Math.min(6.5, f.speed * EV.vary.gait(f) * (K.time + .1 + (f.vl || 0))))) return;
     if (f.turned == null) { f.turned = 0; f.far = 1; f.speed = Math.min(f.speed, f.y / K.time); } f.bent = (f.bent || 0) + 1; f.who = S[f.bent]; f.crouch = .04; f.style = { sway: 1 + .25 * f.bent, head: 1 }; crack(N.indexOf(f.who), f.bent === last.length - 1);
   }
   return { looks, run, has: () => on };
