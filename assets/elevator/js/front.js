@@ -27,8 +27,8 @@ EV.front = (function () {
   const blood = (r, a) => { const v = r(); return `rgb(${52 + v * 36 | 0} ${6 + v * 6 | 0} ${6 + v * 6 | 0}/${a})`; };
 
   async function start(canvas, num, on, calm, soft, early) {
-    let BACK, BLANK, FACE, HAND, PALM, full = false; const pic = {}, get = (n) => load(`img/who/${n}.webp?v=83`);                                   // 주소는 stage.js 의 V 와 같게(두 번 받지 않음)
-    const back = get("park-b").then((i) => (BACK = i)); Promise.all([back, ...["park-x", "glass-face", "gap-hand", "glass-palm"].map(get)]).then((a) => { [BACK, BLANK, FACE, HAND, PALM] = a; full = a.every(Boolean); });
+    let BACK, BLANK, FACE, HAND, PALM, full = false; const pic = {}, get = (n) => load(`img/who/${n}.webp?v=93`);                                   // 주소는 stage.js 의 V 와 같게(두 번 받지 않음)
+    const back = get("park-b").then((i) => (BACK = i)); more.then(() => Promise.all([back, ...["park-x", "glass-face", "gap-hand", "glass-palm"].map(get)])).then((a) => { [BACK, BLANK, FACE, HAND, PALM] = a; full = a.every(Boolean); });
     const RB = { c: .56, neck: .853 }, RF = { c: .438, neck: .853 }; let W = 0, H = 0, L, F, base, dark, i = 0, t0 = 0, last = -1, key = "", ready = false, shown = "", hands = false;
     const X = (x) => F.x + x * F.k, Y = (y) => F.y + y * F.k;
     const clip = (g) => { g.beginPath(); L.open.forEach((p) => g.lineTo(X(p[0]), Y(p[1]))); g.clip(); };
@@ -86,5 +86,6 @@ EV.front = (function () {
     for (let y = 26; y < 64; y++) for (let x = 0; x < 250; x++) { if (!a(x, y)) continue; const n = P.reduce((m, p) => Math.min(m, Math.abs(x - p.x) / 9 + (p.y - y) / 30), 9); if (n + r() * .35 < .72) { g.fillStyle = `rgb(${92 + r() * 34 | 0} 12 11)`; g.fillRect(x, y, 1, 1); } }
     const T = performance.now(); let k = ""; const run = (ms) => { const t = (ms - T) / 1000; if (t < 40) setTimeout(() => requestAnimationFrame(run), 110); if (!on()) return; for (const p of P) { const l = Math.min(p.l, Math.max(0, t - p.at) * p.v) | 0; if (!l) continue; g.fillStyle = "#6a0e0d"; g.fillRect(p.x, p.y, p.w, l); g.fillStyle = "#8a1512"; g.fillRect(p.x, p.y + l - 1, p.w, 2); } }; run(T);
   }
-  return { start, bleed, PLAY };
+  let next; const more = new Promise((ok) => { next = ok; });                                          // 첫 층 그림을 다 받은 뒤에 나머지 연출 그림을 받음(game.js 가 부름)
+  return { start, bleed, PLAY, more: () => next() };
 })();
