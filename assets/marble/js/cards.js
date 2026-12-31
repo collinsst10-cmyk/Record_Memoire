@@ -52,7 +52,7 @@
   function deed(s, i, mode, q, seat) {
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build";
     const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
-    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}${p.type === "tax" && s.pot ? `<p class="potn"><i class="cn"></i>쌓인 세금 <b>${M(s.pot)}</b></p>` : ""}<p class="deed__txt">${esc(p.type === "start" ? SPECIAL.start(s) : SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
+    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}${p.type === "tax" && s.pot ? `<p class="potn"><i class="cn"></i>쌓인 세금 <b>${M(s.pot)}</b></p>` : ""}<p class="deed__txt">${esc(typeof SPECIAL[p.type] === "function" ? SPECIAL[p.type](s) : SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
     const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
     const view = seat == null || !s.players[seat] ? 0 : seat, lvNow = o ? o.lv : -1;
     const seen = (lv) => { const w = own && !gain ? o.o : view; return G.due(then(s, i, w, lv), i); }; // 그 단계의 통행료(독점 · 인기 · 카드 효과까지)
@@ -96,7 +96,7 @@
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
     start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.purse(s.players.length).salary)}이에요. 딱 도착하면 내 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
-    library: () => `도착하면 책 한 권이 나와요. ${Object.values(CM.town.BOOKS).map(([n, t]) => `${n}: ${t}`).join(". ")}. 만화책 말고는 가지고 있다가 그 순간에 저절로 쓰여요.`,
+    library: "도착하면 책 한 권이 나와요. 만화책은 한 번 더, 경제책은 다음 땅 반값, 과학책은 다음 건물 반값, 수학책은 다음에 받는 통행료 2배, 위인전은 다음에 낼 통행료 면제예요. 가지고 있다가 저절로 한 번 쓰여요.",
     gym: () => `${E.gym.seconds}초 동안 버튼을 빨리 눌러 운동 성공량을 정하고, 주사위 두 개를 던져 나온 합만큼 곱해 돈을 받아요. ${E.gym.steps.slice(1).map(([n, v]) => `${n}번이면 ${M(v)}`).join(", ")}이에요.`,
     bus: "도착하면 바로 버스를 타고 다음 모서리까지 가요. 출발점을 지나면 월급도 받아요.",
     market: `새벽마다 경매가 열리는 어시장이에요. 도착하면 주인 없는 땅 하나가 경매에 나오고, 땅값의 절반부터 돌아가며 값을 불러요. 가장 높이 부른 사람이 그 값에 사요. 남은 빈 땅이 없으면 ${M(E.auction.empty)}을 받아요.`,
