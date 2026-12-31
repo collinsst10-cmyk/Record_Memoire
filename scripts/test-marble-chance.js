@@ -12,18 +12,18 @@ const total = (s) => s.deck.draw.length + s.deck.used.length + s.players.filter(
 const drawn = (s, id) => { const all = s.deck.draw.concat(s.deck.used); if (!C.get(id).qty) all.push(id); const i = all.indexOf(id); A.ok(i >= 0, id); all.splice(i, 1); s.deck = { draw: [id], used: all }; s.players[s.turn].pos = 0; return go(s, { k: "roll" }, dice(1, 2)); };
 const has = (s, k) => s.log.filter((e) => e.k === k);
 
-ok("27종 · 41장 · 묶음별 장수 · 첫 등장 확률", () => {
-  A.equal(C.CARDS.filter((c) => c.qty).length, 27); A.equal(new Set(C.CARDS.map((c) => c.id)).size, 28);
+ok("29종 · 45장 · 묶음별 장수 · 첫 등장 확률", () => {
+  A.equal(C.CARDS.filter((c) => c.qty).length, 29); A.equal(new Set(C.CARDS.map((c) => c.id)).size, 30);
   const c = { all: 0 }; C.CARDS.forEach((x) => [["all"], [x.grade], [x.grade + "/" + x.kind]].forEach(([k]) => { c[k] = (c[k] || 0) + x.qty; })); A.deepEqual(c, C.TOTAL);
   A.equal(C.CARDS.filter((x) => x.grade === "normal" && x.qty).length, 19);
-  const pc = (v) => (v / 41 * 100).toFixed(2); A.equal(pc(c.normal), "75.61"); A.equal(pc(c.gold), "24.39"); A.equal(pc(c["normal/attack"] + c["gold/attack"]), "34.15"); A.equal(pc(C.get("jackpot").qty), "2.44");
+  const pc = (v) => (v / 45 * 100).toFixed(2); A.equal(pc(c.normal), "68.89"); A.equal(pc(c.gold), "31.11"); A.equal(pc(c["normal/attack"] + c["gold/attack"]), "31.11"); A.equal(pc(C.get("jackpot").qty), "2.22");
   C.CARDS.forEach((x) => { A.ok(G.chanceFx[x.fx.k].run, x.id); A.equal(!!G.chanceFx[x.fx.k].harm, x.kind === "attack"); });
 });
-ok("유한 덱: 41장이 장수만큼 한 번씩만 나오고, 다 쓰면 버린 더미를 다시 섞음(보관 중인 카드는 빠짐)", () => {
-  const s = game(), seen = [], F = require(D + "chance-fx.js"); A.equal(s.deck.draw.length, 41); s.players[1].card = s.deck.draw.splice(s.deck.draw.indexOf("angel"), 1)[0];
+ok("유한 덱: 45장이 장수만큼 한 번씩만 나오고, 다 쓰면 버린 더미를 다시 섞음(보관 중인 카드는 빠짐)", () => {
+  const s = game(), seen = [], F = require(D + "chance-fx.js"); A.equal(s.deck.draw.length, 45); s.players[1].card = s.deck.draw.splice(s.deck.draw.indexOf("angel"), 1)[0];
   const f = F.make({ TILES: G.TILES, log: (x, k, d) => x.log.push(Object.assign({ k }, d)), done() {}, pay() {}, bill() {}, give() {}, goto() {}, ask() {}, mateOf: () => null, tilesOf: () => [], isCity: () => false, teamOf: (x, k) => k, won: Math.round }), r = G.rng(3); s.rnd = r; s.players[0].card = null; s.log = [];
-  for (let i = 0; i < 41; i++) { f.draw(s, r); const id = has(s, "chance").pop().id; seen.push(id); if (s.players[0].card) { s.deck.used.push(s.players[0].card); s.players[0].card = null; } }
-  const first = seen.slice(0, 40); C.CARDS.forEach((c) => A.equal(first.filter((x) => x === c.id).length, c.id === "angel" ? 0 : c.qty, c.id)); A.equal(has(s, "reshuffle").length, 1); A.ok(!seen.includes("angel"));
+  for (let i = 0; i < 45; i++) { f.draw(s, r); const id = has(s, "chance").pop().id; seen.push(id); if (s.players[0].card) { s.deck.used.push(s.players[0].card); s.players[0].card = null; } }
+  const first = seen.slice(0, 44); C.CARDS.forEach((c) => A.equal(first.filter((x) => x === c.id).length, c.id === "angel" ? 0 : c.qty, c.id)); A.equal(has(s, "reshuffle").length, 1); A.ok(!seen.includes("angel"));
 });
 ok("자금 카드 3종 금액", () => { [["foreign-investment", 500], ["global-investment", 1000], ["jackpot", 3000]].forEach(([id, v]) => { const s = drawn(game(), id); A.equal(s.players[0].cash, 1500 + v); A.equal(s.turn, 1); A.ok(s.deck.used.includes(id)); }); });
 ok("방어카드는 한 장만: 유지 · 교체, 가진 카드는 다시 섞이지 않음", () => {
@@ -82,6 +82,14 @@ ok("수하물 초과 요금: 시간이 지나면 안 고른 사람만 무작위 
   let x = G.apply(s, 1, { k: "timeout" }, { rnd: G.rng(1), now: due + 1 }); A.equal(has(x, "cast")[0].who.length, 3); A.deepEqual(x.players.map((p) => p.away), [1, 0, 1]);
   x = G.apply(s, 2, { k: "quit" }, { rnd: G.rng(1), now: NOW }); A.deepEqual(x.pend.wait, [0]); x = go(x, { k: "parity", pick: 0 }); A.equal(has(x, "cast")[0].who.length, 2);
   x = G.apply(s, 0, { k: "quit" }, { rnd: G.rng(1), now: NOW }); A.equal(x.pend, null); A.equal(x.turn, 1);
+});
+ok("생일 파티: 상대 모두에게서 250만원씩, 1:1 은 500만원 · 모자라면 가진 만큼 · 팀원은 빼고 · 방패로 못 막음", () => {
+  let s = game(3); s.players[1].cash = 100; s.players[2].card = "shield"; s = drawn(s, "birthday-party"); A.deepEqual(s.players.map((p) => p.cash), [1850, 0, 1250]); A.equal(s.players[2].card, "shield"); A.ok(s.players[1].alive); A.equal(s.turn, 1);
+  s = drawn(game(4, { team: true }), "birthday-party"); A.deepEqual(s.players.map((p) => p.cash), [2000, 1250, 1500, 1250]); s = drawn(game(), "birthday-party"); A.deepEqual(s.players.map((p) => p.cash), [2000, 1000]); A.equal(C.textOf(C.get("birthday-party"), 2), "상대에게서 500만원을 받아요."); A.match(C.textOf(C.get("birthday-party"), 3), /250/); s = game(); s.players[1].cash = 0; A.equal(has(drawn(s, "birthday-party"), "fizzle").length, 1);
+});
+ok("무료 건설: 내 도시 한 단계 공짜 · 그랜드 호텔이면 랜드마크 · 랜드마크만 있으면 효과 없음", () => {
+  let s = game(); put(s, 0, "paris", 3); put(s, 0, "rome"); put(s, 0, "london", 4); put(s, 1, "athens"); s = drawn(s, "free-build"); A.deepEqual([...s.pend.tiles].sort((a, b) => a - b), [B.at.rome, B.at.paris].sort((a, b) => a - b)); A.throws(() => go(s, { k: "target", t: B.at.athens }));
+  s = go(s, { k: "target", t: B.at.paris }); A.equal(s.own[B.at.paris].lv, 4); A.equal(s.players[0].cash, 1500); s = game(); put(s, 0, "london", 4); A.equal(has(drawn(s, "free-build"), "fizzle").length, 1);
 });
 ok("성수기: 내 도시의 다음 통행료 3배 · 한 번 · 내가 가면 그대로 · 내 도시가 없으면 효과 없음", () => {
   let s = game(); put(s, 0, "paris", 1); put(s, 1, "london"); s = drawn(s, "peak-season"); A.deepEqual(s.pend.tiles, [B.at.paris]); const t = G.toll(s, B.at.paris); s = go(s, { k: "target", t: B.at.paris }); A.equal(G.due(s, B.at.paris), t * 3);
