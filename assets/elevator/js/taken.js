@@ -7,7 +7,7 @@
  */
 window.EV = window.EV || {};
 EV.taken = (function () {
-  const SAFE = ["doyun", "walker", "parcel", "case", "carry"], IMG = { palm: "glass-palm", grab: "hand", arm: "../pounce/noface-arm" }, BACK = {}, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
+  const SAFE = ["doyun", "walker", "parcel", "case", "carry", "nun"], IMG = { palm: "glass-palm", grab: "hand", arm: "../pounce/noface-arm" }, BACK = {}, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
   /* 첫 번째 · 두 번째부터(초). cut [어두워지는 때, 길이] 뒤에 차례로 잡힘 · 가까이 끌림 · 멀리 끌림 · 빈 복도 */
   const T = [
     { hit: [[0, 1], [.14, 1], [.28, 1], [.42, 1], [.56, 1], [.7, 1], [.84, 1]], cut: [[1, .15], [1.65, .11], [2.2, .11], [2.75, .22]], end: 4.3 },
