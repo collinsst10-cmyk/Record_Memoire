@@ -54,12 +54,12 @@
   // lv · seat 을 주면 「지으면 얼마」 미리 보기
   function toll(s, i, lv, seat) {
     if (seat != null) return toll(Object.assign({}, s, { own: Object.assign({}, s.own, { [i]: { o: seat, lv: lv || 0 } }) }), i); // 산 뒤의 모습으로 계산(독점 완성까지)
-    const o = s.own[i], L = o ? o.lv : 0, who = o ? o.o : null, type = place(i).type;
+    const o = s.own[i], L = o ? o.lv : 0, who = o ? o.o : null, type = place(i).type, tour = who == null || isCity(i) ? 1 : 1 + perk(s, who, "tour"); // tour: 여행가가 가진 관광지는 통행료가 더 비쌈
     if (type === "nature") {
       const n = who == null ? 1 : sideTiles(s, who).filter((t) => place(t).type === "nature" && t !== i).length + 1;
-      return won(E.nature.toll[idOf(i)] * E.nature.growth[Math.min(n, E.nature.growth.length) - 1]);
+      return won(E.nature.toll[idOf(i)] * E.nature.growth[Math.min(n, E.nature.growth.length) - 1] * tour);
     }
-    if (type === "premium") { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return won(E.premium.toll[idOf(i)] * g[premiumStage(s, i)]); }
+    if (type === "premium") { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return won(E.premium.toll[idOf(i)] * g[premiumStage(s, i)] * tour); }
     if (type !== "city") return 0;
     return won(tidy(tollBase(i) * rule(s, "toll")[L]) * stack(effects(s, i).map((x) => x.rate)));
   }
@@ -293,6 +293,7 @@
     }
     if (teamOf(s, o.o) === teamOf(s, seat)) { log(s, "friend", { p: seat, t: i }); return done(s); } // 같은 편 땅은 무료
     const amt = fare(s, i, seat), used = cutsOn(s, i); if (used.length) { log(s, "cut", { p: seat, t: i, from: toll(s, i), amt: due(s, i), ids: used.map((c) => c.id) }); s.cuts = s.cuts.filter((c) => !(c.once && used.includes(c))); }
+    const free = amt > 0 ? perk(s, seat, "free") : 0; if (free && s.rnd() < free) { log(s, "waive", { p: seat, to: o.o, t: i, amt }); return offerAcquire(s); } // 변호사: 카드 · 팀원을 쓰기 전에 면제
     if (amt <= 0) return offerAcquire(s); // 낸 돈이 없으면 방문 수도 오르지 않음
     const card = F.holds(s, seat, "toll") ? me(s).card : null;
     if (card || T.canCover(s, seat) != null) return ask(s, { k: "toll", t: i, amt, to: o.o, card, less: card ? won(amt * (1 - C.get(card).fx.off)) : amt }); // less: 카드를 쓰면 낼 돈
@@ -427,7 +428,7 @@
       if (!q.step) { if (m.bet != null) { if (!(q.bets || [q.bet]).includes(m.bet)) bad("걸 수 없는 금액이에요."); q.bet = m.bet; } if (me(s).cash < q.bet) bad("돈이 모자라요."); if (q.all && me(s).cash === q.bet) q.whole = 1; me(s).cash -= q.bet; } // whole: 올인(화면이 씀)
       const ok = rnd() < odds(q.step, q.luck, q.whole), step = ok ? q.step + 1 : 0, win = ok ? q.bet * M.mult[step - 1] : 0;
       log(s, "casino", { p: s.turn, bet: q.step ? 0 : q.bet, ...(q.whole && { all: 1 }), pick: m.pick, lit: ok ? m.pick : 1 - m.pick, ok, step: q.step + 1, win, lost: q.bet, ...(q.max && { max: q.max }), ...(q.luck && { luck: q.luck }) }); s.pend = null;
-      if (!ok) return done(s);
+      if (!ok) { const back = won(q.bet * perk(s, s.turn, "back")); if (back) { give(s, s.turn, back); log(s, "comeback", { p: s.turn, amt: back }); } return done(s); }
       if (step >= (q.max || M.mult.length)) return prize(s, win, step);
       ask(s, { k: "casino", bet: q.bet, step, win, ...(q.max && { max: q.max }), ...(q.whole && { whole: 1 }), ...(q.luck && { luck: q.luck }) });
     },

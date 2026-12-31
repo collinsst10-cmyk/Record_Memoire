@@ -29,7 +29,8 @@ ok("건축가: 건설비만 할인(땅값 · 인수 제외), 통행료 · 단계
 ok("여행가: 관광지 구매만 할인", () => {
   const cost = (id, laps) => { const s = game(["traveler", "investor"]); s.players[0].laps = laps; return at(s, id).pend.lv[0].cost; };
   A.deepEqual([0, 1, 2, 3, 7].map((l) => cost("disneyland", l)), [480, 456, 432, 408, 408]); A.equal(cost("uyuni", 0), 200); A.equal(cost("paris", 3), 460);
-  let s = at(game(["traveler", "investor"]), "uyuni"); s = go(s, { k: "buy", lv: 0 }); A.equal(G.toll(s, i("uyuni")), 100); A.equal(s.own[i("uyuni")].paid, 200);
+  let s = at(game(["traveler", "investor"]), "uyuni"); s = go(s, { k: "buy", lv: 0 }); A.equal(G.toll(s, i("uyuni")), Math.round(100 * (1 + E.grow.tour[0]))); A.equal(s.own[i("uyuni")].paid, 200); // 통행료는 두 번째 능력만큼 더
+  s = game(["traveler", "investor"]); put(s, 0, "disneyland"); put(s, 0, "paris"); put(s, 1, "uyuni"); s.players[0].laps = 3; A.equal(G.toll(s, i("disneyland")), Math.round(300 * (1 + E.grow.tour[3]))); A.equal(G.toll(s, i("paris")), 92); A.equal(G.toll(s, i("uyuni")), 100); // 도시 · 남의 관광지는 그대로
 });
 ok("실제 들인 돈이 총자산 · 매각의 기준(인수는 기본 가치), 바로 되팔아도 이익이 없음", () => {
   let s = game(["architect", "investor"]); s.players[0].laps = 3; s.players[0].cash = 5000; s = go(at(s, "new-york"), { k: "buy", lv: 4 }); const t = i("new-york"); A.equal(G.worth(s, 0), 5000); A.equal(G.sellValue(s, t), 1056); A.equal(G.valueOf(s, t, "asset"), 2112);
@@ -47,9 +48,15 @@ ok("협상가: 인수 비용만 할인, 주인은 실제로 낸 돈을 받음 ·
   let s = at(g("negotiator"), "paris"); if (s.pend.k === "toll") s = go(s, { k: "toll" }); A.equal(s.pend.cost, Math.round(full * (1 - cut))); A.equal(s.pend.full, full); const c = s.players[1].cash, mine = s.players[0].cash; s = go(s, { k: "acquire" }); A.equal(s.players[1].cash - c, Math.round(full * (1 - cut))); A.equal(mine - s.players[0].cash, Math.round(full * (1 - cut))); A.equal(s.log.find((e) => e.k === "acquire").off, full - Math.round(full * (1 - cut)));
   s = at(g("architect"), "paris"); A.equal(s.pend.cost, full); A.equal(s.pend.full, undefined); const y = at(game(["negotiator", null]), "paris"); A.equal(y.pend.lv[0].cost, at(game([null, null]), "paris").pend.lv[0].cost); // 빈 땅 값은 그대로
 });
-ok("변호사: 내가 내는 통행료만 할인, 내 땅의 통행료는 그대로 · 현상금과 겹침", () => {
-  const s = game(["lawyer", "investor"]); put(s, 1, "new-york", 3); put(s, 0, "paris", 3); const t = G.toll(s, i("new-york")), cut = CH.CHARS.lawyer.grow[0]; A.equal(G.fare(s, i("new-york"), 0), Math.round(t * (1 - cut))); A.equal(G.fare(s, i("paris"), 1), G.toll(s, i("paris")));
-  s.players[0].cash = 9000; const x = at(s, "new-york"), e = x.log.find((l) => l.k === "pay"); A.equal(e.amt, Math.round(t * (1 - cut))); A.equal(e.amt + e.off, t); A.equal(x.players[1].cash, s.players[1].cash + e.amt);
+ok("변호사: 확률로 통행료 전액 면제, 못 받으면 다 냄 · 다른 직업은 그대로 · 예전 규칙(할인)의 경기도 됨", () => {
+  const g = (c) => { const s = game([c, "investor"]); put(s, 1, "new-york", 3); s.players[0].cash = 9000; return s; }, t = G.toll(g("lawyer"), i("new-york")), p = E.grow.lawyer[0], run = (c, r) => at(g(c), "new-york", seq(.1, .3, r));
+  let x = run("lawyer", p - .01); A.equal(x.log.find((l) => l.k === "waive").amt, t); A.ok(!x.log.some((l) => l.k === "pay")); A.equal(x.players[0].cash, 9000); A.equal(x.pend.k, "acquire"); // 인수는 그대로 할 수 있음
+  x = run("lawyer", p + .01); A.equal(x.log.find((l) => l.k === "pay").amt, t); A.ok(!run("architect", 0).log.some((l) => l.k === "waive"));
+  const L = CH.CHARS.lawyer; try { Object.assign(L, { kind: "fee" }); A.equal(G.fare(g("lawyer"), i("new-york"), 0), Math.round(t * (1 - p))); } finally { L.kind = "free"; }
+});
+ok("승부사: 마카오에서 지면 판돈 절반을 돌려받음", () => {
+  const lose = (c) => { const s = game([c, null]); s.players[0].cash = 3000; const x = at(s, "casino"); return go(x, { k: "casino", pick: 0, bet: 500 }, seq(.99)); };
+  A.equal(lose("gambler").players[0].cash, 2750); A.equal(lose("gambler").log.find((e) => e.k === "comeback").amt, 250); A.equal(lose("architect").players[0].cash, 2500);
 });
 ok("승부사: 마카오 · 따라잡기 확률이 %p 만큼 오르고 남에게는 그대로", () => {
   const add = CH.CHARS.gambler.grow[0], p = 0.5 + add / 2, win = (c) => { const s = game([c, null]); s.players[0].cash = 3000; const x = at(s, "casino"); return go(x, { k: "casino", pick: 0, bet: x.pend.bets[0] }, seq(p)); };
