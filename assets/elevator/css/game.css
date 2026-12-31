@@ -149,8 +149,6 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 
 /* 첫 화면의 켜고 끄는 것: 글은 그대로 두고 앞 네모로 알림. 켜짐 = 노란 네모에 체크, 꺼짐 = 빈 네모에 흐린 글 */
 /* 내려가는 동안 넘어가는 수칙 쪽지 */
-#note { position: fixed; left: calc(var(--door-l) + var(--door-w) / 2); top: 40%; width: min(calc(var(--door-w) * .82), 420px); padding: calc(var(--dot) * 9) calc(var(--dot) * 10); background: #cfc4a2; color: #3a3221; box-shadow: 0 0 0 var(--dot) #050707, 0 calc(var(--dot) * 4) 0 rgb(0 0 0 / .45); font-size: calc(var(--fd) * 12); line-height: 1.45; word-break: keep-all; pointer-events: none; opacity: 0; transform: translate(-50%, -38%); transition: opacity .3s, transform .3s; }
-#note.is-on { opacity: 1; transform: translate(-50%, -50%); } #note p { margin: 0; } #note p + p { margin-top: calc(var(--dot) * 5); padding-top: calc(var(--dot) * 5); border-top: var(--dot) dashed rgb(58 50 33 / .4); }
 .paper__w { margin: 0 0 calc(var(--dot) * 7); font-size: calc(var(--fd) * 12); line-height: 1.45; color: #8f1a10; word-break: keep-all; }
 .end__n .faces { flex-wrap: wrap; justify-content: center; } @media (orientation: portrait) { .end__n .faces { display: grid; grid-template-columns: repeat(6, auto); justify-content: center; } }
 
@@ -227,7 +225,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 /* 글자(화면팀 8): 제목 · 이름 · 숫자 · 단추는 굵은 도트(EVbold), 설명은 보통. 크기는 --fd(stage.js 가 기기 점에 딱 맞춘 글자 점) × 12 · 24 라 획 굵기가 고름 */
 @media all {
   .paper h2, #over .end h1, #over .memo .memo__n, #say b, .plate__k, .plate__n b, .end__n b, .set b, .bt--go, .paper .bt:not(.bt--t), .plate .bt:not(.bt--t), #home .bt--go { font-family: "EVbold", "EVdot", sans-serif; font-weight: 400; }
-  .paper h2 { line-height: 1.25; letter-spacing: 0; } .paper p, .paper li, #over .end p, #over .memo p, #note p, .hm__w, .set small { text-wrap: balance; word-break: keep-all; }
+  .paper h2 { line-height: 1.25; letter-spacing: 0; } .paper p, .paper li, #over .end p, #over .memo p, .hm__w, .set small { text-wrap: balance; word-break: keep-all; }
   .paper .paper__k { margin-bottom: calc(var(--dot) * 2); color: #6d6142; } .paper ol li { line-height: 1.5; color: #2b2518; } .paper ol li::before { font-family: "EVbold", "EVdot"; }
   #hint, #say { color: #f6efdc; background: linear-gradient(to right, transparent, rgb(4 6 6 / .92) 9% 91%, transparent); white-space: pre-line; }
   #say b { border: 0; padding: 0; margin-bottom: calc(var(--dot) * 2); }
@@ -235,11 +233,16 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
   #over .end p { color: #d3dad2; } .end p small { color: #f0906f; } #over .memo p { line-height: 1.6; color: #e6e0cf; } #over .memo .memo__t { color: #98a49f; }
 }
 @media (orientation: portrait) { .end::before { top: calc(var(--dot) * -64); background: linear-gradient(transparent, rgb(5 7 7 / .8) calc(var(--dot) * 56), rgb(5 7 7 / .95) calc(var(--dot) * 92), #050707 calc(var(--dot) * 120)); } #over .end h1 { margin-bottom: calc(var(--dot) * 2); } }
-.paper ol li, #note p { text-wrap: pretty; } @media (orientation: portrait) { .paper ol li, .paper ol li:only-child { padding: calc(var(--dot) * 4) 0; } .paper ol { margin-bottom: calc(var(--dot) * 7); } .paper { padding-top: calc(var(--dot) * 10); } }
+.paper ol li { text-wrap: pretty; } @media (orientation: portrait) { .paper ol li, .paper ol li:only-child { padding: calc(var(--dot) * 4) 0; } .paper ol { margin-bottom: calc(var(--dot) * 7); } .paper { padding-top: calc(var(--dot) * 10); } }
 /* 설명 글은 한 단계 작게(콜린스 2026-12-31 「설명글은 좀더 작게」): 10점짜리 도트 글꼴 × --fd */
 .set small, .paper .paper__k, #home .hm__w, .plate__n small, .end__n small, #over .memo .memo__t, .paper--gate p { font-family: "EVsmall", "EVdot", sans-serif; font-size: calc(var(--fd) * 10); line-height: 1.5; }
 .set small { min-height: 0 !important; color: #a3ada6; } .set { min-height: 56px; } .set span { gap: calc(var(--dot) * 3); }
 /* 불러오는 화면도 front.js 가 그림(닫힌 문 → 열리면 첫 화면). 글자는 화면 읽기용, 못 불러왔을 때만 안내가 덮음 */
-body[data-mode="load"] #front { display: block; } #load { background: none; } #load span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } #load.is-bad { background: #050707; }
+body[data-mode="load"] #front { display: block; } #load { background: none; pointer-events: none; } #load span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } #load.is-bad { background: #050707; pointer-events: auto; }
 /* 보기 화면(?ref): 연달아 누르라는 글은 얼굴 대신 문 아래쪽에 */
+
+/* 근무 수칙 전체: 멈춤 · 결과에서 스스로 열 때만. 길면 종이 안에서만 넘김 */
+.paper:has(ol) { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); } .paper:has(ol) ol { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .paper:has(ol) .paper__b { flex: none; }
 .ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
+/* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
+.is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
