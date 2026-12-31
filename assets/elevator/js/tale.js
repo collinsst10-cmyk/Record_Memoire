@@ -24,10 +24,11 @@ EV.tale = (function () {
       hand: { free: true, tone: "#afaba4", gray: .64, hands: [{ s: 1, z: 1.24, way: "clench" }] } },
   };
   /* 변하기 시작해 문턱까지(초). 위 · 가운데 · 아래 층(plan/로그라이크.md 2번: 2.6 · 2.3 · 2.1 이상보다 조금 넉넉하게) */
+  const HEM = { dulla: .402, "bolong-b": .396 };                         // 몸 조각의 아래 끝. 내린 손이 다 들어가야 손이 늘어지지 않음(손끝 바로 아래)
   const LEAD = [[3, 2.75], [11, 2.5], [99, 2.35]];
   const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, E = EV.EASY, list = Object.keys(K).filter((k) => SIZE[k] && SIZE[K[k].to]);
   for (const k of list) {
-    const t = K[k]; for (const n of [k, t.to]) { EV.RIG[n] = SIZE[n]; if (!E.looks.includes(n)) E.looks.push(n); if (t.leg.includes(n)) EV.body.CUT[n] = { c: SIZE[n].c, neck: SIZE[n].neck, hem: .46, arm: 9, hide: 1 }; }
+    const t = K[k]; for (const n of [k, t.to]) { EV.RIG[n] = SIZE[n]; if (!E.looks.includes(n)) E.looks.push(n); if (t.leg.includes(n)) EV.body.CUT[n] = { c: SIZE[n].c, neck: SIZE[n].neck, hem: HEM[n] || .46, arm: 9, hide: 1 }; }
     if (typeof t.rule === "string") t.rule = E.rules.push(t.rule); E.tell[k] = [t.name, t.rule, t.clue]; EV.finger.GRABS[k] = t.hand;
   }
   /** 걸어오는 길. 문턱에 닿는 때는 다른 사람과 같고, 디디고 끌리는 박자만 다름. turn 초부터 bolong 은 뒷걸음 */
