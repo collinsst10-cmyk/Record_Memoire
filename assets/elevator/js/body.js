@@ -48,5 +48,6 @@ EV.body = (function () {
     });
     return { data: buf.subarray(0, n * 8), n };
   }
+  CUT.shade = CUT["grin-calm"];          // 같은 몸, 얼굴만 어둠(js/red.js)
   return { cut, has, mesh, wide, CUT };
 })();
