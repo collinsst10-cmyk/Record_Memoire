@@ -1,6 +1,7 @@
 /**
  * 심야 승강기 — 내려가다가 유리창에 갑자기 뜨는 것(화면팀 3). 콜린스 「내려가다가 갑자기 유리창에 귀신이나 괴물 뜨는것도 무서울듯」 2026-12-31
  * 여느 이동과 똑같이 시작해서 미리 알 수 없음. EV.fx.start({..., jump: "face" | "drop" | "blink"})
+ *  hair  위쪽 문틈에서 젖은 머리카락이 흘러내려 문과 창을 덮음(js/shroud.js, 화면팀 13). 두 번째 판부터
  *  face  콘크리트를 지날 때 창이 까매지고 얼굴이 두 창에 걸쳐(창마다 눈 하나) 떴다 사라짐(내려가는 층 수와 관계없음)
  *  blink 지나가는 층 저 끝에 서 있다가, 등이 한 번 꺼졌다 켜지면 바로 유리 앞(두 층 이상)
  *  drop  콜린스가 고른 거꾸로 주민(「그래 훨씬낫네! 이런 느낌으로」 · 「엘베 내려갈때 창문에도 갑자기 등장하고」 2026-12-31). 등이 DROP.off 초 나갔다 켜지면 이미 유리에 붙어 있고, 벽은 지나가는데 창에 붙은 채 같이 내려옴
@@ -23,7 +24,7 @@ EV.jump = (function () {
   const at = { face: () => .5, blink: () => 1, drop: () => 0 }, hit = (e) => (e > 0 ? .016 * Math.exp(-e * 9) * Math.sin(e * 38) : 0);
   /** o 는 fx.start 에 준 것, u 이동을 시작한 뒤의 초, q 내려간 층 수. fx.tick 이 st.pass 를 정한 다음에 부름 */
   function tick(o, u, q) {
-    last = st.t; const P = EV.fx.win().x, k = o.jump, s = o.side || -1; if (o.j0 == null && (k === "drop" ? u >= DROP.at : q >= at[k](o.n))) { o.j0 = u; if (EV.jump.sound) EV.jump.sound(k === "drop" ? "blink" : k); } const e = o.j0 == null ? -1 : u - o.j0; st.glass = null; st.cab = 1;
+    last = st.t; const P = EV.fx.win().x, k = o.jump, s = o.side || -1; if (k === "hair") { if (o.j0 == null) { o.j0 = u; EV.shroud.start("ride", st.t); if (EV.jump.sound) EV.jump.sound(k); } st.glass = null; st.cab = .85; return; } if (o.j0 == null && (k === "drop" ? u >= DROP.at : q >= at[k](o.n))) { o.j0 = u; if (EV.jump.sound) EV.jump.sound(k === "drop" ? "blink" : k); } const e = o.j0 == null ? -1 : u - o.j0; st.glass = null; st.cab = 1;
     if (k === "blink") {
       const off = e >= 0 && e < .17, near = e >= .17, L = [.62, .95, .8, .9, .7, 1.1]; if (st.pass) st.pass[1] = { light: off ? [0, 0, 0, 0, 0, 0] : L, figs: [near ? { who: o.who || "park-x", rig: "park", h: 1.76, x: s * P, y: .1, step: 0, rv: 1, glow: .95 } : { who: o.who || "park-x", rig: "park", h: 1.76, x: s * .95, y: 4.6, step: 0, rv: .04 }] };
       if (off) st.cab = .4; if (near) st.jy += hit(e - .17); return;
