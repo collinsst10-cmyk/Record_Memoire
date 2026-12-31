@@ -62,8 +62,8 @@
     function bld(id, lv, seat) { const src = A.piece(lv, seat), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
     // 말 그림: 옷이 자리 색인 앞 · 뒷모습(assets.js dyed). 말 둘레에 색 테두리는 두르지 않음(사용자 2026-12-28 「촌스럽게 테두리를 입히지는 마」). 받는 동안만 원래 옷
     function pawnKey(ch, k, back) {
-      const has = img["cb:" + ch], b = back && has ? "cb:" : "c:", key = b + ch + ":" + k;
-      [["c:", "token"], has && ["cb:", "token-back"]].forEach((x) => { if (!x) return; const id = x[0] + ch + ":" + k; if (wait[id]) return; wait[id] = 1; load(A.dyed(ch, x[1], k)).then((im) => { img[id] = im; dirty = true; ask(); }); });
+      const has = img["cb:" + ch], b = back && has ? "cb:" : "c:", key = b + ch + ":" + A.hue(k);
+      [["c:", "token"], has && ["cb:", "token-back"]].forEach((x) => { if (!x) return; const id = x[0] + ch + ":" + A.hue(k); if (wait[id]) return; wait[id] = 1; load(A.dyed(ch, x[1], k)).then((im) => { img[id] = im; dirty = true; ask(); }); });
       return img[key] ? key : b + ch;
     }
     // 화면 크기에 맞춰 미리 줄여 둔 그림(매 장면 큰 그림을 줄이지 않게) · 그림자
@@ -112,7 +112,7 @@
       q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(8,18,44,.4)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .11, U * .055, 0, 0, 7); q.fill();
       [["#0b1a36", .09], ["#c9952f", .052], ["#fff0bd", .02]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
       const cloth = () => { q.beginPath(); q.moveTo(x, top); q.bezierCurveTo(x + w * .35, top - U * .05 - s, x + w * .65, top + U * .05 + s, x + w, top + s); q.lineTo(x + w * .84, top + h * .5 + s); q.lineTo(x + w, top + h + s); q.bezierCurveTo(x + w * .65, top + h + U * .05 + s, x + w * .35, top + h - U * .05 - s, x, top + h); q.closePath(); };
-      cloth(); q.strokeStyle = "#0b1a36"; q.lineWidth = U * .105; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .062; q.stroke(); q.fillStyle = VIVID[seat] || c; q.fill();
+      cloth(); q.strokeStyle = "#0b1a36"; q.lineWidth = U * .105; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .062; q.stroke(); q.fillStyle = VIVID[A.hue(seat)] || c; q.fill();
       const g = q.createLinearGradient(x, 0, x + w, 0); [[0, "rgba(6,16,44,.24)"], [.22, "rgba(255,255,255,.14)"], [.52, "rgba(6,16,44,.16)"], [.8, "rgba(255,255,255,.1)"], [1, "rgba(6,16,44,.1)"]].forEach((v) => g.addColorStop(...v)); q.fillStyle = g; q.fill(); // 천의 주름
       q.fillStyle = "#0b1a36"; q.beginPath(); q.arc(x, top - U * .035, U * .068, 0, 7); q.fill(); q.fillStyle = "#ffd766"; q.beginPath(); q.arc(x, top - U * .035, U * .046, 0, 7); q.fill();
       if (my) { q.font = font(h * .84, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const m = q.measureText("나"), tx = x + w * .46 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, ty = top + h / 2 + s * .5 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; q.fillStyle = "rgba(8,18,44,.5)"; q.fillText("나", tx, ty + U * .025); q.fillStyle = "#fff"; q.fillText("나", tx, ty); }
