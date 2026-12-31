@@ -28,7 +28,7 @@ EV.front = (function () {
 
   async function start(canvas, num, on, calm, soft) {
     const grown = () => localStorage.getItem("ev.adult") === "1"; let BACK, BLANK, FACE, HAND, PALM, CLOSED, full = false; const pic = {}, get = (n) => load(`img/${n}.webp?v=3`);                                   // 주소는 stage.js 와 같게(두 번 받지 않음)
-    get("closed").then((i) => { CLOSED = i; }); Promise.all(["park-b", "park-x", "glass-face", "gap-hand", "glass-palm"].map((n) => get("who/" + n))).then((a) => { [BACK, BLANK, FACE, HAND, PALM] = a; full = a.every(Boolean); });
+    const ready_ = () => { if (CLOSED && full) EV.front.up(); }; get("closed").then((i) => { CLOSED = i; ready_(); }); Promise.all(["park-b", "park-x", "glass-face", "gap-hand", "glass-palm"].map((n) => get("who/" + n))).then((a) => { [BACK, BLANK, FACE, HAND, PALM] = a; full = a.every(Boolean); ready_(); });
     const RB = { c: .56, neck: .853 }, RF = { c: .438, neck: .853 }; let W = 0, H = 0, L, F, base, dark, i = 0, t0 = 0, last = -1, key = "", ready = false, shown = "", hands = false, leaf = null;
     const X = (x) => F.x + x * F.k, Y = (y) => F.y + y * F.k;
     const clip = (g) => { g.beginPath(); L.open.forEach((p) => g.lineTo(X(p[0]), Y(p[1]))); g.clip(); };
@@ -64,7 +64,7 @@ EV.front = (function () {
     const go = (n) => { i = n % PLAY.length; if (PLAY[i][0] === "face" && soft()) i = 0; };
     const enter = (ms) => { t0 = ms; cue(PLAY[i][0]); noise(PLAY[i][2]); };
     /* ---------- 불러오는 동안: 닫힌 문의 유리로 승강기 불빛이 한 층씩 지나가고, 지나갈 때마다 안에 선 것이 달라짐. 다 받으면 멈추고 문이 열려 그대로 첫 화면 ---------- */
-    const PASS = 1.15, GAP = .4, STOP = .75, OPEN = 1, MORE = 5; let got = 0, end = null, n0 = -1, t1 = 0, open = 0, up = MORE, t3 = 0;                 // 초: 지나감 · 어두운 사이 · 멈춤 · 문 열림. MORE 는 몇 층 위부터 셀지
+    const PASS = 1.15, GAP = .4, STOP = .6, OPEN = .7, MORE = 5; let got = 0, came = false, end = null, n0 = -1, t1 = 0, open = 0, up = MORE, t3 = 0;                 // 초: 지나감 · 어두운 사이 · 멈춤 · 문 열림. MORE 는 몇 층 위부터 셀지
     /** 닫힌 문 그림에서 두 짝을 떼어 유리를 뚫고, 이 화면의 문 자리에 맞춰 세로줄마다 눕힘 */
     function leaves() {
       const xs = L.open.map((p) => X(p[0])), ys = L.open.map((p) => Y(p[1])), x0 = Math.floor(xs[0]), w = Math.ceil(xs[1]) - x0, y0 = Math.floor(Math.min(...ys)) - 2, h = Math.ceil(Math.max(...ys)) + 2 - y0, [flat, f] = cv(494, 720); f.drawImage(CLOSED, 391, 0, 494, 720, 0, 0, 494, 720);
@@ -74,24 +74,24 @@ EV.front = (function () {
     /** 승강기 안의 k 번째 모습. 유리가 두 짝이라 가운데가 아니라 왼쪽 유리에 세움 */
     function inside(k) {
       const { x0, y0, w, h } = leaf, [c, g] = cv(w, h); g.drawImage(base, -x0, -y0); const at = (im, rig, H1, dk, tilt) => { const p = person(im, rig, H1 * h, tilt, dk, "#8fb0a4"); put(g, p, w * .25, h * (.22 + H1), 1); };
-      if (full && k > 0) { k %= 3; if (k === 1) at(BACK, RB, .72, .55, 0); else if (k === 2 || soft() || !grown()) at(BLANK, RF, .86, .7, .5); else { const fh = h * .46, fw = FACE.width * fh / FACE.height, n = w * .3; g.globalAlpha = .9; g.drawImage(FACE, w * .25 - fw / 2, h * .2, fw, fh); g.drawImage(PALM, w * .62, h * .34, n, n * 1.42); g.globalAlpha = 1; g.fillStyle = "rgb(3 7 7/.35)"; g.fillRect(0, 0, w, h); } }
+      if (full && k > 0) { if (k !== 1) return c; if (soft() || !grown()) at(BACK, RB, .72, .55, 0); else { const fh = h * .46, fw = FACE.width * fh / FACE.height, n = w * .3; g.globalAlpha = .9; g.drawImage(FACE, w * .25 - fw / 2, h * .2, fw, fh); g.drawImage(PALM, w * .62, h * .34, n, n * 1.42); g.globalAlpha = 1; g.fillStyle = "rgb(3 7 7/.35)"; g.fillRect(0, 0, w, h); } }
       return c;
     }
     function loading(ms) {
       if (!leaf) { if (!CLOSED) return; leaf = leaves(); } if (n0 < 0) { n0 = full ? 1 : 0; t1 = t3 = ms; } if (up > Math.max(1, Math.ceil(MORE * (1 - got))) && ms - t3 > 230) { up--; t3 = ms; } if (PALM && !hands && !end) { make(W, H); return; }
       const C = canvas.getContext("2d", { willReadFrequently: true }), { c, x0, y0, w, h, m } = leaf; let t = (ms - t1) / 1000, y = 0, lit = 0;
-      if (!end && t > PASS + GAP) { if (full) n0++; t1 = ms; t = 0; leaf.k = ""; if (got >= 1 && full && up < 2) end = { t: ms }; }
+      if (!end && t > PASS && got >= 1 && full) end = { t: ms }; else if (!end && t > PASS + GAP) { if (full) n0++; t1 = ms; t = 0; leaf.k = ""; }
       if (end) { t = (ms - end.t) / 1000; const q = Math.min(1, t / STOP); y = -(1 - q) * (1 - q); lit = q; open = ss((t - STOP - .15) / OPEN); } else { const q = t / PASS; y = q * 2 - 1; lit = q < 1 ? 1 - Math.abs(y) : 0; }
       C.drawImage(base, 0, 0); C.fillStyle = `rgb(1 2 2/${(.84 - .16 * lit) * (1 - open)})`; C.fillRect(0, 0, W, H); C.save(); clip(C); C.fillStyle = "#020303"; C.fillRect(x0, y0, w, h); const k = "k" + (end ? "end" : n0); if (leaf.k !== k) { leaf.k = k; if (!end) leaf.in = inside(n0); }
       if (end && !leaf.fin) { const p = person(BACK, RB, L.rear[2] * F.k, 0, .5, "#8fb0a4"); leaf.fin = cv(w, h)[0]; const g = leaf.fin.getContext("2d"); g.translate(-x0, -y0); g.drawImage(base, 0, 0); shadow(g, p, X(L.rear[0]), Y(L.rear[1]) - 1, 60 * F.k, .4, .6); put(g, p, X(L.rear[0]), Y(L.rear[1]), 0); }
       if (end || t < PASS) C.drawImage(leaf.fin || leaf.in, x0, y0 + Math.round(y * h * 1.05)); const d = Math.round(open * m); C.drawImage(c, 0, 0, m, h, x0 - d, y0, m, h); C.drawImage(c, m, 0, w - m, h, x0 + m + d, y0, w - m, h); C.restore();
-      led(C, num + (end ? 0 : up)); dots(C, W, H); if (end && open >= 1 && end.ok) { end.ok(); end.ok = null; }
+      led(C, num + (end ? 0 : up)); dots(C, W, H); if (end && open >= 1) came = true;
     }
-    /** 불러온 정도 0~1. 1 이면 마저 지나간 뒤 멈춰 문이 열리고, 다 열리면 끝나는 약속을 돌려줌 */
-    let wait = null; const progress = (v) => { got = Math.max(got, v); if (v >= 1 && !wait) wait = new Promise((ok) => { const f = () => { if (end && end.ok === undefined) end.ok = ok; else if (!(CLOSED && full) && performance.now() - t2 > 4000) ok(); else setTimeout(f, 50); }, t2 = performance.now(); f(); }); return wait; };
+    /** 불러온 정도 0~1. 1 이면 지나가던 것만 마저 지나가고 문이 열림. 아무도 이것을 기다리지 않음(첫 화면 글자와 시작 단추는 이미 떠 있음) */
+    const progress = (v) => { got = Math.max(got, v); };
     EV.front.progress = progress;
     const run = (ms) => {
-      requestAnimationFrame(run); if (document.body.dataset.mode === "load") { if (ms - last < 45) return; last = ms; const e = document.documentElement, n = Math.max(1, Math.round(Math.min(e.clientWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) / 270)), z = Math.min(2, devicePixelRatio || 1) / n, w = Math.round(canvas.clientWidth * z), h = Math.round(canvas.clientHeight * z); if (w !== W || h !== H) { W = canvas.width = w; H = canvas.height = h; make(w, h); } if (ready) loading(ms); return; }
+      requestAnimationFrame(run); const md = document.body.dataset.mode; if (md === "play") came = true; if (md === "load" || (md === "home" && !came)) { if (ms - last < 45) return; last = ms; const e = document.documentElement, n = Math.max(1, Math.round(Math.min(e.clientWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) / 270)), z = Math.min(2, devicePixelRatio || 1) / n, w = Math.round(canvas.clientWidth * z), h = Math.round(canvas.clientHeight * z); if (w !== W || h !== H) { W = canvas.width = w; H = canvas.height = h; make(w, h); } if (ready) loading(ms); return; }
       if (!full) return; if (!on()) { if (shown) document.body.classList.remove("is-out"); shown = ""; i = 0; t0 = 0; return; }
       const C = document.querySelector("#cv"); if (C.width !== W || C.height !== H) { W = canvas.width = C.width; H = canvas.height = C.height; make(W, H); } if (!ready || ms - last < 70) return; last = ms;
       if (calm()) { document.body.classList.remove("is-out"); i = 0; t0 = 0; const s = "calm" + Math.floor(ms / 280); if (s !== key) { key = s; paint("door", ms / 1000); } shown = "calm"; return; }
@@ -108,5 +108,6 @@ EV.front = (function () {
     for (let y = 26; y < 64; y++) for (let x = 0; x < 250; x++) { if (!a(x, y)) continue; const n = P.reduce((m, p) => Math.min(m, Math.abs(x - p.x) / 9 + (p.y - y) / 30), 9); if (n + r() * .35 < .72) { g.fillStyle = `rgb(${92 + r() * 34 | 0} 12 11)`; g.fillRect(x, y, 1, 1); } }
     const T = performance.now(); let k = ""; const run = (ms) => { const t = (ms - T) / 1000; if (t < 40) setTimeout(() => requestAnimationFrame(run), 110); if (!on()) return; for (const p of P) { const l = Math.min(p.l, Math.max(0, t - p.at) * p.v) | 0; if (!l) continue; g.fillStyle = "#6a0e0d"; g.fillRect(p.x, p.y, p.w, l); g.fillStyle = "#8a1512"; g.fillRect(p.x, p.y + l - 1, p.w, 2); } }; run(T);
   }
-  return { start, bleed, PLAY };
+  let up; const shown = new Promise((ok) => { up = ok; });                                             // shown: 첫 화면을 그릴 그림(300KB쯤)만 다 받은 때
+  return { start, bleed, PLAY, up, shown };
 })();

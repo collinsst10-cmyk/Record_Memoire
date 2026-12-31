@@ -94,5 +94,5 @@ EV.pounce = (function () {
   /** 누르면 건너뜀. 연달아 누르던 손에 걸리지 않게 부딪히고 조금 지난 뒤부터 */
   const skip = (t) => { if (now && now.hit && t - (now.at || now.t + now.leap) > .25) now.skip = true; }, done = (t) => !now || (now.red && (now.skip || t - now.red >= T.red));
   const clear = () => { now = null; if (cv) cv.hidden = true; }, forget = () => { clear(); still = null; };
-  return { T, LOOK, looks, ready, start, tick, skip, done, clear, forget, get still() { return still; } };
+  return { T, LOOK, looks, ready, start, tick, skip, done, clear, forget, get still() { return still; }, set still(v) { still = v; } };
 })();

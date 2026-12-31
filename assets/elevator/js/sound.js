@@ -138,6 +138,8 @@ EV.sound = (function () {
   let hit = 0;
   const door = (n, vol, away) => play(n, { vol: vol * (1 - .75 * cl(away)), lp: 9000 * Math.pow(.09, cl(away)), rate: .97 + Math.random() * .06 });
   const slam = (i = 2, away = 0, who) => { hit = (hit + 1 + ((Math.random() * 3) | 0)) % 4; door("rattle" + (1 + hit % 2), K.rattle * [.7, .82, 1][Math.max(0, Math.min(2, i))], away); return door(who === "slide" ? "body" + (1 + hit % 2) : "slam" + (hit + 1), K.slam * [.7, .82, 1][Math.max(0, Math.min(2, i))], away); };
+  /** 손이 문틀을 탁 잡음(거꾸로 매달린 주민): 문 치는 소리의 앞부분만 짧게 */
+  const clap = (n = 0, soft) => { const p = play(n ? "slam3" : "slam1", { vol: K.slam * (soft ? .35 : .75), rate: n ? 1.42 : 1.3 }); if (p) setTimeout(() => p.stop(.05), 90); return p; };
   const tap = (away = 0, n = 1 + ((Math.random() * 3) | 0)) => door("tap" + n, K.tap, away);
   const knock = (away) => tap(away);                                                                              // 예전 이름. 이제 유리 두드림
   /** 시민을 두고 닫음(죄책감). 셋을 차례로
@@ -253,5 +255,5 @@ EV.sound = (function () {
   const quiet = () => { runCut(); if (lips) mutter(false); if (packNow) packNow.stop(.02); packNow = null; if (beatNow) beatNow.stop(.02); beatNow = null; Object.keys(loops).forEach((n) => loop(n, 0, .15)); };
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
-  return { K, WHO, closer, tok, hush, need, pulse, grab, strain, cut, haul, paw, grip, sink, pass, turn: turned, pounce, horde, retch, taken, tell, burst, mutter, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
+  return { K, clap, WHO, closer, tok, hush, need, pulse, grab, strain, cut, haul, paw, grip, sink, pass, turn: turned, pounce, horde, retch, taken, tell, burst, mutter, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();

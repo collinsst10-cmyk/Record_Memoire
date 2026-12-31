@@ -20,11 +20,13 @@ EV.body = (function () {
   /** 옆으로 돈 몸의 너비. 몸에 두께가 있어 종이처럼 얇아지지 않음 */
   const wide = (y) => y ? Math.hypot(Math.cos(y), .62 * Math.sin(y)) : 1;
   /** 세모들. 꼭짓점마다 [x m, z m, u, v, 원근 k, 밝기, 그림 속 높이]. K(앞으로 나온 거리) → k */
+  /** 팔 조각에서 손의 가운데(몸 가운데에서 몇 점). 목줄을 쥐는 자리 */
+  const palms = new Map(), palm = (src, w, z) => { if (palms.has(src)) return palms.get(src); const y = Math.round((1 - z) * H); let a = 1e9, b = -1; for (let x = 0; x < w; x++) if (src[(y * w + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x); } const c = b < 0 ? 0 : (a + b) / 2 - parts.walker.c; palms.set(src, c); return c; };
   function mesh(f, X, K) {
-    const S = parts[f.who], h = f.h, q = h / H, w = S.w, Y = f.yaw || 0, sy = Math.sin(Y), cy = Math.cos(Y), t = (f.turn == null ? 1 : f.turn) * wide(Y), th = (f.turn == null ? 1 : f.turn) * wide(Y * .75); n = 0;          // yaw: 몸이 옆(+x)으로 돈 각도. 팔다리의 앞뒤 움직임이 그만큼 옆으로 보임
+    const hold = [], S = parts[f.who], h = f.h, q = h / H, w = S.w, Y = f.yaw || 0, sy = Math.sin(Y), cy = Math.cos(Y), t = (f.turn == null ? 1 : f.turn) * wide(Y), th = (f.turn == null ? 1 : f.turn) * wide(Y * .75); n = 0;          // yaw: 몸이 옆(+x)으로 돈 각도. 팔다리의 앞뒤 움직임이 그만큼 옆으로 보임
     const u = (i, x) => (i * w + Math.max(1, Math.min(w - 1, x))) / (w * 5), xl = -S.c * q, xr = (w - S.c) * q;
     const out = {
-      limb(src, pts) { const i = S.idx.get(src), sw = sy * (i > 2 ? .5 : 1); for (let j = 0; j < pts.length - 1; j++) { const [A, B] = [pts[j], pts[j + 1]], v = (p, x, ux) => [X + (p[3] + L * p[0] + x) * t + p[2] * sw, p[1], u(i, ux), 1 - p[0], K(p[2] * cy), p[4], p[0]]; quad(v(A, xl, 0), v(A, xr, w), v(B, xl, 0), v(B, xr, w)); } },
+      limb(src, pts) { const i = S.idx.get(src), sw = sy * (i > 2 ? .5 : 1); if (i > 2 && f.pet) { const a = pts[2], b = pts[3], e = .55, m = (k) => a[k] + (b[k] - a[k]) * e; hold[i - 3] = [X + (m(3) + L * m(0) + palm(src, w, m(0)) * q) * t + m(2) * sw, m(1), m(2) * cy]; } for (let j = 0; j < pts.length - 1; j++) { const [A, B] = [pts[j], pts[j + 1]], v = (p, x, ux) => [X + (p[3] + L * p[0] + x) * t + p[2] * sw, p[1], u(i, ux), 1 - p[0], K(p[2] * cy), p[4], p[0]]; quad(v(A, xl, 0), v(A, xr, w), v(B, xl, 0), v(B, xr, w)); } },
       torso(at, o) {
         const k0 = K(o.f), ct = Math.cos(o.tl), st = Math.sin(o.tl), J = WALK.J, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
         const v = (z, x, head, sd) => { const k = o.pitch ? K(o.f + o.pitch * Math.max(0, z - J.hip) * h) : k0, wd = head ? 1 : 1 + sd * o.yaw * sm((z - J.hip) / (J.sh - J.hip)), e = x * wd, [ox, r, d] = at(head ? Math.max(z, o.nk + 1e-4) : z); let ax = e + ox, az = z * h + d + r * e; if (head && (o.tl || o.neck)) { const a = ax - o.dx, b = az - o.pz; ax = a * ct + b * st + o.dx; az = b * ct - a * st + o.pz + o.neck; }
@@ -46,7 +48,7 @@ EV.body = (function () {
       const R = [row(c0, wd * .55, (ze - .03) * h, e, .625, k0, .72), row(c0, wd * .98, (ze - .012) * h, e, .612, k0, .9), row(c0, wd, ze * h, e, .6, k0, 1, .6), row(p.x, wr * 1.04, p.z, r, z1, k1, 1.08, 1)];
       for (let j = 0; j < 3; j++) quad(R[j + 1][0], R[j + 1][1], R[j][0], R[j][1]);
     });
-    return { data: buf.subarray(0, n * 8), n };
+    return { data: buf.subarray(0, n * 8), n, hold };
   }
   return { cut, has, mesh, wide, CUT };
 })();
