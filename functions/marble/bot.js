@@ -93,7 +93,7 @@
       if (i in memo) return memo[i]; const t = type(i), o = s.own[i]; let v = 0;
       if (P.buyable(G.idOf(i))) {
         if (!o) v = bestLevel(i, G.levels(s, i, seat, -1), -1)[0];
-        else if (o.o === seat) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) + (G.canX2(s, i) ? (G.toll(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: 0 }) }), i) - G.toll(s, i)) * W.visit * foes.length : 0) : 0;
+        else if (o.o === seat || (o.o === mate && E.team.share && E.team.joint)) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) + (G.canX2(s, i) ? (G.toll(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: 0 }) }), i) - G.toll(s, i)) * W.visit * foes.length : 0) : 0;
         else if (o.o === mate) v = E.team.joint && isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] : 0;
         else if (foes.includes(o.o)) { const c = G.fare(s, i, seat); v = -c * (c > me.cash ? 1.8 : 1); }
       } else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);

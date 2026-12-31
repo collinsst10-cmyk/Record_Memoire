@@ -176,7 +176,7 @@
     async party(e) { // 생일 파티: 모두의 현황판에서 내 현황판으로 돈이 한꺼번에
       const [x, y] = scene.tokenXY(e.p), mine = e.who.find((v) => v.p === meSeat()); snd("win", .45); scene.burst(x, y, "#ffd54a", 24); scene.fireworks(D.players[e.p].pos); note(e.p, `생일 파티 · ${M(e.amt)} 받음`);
       const cry = shout("생일 파티!", { sub: mine ? `${esc(name(e.p))}에게 ${M(mine.amt)} 선물` : `${esc(name(e.p))} +${M(e.amt)}`, ms: 1600 }); await sleep(300); e.who.forEach((v) => cash(v.p, -v.amt, "선물")); await Promise.all(e.who.map((v) => scene.coins(...plateXY(v.p), ...plateXY(e.p), 10))); cash(e.p, e.amt, "선물"); snd("coin", .5); await cry; },
-    async rise(e) { const was = G.toll(D, e.t); if (e.job) stamp(e.p, "무료 증축!", "hammer", "gold"); note(e.p, `${pname(e.t)} ${e.job ? "무료 증축 · 건축가" : "무료 건설"} · ${E.levels[e.lv]}`); await raise(e, was); drawPlates(); },
+    async rise(e) { const was = G.toll(D, e.t); if (e.job) stamp(e.p, "무료 증축!", "hammer", "gold"); note(e.p, `${pname(e.t)} ${e.job ? "무료 증축 · 건축가" : "무료 건설"} · ${E.levels[e.lv]}`); await raise(e, was); drawPlates(); if (e.to != null) { stamp(e.to, "팀원이 올려 줬어요!", "star", "green"); await sleep(500); } },
     async rob(e) { // 현금 강탈: 상대 현황판의 돈이 내 현황판으로 쏟아짐
       const who = esc(name(e.to)), lost = e.to === meSeat(); snd("hit", .6); ST.shake(4); note(e.p, `${who}의 현금 ${M(e.amt)} 강탈`);
       const cry = shout("현금 강탈!", { sub: lost ? `${esc(name(e.p))}에게 ${M(e.amt)} 뺏겼어요` : `${who}의 ${M(e.amt)}`, ms: 1500 }); cash(e.to, -e.amt, "강탈"); await scene.coins(...plateXY(e.to), ...plateXY(e.p), Math.min(20, 8 + Math.round(e.amt / 40))); cash(e.p, e.amt, "강탈"); snd("coin", .5); await cry; },
@@ -193,12 +193,12 @@
     async nocard() { stamp(D.turn, "카드 없음", "card", "red"); await sleep(600); },
     async home(e) { // 내 랜드마크에 도착: 통행료 2배(독점 · 올림픽 · HOT CITY 와 겹치면 합산이라 꼭 두 배로 보이지는 않음)
       const was = G.due(D, e.t), now = G.due(Object.assign({}, D, { x2: Object.assign({}, D.x2, { [e.t]: 0 }) }), e.t), what = now === was * 2 ? "통행료 2배" : "통행료 상승"; note(e.p, `${esc(pname(e.t))} ${what}`); snd("landmark", .5);
-      await near(e.t, now === was ? "통행료 최대" : `통행료 ${M(was)} → ${M(now)}`, `내 랜드마크 방문 · ${what}`, "#b8860b", async () => { D.x2[e.t] = 0; scene.redraw(D); const [x, y] = scene.tileXY(e.t); scene.burst(x, y - scene.unit() * .5, color(e.p), 18); });
+      await near(e.t, now === was ? "통행료 최대" : `통행료 ${M(was)} → ${M(now)}`, `${D.own[e.t].o === e.p ? "내" : "팀원"} 랜드마크 방문 · ${what}`, "#b8860b", async () => { D.x2[e.t] = 0; scene.redraw(D); const [x, y] = scene.tileXY(e.t); scene.burst(x, y - scene.unit() * .5, color(e.p), 18); });
     },
     async cure(e) { // 내 땅에 돌아와 불리한 효과가 풀림(정전 · 황사 · 전염병)
       D.cuts = D.cuts.map((c) => Object.assign({}, c, { tiles: e.ids.includes(c.id) ? c.tiles.filter((i) => i !== e.t) : c.tiles })).filter((c) => c.tiles.length); scene.redraw(D); snd("good", .5); scene.press(e.t);
       const [x, y] = scene.tileXY(e.t), what = e.ids.map((id) => esc(cardName(id))).join(" · "); scene.burst(x, y - scene.unit() * .4, color(e.p)); scene.float(x, y - scene.unit(), "통행료 " + M(G.due(D, e.t)), "#24406b"); note(e.p, `${esc(pname(e.t))} ${what} 해제`); stamp(e.p, `${what} 해제!`, "star", "green"); await sleep(700); },
-    async nocity(e) { stamp(e.p == null ? D.turn : e.p, "내 도시 없음", "home", "red"); await sleep(700); },
+    async nocity(e) { stamp(e.p == null ? D.turn : e.p, D.opt.team && E.team.host ? "우리 팀 도시 없음" : "내 도시 없음", "home", "red"); await sleep(700); },
     async nofare(e) { stamp(e.p == null ? D.turn : e.p, "항공권 부족!", pic("airport"), "red"); await sleep(700); },
     async tax(e) { snd("bad", .4); if (!e.amt) { stamp(e.p, "세금 0원!", pic("tax"), "green"); return sleep(700); } const told = shout("세금!", { sub: `현금의 ${E.tax.rate * 100}%`, ms: 1100 }); await sleep(350); await scene.coins(...plateXY(e.p), ...scene.tileXY(CM.board.at.tax), 10); D.pot = e.amt; cash(e.p, -e.amt, "세금"); drawPlates(); note(e.p, `세금 ${M(e.amt)}`); await told; },
     async refund(e) { const [x, y] = scene.tileXY(CM.board.at.tax); snd("win", .4); scene.burst(x, y, "#ffd766"); const told = shout(`+${M(e.amt)}`, { sub: "13월의 월급!", ms: 1500 }); await sleep(500); await scene.coins(x, y, ...plateXY(e.p), 18); snd("coinBig", .5); D.pot = 0; cash(e.p, e.amt, "환급"); drawPlates(); await told; note(e.p, `연말정산 환급 ${M(e.amt)}`); },
@@ -212,8 +212,9 @@
       const off = closer(e.tiles); if (off) await sleep(260); D.cuts.push({ id: e.id, tiles: e.tiles, off: e.off, once: e.once, until: e.until }); snd("bad", .45); const hit = scene.card.strike(e.id, e.tiles); scene.redraw(D); await hit;
       e.tiles.forEach((i, n) => { const [x, y] = scene.tileXY(i); scene.float(x, y - scene.unit() * .9, e.off === 1 ? "통행료 면제" : `통행료 ${M(G.due(D, i))}`, "#e0573c", n * 120); }); note(e.p, `${e.tiles.map(pname).join(", ")} 통행료 ${e.off === 1 ? "면제" : "절반"} · ${e.once ? "다음 한 번" : CM.chance.get(e.id).fx.rounds + "라운드"}`); await sleep(1000); if (off) off(); },
     async swap(e) { // 두 도시의 깃발과 카드가 서로 자리를 바꿈
-      const [x, y] = scene.tileXY(e.mine), [a, b] = scene.tileXY(e.t), pic2 = (i) => A.card(G.idOf(i)); scene.focus(null); [e.mine, e.t].forEach((i) => scene.card.warmCard(pic2(i))); snd("flip", .7); setTimeout(() => snd("fly", .3, 1.2), 200); await scene.card.swap(e.mine, e.t, { seat: e.p, card: pic2(e.mine) }, { seat: e.to, card: pic2(e.t) });
-      [D.own[e.mine].o, D.own[e.t].o] = [e.to, e.p]; scene.redraw(D); scene.pop(e.mine); scene.pop(e.t); scene.burst(x, y, color(e.to)); scene.burst(a, b, color(e.p)); snd("buy", .6); drawPlates(); note(e.p, `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))} 교환`); await shout("도시 교환!", { sub: `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))}`, ms: 1300 }); },
+      const gave = e.by == null ? e.p : e.by; // 팀원 도시를 내놓았으면 받은 도시도 그 팀원 것
+      const [x, y] = scene.tileXY(e.mine), [a, b] = scene.tileXY(e.t), pic2 = (i) => A.card(G.idOf(i)); scene.focus(null); [e.mine, e.t].forEach((i) => scene.card.warmCard(pic2(i))); snd("flip", .7); setTimeout(() => snd("fly", .3, 1.2), 200); await scene.card.swap(e.mine, e.t, { seat: gave, card: pic2(e.mine) }, { seat: e.to, card: pic2(e.t) });
+      [D.own[e.mine].o, D.own[e.t].o] = [e.to, gave]; scene.redraw(D); scene.pop(e.mine); scene.pop(e.t); scene.burst(x, y, color(e.to)); scene.burst(a, b, color(e.p)); snd("buy", .6); drawPlates(); note(e.p, `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))} 교환`); await shout("도시 교환!", { sub: `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))}`, ms: 1300 }); },
     async forcesell(e) { // 깃발이 뽑히고 건물이 내려앉아 빈 땅이 됨 → 매각한 돈이 주인에게
       const [x, y] = scene.tileXY(e.t), off = closer([e.t]); if (off) await sleep(260); await scene.card.pull(e.t, e.to, true, () => snd("bad", .45)); delete D.own[e.t]; scene.fell(e.t); scene.redraw(D); if (off) { await sleep(250); off(); await sleep(200); }
       await scene.coins(x, y, ...plateXY(e.to), 10); snd("coin", .45); cash(e.to, e.amt); note(e.p, `${esc(name(e.to))}의 ${esc(pname(e.t))} 강제 매각 · ${M(e.amt)}`); await shout("강제 매각!", { sub: `${esc(name(e.to))}의 ${esc(pname(e.t))}`, ms: 1200 }); },
@@ -420,12 +421,13 @@
   // 공격할 곳 고르기: tile 도시 하나 · group 컬러 지역 · pair 내 도시 먼저, 그다음 상대 도시
   const region = (t) => S.pend.tiles.filter((i) => G.place(i).group === G.place(t).group);
   const up = (i) => { const n = clone(S); n.own[i].lv++; return G.due(n, i); }; // 한 단계 올렸을 때의 통행료
+  const our = (word) => (S.opt.team && E.team.share ? "우리 팀 " : "내 ") + word; // 팀전은 팀원 도시도 고를 수 있음
   function aim() {
     const q = S.pend, first = q.pick === "pair" && swapMine == null, all = first ? q.mine : q.tiles, title = cardName(q.card), again = `<button class="bt" data-m="unpick">다시 고르기</button>`, list = choice == null || first ? [] : q.pick === "group" ? region(choice) : [choice];
     scene.pick(all, { sel: swapMine != null ? [...list, swapMine] : list, from: swapMine, keep: swapMine != null ? [swapMine] : [], aim: first ? null : aimAt });
-    if (!list.length) return ask(asking(title, first ? "내놓을 내 도시를 골라 주세요" : q.pick === "group" ? "지역을 골라 주세요" : q.card === "free-build" ? "올릴 내 도시를 골라 주세요" : q.card === "peak-season" ? "내 도시를 골라 주세요" : "상대 도시를 골라 주세요", swapMine != null ? `내 도시 · ${esc(pname(swapMine))}` : ""), swapMine != null ? again : "");
+    if (!list.length) return ask(asking(title, first ? `내놓을 ${our("도시")}를 골라 주세요` : q.pick === "group" ? "지역을 골라 주세요" : q.card === "free-build" ? `올릴 ${our("도시")}를 골라 주세요` : q.card === "peak-season" ? `${our("도시")}를 골라 주세요` : "상대 도시를 골라 주세요", swapMine != null ? `내놓을 도시 · ${esc(pname(swapMine))}` : ""), swapMine != null ? again : "");
     const group = q.pick === "group" && P.GROUPS[G.place(choice).group];
-    ask(group ? asking(`${esc(title)} · 지금 통행료`, `${esc(group.name)} 지역`, list.map((i) => `${esc(pname(i))} ${M(G.due(S, i))}`).join(" · ")) : spot(choice, swapMine != null ? `내 ${esc(pname(swapMine))} 도시와 바꾸기` : q.card === "free-build" ? `${E.levels[S.own[choice].lv + 1]} · 통행료 ${M(G.due(S, choice))} → <b>${M(up(choice))}</b>` : q.card === "peak-season" ? `통행료 ${M(G.due(S, choice))} → <b>${M(G.due(S, choice) * (1 - CM.chance.get(q.card).fx.off))}</b>` : ""), `${q.pick === "pair" ? again : ""}<button class="bt bt--go" data-m="target">${q.card === "forced-takeover" ? `${M(G.due(S, choice))}에 가져오기` : q.card === "free-build" ? "공짜로 짓기" : `${esc(title)} 쓰기`}</button>`);
+    ask(group ? asking(`${esc(title)} · 지금 통행료`, `${esc(group.name)} 지역`, list.map((i) => `${esc(pname(i))} ${M(G.due(S, i))}`).join(" · ")) : spot(choice, swapMine != null ? `${S.own[swapMine].o === S.turn ? "내" : "팀원"} ${esc(pname(swapMine))} 도시와 바꾸기` : q.card === "free-build" ? `${E.levels[S.own[choice].lv + 1]} · 통행료 ${M(G.due(S, choice))} → <b>${M(up(choice))}</b>` : q.card === "peak-season" ? `통행료 ${M(G.due(S, choice))} → <b>${M(G.due(S, choice) * (1 - CM.chance.get(q.card).fx.off))}</b>` : ""), `${q.pick === "pair" ? again : ""}<button class="bt bt--go" data-m="target">${q.card === "forced-takeover" ? `${M(G.due(S, choice))}에 가져오기` : q.card === "free-build" ? "공짜로 짓기" : `${esc(title)} 쓰기`}</button>`);
   }
   // 칸 고르는 창: 처음에는 물음 한 줄, 칸을 가리키면 그 칸의 이름 · 주인 · 금액. 마우스는 가리키면 바로 보이고 누르면 결정, 손가락은 한 번 눌러 고르고 한 번 더(또는 단추) 눌러 결정
   const asking = (small, big, sub = "") => `<small class="pk__k">${small}</small><b class="pk__q">${big}</b>${sub ? `<small class="pk__k">${sub}</small>` : ""}`;
@@ -445,7 +447,7 @@
   }
   function grow() {
     const q = S.pend, no = `<button class="bt" data-m="pass">그대로 두기</button>`; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], aim: aimAt });
-    if (choice == null) return ask(asking("START 도착", "어느 도시를 올릴까요?", "한 곳을 한 단계 개발해요"), no);
+    if (choice == null) return ask(asking("START 도착", "어느 도시를 올릴까요?", S.opt.team && E.team.share ? "우리 팀 도시 한 곳을 한 단계 개발해요" : "한 곳을 한 단계 개발해요"), no);
     const x = q.list.find((a) => a.t === choice), n = clone(S); n.own[choice].lv = x.lv;
     ask(spot(choice, `${E.levels[x.lv]} · 통행료 ${M(G.due(S, choice))} → <b>${M(G.due(n, choice))}</b>`), `${no}<button class="bt bt--go" data-m="develop">${M(x.cost)}에 짓기</button>`);
   }
