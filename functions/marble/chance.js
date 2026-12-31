@@ -1,6 +1,6 @@
 // 복사본 — 고치지 말 것. 원본: assets/marble/js/chance.js · node scripts/sync-marble.mjs
 /**
- * CREW MARBLE — 찬스카드 데이터 (27종 · 41장. 24종 37장은 2026-12-26 최종 규칙 지시서 4 · 5절, 2026-12-31 사용자 결정으로 셋을 더하고 넷을 바꿈)
+ * CREW MARBLE — 찬스카드 데이터 (29종 · 45장. 24종 37장은 2026-12-26 최종 규칙 지시서 4 · 5절, 2026-12-31 사용자 결정으로 셋을 더하고 넷을 바꾼 뒤 황금카드 둘을 더함)
  * 카드 = 데이터만. 효과가 하는 일은 chance-fx.js 의 FX 에 있고 카드는 fx.k 로 가리킴 → 새 카드는 보통 여기 한 줄
  *   qty  장수 · fx 의 숫자(n 금액 만원 · off 줄어드는 비율 · rounds 라운드)도 여기 한 곳
  *   use  방어카드를 쓸 수 있는 때: attack 공격받을 때 · toll 통행료 · resort 숙박 · acquire 인수
@@ -37,6 +37,8 @@
 
     { id: "global-investment", grade: G, kind: "gain", title: "글로벌 투자 유치", text: "1,000만원을 받아요.", qty: 1, fx: { k: "gain", n: 1000 } },
     { id: "jackpot", grade: G, kind: "gain", title: "JACKPOT", text: "3,000만원을 받아요.", qty: 1, fx: { k: "gain", n: 3000 } },
+    { id: "birthday-party", grade: G, kind: "gain", title: "생일 파티", text: "상대 모두에게서 250만원씩 받아요.", duo: "상대에게서 500만원을 받아요.", qty: 2, fx: { k: "party", each: 250, duo: 500 } }, // duo 두 명으로 시작한 경기의 글 · 금액
+    { id: "free-build", grade: G, kind: "gain", title: "무료 건설", text: "내 도시 하나를 공짜로 한 단계 올려요.", qty: 2, fx: { k: "rise" } },
     { id: "alien-invasion", grade: G, kind: "attack", title: "외계인 침공", text: "한 컬러 지역의 건물이 모두 한 단계 내려가요.", qty: 1, fx: { k: "dropGroup" } },
     { id: "city-swap", grade: G, kind: "attack", title: "도시 교환", text: "내 도시와 상대 도시를 바꿔요.", qty: 2, fx: { k: "swap" } },
     { id: "forced-sale", grade: G, kind: "attack", title: "강제 매각", text: "상대 도시를 팔아 주인 없는 땅으로 만들어요.", qty: 2, fx: { k: "sell" } },
@@ -45,11 +47,12 @@
     { id: "angel", grade: G, kind: "defend", title: "천사", text: "통행료를 모두 면제받거나 상대의 공격을 막아요.", qty: 1, use: ["toll", "attack"], fx: { k: "hold", off: 1 } },
   ];
   // 묶음별 총 장수 — 장수를 바꿔도 이 합이 맞는지 시험이 확인
-  const TOTAL = { all: 41, normal: 31, gold: 10, "normal/gain": 4, "normal/move": 11, "normal/fee": 3, "normal/attack": 7, "normal/defend": 6, "gold/gain": 2, "gold/attack": 7, "gold/defend": 1 };
+  const TOTAL = { all: 45, normal: 31, gold: 14, "normal/gain": 4, "normal/move": 11, "normal/fee": 3, "normal/attack": 7, "normal/defend": 6, "gold/gain": 6, "gold/attack": 7, "gold/defend": 1 };
 
   const get = (id) => CARDS.find((c) => c.id === id);
+  const textOf = (c, seats) => (seats === 2 && c.duo) || c.text; // 카드에 적는 글
   const list = () => CARDS.flatMap((c) => Array(c.qty).fill(c.id)); // 새 덱
-  const X = { CARDS, TOTAL, HOLD_MAX: 1, get, list };
+  const X = { CARDS, TOTAL, HOLD_MAX: 1, get, list, textOf };
   if (typeof module === "object" && module.exports) module.exports = X;
   (root.CM = root.CM || {}).chance = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
