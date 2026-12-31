@@ -288,4 +288,11 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 }
 @media (orientation: landscape) { #type { margin-left: -8px; } }
 @media (orientation: landscape) { #home { gap: 10px; } #home .bt--go { padding: 0; } }
+/* 난이도 고르기(js/level.js): 모드 바로 위의 따로 된 줄. 그림 없이 단어만, 고른 쪽에 가는 밑줄. 나이트메어는 붉게 */
+#level { display: flex; gap: 14px; } #level i { align-self: center; font: 400 12px "EVdot", sans-serif; color: #7f8780; white-space: nowrap; } #level button { min-height: 44px; padding: 0 8px; color: #8b9089; font-family: "EVdot", sans-serif; font-size: 16px; white-space: nowrap; } #level span { padding-bottom: 4px; border-bottom: 2px solid transparent; } #level [aria-checked="true"] { color: #e4e2d0; } #level [aria-checked="true"] span { border-color: #8d8a78; } #level [data-level="night"][aria-checked="true"] { color: #d4513f; } #level [data-level="night"][aria-checked="true"] span { border-color: #861411; }
+@media (orientation: portrait) {
+  #home #level { left: 0; right: 0; bottom: calc(var(--sb) + 106px); justify-content: center; } [data-front="hall"] #home nav { bottom: calc(var(--sb) + 154px); }
+  [data-front="gap"] #home #level { left: auto; right: 12px; bottom: calc(var(--sb) + 310px); flex-direction: column; align-items: flex-end; gap: 0; } [data-front="gap"] #level i { margin-right: 8px; align-self: flex-end; } @media (max-height: 720px) { [data-front="gap"] #level i, [data-front="gap"] #type i { display: none; } [data-front="gap"] #home #level { bottom: calc(var(--sb) + 288px); flex-direction: row; } }
+}
+@media (orientation: landscape) { #level { margin-left: -8px; } }
 .is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */

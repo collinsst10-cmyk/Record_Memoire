@@ -62,7 +62,7 @@ EV.cab = (function () {
     for (const [dy, c] of [[1, hot ? "rgb(255 236 190 / .55)" : "rgb(214 222 205 / .4)"], [0, hot ? "#5a2606" : "#0c0f10"]]) { g.fillStyle = c; [...s].forEach((d, i) => [...F[d]].forEach((h, r) => { for (let k = 0; k < cw; k++) if (parseInt(h, base) & (1 << (cw - 1 - k))) g.fillRect((X + i * (cw + 1) + k) * DX, (Y + r + dy) * D, DX, D); })); }
   }
   /* ---------- 버튼 판: 이어진 철판 한 장. 판 · 표시창 · 층 단추 · CLOSE 가 모두 steel() 한 가지 재질, 빛은 늘 위에서(콜린스 「따로 노네」, 2026-12-31). 단위는 화면 점 ---------- */
-  const TOPF = EV.EASY.from, FLOORS = Array.from({ length: TOPF }, (_, i) => TOPF - i).filter((f) => f !== 4), COLS = FLOORS.length > 16 ? 3 : 2;          // 층 단추. 4층은 없음. 16개가 넘으면 세 칸씩
+  const floors = (top = EV.EASY.from) => Array.from({ length: top }, (_, i) => top - i).filter((f) => f !== 4);          // 층 단추. 4층은 없음. 출발 층이 난이도마다 다름. 16개가 넘으면 세 칸씩, 30개가 넘으면 네 칸씩
   const LETTER = { C: ".#####.|#######|##...##|##.....|##.....|##.....|##.....|##...##|#######|.#####.", L: "##.....|##.....|##.....|##.....|##.....|##.....|##.....|##.....|#######|#######", O: ".#####.|#######|##...##|##...##|##...##|##...##|##...##|##...##|#######|.#####.", S: ".#####.|#######|##...##|##.....|######.|.######|.....##|##...##|#######|.#####.", E: "#######|#######|##.....|##.....|######.|######.|##.....|##.....|#######|#######" };
   /** 결이 세로로 난 녹슨 철판을 점으로 찍음. k 밝기 */
   function steel(p, x, y, w, h, k, seed, H) {
@@ -73,7 +73,7 @@ EV.cab = (function () {
   const bevel = (p, x, y, w, h, up) => { const a = "rgb(196 208 200/.5)", b = "rgb(4 6 6/.75)"; p(x, y, w, 1, up ? a : b); p(x, y, 1, h, up ? "rgb(196 208 200/.26)" : b); p(x, y + h - 1, w, 1, up ? b : a); p(x + w - 1, y, 1, h, up ? b : "rgb(196 208 200/.26)"); };
   /** 판 전체. X 왼쪽 끝 · w 너비 · y0 쓸 수 있는 맨 위 · y1 맨 아래 · H 화면 높이(점). 자리(점)를 돌려줌 */
   function board(g, DX, D, X, w, y0, y1, H) {
-    const p = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * DX, y * D, a * DX, b * D); }, n = Math.ceil(FLOORS.length / COLS), room = y1 - y0 - 8, m = 5, iw = w - m * 2, cx = X + w / 2;
+    const p = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * DX, y * D, a * DX, b * D); }, FLOORS = floors(), COLS = FLOORS.length > 30 ? 4 : FLOORS.length > 16 ? 3 : 2, n = Math.ceil(FLOORS.length / COLS), room = y1 - y0 - 8, m = 5, iw = w - m * 2, cx = X + w / 2;
     p(X, 0, w, H, "#070a0a"); const rnd = steel(p, X + 1, 0, w - 2, H, 1, 7, H); p(X + 1, 0, 1, H, "rgb(196 208 200/.35)"); p(X + w - 2, 0, 1, H, "rgb(4 6 6/.6)");
     for (let i = 0; i < H * .9; i++) { const e = rnd() < .5 ? 2 + rnd() * rnd() * 7 : w - 3 - rnd() * rnd() * 7; p(X + (e | 0), rnd() * H | 0, 1, 1 + rnd() * 5 | 0, `rgb(${96 + rnd() * 34 | 0} 56 30/${.16 + rnd() * .3})`); } const stain = (x, y, n, l) => { for (let i = 0; i < n; i++) { const a = x + (rnd() - .5) * n * .5 | 0, h = 2 + rnd() * rnd() * l | 0; for (let k = 0; k < h; k++) if (a > X && a < X + w - 1) p(a, y + k, 1, 1, `rgb(${88 + rnd() * 30 | 0} 50 26/${.5 * (1 - k / h)})`); } };          // 흘러내린 녹
     for (const [q, n, l] of [[.02, 22, 26], [.7, 14, 20], [.93, 24, 16]]) stain(X + (rnd() < .5 ? 5 : w - 6), H * q | 0, n, l);
