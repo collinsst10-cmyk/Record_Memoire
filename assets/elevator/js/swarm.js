@@ -7,11 +7,11 @@
  */
 window.EV = window.EV || {};
 EV.swarm = (function () {
-  /* n 마릿수 · size 몸길이 m · speed 초속 m · scout 구멍이 난 뒤 먼저 나오는 것들의 때 · flood 쏟아지기 시작 · pour 쏟아지는 초 · glass 닫힌 유리에 붙는 수 · inside 안으로 들어와 기어오르는 수 */
+  /* n 마릿수 · size 몸길이 m · speed 초속 m · scout 구멍이 난 뒤 먼저 나오는 것들의 때 · flood 쏟아지기 시작 · pour 쏟아지는 초 · glass 닫힌 유리에 붙는 수 */
   const T = {
     many: 1,          // 마릿수 배율. 많아 보이거나 휴대폰이 버거우면 이 한 줄만 낮춤(.6 이면 열에 여섯)
-    rat: { n: 210, size: [.16, .27], speed: [1.5, 2.8], scout: [.55], flood: 1.25, pour: 3.1, glass: 0, inside: 0 },
-    roach: { n: 600, size: [.062, .108], speed: [.8, 2.1], scout: [.5, .72, 1.02], flood: 1.45, pour: 3, glass: 110, inside: 3 },
+    rat: { n: 65, size: [.16, .27], speed: [1.5, 2.8], scout: [.55], flood: 1.25, pour: 2.4, glass: 0 },
+    roach: { n: 200, size: [.062, .108], speed: [.8, 2.1], scout: [.5, .72, 1.02], flood: 1.45, pour: 3, glass: 36 },
   };
   const FLOOR = -1.5, HOLE = { y: 1.75, rx: .5, ry: .46 }, TAU = Math.PI * 2;
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (v) => { v = cl(v); return v * v * (3 - 2 * v); }, mix = (a, b, t) => a + (b - a) * t, wrap = (a) => a - TAU * Math.round(a / TAU);
@@ -47,7 +47,8 @@ EV.swarm = (function () {
     s.R = () => (s.seed = s.seed * 16807 % 2147483647) / 2147483647; const R = s.R, rr = (a) => mix(a[0], a[1], R()), lead = s.from === "hole" ? EV.breach.len("floor") : 0; s.lead = lead; s.flood = lead + K.flood; s.roar = s.flood + (s.from === "dark" ? 1.7 : 0);          // roar 쏟아지는 소리: 복도 끝에서 올 때는 가까워질 때쯤
    
     const n = Math.round(K.n * k * T.many), one = (at, first) => ({ at, first, size: rr(K.size) * (first ? 1.05 : 1), v: rr(K.speed) * (first ? .8 : 1), ph: R() * TAU, seed: R() * 99, tone: .7 + .6 * R(), bend: 0, amp: 1, stop: 0, next: .3 + R() * 2.5, role: R(), h: 0, up: [0, 0, 1], f: [0, -1, 0], p: [0, 0, -9], lift: 0, wob: .5 + R() });
-    K.scout.forEach((d) => s.L.push(one(lead + d, true))); for (let i = 0; i < n; i++) { const e = (i + R()) / n; s.L.push(one(s.flood + K.pour * (e < .75 ? e * .8 : .6 + (e - .75) * 1.6), false)); }          // 처음 넷 가운데 셋은 빽빽하게, 나머지는 드문드문
+    K.scout.forEach((d) => s.L.push(one(lead + d, true))); for (let i = 0; i < n; i++) { const e = (i + R()) / n; s.L.push(one(s.flood + K.pour * (Math.floor(e * 7) + .55 * (e * 7 % 1)) / 7, false)); }          // 몇 마리씩 끊겨 나옴
+    if (kind === "rat") [.12, .45].forEach((q, i) => { const a = s.L[Math.floor(s.L.length * q)]; if (a) { a.stare = 1.05 + .5 * i; a.role = 0; a.wide = (i ? -1 : 1) * .3; } });          // 두 마리는 문 앞에서 멈춰 이쪽을 봄
     return s;
   }
   /** 복도를 편 자리(u, y) → 실제 자리와 면의 방향 */
@@ -62,7 +63,7 @@ EV.swarm = (function () {
     if (s.from === "hole") {          // 구멍 가장자리를 넘어 나옴. 문 쪽 가장자리로 가장 많이
       let th = (R() - .5) * (a.first ? .5 : R() < .72 ? 2.3 : TAU); a.th = th; a.rise = 0; a.r = .55 + .3 * R(); a.h = th; a.len = (rat ? .3 : .34) * (.8 + .5 * R());
     } else { a.y = 11 + R() * 3; a.u = (R() * 2 - 1) * X * .85; a.h = (R() - .5) * .3; a.rise = null; a.v *= rat ? 1.5 : 1.9; }
-    a.goal = (R() * 2 - 1) * .62; a.deep = 2.5 + 3.2 * R() * R();          // 휴대폰 세로에서는 문에서 2.5m 보다 먼 벽만 보임
+    a.goal = a.wide || (R() * 2 - 1) * .62; a.deep = 2.5 + 3.2 * R() * R();          // 휴대폰 세로에서는 문에서 2.5m 보다 먼 벽만 보임
     if (!rat && s.from === "hole" && a.role >= .52) { a.th = a.h = a.role < .86 ? a.wall * (1.5 + 1.1 * R()) : Math.PI + (R() - .5) * 1.4; a.v *= 1.3; }
   }
   function step(s, a, dt, E) {
@@ -79,13 +80,15 @@ EV.swarm = (function () {
     let to; const u = a.u, y = a.y, inside = y < .02, floor = Math.abs(u) < X;
     if (rat) { if (a.role < .74 || a.first) to = inside ? cl((a.goal - u) * .2, -.6, .6) : Math.atan2(cl(a.goal, -HW * .88, HW * .88) - u, Math.max(.25, y)); else if (a.role < .9) { const e = a.wall * (X - .09); to = Math.abs(u - e) > .1 && y > .5 ? Math.atan2(e - u, y * .7) : Math.atan2(cl(a.goal, -HW * .88, HW * .88) - u, Math.max(.2, y)); } else to = Math.PI + (u - a.wall * X * .8) * a.wall * .6; }
     else if (a.lamp) to = a.h + Math.sin(age * 1.7 * a.wob + a.seed) * .9; else if (a.role < .52) to = Math.atan2(cl(a.goal, -HW * .9, HW * .9) - u, Math.max(.25, y)); else if (a.role < .86) to = floor ? Math.atan2(a.wall * X - u, y - a.deep) : a.wall * (1.57 + .75 * Math.sin(a.seed + age * .7) + (y < 2.6 ? .5 : 0)); else to = Math.PI + Math.sin(a.seed) * .5;
+    /* 콜린스 「엘베 안으로 들어오면 안됨」: 문턱 앞에서 가까운 쪽 옆으로 갈라져 앞벽 뒤로 빠짐 */
+    if (floor && !a.lamp && y < 1.15 && Math.abs(wrap(a.h)) < 2.4) { a.side = a.side || (Math.abs(u) > .12 ? Math.sign(u) : R() < .5 ? -1 : 1); to = mix(to, a.side * (y < .3 ? 1.75 : 1.5), ss((1.15 - y) / .6)); }
+    if (a.stare && y < a.stare + .25) to = 0; if (a.stare && y < a.stare) { a.stare = 0; a.stop = 1.15; a.h *= .2; }
     const wob = Math.sin(age * 5.3 * a.wob + a.seed) * .5 + Math.sin(age * 11.7 * a.wob + a.seed * 2) * .28, turn = cl(wrap(to + wob * (rat ? .75 : 1.3) - a.h) * (rat ? 6 : 7), -9, 9) + a.push * (rat ? 1.6 : .5); a.h += turn * dt * (a.amp > .1 ? 1 : .2); a.bend = mix(a.bend, cl(turn * .07, -.5, .5), Math.min(1, dt * 12));
     const v = a.v * a.amp * (1 + .15 * Math.sin(age * 3 + a.seed)), du = Math.sin(a.h) * v * dt, dy = -Math.cos(a.h) * v * dt; a.u += du; a.y += dy; a.ph += v * dt / a.size * (rat ? 4.6 : 6.6);
     /* 막힌 곳 */
     if (rat) { const lim = a.y < 0 ? 9 : X - .05; if (Math.abs(a.u) > lim) { a.u = Math.sign(a.u) * lim; a.h = mix(a.h, Math.abs(wrap(a.h)) < 1.7 ? 0 : Math.PI, .25); } }
     const e = Math.hypot(a.u / HOLE.rx, (a.y - HOLE.y) / HOLE.ry); if (s.from === "hole" && floor && e < 1.08) { const k = 1.08 / Math.max(.2, e); a.u *= k; a.y = HOLE.y + (a.y - HOLE.y) * k; a.h += wrap(Math.atan2(a.u, -(a.y - HOLE.y)) - a.h) * Math.min(1, dt * 14); }
-    const o = door * HW; if (y >= .03 && a.y < .03 && (Math.abs(a.u) > o - .04)) { a.y = .03 + R() * .04; if (floor && !rat && door < .1 && s.glass.length < 1) a.gone = true; a.h = (a.u > 0 ? -1 : 1) * (door > .15 ? 1.4 : -1.7) + (R() - .5); if (door < .15) { a.role = .95; a.wall = a.u > 0 ? 1 : -1; } }
-    if (a.y < -1.55 || a.y > 15) a.gone = true;
+    if (a.y < .1) { a.y = .1; if (!floor) a.gone = true; } if (a.y > 15 || (a.side && a.y < .8 && Math.abs(a.u) > HW * 1.2 + .15)) a.gone = true;
     if (rat) { a.lift = mix(a.lift, a.over ? .045 : 0, Math.min(1, dt * 9)); a.p = [a.u, a.y, FLOOR + a.lift + (a.y < 0 ? -.012 : 0)]; a.f = [Math.sin(a.h), -Math.cos(a.h), 0]; a.up = [0, 0, 1]; }
     else { if (Math.abs(a.u) > X + C - FLOOR + X) a.gone = true; lay(a, X, C); if (a.y < 0 && floor) a.p[2] -= .01; }
   }
@@ -97,8 +100,7 @@ EV.swarm = (function () {
   /** 닫힌 문의 바깥 유리를 기어오르는 바퀴벌레(배가 보임), 안쪽으로 올라오는 몇 마리(등이 보임). 문 바로 앞의 면(x, z)에서 다님 */
   function pane(s, t, dt, E) {
     const K = T[s.kind], R = s.R; if (E.door < .02 && s.shut == null && s.L.some((a) => a.on)) { s.shut = t; const W = E.WIN, n = Math.round(K.glass * T.many * (s.soft ? .4 : 1) * cl(.3 + (t - s.t - s.flood) / 1.2));
-      for (let i = 0; i < n; i++) { const q = R(), sd = i % 2 ? 1 : -1; s.glass.push({ out: true, at: t + .05 + 1.9 * q, x: sd * (W.x + (R() - .5) * W.w * 1.1), z: W.z0 - .06 - .1 * R(), h: (R() - .5) * .9, size: mix(.06, .1, R()), v: .25 + .5 * R(), ph: R() * TAU, seed: R() * 99, tone: .8 + .4 * R(), amp: 1, stop: 0, next: .2 + R(), life: 4.2 + 3.5 * R() }); }
-      if (!s.soft) for (let i = 0; i < K.inside; i++) s.glass.push({ at: t + .35 + 1 * i, x: E.HW * [1.42, -.62, 1.9][i % 3], z: -.12, h: [-.12, .25, .1][i % 3], size: .115, v: .62 + .15 * R(), ph: 0, seed: R() * 99, tone: 1, amp: 1, stop: 0, next: .5 + .4 * R(), life: 9 }); }
+      for (let i = 0; i < n; i++) { const q = R(), sd = i % 2 ? 1 : -1; s.glass.push({ out: true, at: t + .05 + 1.9 * q, x: sd * (W.x + (R() - .5) * W.w * 1.1), z: W.z0 - .06 - .1 * R(), h: (R() - .5) * .9, size: mix(.06, .1, R()), v: .25 + .5 * R(), ph: R() * TAU, seed: R() * 99, tone: .8 + .4 * R(), amp: 1, stop: 0, next: .2 + R(), life: 4.2 + 3.5 * R() }); } }
     for (const a of s.glass) { if (t < a.at || a.gone) continue; a.on = true; a.life -= dt; if (a.stop > 0) { a.stop -= dt; a.amp = Math.max(0, a.amp - dt * 9); } else { a.amp = Math.min(1, a.amp + dt * 8); a.next -= dt; if (a.next < 0) { a.next = .15 + .8 * R(); a.stop = R() < .6 ? .08 + .5 * R() * R() : 0; a.h += (R() - .5) * (a.out ? 1.7 : .8); } }
       const v = a.v * (a.life < 0 ? 2.4 : 1) * a.amp, w = Math.sin(t * 6 + a.seed) * 1.2 * dt; if (a.life < 0) a.h += wrap((a.x > 0 ? 1.5 : -1.5) - a.h) * dt * 3; else a.h += wrap((a.out && a.z > E.WIN.z1 - .1 ? Math.PI : 0) - a.h) * dt * (a.out ? .5 : 1.2); a.h += w * a.amp; a.x += Math.sin(a.h) * v * dt; a.z += Math.cos(a.h) * v * dt; a.ph += v * dt / a.size * 6.6; if (a.z > E.TOP + .1 || (a.life < -2.5)) a.gone = true;
       a.p = [a.x, a.out ? .01 : -.02, a.z - 1.5]; a.f = [Math.sin(a.h), 0, Math.cos(a.h)]; a.up = [0, a.out ? 1 : -1, 0]; }
