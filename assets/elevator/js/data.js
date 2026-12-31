@@ -73,10 +73,10 @@ EV.EASY = {
   horde: false,
   /* 덮치는 장면(js/pounce.js · act.js)은 화면팀 10이 새로 짜는 중(콜린스가 시안을 거절). 정해지면 true */
   pounce: false,
-  floors: [[25, "H:park", "M:noface:popside"], [24, "X:", "H:doyun"], [22, "M:bend"], [21, "H:granny:turn"], [20, "H:jogger:run"], [17, "X:hair", "E:"], [16, "M:rope:stalk"], [15, "H:hood:near", "M:back:turn"], [13, "P:park-x", "M:hand:popside"], [12, "D:", "H:walker"], [11, "H:cello", "M:smile:tail"], [10, "X:watch", "E:"], [9, "M:hang"], [6, "H:nurse", "H:guard:with", "H:grandpa:late"], [5, "H:mover:sil"], [3, "M:dup:sil"]],
+  floors: [[25, "H:park", "M:noface:popside"], [24, "X:", "H:doyun"], [22, "M:bend"], [21, "H:granny:turn"], [20, "H:jogger:run"], [17, "X:hair", "E:"], [16, "M:rope:stalk"], [15, "H:hood:near", "M:back:turn"], [13, "P:park-x", "M:hand:popside"], [12, "D:", "H:walker"], [10, "H:cello", "M:smile:tail"], [9, "X:watch", "E:"], [8, "M:hang"], [7, "H:nurse", "H:guard:with", "H:grandpa:late"], [5, "H:mover:sil"], [3, "M:dup:sil"]],
   halls: [11, 1, 13, 8, 7, 2, 14, 16, 12, 5, 15, 32, 9, 10, 6, 19], odd: [31], pool: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 3], last: 19, avoid: { hand: [3], ceil: [6], big: [6] }, apart: [[3, 5], [4, 13], [10, 14], [7, 11], [6, 13], [3, 12], [3, 19], [12, 19]],      // 복도 번호(corridors/복도목록.md). odd 뜻밖의 장소(두 번째 판부터 한 판에 한 번, 여럿이면 판마다 돌아가며) · avoid 그 괴물을 두지 않는 복도 · apart 이웃해 두지 않는 짝
   /* 첫 판의 연출 자리(층 순서, 0부터): soon 바로 나타남 · slam 문을 침 · lurk 유리 앞에 서 있음 · pinch 손가락 · cut 등 꺼짐. ride 는 그 층으로 내려가는 동안의 창문 */
-  cues: { 0: { pane: "lurk", soon: true }, 3: { slit: "gaunt" }, 6: { pane: "slam" }, 9: { snuff: "none" }, 10: { pane: "mutter" }, 13: { clue: "popceil" }, 15: { pinch: true } }, ride: { 2: "press", 8: "jump" }, passby: { 19: "far", 18: "mid", 8: "near", 7: "glass", 2: "gone" },          // passby 서지 않고 지나가는 층(js/passby.js). 안 적은 층은 빈 복도
+  cues: { 0: { pane: "lurk", soon: true }, 3: { slit: "gaunt" }, 6: { pane: "slam" }, 9: { snuff: "none" }, 10: { pane: "mutter" }, 13: { clue: "popceil" }, 15: { pinch: true } }, ride: { 2: "press", 8: "jump" }, passby: { 19: "far", 18: "mid", 11: "near", 6: "glass", 2: "gone" },          // passby 서지 않고 지나가는 층(js/passby.js). 안 적은 층은 빈 복도. 두 번째 판부터는 서는 층의 번호도 판마다 섞음(game.js 의 stops)
   /* 결과 화면에서 한 명씩 보여 줄 두고 온 사람(기획: plan/두고온사람.md, 문구는 콜린스 확인 전): 이름 · 남은 물건 · 한 줄 · 닫은 직후 유리 너머의 말 · 물건 그림(fx.js 의 ITEM) */
   /* 처음 두고 왔을 때 내려가는 동안 한 번만 나오는 인터폰 글 */
   call: (floor, who) => `${floor}층 ${who}${(who.charCodeAt(who.length - 1) - 44032) % 28 ? "이" : "가"} 아직 내려오지 않았습니다.`,
