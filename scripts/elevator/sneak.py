@@ -4,11 +4,11 @@ import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 src, out = sys.argv[1:3]
-def cut(n):
+def cut(n, gain=1.):
     a = np.asarray(Image.open(f"{src}/{n}.png").convert("RGB")).astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]
     fg = np.minimum(r, b) - g < 70; fg = nd.binary_opening(fg, iterations=2); lab, k = nd.label(fg); s = nd.sum(fg, lab, range(1, k + 1)); fg = np.isin(lab, 1 + np.where(s > 900)[0]); fg = nd.binary_erosion(fg, iterations=3)
     i = nd.distance_transform_edt(~fg, return_distances=False, return_indices=True); c = a[i[0], i[1]]; m = np.minimum(c[..., 0], c[..., 2]) - c[..., 1]; c[m > 14] = c[m > 14].mean(-1, keepdims=True) * .6          # 남은 자홍빛
-    return np.dstack([c, fg * 255.])
+    return np.dstack([c * gain, fg * 255.])
 def box(p): ys, xs = np.where(p[..., 3] > 0); return ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
 def save(p, q, h, name, flip=False):
     p = p[q[0]:q[1], q[2]:q[3]]; w = round(p.shape[1] * h / p.shape[0]); A = p[..., 3:] / 255
@@ -19,4 +19,5 @@ G = {k: cut(n) for k, n in (("sn-eat", "460-1"), ("sn-look", "461-1"), ("sn-left
 b = [box(p) for p in G.values()]; q = (min(v[0] for v in b), max(v[1] for v in b), min(v[2] for v in b), max(v[3] for v in b))          # 같은 네모로 잘라 고개만 움직이게
 for k, p in G.items(): save(p, q, 520, k)
 for k, n, fl in (("sn-peek", "462-1", 0), ("sn-peek-l", "462-1", 1), ("sn-step", "463-2", 0), ("sn-step2", "463-2", 1), ("sn-stop", "464-1", 0), ("sn-bit", "466-1", 0)):
-    if have(n): p = cut(n); save(p, box(p), 640, k, fl)
+    # 주민은 뛰어서 타는 그림(jogger)과 밝기를 맞춤
+    if have(n): p = cut(n, .78 if k != "sn-bit" else 1.); save(p, box(p), 640, k, fl)
