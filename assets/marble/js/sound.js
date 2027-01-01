@@ -24,13 +24,13 @@
     nope: ["nope", 1], knock: ["knock", 1.1], rise: ["rise", 1], free: ["free", 1.2], unlock: ["unlock", 1.3], boarding: ["boarding", 1.2], whistle: ["whistle", 1],
     tile: [["tile-1", "tile-2"], 1.5], crumble: ["crumble", 1.8], bash: ["bash", 1.9], bat: ["bat", 1.8], swing: ["swing", 1.1], slash: ["slash", 1.5], // 미니게임
     levelup: ["levelup", 1.5], crown: ["crown", 1.4], catch: ["catch", 1.5], miss: ["miss", 1.2], half: ["half", 1.7], hot: ["hot", 1.4], alert: ["alert", 2],
-    plane: ["plane", 1.4], fly: ["whoosh", 1.2], waves: ["waves", 1.3], olympics: ["olympics", 1.8], firework: ["firework", 1.3],
+    plane: ["plane", 1.4], bus: ["bus", 1.2], pluck: ["pluck", 1.9], fly: ["whoosh", 1.2], waves: ["waves", 1.3], olympics: ["olympics", 1.8], firework: ["firework", 1.3],
     heart: ["heart", 2.6], step: ["step", 1.2], step2: ["step2", 1.4], jackpot: ["jackpot", 1.8], sweep: ["sweep", 1.4],
     chase: ["chase", 1.7], chaseEnd: ["chase-end", 1.2], allin: ["allin", 1.6], bounty: ["bounty", 1.4], catchTop: ["catch-top", 1.7], tally: ["tally", 1.2], badge: ["badge", 1.2], join: ["join", 1.1], leave: ["leave", .9], ready: ["ready", 1], signal: ["signal", 1.1],
     win: ["win", 2.1], lose: ["lose", 1.6], bankrupt: ["bankrupt", 1.9],
   };
   const VARY = { swing: .05, lift: .03, clang: .05, press: .03, release: .03, tap: .03, tick: .03, hop: .035, arrive: .04, coin: .06, coinBig: .03, pay: .04, card: .05, flip: .04, thud: .04, firework: .1, stamp: .04, count: 0 }; // 높이를 ±이만큼 — 기계처럼 똑같이 되풀이되지 않게
-  const ROOM = { crumble: .22, bash: .16, bat: .24, slash: .3, tile: .08, clang: .14, plate: .2, slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, quake: .2, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
+  const ROOM = { pluck: .34, crumble: .22, bash: .16, bat: .24, slash: .3, tile: .08, clang: .14, plate: .2, slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, quake: .2, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
   const PLAIN = { dice: 1, build: 1, landmark: 1, drop: 1, pop: 1 }; // 예전 소리 그대로 가운데에서
   // 곡: 처음부터 b 까지 가면 a 로 되돌아감(초 — sound.py 가 알려 준 값. 파일 뒤에 여유가 있어 mp3 여백만큼 밀려도 이음매가 안 들림)
   const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 } };
@@ -131,7 +131,7 @@
   // 한 곳만 더 얻으면 이기는 편이 있는지(컬러 · 관광지 · 라인). 팀전은 같은 편의 땅을 합쳐 셈
   function near(s) {
     const G = CM.engine, R = CM.victory.RULES, P = CM.places, T = G.TILES.filter((t) => ["city", "nature", "premium"].includes(t.type)), side = (i) => (s.own[i] ? s.players[s.own[i].o].team : null);
-    return [...new Set(s.players.filter((p) => p.alive).map((p) => p.team))].some((t) => s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0) >= R.marble.cfg.goal - 1 || T.some((x) => {
+    return [...new Set(s.players.filter((p) => p.alive).map((p) => p.team))].some((t) => s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0) >= CM.victory.goal(s) - 1 || T.some((x) => {
       if (side(x.i) === t) return false; const owner = (i) => (i === x.i ? t : side(i));
       const h = { sides: [t, null], tiles: G.TILES, owner, groups: (q) => (q == null ? 0 : Object.keys(P.GROUPS).filter((g) => { const a = G.groupTiles(g); return a.length && a[0].type === "city" && a.every((y) => owner(y.i) === q); }).length) };
       return ["color", "tour", "line"].some((k) => R[k] && R[k].check(s, h, R[k].cfg || {}) === t);
@@ -156,7 +156,7 @@
   const SWAP = { // 이 일을 연출하는 동안 이름을 바꿔 냄: [이름, 크기(0 = 부른 크기 그대로), 높이]. 연출이 다 끝나면 app.js 가 event({}) 로 비움
     turn: (e) => (mine(e) ? { turn: ["myturn", .5] } : {}), dice: () => ({ good: ["hit", .6], mono: ["double", .55, 1] }), level: () => ({ good: ["levelup", .6] }), unlock: () => ({ good: ["unlock", .5] }),
     begin: () => ({ mono: ["hot", .55, 1] }), hot: () => ({ mono: ["hot", .55, 1] }), catch: (e) => ({ hit: e.top ? ["catchTop", .65] : ["catch", .65], gold: OFF, bad: ["miss", .45] }),
-    salary: () => ({ coinBig: ["salary", .65] }), fly: () => ({ fly: ["plane", .55] }), home: () => ({ landmark: ["home", .65] }),
+    salary: () => ({ coinBig: ["salary", .65] }), fly: () => (CM.maps && CM.maps.info(CM.maps.now).busFare ? {} : { fly: ["plane", .55] }), home: () => ({ landmark: ["home", .65] }),
     pay: (e) => (e.top ? { pay: ["bounty", .7], coin: ["coinBig", .6] } : big(e) ? { pay: ["payBig", .7], coin: ["coinBig", .6] } : {}), acquire: (e) => (big(e) ? { pay: ["payBig", .7] } : {}), gain: (e) => (e.amt >= 3000 ? { coin: ["jackpot", .7] } : big(e) ? { coin: ["coinBig", .65] } : {}), sell: () => ({ card: ["coin", .5] }),
     tax: (e) => ({ bad: e.amt ? ["tax", .6] : ["good", .4] }), refund: () => ({ win: ["refund", .7] }), rest: () => ({ bad: ["waves", .55] }), olympics: () => ({ landmark: ["olympics", .6] }), reshuffle: () => ({ card: ["shuffle", .6] }),
     chance: (e) => (gold(e) ? { good: ["gold", .6], bad: ["omen", .75] } : { bad: ["omen", .6] }), block: () => ({ good: ["guard", .65], hit: OFF }), cover: () => ({ good: ["guard", .6] }), cure: () => ({ good: ["cure", .55] }),

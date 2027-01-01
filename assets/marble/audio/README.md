@@ -54,6 +54,7 @@
 | 361346 | slot machine payout.wav | jack126guy | jackpot, step2 |
 | 361557 | applause006.mp3 | tec_studio | win |
 | 362624 | Stamp | kermite607 | buy |
+| 364807 | Japan_Koto_My_Amateur_Improv_Session_1.wav | RutgerMuller | pluck |
 | 395378 | MachinePowerOff.flac | Skylar1146 | zap |
 | 397355 | Tada Fanfare A | plasterbrain | crown |
 | 442944 | Ocean Wave | qubodup | waves |
@@ -78,5 +79,7 @@
 | 877978 | Whoosh Fast Pass-By | Qvantor | whoosh · swing · slash |
 | 878614 | Gem Sparkle | Qvantor | crown, unlock |
 | 879808 | Service Bell Ding | Qvantor | free, myturn |
+
+`bus`(용원 마을버스 출발)는 OpenGameArt 「Car Engine Start Up」 https://opengameart.org/content/car-engine-start-up-02 (CC0, 2027-01-02 확인).
 
 `dice-1` · `dice-2` · `build` · `landmark` · `drop` · `pop`(랜드마크 장면의 바람 · 불꽃)은 처음 소리 그대로 둠(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28). 굽는 법은 `sound.py` 의 `AS_IS`, 다시 고르게 굽지 말 것. 나머지 효과음은 모두 휴대폰 스피커에서 같은 크기로 들리게 구움(`sound.py` 의 `even`). 크고 작음은 `js/sound.js` 의 `SFX` 표에서만 정함.

@@ -5,8 +5,8 @@
  *   창이 사라지면(시간이 지나 저절로 넘어감) 조용히 그만둠
  */
 (function (root) {
-  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = ["fist", "tile", "tile-half", "glove", "punchball", "bat", "sword", "bat-ready", "bat-hit", "sword-ready", "sword-cut", "pitching-machine"], esc = CM.cards.esc, LIMIT = 5000, goal = () => (E.play ? E.play.goal : 4), rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
-  const marbles = (n, all = goal()) => `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
+  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = ["fist", "tile", "tile-half", "glove", "punchball", "bat", "sword", "bat-ready", "bat-hit", "sword-ready", "sword-cut", "pitching-machine"], esc = CM.cards.esc, LIMIT = 5000, rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
+  const marbles = (n, all = CM.victory.goal()) => `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
   const buzz = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
   const word = (p) => (p >= 97 ? "완벽!" : p >= 85 ? "훌륭해요!" : p >= 60 ? "좋아요!" : "아쉬워요!"); // p = 100 점 만점
   // 방망이 · 칼을 쥔 내 두 손(그림 한 장). x · y 는 쥔 곳이 놓일 자리, a 기울기. GRIP = [그림 안에서 쥔 곳 가로 · 세로(0~1), 그릴 너비]

@@ -10,7 +10,7 @@
     //   risk 파산 위험 · win 내 독점 · deny 상대 독점 방해 · lead 1등이거나 이기기 직전인 상대를 더 견제하는 정도 · acquire 인수 · hit 상대의 벌이를 줄이는 값 · mate 팀원 수입 · ask 지원을 부탁할 만큼 더 이로워야 하는 정도(만원)
     //   save 통행료를 막는 캡슐 · 카드를 판에서 가장 큰 통행료의 이 몫보다 클 때 씀 · wait 캡슐을 좋은 때까지 아끼는 정도(1 이면 items 의 값만큼 이로울 때)
     //   hand 손으로 하는 것(사용자 「인간처럼 하자 … 어려움으로 올라갈수록 피지컬이 좋다고」 「주사위 맞추는 것도 인간같게」). 모두 표준편차라 매우 어려움도 빗나감
-    //     aim 주사위 막대가 어긋나는 칸(한 칸 약 45ms) · tap 헬스 404 연타 [평균, 퍼짐] · claw 집게가 가운데에서 어긋나는 정도(0~100) · rich 인형뽑기를 할 만큼 가진 돈 · play 미니게임 { off 어긋남 배수 · late 순간 승부에서 가장 빠른 반응(ms) · miss 아예 놓칠 확률 }
+    //     aim 주사위 막대가 어긋나는 칸(한 칸 약 45ms) · tap 헬스 404 연타 [평균, 퍼짐] · claw 집게가 어긋나는 정도(9 로 나눈 것이 기계 폭 100 에서의 퍼짐) · rich 인형뽑기를 할 만큼 가진 돈 · play 미니게임 { off 어긋남 배수 · late 순간 승부에서 가장 빠른 반응(ms) · miss 아예 놓칠 확률 }
     LEVELS: {
       normal: { name: "보통", see: 0, laps: 3, noise: .1, slip: .06, risk: 1, win: .85, deny: .55, lead: 0, acquire: .9, hit: .25, mate: .7, ask: 100, save: 0, wait: .5, hand: { aim: 1.5, tap: [22, 4], claw: 24, rich: 700, play: { off: 1.15, late: 310, miss: .1 } } },
       smart: { name: "어려움", see: 1, laps: 3.4, noise: .03, slip: .01, risk: 1.1, win: 1, deny: .95, lead: .25, acquire: 1, hit: .45, mate: .85, ask: 60, save: .35, wait: .8, hand: { aim: 1.1, tap: [27, 4], claw: 19, rich: 500, play: { off: .9, late: 292, miss: .06 } } },
@@ -22,7 +22,7 @@
     then: .35,             // 매우 어려움: 다음 차례의 값을 지금에 견주어 보는 비율
     trick: 110,            // 이보다 덜 좋은 캡슐은 속여서 건넬 수 있으면 건넴(items 의 값)
     // 캡슐마다 「이만큼 이로우면 쓸 만한 때」(만원). 캡슐을 고를 때의 좋은 순서도 이것
-    items: { balloon: 450, lock: 170, scooter: 320, ttakji: 150, top: 60, yoyo: 120, home: 200, horn: 200, block: 150, slip: 220, dash: 260, toxin: 90, twice: 60, umbrella: 330, mirror: 240, hand: 150, cure: 90, vbreak: 300, vcool: 120, vswap: 120, vweb: 40, vhalf: 180, vsleep: 110, vleech: 250, vban: 40, vrain: 150, vwipe: 240 },
+    items: { balloon: 450, lock: 170, scooter: 320, ttakji: 150, top: 60, yoyo: 120, home: 200, horn: 200, block: 150, slip: 220, dash: 260, toxin: 90, twice: 60, umbrella: 330, mirror: 240, hand: 150, cure: 90, vbreak: 300, vcool: 120, vswap: 120, vweb: 40, vhalf: 180, vsleep: 110, vleech: 250, vban: 40, vrain: 250, vwipe: 240, castle: 120 },
     STYLES: {
       builder: { name: "개발형", en: "DEVELOPER", build: 1.3, sight: 1, mono: 1, risk: .85, spend: 1 },
       investor: { name: "투자형", en: "INVESTOR", build: 1.05, sight: 1, mono: 1, risk: 1.35, spend: 1.1, late: 1.25 }, // spend: 3바퀴차까지 돈을 아낌 · late: 4바퀴차부터 투자
