@@ -29,10 +29,10 @@
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   /* ---------- 계산(저장하지 않음) ---------- */
-  const won = (v) => Math[E.rounding](+v.toFixed(6));                       // 소수점 처리는 여기 한 곳
+  const whole = (v) => Math[E.rounding](+v.toFixed(6)), won = (v) => { const c = MP.coin(); return whole(v / c) * c; }; // 소수점 처리는 여기 한 곳. 용원은 100원(= 2만) 단위까지만(사용자 2027-01-01 「돈은 100원 단위까지만 표현하자」): 화면이 아니라 계산에서 맞춰 어느 기기나 같음. 금액을 새로 계산하면 꼭 won 을 거칠 것
   const price = (i) => E.price[keyOf(i)] || 0;
   const tollBase = (i) => (E.tollBase ? E.tollBase.flat + price(i) * E.tollBase.slope : price(i)); // 도시 통행료의 기준: 싼 도시와 비싼 도시의 차이를 좁힘. 없으면 땅값 그대로(예전 규칙)
-  const tidy = (n) => { const u = (E.tollBase && E.tollBase.unit) || 1; return won(n / u) * u; };
+  const tidy = (n) => { const u = (E.tollBase && E.tollBase.unit) || 1; return won(whole(n / u) * u); };
   const buildCost = (i, lv) => won(price(i) * E.step("build")[lv]);                 // 그 단계까지의 누적 건설비
   const invested = (i, lv) => price(i) + buildCost(i, lv);                  // 토지 + 건물에 들인 돈
   // 부동산의 값 셋: 기본 가치 invested(땅값 + 단계) · 취득원가 own[칸].paid(지금 주인이 사고 짓고 인수하며 낸 돈, 통행료는 넣지 않음) · 매각 기준가(둘 중 낮은 값). 어디에 무엇을 쓰는지는 E.basis
@@ -69,7 +69,7 @@
     }
     if (type === "premium") { const g = E.premium.growthById[keyOf(i)] || E.premium.growth; return won(E.premium.toll[keyOf(i)] * g[premiumStage(s, i)]); }
     if (type !== "city") return 0;
-    return won(tidy(tollBase(i) * rule(s, "toll")[L]) * stack(effects(s, i).map((x) => x.rate)) * (1 + (who == null ? 0 : gain(s, who, "take")))); // 도깨비방망이(도서관 책)는 배수를 다 합친 뒤에
+    return won(tidy(tollBase(i) * rule(s, "toll")[L]) * stack(effects(s, i).map((x) => x.rate)) * (1 + (who == null ? 0 : lift(s, i, who, L)))); // 도깨비방망이(도서관 책)는 배수를 다 합친 뒤에
   }
   // 도시에 걸린 통행료 효과(계산과 화면의 상세 안내가 같은 목록을 씀)
   function effects(s, i) {
@@ -117,6 +117,7 @@
   }
   // 동부도서관의 책: p.books = 읽은 책(같은 책도 여러 번). gain = 그 능력치(E.bookUp)가 책으로 오른 만큼(없으면 0). 모르는 책(예전 경기)은 셈하지 않음
   const reads = (s, seat, up) => (s.players[seat].books || []).filter((x) => E.books[x] && E.books[x][1] === up).length, gain = (s, seat, up) => (s.players[seat].books && E.bookUp ? +(Math.min(reads(s, seat, up), E.bookMax) * E.bookUp[up]).toFixed(4) : 0);
+  const lift = (s, i, seat, lv) => +(gain(s, seat, "take") + (lv === 4 && isCity(i) ? gain(s, seat, "mark") : 0)).toFixed(4); // 책으로 오른 받는 통행료: 모든 가게 + 내 랜드마크
   const unlocked = (s, seat, lv) => lapOf(s, seat) >= E.step("unlockLap")[lv];
   const ready = (from, lv) => lv < 4 || !E.step("landmarkAfter") || E.up(from) === lv; // 랜드마크는 바로 아래 단계가 이미 선 도시에만
   // 살 때(from = -1) · 지을 때 고를 수 있는 단계: [{ lv, cost(차액 · 할인 뒤), toll, 할인이 있으면 base · off }]
@@ -177,7 +178,7 @@
     const p = me(s); Y.adjourn(s); s.dbl = 0; s.again = false; delete s.extra; delete s.spin; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn }); Y.gullBite(s); if (Y.wake(s)) return nextTurn(s); Y.onAir(s);
     if (p.rest > E.resort.maxTurns) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
     else if (p.rest) ask(s, { k: "resort", fee: resortFee(s, s.turn, p.rest), nth: p.rest, ticket: F.holds(s, s.turn, "resort") });
-    else if (p.fly) { p.fly = false; const per = MP.info(s.map).busFare ? won(E.bus.per * (1 - gain(s, s.turn, "bus"))) : 0, fee = per || airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, ...(per && { per }), stay: E.airport.allowStay }); /* per: 버스는 한 칸마다 */ else log(s, "nofare", { p: s.turn }); }
+    else if (p.fly) { p.fly = false; const per = MP.info(s.map).busFare ? E.bus.per : 0, fee = per || airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, ...(per && { per }), stay: E.airport.allowStay }); /* per: 버스는 한 칸마다 */ else log(s, "nofare", { p: s.turn }); }
     else { // 만렙: 주사위 대신 승부사는 마카오, 점술가는 무작위 찬스 칸으로 갈지 고름. 걸어가지 않고 바로 옮김. 만렙이 된 뒤 처음 한 번은 꼭 나옴(p.met)
       const go = (kind) => { const c = perk(s, s.turn, kind); if (!c || (p.met && s.rnd() >= c)) return false; p.met = 1; return true; };
       if (p.pos !== B.at.casino && p.cash >= (E.macau.least || 0) && go("invite")) ask(s, { k: "invite", t: B.at.casino });
@@ -579,7 +580,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
+  const X = { lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

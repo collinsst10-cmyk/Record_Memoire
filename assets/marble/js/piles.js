@@ -21,7 +21,19 @@
     for (let i = 0; i < v.length; i += 4) { const k = Math.max(0, Math.min(1, (v[i] - v[i + 1] + 4) / 9)); if (!k || !v[i + 3]) continue; const l = (v[i] + v[i + 1] + v[i + 2]) / 765; v[i] += (Math.min(255, 285 * l) - v[i]) * k; v[i + 1] += (218 * l - v[i + 1]) * k; v[i + 2] += (70 * l - v[i + 2]) * k; }
     q.putImageData(d, 0, 0); return (golden[im.src] = e);
   }
-  const W = () => CM.assets.purse(), bundles = (cash) => { const w = W(); return cash > 0 ? Math.min(w.most, w.coins ? Math.floor(cash / w.one) : Math.ceil(cash / w.one)) : 0; }, small = (cash) => { const w = W(); return w.coins && cash > 0 ? Math.min(4, Math.ceil((cash % w.one) / w.coin - .01)) : 0; }; // small: 뭉치가 못 된 나머지 = 동전 더미 수(동전 그림이 있는 맵만)
+  const W = () => CM.assets.purse(), bundles = (cash) => { const w = W(), v = w.cents ? cash - (cash % w.cents[0]) : cash; return v > 0 ? Math.min(w.most, Math.ceil(v / w.one)) : 0; },
+    small = (cash) => { const w = W(), n = w.cents && cash > 0 ? Math.floor((cash % w.cents[0]) / w.cents[2] + .01) : 0, k = w.cents ? w.cents[1] / w.cents[2] : 1; return [Math.floor(n / k), n % k]; }; // small: 천 원이 못 된 나머지 = [500원 동전 수, 100원 동전 수](동전을 쓰는 맵만)
+  // 동전 하나: 판 위에 누운 은빛 원판. 그림(정면에서 본 둥근 앞면)이 아직 없으면 코드로 그림. (x, y) 바닥 가운데 · r 반지름 · h 두께(점)
+  function disc(q, x, y, r, h, text, im) {
+    const V = .574, g = q.createLinearGradient(x - r, 0, x + r, 0); [[0, "#7d858f"], [.25, "#e9edf1"], [.5, "#a5adb6"], [.8, "#dfe4e8"], [1, "#6f7780"]].forEach((c) => g.addColorStop(...c));
+    q.fillStyle = g; q.beginPath(); q.ellipse(x, y, r, r * V, 0, 0, Math.PI); q.ellipse(x, y - h, r, r * V, 0, Math.PI, 0); q.closePath(); q.fill(); q.strokeStyle = "rgba(40,50,64,.55)"; q.lineWidth = Math.max(.5, r * .05); q.beginPath(); q.ellipse(x, y, r, r * V, 0, 0, Math.PI); q.stroke();
+    q.save(); q.translate(x, y - h); q.scale(1, V); q.beginPath(); q.arc(0, 0, r, 0, 7); q.clip();
+    if (im) q.drawImage(im, -r, -r, r * 2, r * 2); else {
+      const f = q.createLinearGradient(-r, -r, r, r); [[0, "#ffffff"], [.45, "#d3d9df"], [1, "#a3acb6"]].forEach((c) => f.addColorStop(...c)); q.fillStyle = f; q.fillRect(-r, -r, r * 2, r * 2); q.strokeStyle = "#8b949e"; q.lineWidth = r * .08; q.beginPath(); q.arc(0, 0, r * .84, 0, 7); q.stroke();
+      q.fillStyle = "#3c4650"; q.textAlign = "center"; q.textBaseline = "middle"; q.font = `${r * 1.02}px "Do Hyeon", sans-serif`; q.fillText(text, 0, r * .04, r * 1.4);
+    }
+    q.restore(); q.strokeStyle = "rgba(255,255,255,.9)"; q.lineWidth = Math.max(.5, r * .05); q.beginPath(); q.ellipse(x, y - h, r * .97, r * .97 * V, 0, 0, 7); q.stroke();
+  }
   // 바닥에 놓을 자리 수: 넷 → 세 층이 차면 여덟
   const sea = () => CM.maps.now === "yongwon"; // 용원: 바지선 한 척에 돈 한 줄 + 카드. 앞쪽 두 자리는 판 모서리 쪽부터 카드 → 돈(현황판 · 톱니를 비켜 감)
   const stacks = (n, R = ROW) => { const f = n <= R || sea() ? Math.min(n, R) : n <= R * 3 ? R : R * 2; return Array.from({ length: f }, (_, i) => Math.floor(n / f) + (i < n % f ? 1 : 0)); };
@@ -54,8 +66,8 @@
   const seen = {}, count = (k, n) => { const v = seen[k]; if (!v || v.id !== now.s.id || still.matches) { seen[k] = { id: now.s.id, n }; return n; } if (v.n !== n) { const t = performance.now(); if (!(t - v.t < 65)) { v.t = t; if (v.to !== n) { v.to = n; v.by = Math.ceil(Math.abs(n - v.n) / 6); } v.n += Math.sign(n - v.n) * Math.min(v.by, Math.abs(n - v.n)); } if (v.n !== n) setTimeout(wake, 70); } return v.n; };
 
   function build(k, c, al, U, dpr) {
-    const p = now.s.players[k], own = p.alive ? CM.engine.tilesOf(now.s, k).filter((i) => hold !== k + ":" + i) : [], [loose, sets] = sort(own), n = count(k, p.alive ? bundles(p.cash) : 0), w = W(), R4 = w.coins ? ROW - 1 : ROW, few = p.alive ? small(p.cash) : 0, chip = few ? load(w.coins) : null, rich = w.rich.filter((x) => p.cash >= x).length, raw = n && load(w.stack), cash = raw && (rich ? band(raw) : raw), pic = (g) => { const u = g && CM.assets.card(CM.engine.idOf(g[g.length - 1])); return u ? load(u) : null; }, top = pic(loose[loose.length - 1]), best = pic(sets[sets.length - 1]), gold = sets.length ? load("board/set-frame.webp") : null;
-    const key = [n, few, rich, w.stack, !!chip, JSON.stringify([loose, sets]), c, al, U, dpr, !!cash, !!top, !!best, !!gold].join("|"), was = seats[k]; if (was && was.key === key) return was;
+    const p = now.s.players[k], own = p.alive ? CM.engine.tilesOf(now.s, k).filter((i) => hold !== k + ":" + i) : [], [loose, sets] = sort(own), n = count(k, p.alive ? bundles(p.cash) : 0), w = W(), R4 = w.cents ? ROW - 1 : ROW, few = p.alive ? small(p.cash) : [0, 0], chip = (w.coins || []).map((u) => load(u)), rich = w.rich.filter((x) => p.cash >= x).length, raw = n && load(w.stack), cash = raw && (rich ? band(raw) : raw), pic = (g) => { const u = g && CM.assets.card(CM.engine.idOf(g[g.length - 1])); return u ? load(u) : null; }, top = pic(loose[loose.length - 1]), best = pic(sets[sets.length - 1]), gold = sets.length ? load("board/set-frame.webp") : null;
+    const key = [n, few.join(), rich, w.stack, chip.map(Boolean).join(), JSON.stringify([loose, sets]), c, al, U, dpr, !!cash, !!top, !!best, !!gold].join("|"), was = seats[k]; if (was && was.key === key) return was;
     const mid = spot(c, al + (Math.max(gap(c), cashAt(c)) + (flip(c) ? wide : hand())) / 2, deep() / 2), R = 3.5 * U, [mx, my] = flat(mid, U), e = was ? was.e : D.createElement("canvas"), q = e.getContext("2d"); e.width = e.height = Math.ceil(R * 2 * dpr); q.scale(dpr, dpr); q.translate(R - mx, R - my); q.imageSmoothingQuality = "high";
     const at = (x, y, z = 0) => { const v = flat([x, y], U); return [v[0], v[1] - z]; }, poly = (f, ...v) => { q.fillStyle = f; q.beginPath(); v.forEach((a, i) => q[i ? "lineTo" : "moveTo"](a[0], a[1])); q.closePath(); q.fill(); };
     const area = (al0, al1, o0, o1) => { const a = spot(c, al0, o0), b = spot(c, al1, o1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }; // 칸 단위 네모 [x0, y0, x1, y1]
@@ -84,8 +96,9 @@
       const s = (LONG * KX * U) / 124.4, cell = c === "tl" || c === "br" ? 1 : 0, bx = cell ? 131.7 : 68.3;
       put.sort((a, b) => a.r[2] - a.r[1] - (b.r[2] - b.r[1])).forEach(({ h, r }) => { const v = at(r[2], r[1]); for (let j = 0; j < h; j++) q.drawImage(cash, cell * 200, 0, 200, 200, v[0] - bx * s, v[1] - 167.7 * s - j * THICK * U, 200 * s, 200 * s); });
     }
-    if (chip) { // 동전: 돈 줄의 넷째 자리에 두 더미씩 두 줄. 그림 200 × 200, 더미 바닥 가운데 = (100, 150)
-      const z = .8 * U, a = al + cashAt(c) + R4 * (WIDE + GAP) + WIDE / 2; Array.from({ length: few }, (_, i) => at(...spot(c, a + (i % 2 ? .13 : -.13), .08 + LONG * (i < 2 ? .25 : .68)))).sort((m, k) => m[1] - k[1]).forEach((v) => { q.fillStyle = "rgba(3,10,28,.35)"; q.beginPath(); q.ellipse(v[0] + .03 * U, v[1] + .03 * U, .19 * U, .12 * U, 0, 0, 7); q.fill(); q.drawImage(chip, v[0] - z / 2, v[1] - z * .75, z, z); });
+    if (few[0] + few[1]) { // 동전: 돈 줄의 넷째 자리에 500원 한 줄, 100원 한 줄. 뒤에 있는 더미부터
+      const a = al + cashAt(c) + R4 * (WIDE + GAP) + WIDE / 2; [[few[0], .2, "500", chip[0], .25], [few[1], .18, "100", chip[1], .7]].filter((x) => x[0]).map((x) => [at(...spot(c, a, .08 + LONG * x[4])), ...x]).sort((m, k) => m[0][1] - k[0][1]).forEach(([v, n, r, t, im]) => {
+        q.fillStyle = "rgba(3,10,28,.38)"; q.beginPath(); q.ellipse(v[0] + .04 * U, v[1] + .04 * U, r * 1.06 * U, r * .62 * U, 0, 0, 7); q.fill(); for (let m = 0; m < n; m++) disc(q, v[0] + ((m * 5) % 3 - 1) * .012 * U * (n > 1), v[1] - m * .062 * U, r * U, .062 * U, t, im); });
     }
     if (own.length && front(c) && !flip(c)) cards();
     return (seats[k] = { key, e, x: mx - R, y: my - R, R });

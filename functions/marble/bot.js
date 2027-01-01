@@ -168,7 +168,7 @@
       if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
     }
-    if (q.k === "shelf") { const w = ["take", "build", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold", "bus"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
+    if (q.k === "shelf") { const w = ["take", "build", "mark", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
     if (q.k === "robot") return { k: "robot", t: top(q.tiles, (t) => A.grow({ t, lv: E.up(s.own[t].lv), cost: 0, toll: G.toll(s, t, E.up(s.own[t].lv), seat) }))[1] };
     if (q.k === "agenda") { // 내 가게가 벌어 줄 돈과 내가 낼 돈을 견줌
       const mineT = G.tilesOf(s, seat).reduce((a, i) => a + G.due(s, i), 0), foeT = A.foes.reduce((a, k) => a + G.tilesOf(s, k).reduce((v, i) => v + G.due(s, i), 0) / A.foes.length, 0), up = (mineT - foeT) * W.visit, last = A.foes.every((k) => G.worth(s, k) >= G.worth(s, seat));

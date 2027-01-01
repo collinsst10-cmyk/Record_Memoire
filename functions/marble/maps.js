@@ -15,7 +15,7 @@
     // 용원: 용원초 둘레의 가게로 도는 36칸(사용자 2026-12-31 「애들이 알법한 곳 … 가게 중심으로」 「칸은 8칸 4줄로」 「더 빨리 도는 게 목적이야」 「학원들도 … 넣자」 「태권도 학원」, 2027-01-01 「첫번째는 예원문구」 「두번째는 용원 MTB」, 하늘색은 편의점 셋)
     //   모서리는 기본 맵과 다른 규칙(「기존 맵과는 모서리가 다른 규칙을 넣자」): 용원초 · 동부도서관(쉬지 않고 이득) · 버스 정류장 · 헬스 404. 다른 칸의 규칙(어시장 · 인형뽑기 · 캡슐뽑기 · 벼룩시장)은 yongwon.js. 올림픽 · 공항 · 리조트 · 마카오가 없음
     //   free 출발 칸에 멈추면 공짜로 한 단계 · skip 덱에서 빼는 찬스카드
-    yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, busFare: true, won: 50, hues: { a1: "#6A3315", a2: "#7CD9F8", b1: "#D82C86", b2: "#FF9420", c1: "#C4102B", c2: "#FFE22E", d1: "#0E8A3E", d2: "#1A2C9E" }, inks: { a2: "#03122C", b2: "#2A1200", c2: "#2A1F00" }, money: { "땅 통행료": "빈 가게 이용료", "통행료": "이용료", "땅값": "가게 사는 값", "빈 땅": "빈 가게" }, words: { "세계여행": "버스 여행", "도시": "가게", "찬스": "캡슐뽑기" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
+    yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, busFare: true, won: 50, coin: 2, hues: { a1: "#6A3315", a2: "#7CD9F8", b1: "#D82C86", b2: "#FF9420", c1: "#C4102B", c2: "#FFE22E", d1: "#0E8A3E", d2: "#1A2C9E" }, inks: { a2: "#03122C", b2: "#2A1200", c2: "#2A1F00" }, money: { "땅 통행료": "빈 가게 이용료", "통행료": "이용료", "땅값": "가게 사는 값", "빈 땅": "빈 가게" }, words: { "세계여행": "버스 여행", "도시": "가게", "찬스": "캡슐뽑기" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
       { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("yewon", "shanghai", "예원문구", "YEWON", "등굣길에 들르는 문구점"), L("yw-mtb", "taipei", "용원 MTB", "YONGWON MTB", "씽씽 달리는 자전거", { short: "용원MTB" }), "yw-gacha",
         "yw-play", L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("seven-eleven", "singapore", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥"), "yw-gacha"] },
       { name: "마트 골목", tiles: [L("yw-library", "resort", "동부도서관", "LIBRARY", "만화책도 있는 도서관", { type: "library" }), L("hanaro", "tokyo", "하나로마트", "HANARO MART", "과일이 많은 큰 마트"), L("daiso", "istanbul", "다이소", "DAISO", "없는 게 없는 가게"), L("yw-flea", "tax", "벼룩시장", "FLEA MARKET", "가게를 맞바꿔요", { type: "flea", short: "벼룩시장" }),
@@ -56,9 +56,10 @@
   const JOSA = { "은": "는", "이": "가", "을": "를", "과": "와" };
   const money = (t) => { const w = LIST[now].money; return w ? String(t).replace(/땅 통행료|통행료|땅값|빈 땅(은|이|을|과)?(?![가-힣])/g, (x, j) => (j ? w["빈 땅"] + JOSA[j] : w[x])) : t; };
   // 돈의 크기는 화면에서만 다름: 계산은 어느 맵이나 만원 단위, won 이 있는 맵은 1만을 그만큼의 원으로 보여 줌(용원 50 = 월급 1,000만이 용돈 50,000원)
-  const won = () => LIST[now].won || 0, cash = (t) => (won() ? String(t).replace(/(\d[\d,]*)만원?/g, (_, n) => (+n.replace(/,/g, "") * won()).toLocaleString("ko-KR") + "원") : t);
+  //   coin = 가장 작은 돈(만원 단위): 용원은 2 = 100원. engine.js 의 won 이 모든 금액을 이 배수로 맞춤
+  const coin = () => LIST[now].coin || 1, won = () => LIST[now].won || 0, cash = (t) => (won() ? String(t).replace(/(\d[\d,]*)만원?/g, (_, n) => (+n.replace(/,/g, "") * won()).toLocaleString("ko-KR") + "원") : t);
   const corner = (i) => { do i = (i + 1) % B.SIZE; while (!B.TILES[i].corner); return i; }; // i 다음 모서리
-  const X = { LIST, corner, ids: Object.keys(LIST), use, on, pick, key, here, tide, say, won, cash, money, get now() { return now; }, info: (id) => LIST[pick(id)] };
+  const X = { LIST, corner, ids: Object.keys(LIST), use, on, pick, key, here, tide, say, won, coin, cash, money, get now() { return now; }, info: (id) => LIST[pick(id)] };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).maps = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
