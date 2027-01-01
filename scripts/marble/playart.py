@@ -16,3 +16,5 @@ save(longer(box(cut('hand')),True,4),'fist',420)
 t=cut('tile'); W,H=t.size; save(box(t,(0,0,W,H//2)),'tile',900); save(box(t,(W//2,H//2,W,H)),'tile-half',450)
 save(longer(box(cut('glove')),False,6),'glove',460); save(box(cut('ball')),'punchball',420)
 b=cut('bat-sword'); save(box(b,(0,0,W,H//2)),'bat',520); save(box(b,(0,H//2,W,H)),'sword',900)
+# 쥔 손 넉 장 · 공 던지는 기계(2027-01-02 두 번째 부탁)
+for n,w in (('bat-ready',640),('bat-hit',1000),('sword-ready',760),('sword-cut',1000),('pitching-machine',320)): i=box(cut(n)); save(i if n[0]=='p' else i.transpose(Image.FLIP_LEFT_RIGHT),n,w) # 원본은 왼손잡이라 뒤집어 오른손잡이로
