@@ -34,7 +34,7 @@
     if (now !== key) { key = now; box.innerHTML = s.players.map(shell).join(""); view = [...box.children].map((el, k) => ({ el, cash: s.players[k].cash, aim: s.players[k].cash, rank: 0 })); s.players.forEach((_, k) => money(k)); settle(s, true); }
     s.players.forEach((p, k) => {
       const el = at(k), v = view[k], tiles = G.tilesOf(s, k), on = s.turn === k && s.phase !== "end" && p.alive, mine = opt.mine == null ? p.kind !== "com" : opt.mine === k;
-      el.classList.toggle("is-on", on); el.classList.toggle("is-out", !p.alive); if (v.aim !== p.cash || !p.alive) { v.aim = v.cash = p.cash; cancelAnimationFrame(v.raf); money(k); }
+      el.classList.toggle("is-on", on); el.classList.toggle("is-long", CM.maps.won() > 0 && G.worth(s, k) * CM.maps.won() >= 1e6); el.classList.toggle("is-out", !p.alive); if (v.aim !== p.cash || !p.alive) { v.aim = v.cash = p.cash; cancelAnimationFrame(v.raf); money(k); }
       put(q(k, ".hp__l"), p.char && p.alive ? `Lv.${G.levelOf(s, k)}` : "");
       const full = new Set(tiles.filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group)).size, card = p.card && (CM.sees(k) ? CM.chance.get(p.card) : { title: "덮어 둔 찬스카드" }), pic = card && A.chance(CM.sees(k) ? p.card : "back-normal");
       put(q(k, ".hp__x"), p.alive ? `<span class="hp__w">${brief(G.worth(s, k))}</span>${full ? `<span>${MONO}${full}</span>` : ""}${card ? `<span class="hp__c" title="${esc(card.title)}">${pic ? `<img src="${pic}" alt="${esc(card.title)}">` : esc(card.title)}</span>` : ""}` : "");
