@@ -17,7 +17,9 @@
   const at = (t, al, aw) => [t.c[0] + t.d[0] * al + t.a[0] * aw, t.c[1] + t.d[1] * al + t.a[1] * aw];
   const place = (i) => P.PLACES[B.TILES[i].id];
   const FACE = getComputedStyle(document.documentElement).getPropertyValue("--face").trim() || "sans-serif", font = (px, w = 700) => `${w} ${px}px ${FACE}`; // 글꼴은 marble.css 의 --face 한 곳
-  const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { console.warn("그림 없음", src); ok(null); }; im.src = src; });
+  // 받자마자 풀어 둠(decode) — 안 그러면 구름이 덮은 사이 판을 처음 그릴 때 큰 그림을 한꺼번에 푸느라 화면이 멈춤. 12초가 지나도 안 오는 그림은 비워 두고 시작하고, 늦게 오면 late 로 넣음
+  const load = (src, late) => new Promise((ok) => { const im = new Image(); let gone = false; const tm = setTimeout(() => { gone = true; console.warn("그림 늦음", src); ok(null); }, late ? 12000 : 60000), done = (v) => { clearTimeout(tm); if (gone) { if (v && late) late(v); } else ok(v); };
+    im.onload = () => { const end = () => done(im); im.decode ? Promise.race([im.decode(), new Promise((k) => setTimeout(k, 1500))]).then(end, end) : end(); }; im.onerror = () => { console.warn("그림 없음", src); done(null); }; im.src = src; });
   const ease = (t) => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, FX = CM.fxart; // 효과 그림(js/fxart.js). 스튜디오처럼 없는 곳에서는 예전 모양
   // 그래픽 품질(설정 창, 이 기기에만 저장): low = 환경 움직임 끔 · 입자 절반, std = 기본, high = 랜드마크 반짝임 추가. 규칙 · 결과와는 무관
@@ -34,7 +36,7 @@
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
       Object.assign(list, { board: A.board.src, base: A.base.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, frames: A.frames, chance: A.chanceTile, rim: A.tileRim, wallHot: "board/wall-hot.webp?v=3", wallOly: "board/wall-oly.webp?v=3", chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       if (FX) FX.ready(); const ks = Object.keys(list); let n = 0;
-      await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
+      await Promise.all(ks.map(async (k) => { img[k] = await load(list[k], (im) => { const t = k.startsWith("m:") && T.find((x) => "m:" + x.id === k); if (t && lot(t)) img["t:" + t.id] = plot(t, im); else img[k] = im; dirty = true; ask(); }); step && step(++n / ks.length); }));
       ["spin", "dice", "aurora"].forEach((k) => { const m = img[k]; if (!m || !m.naturalWidth) return; const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); img[k] = c; }); // 여러 장을 모은 그림은 캔버스로 바꿔 둠(매 장면 다시 풀지 않게)
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
