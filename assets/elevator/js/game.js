@@ -511,7 +511,7 @@
   const nearT = () => EV.EASY.near * (g.near || 1);
   function easyMonster(k) {
     if (EV.tale.list.includes(k)) return person(k, Object.assign({ human: false, step: null }, EV.tale.make(k, { i: g.i || 0, near: nearT(), far: (EV.EASY.time - EV.EASY.near) * g.near })));          // 세계 귀신 셋(js/tale.js)
-    const m = { human: false, kind: k, step: null }, old = g.aboard.filter((h) => EV.twin.WHO.includes(h)), d = old.length ? pick(old) : null;      // 학생 · 할머니 · 할아버지 · 경비원 모습의 괴물은 없음(콜린스)
+    const m = { human: false, kind: k, step: null }, old = g.aboard.filter((h) => EV.twin.WHO.includes(h)), new0 = old.filter((h) => h !== g.dupe), d = old.length ? pick(new0.length ? new0 : old) : null; if (k === "dup") g.dupe = d;      // 학생 · 할머니 · 할아버지 · 경비원 모습의 괴물은 없음(콜린스)
     /* 새 괴물(캐릭터팀 3 · 4): 등이 꺼졌다 켜진 자리에서 시작. gait(시작 자리) 를 f.path 로 */
     const N3 = { rope: [2.2, (y) => EV.gait.haul({ from: y || 3.2 }), .7], sliver: [2, (y) => EV.gait.reed({ from: y || 3.6 })], crawl: [.95, (y) => EV.gait.dash({ from: y || 5 })] }[k]; if (N3) return person(k, Object.assign(m, { h: N3[0], x: 0, tx: 0, gait: N3[1], at: { rope: 3.2, sliver: 3.6 }[k], heavy: N3[2] }));
     if (k === "hand") return person("walker", Object.assign(m, { pet: "hand", wear: true, tx: 0, style: { arms: .35 } })); if (k === "ceil") return person("ceil", Object.assign(m, { x: rnd(-.12, .12), over: true, ceil: true, glow: 1.7, path: crawl() }));
