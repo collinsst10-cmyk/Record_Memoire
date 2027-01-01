@@ -44,7 +44,8 @@ EV.deal = (function () {
     const E = EV.EASY, opens = many(first ? [.5, .5] : L().opens), used = new Set(), take = (T, keys, n) => { const out = []; for (const k of keys) { if (out.length >= n) break; const o = [].concat(T[k].one || []); if (o.some((x) => used.has(x))) continue; o.forEach((x) => used.add(x)); out.push(k); } return out; };
     const G = live(GHOST).filter((k) => !first || !GHOST[k].later), pool = Object.keys(E.people).filter((h) => E.memo[h]), as0 = line(G.filter((k) => GHOST[k].kind === "as"), seen, "m"), start = first ? any(["mask", "hand"]) : null;
     const vamp = as0.includes("vamp") && coin(.5), party = L().mix ? as0.filter((k) => TURN.test(k) && !(vamp && k === "mask")).slice(0, first ? 1 : L().mix) : [], order = (a) => (vamp ? ["vamp"] : []).concat(party, a.filter((k) => !party.includes(k) && !(vamp && k === "vamp")));
-    const open = take(GHOST, line(G.filter((k) => GHOST[k].kind === "open"), seen, "m"), opens), as = take(GHOST, start ? [start, ...order(as0).filter((k) => k !== start)] : order(L().lie ? EV.hell.front(as0) : as0), L().foes - open.length); if (open.length + as.length < L().foes) return null;
+    /* 천장 · 바닥 · 벽 · 난간을 부수고 나오는 것은 판마다 꼭 하나(콜린스 2027-01-02 「나방 연출이랑 천장, 바닥, 벽 부수는 장면 연출 만든건 왜 안보이냐」). 최근에 안 나온 것부터 */
+    const open0 = line(G.filter((k) => GHOST[k].kind === "open"), seen, "m"), smash = first ? null : open0.find((k) => GHOST[k].one === "burst"), open = take(GHOST, smash ? [smash, ...open0.filter((k) => k !== smash)] : open0, opens), as = take(GHOST, start ? [start, ...order(as0).filter((k) => k !== start)] : order(L().lie ? EV.hell.front(as0) : as0), L().foes - open.length); if (open.length + as.length < L().foes) return null;
     for (const k of mix(AGAIN).filter((k) => !(k === "mask" && as.includes("vamp"))).sort((a, b) => as.includes(a) - as.includes(b)).slice(0, first ? 0 : L().more || 0)) if (as.filter((x) => x === k).length < 2) as.push(k);          // 시민인 척하는 귀신을 더(콜린스 2027-01-02 「시민인척 하는 귀신이 많아야되는데 많이 못 본듯. 좀 늘려」): 이 판에 아직 없는 것부터, 그다음은 한 번 더
     const no = open.map((k) => GHOST[k].no); let H = line(pool.filter((h) => !no.includes(h)), seen, "h"); { const one = H.filter((h) => /^(walker|hat|carry)$/.test(h)).slice(2); /* 다른 사람과 나란히 걷지 않는 셋은 한 판에 둘까지 */ H = H.filter((h) => !one.includes(h)).slice(0, L().people); } if (as.includes("nunas") && pool.includes("nun") && !H.includes("nun") && coin(.5)) H[H.length - 1] = "nun"; if (as.includes("hand") && first && !H.includes("walker")) H[H.length - 1] = "walker"; for (const T = TWICE.map((t) => t.filter((h) => H.includes(h))); H.length < L().people;) H = H.concat(T.flatMap(mix).slice(0, L().people - H.length)); H = mix(H);
     if (open.includes("rail")) used.add("rail"); const gone = take(GONE, line(live(GONE), seen, "v"), L().gone || many([.3, .45, .25])), none = line(Object.keys(NONE).filter((k) => !(k === "hair" && (gone.includes("hair") || open.includes("rail")))), seen, "v").slice(0, L().none ?? many([.35, .45, .2]));
@@ -110,7 +111,7 @@ EV.deal = (function () {
     return false;
   }
   /** 혼자 오는 주민에게 등장 방식을 나눠 줌. 같은 방식은 이웃하지 않게 */
-  function walks(U) {
+  function walks(U, first) {
     const N = L().stops, hi = (v) => v + N - 16;
     const how = (i) => U[i] ? U[i].a.map((x) => x[2]) : [], by = (i, k) => [i - 1, i + 1].some((j) => how(j).includes(k) || (k === "lurk" && U[j] && /dart|Sdart/.test(U[j].g)) || (k === "legs" && U[j] && /white|red/.test(U[j].g))), near = (i, re) => [i - 1, i + 1].some((j) => U[j] && re.test(U[j].t));
     U.forEach((u, i) => { if (u.t !== "as" || u.r) return; const x = u.a[0]; if (/run|heel|far|near/.test(x[2]) && ((x[2] === "run" && i < 7) || (x[2] === "heel" && i > N - 2) || by(i, x[2]))) x[2] = ""; });
@@ -119,7 +120,12 @@ EV.deal = (function () {
     const free = mix(U.filter((u, i) => i && !u.r && u.t === "one" && !u.a[0][2] && u.a[0][1] !== "hat")); [["P", "park-x"], ["D", ""]].forEach((x, k) => { if (free[k] && coin(.7)) free[k].a.unshift(x); });          // 옆문 틈으로 지나가는 것
     const busy = (i) => [i - 1, i + 1].some((j) => U[j] && (U[j].t === "none" || (GHOST[U[j].g] || {}).busy || /hair|horde|bite|red|clump/.test(U[j].g))), solo = (i) => U[i].a.length === 1 && /^(sil|near|far|run|heel)?$/.test(U[i].a[0][2]);
     /* 화면을 덮는 나방(화면팀 20): 뒤에 오는 것은 주민이거나 괴물 */
-    if (EV.moth && coin(.6)) { const c = mix(U.map((u, i) => i).filter((i) => i >= 4 && i <= N - 2 && !U[i].r && /^(one|as)$/.test(U[i].t) && solo(i) && !/white|hat|parcel|arm|case|carry/.test(U[i].g) && !busy(i) && !(U[i - 1].t === "sneak") && !(U[i + 1].t === "sneak"))), kind = coin(.5) ? "one" : "as", i = c.find((i) => U[i].t === kind) || c[0]; if (i) { U[i].a[0][2] = ""; U[i].a.unshift(["X", "moth", ""]); } }
+    if (EV.moth && coin(first ? .6 : .9)) {
+      const at = (ok) => mix(U.map((u, i) => i).filter((i) => i >= (first ? 4 : 2) && i <= N - 2 && !U[i].r && ok(U[i], i) && !/white|hat|parcel|arm|case|carry/.test(U[i].g) && !busy(i) && U[i - 1].t !== "sneak" && U[i + 1].t !== "sneak"));
+      let c = at((u, i) => /^(one|as)$/.test(u.t) && solo(i)); const kind = coin(.5) ? "one" : "as"; let i = c.find((i) => U[i].t === kind) || c[0];
+      if (!i && !first) i = at((u) => /^(pair|trio|mix)$/.test(u.t) && /^(sil|near|far)?$/.test(u.a[0][2]) && !u.a.some((x) => /^(hat|carry|parcel|case)$/.test(x[1]))).sort((a, b) => U[a].a.length - U[b].a.length)[0];          // 헬 · 심연은 혼자 오는 층이 거의 없어 여럿이 오는 층에도. 나방을 못 떼면 그 주민을 모두 두고 오므로 적게 오는 층부터
+      if (i) { U[i].a[0][2] = ""; U[i].a.unshift(["X", "moth", ""]); }
+    }
   }
   /** 층마다의 배경. 옆문이나 정해진 자리가 필요한 층부터 고름 */
   function rooms(list, seen, doors, first) {
@@ -143,7 +149,7 @@ EV.deal = (function () {
     for (let t = 0; t < 60; t++) {
       const P = people(seen, first), ends = [coin(.6), coin(.6)]; if (!P) continue;
       for (let j = 0; j < 12; j++) {
-        const U0 = units(P, j); if (!U0) continue; if (!first) { const top = U0.filter((u) => !u.r && /^(one|as)$/.test(u.t) && !was.includes(u.a[0][1])); if (!top.length) continue; if (!top.some((u) => foe(u) === ends[0])) ends[0] = !ends[0]; } let U = null; for (let n = 0; n < 8 && !U; n++) { const c = sort(U0, P, first, ends); if (climb(c, P, first, ends, was)) U = c; } if (!U) continue; walks(U);
+        const U0 = units(P, j); if (!U0) continue; if (!first) { const top = U0.filter((u) => !u.r && /^(one|as)$/.test(u.t) && !was.includes(u.a[0][1])); if (!top.length) continue; if (!top.some((u) => foe(u) === ends[0])) ends[0] = !ends[0]; } let U = null; for (let n = 0; n < 8 && !U; n++) { const c = sort(U0, P, first, ends); if (climb(c, P, first, ends, was)) U = c; } if (!U) continue; walks(U, first);
         const list = U.map((u) => u.a.map((x) => x.join(":").replace(/^([A-Z]:\w+):$/, "$1").replace(/^([A-Z]:):$/, "$1").replace(/^E:?$/, "E:"))); list.forEach((f, i) => { if (U[i].r) f.hell = true; }); if (dress) dress(list); if (!spread(list.map((f) => f.filter((x) => /^[HNB]:/.test(x)).map((x) => x.split(":")[1])), GAP - 1)) continue; const halls = rooms(list, seen, doors, first); if (!halls) continue;
         return { list, halls, roles: U.map((u) => u.r || 0), mark: { f: U[0].a[0][1], m: P.as.concat(P.open), v: P.gone.concat(P.none), h: P.H, r: halls } };
       }
