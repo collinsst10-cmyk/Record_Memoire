@@ -12,7 +12,7 @@ def wear(c, a): # 겉옷: seatart 의 색 고르기 그대로, 칼에 가려 떨
     for i, b in enumerate(nd.find_objects(lab), 1):
         if not big[i] and size[i] > 40 and b[0].start > ys.min() + (ys.max() - ys.min()) * .2: big[i] = True
     return big[lab]
-FLIP = ['fortuneteller']  # 칼을 반대쪽에 든 그림: 여덟 모두 칼이 그림의 왼쪽(화면에서는 뒤집어 오른쪽)에 오게
+FLIP = ['fortuneteller', 'negotiator', 'strategist']  # 칼을 반대쪽에 든 그림: 여덟 모두 칼이 그림의 왼쪽(화면에서는 뒤집어 오른쪽)에 오게
 src, key, *names = sys.argv[1:]; out = 'assets/marble/play/duel/'; tmp = tempfile.mkdtemp(); os.makedirs(out, exist_ok=True)
 for c in names or [k[5:] for k in S.WEAR if k.startswith('club/')]:
     f = f'{src}/duel-{c}.png'

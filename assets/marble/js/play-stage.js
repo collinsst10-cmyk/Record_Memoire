@@ -16,7 +16,7 @@
   const puffs = {}, smoke = (col) => { if (puffs[col]) return puffs[col]; const c = document.createElement("canvas"), g = c.getContext("2d"), l = g.createRadialGradient(32, 32, 2, 32, 32, 32); c.width = c.height = 64; l.addColorStop(0, col); l.addColorStop(.45, col + "b0"); l.addColorStop(1, col + "00"); g.fillStyle = l; g.fillRect(0, 0, 64, 64); return (puffs[col] = c); };
   const figure = (who, back) => A.dyed(who.char || "architect", back ? "token-back" : "token", who.seat), warm = (who) => { pic(figure(who)); sat(who); ["ready", "hit"].forEach((p) => foil(who, p)); };
   // 순간 승부의 상대: 목검을 쥔 모습(ready) · 맞고 날아가는 모습(hit). play/duel/ 은 scripts/marble/duelart.py. 그림이 없는 직업은 null(말 그림으로 대신함)
-  const DUEL = ["gambler", "architect", "fortuneteller", "investor", "lawyer"], foil = (who, p) => { const m = /club\/(\w+)\/seat\/token-(\d)/.exec(figure(who)); return m && DUEL.includes(m[1]) ? pic(`play/duel/${m[1]}-${p}-${m[2]}.webp`) : null; };
+  const foil = (who, p) => { const m = /club\/(\w+)\/seat\/token-(\d)/.exec(figure(who)); return m ? pic(`play/duel/${m[1]}-${p}-${m[2]}.webp`) : null; };
   // 주저앉은 모습(순간 승부에서 짐): 동아리 그림에서 둥근 받침을 뺀 것(모양은 play/sit-{직업}.webp, scripts/marble/sitmask.py). 없으면 null
   const sat = (who) => { const u = A.dyed(who.char || "architect", "sad", who.seat), m = /club\/(\w+)\//.exec(u); if (!m) return null; if (masks["sit" + u]) return masks["sit" + u]; const i = pic(u), n = pic(`play/sit-${m[1]}.webp`); if (!i || !n) return null; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = 400; c.height = 600; g.drawImage(i, 0, 0, 400, 600); g.globalCompositeOperation = "destination-in"; g.drawImage(n, 0, 0, 400, 600); return (masks["sit" + u] = c); };
 
