@@ -18,7 +18,13 @@
     block: ["블록", "내 가게 하나에 건물을 공짜로 올려요", "#ef7d22", svg('<rect x="4" y="11" width="16" height="9" rx="1.200"/><path d="M6.500 11V7.500h4V11M13.500 11V7.500h4V11"/>')],
     get choco() { return ["동전 초콜릿", `바로 ${M(I.choco)}을 받아요`, "#d9a11e", svg('<circle cx="12" cy="12" r="8"/><path d="M8.500 9.500l1.700 5.500L12 10l1.800 5 1.700-5.500M7.500 12h9"/>')]; },
   };
-  const name = (id) => ITEMS[id][0], icon = (id) => `<i class="im" style="--i:${ITEMS[id][2]}">${ITEMS[id][3]}</i>`;
+  // 캡슐에서 나오는 캐릭터: [이름, 기술 한마디]. 바꾸려면 여기만 고치면 됨(사용자 2027-01-01 「이름만 쓰면 안되나 상업용도 아니고 교육용인데」). 빌려 온 것은 이름뿐 — 원작의 그림 · 로고 · 대사 · 기술 이름은 넣지 않음
+  const HERO = {
+    scooter: ["젠이츠", "씽씽 달리기!"], top: ["사네미", "빙글빙글 한 바퀴!"], yoyo: ["무이치로", "또르르 되감기!"], balloon: ["기유", "물풍선 펑!"], ttakji: ["이노스케", "딱지 뒤집기!"], hand: ["미츠리", "쭈욱 뻗기!"],
+    umbrella: ["네즈코", "빗방울 막기!"], lock: ["교메이", "철컥 잠그기!"], horn: ["텐겐", "크게 외치기!"], block: ["탄지로", "차곡차곡 쌓기!"], choco: ["렌고쿠", "반짝 소나기!"],
+  };
+  const ART = []; // 캐릭터 그림이 오면 items/{아이템}.webp(정사각형 · 투명 바탕)로 넣고 여기에 아이템 이름을 적음 → 결과 창 · 가방 · 쓰는 창이 모두 그림으로 바뀜
+  const name = (id) => ITEMS[id][0], icon = (id) => `<i class="im${ART.includes(id) ? " is-art" : ""}" style="--i:${ITEMS[id][2]}">${ART.includes(id) ? `<img src="items/${id}.webp?v=1" alt="">` : ITEMS[id][3]}</i>`;
 
   /* 어시장: 둘 중 하나 */
   function market(s) {
@@ -45,7 +51,7 @@
   const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "점술가에게는 속이 보여요" : "문방구 뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${name(q.see[k])}</b>` : ""}</button>`).join("")}</div></article>`;
   // 얻은 아이템을 크게(책과 같은 자리)
   async function got(o) { // o = { id, who, color, ms, hue 캡슐 색(있으면 캡슐이 열리며 나옴) }
-    const D = document, b = D.createElement("div"); b.className = "tb"; b.style.setProperty("--c", o.color); if (o.hue) { b.classList.add("is-cap"); b.style.setProperty("--h", o.hue); } b.innerHTML = `<div>${o.hue ? `<span class="cz"><u></u><u></u>${icon(o.id)}</span>` : icon(o.id)}<p><small>${esc(o.who)}</small><b>${name(o.id)}</b><span>${ITEMS[o.id][1]}</span></p></div>`; D.body.append(b);
+    const D = document, b = D.createElement("div"); b.className = "tb"; b.style.setProperty("--c", o.color); if (o.hue) { b.classList.add("is-cap"); b.style.setProperty("--h", o.hue); } b.innerHTML = `<div>${o.hue ? `<span class="cz"><u></u><u></u>${icon(o.id)}</span>` : icon(o.id)}<p class="hr" style="--i:${ITEMS[o.id][2]}"><small>${name(o.id)}</small><b>${HERO[o.id][0]}</b><em>${HERO[o.id][1]}</em><span>${ITEMS[o.id][1]}</span></p></div>`; D.body.append(b);
     await Promise.race([new Promise((r) => setTimeout(r, o.ms)), new Promise((r) => b.addEventListener("click", r, { once: true }))]); b.classList.add("is-out"); setTimeout(() => b.remove(), 220);
   }
 
@@ -57,8 +63,8 @@
     else if (c && c.who) list = `<div class="vt__c">${c.who.map((x) => person(s, x, "data-use", id === "hand" ? M(G.items.grab(s, x)) : id === "ttakji" ? (s.players[x].items || []).map(name).join(" · ") : `${esc(G.place(Math.max(0, s.players[x].pos - I.balloon)).name)}로`)).join("")}</div>`;
     else if (c && c.tiles) list = `<div class="us__t">${c.tiles.slice().sort((a, b) => G.due(s, b) - G.due(s, a)).map((t) => `<button data-use="${t}" style="--g:${P.GROUPS[G.place(t).group].color}"><b>${esc(G.place(t).name)}</b><small>${id === "block" ? E.levels[s.own[t].lv + 1] : `통행료 ${M(G.due(s, t))}`}</small></button>`).join("")}</div>`;
     else if (c) list = `<button class="bt bt--go" data-use="0">쓰기</button>`;
-    return `<article class="cs us" data-id="${id}"><span class="clk"></span><header>${icon(id)}<div><h2>${name(id)}</h2><small>${ITEMS[id][1]}</small></div></header>${list || `<p>${id === "umbrella" ? "통행료를 낼 때 쓰기 단추가 나와요." : "지금은 쓸 곳이 없어요."}</p>`}<button class="bt" data-x>닫기</button></article>`;
+    return `<article class="cs us" data-id="${id}"><span class="clk"></span><header>${icon(id)}<div><h2>${name(id)} <i>${HERO[id][0]}</i></h2><small>${ITEMS[id][1]}</small></div></header>${list || `<p>${id === "umbrella" ? "통행료를 낼 때 쓰기 단추가 나와요." : "지금은 쓸 곳이 없어요."}</p>`}<button class="bt" data-x>닫기</button></article>`;
   }
   const make = (id, v) => ({ k: "item", id, ...(["scooter", "yoyo"].includes(id) ? { n: v } : ["balloon", "ttakji", "hand"].includes(id) ? { to: v } : id === "top" ? {} : { t: v }) });
-  CM.stall = { ITEMS, name, icon, market, gullTo, claw, sweep, capsule, got, bag, use, make };
+  CM.stall = { ITEMS, HERO, ART, name, icon, market, gullTo, claw, sweep, capsule, got, bag, use, make };
 })(globalThis);
