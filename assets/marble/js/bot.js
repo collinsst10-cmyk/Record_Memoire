@@ -135,6 +135,7 @@
   const CARD = ["angel", "shield", "discount-coupon", "takeover-coupon", "resort-escape"]; // 두 장 가운데 남길 카드
   // 주사위를 던지기 전에 쓸 아이템(용원). 쓸 만한 때가 아니면 아껴 둠
   function item(s, seat, A, rnd) {
+    const sly = G.items.canTrick(s, seat), low = ["vswap", "yoyo", "vweb", "vban", "vleech", "twice", "top", "dash"], poor = (s.players[seat].items || []).find((id) => low.includes(id)); if (sly.length && poor && rnd() < .6) return { k: "trick", id: poor, to: sly[Math.floor(rnd() * sly.length)] };
     for (const id of s.players[seat].items || []) {
       const c = G.items.choices(s, seat, id); if (!c) continue; const best = c.tiles && c.tiles.slice().sort((a, b) => G.due(s, b) - G.due(s, a))[0];
       if (id === "horn" && G.due(s, best) >= 150) return { k: "item", id, t: best }; if (id === "lock" && G.tilesOf(s, seat).length >= 3) return { k: "item", id }; if (id === "balloon" && G.items.half(s, best, seat) <= s.players[seat].cash * .7) return { k: "item", id, t: best }; if (id === "twice" || ((id === "dash" || id === "scooter") && rnd() < .6)) return { k: "item", id };
@@ -165,6 +166,13 @@
       if (q.umb && (q.amt >= 150 || q.amt > me.cash)) return { k: "toll", umb: true }; if (q.slip && (q.amt >= 150 || q.amt > me.cash)) return { k: "toll", slip: q.slip > 1 && A.landing(me.pos - 1) > A.landing((me.pos + 1) % N) ? -1 : 1 };
       if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
+    }
+    if (q.k === "shelf") { const w = ["take", "build", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold", "bus"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
+    if (q.k === "robot") return { k: "robot", t: top(q.tiles, (t) => A.grow({ t, lv: E.up(s.own[t].lv), cost: 0, toll: G.toll(s, t, E.up(s.own[t].lv), seat) }))[1] };
+    if (q.k === "agenda") { // 내 가게가 벌어 줄 돈과 내가 낼 돈을 견줌
+      const mineT = G.tilesOf(s, seat).reduce((a, i) => a + G.due(s, i), 0), foeT = A.foes.reduce((a, k) => a + G.tilesOf(s, k).reduce((v, i) => v + G.due(s, i), 0) / A.foes.length, 0), up = (mineT - foeT) * W.visit, last = A.foes.every((k) => G.worth(s, k) >= G.worth(s, seat));
+      const v = { half: -up / 2 + (q.out ? mineT * W.visit / 2 : 0), twofold: up + (q.out ? foeT * W.visit : 0), nobuild: q.out ? 120 : 10, nocap: q.out && (me.items || []).length ? 90 : 20, gift: 60, fund: last ? E.clubs.fund * A.foes.length : q.out ? 0 : -E.clubs.fund }, id = top(q.list, (x) => v[x])[1];
+      return { k: "agenda", id, ...(q.out && id !== "gift" && { out: 1 }) };
     }
     if (q.k === "gym") return { k: "gym", taps: 12 + Math.floor(rnd() * 26) }; // 사람 아이가 누르는 만큼(12~37번)
     if (q.k === "lift") return { k: "lift" };

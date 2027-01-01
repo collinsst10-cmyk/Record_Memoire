@@ -76,6 +76,7 @@
     if (monopoly(s, i)) m.push({ k: "mono", rate: E.monopoly.rate });
     if (isHot(s, i)) m.push({ k: "hot", rate: E.hot.rate, left: s.hot.next - s.round });
     const w = tideOf(s); if (w && w.groups.includes(place(i).group)) m.push({ k: "tide", rate: E.tide.rate, left: w.left, high: w.high });
+    const ad = Y.adOf(s, i); if (ad) m.push({ k: "ad", rate: E.clubs.ad.rate, left: ad.until - s.round });
     if (hasX2(s, i)) m.push({ k: "x2", rate: E.x2.rate, left: s.x2[i] ? s.x2[i] - s.round : 0 });
     if (hosting(s, i)) m.push({ k: "olympics", rate: E.olympics.rate });
     return m;
@@ -85,7 +86,7 @@
   const due = (s, i) => won(cutsOn(s, i).reduce((v, c) => v * (1 - c.off), toll(s, i)));
   // 그 자리의 사람이 실제로 낼 통행료: 추격전의 1등이면 현상금까지
   const hunted = (s, seat) => !!E.chase && s.chase != null && teamOf(s, seat) === s.chase;
-  const fare = (s, i, seat) => { const cut = perk(s, seat, "fee") + gain(s, seat, "give"), v = due(s, i) * (hunted(s, seat) ? E.chase.toll : 1) * (s.players[seat].toxin && E.items ? E.items.toxin : 1); return won(cut ? v * (1 - cut) : v); }; // 변호사는 내는 돈만 줄어듦(땅의 통행료는 그대로)
+  const fare = (s, i, seat) => { const cut = perk(s, seat, "fee") + gain(s, seat, "give"), v = due(s, i) * (hunted(s, seat) ? E.chase.toll : 1) * (s.players[seat].toxin && E.items ? E.items.toxin : 1) * Y.ruled(s, i, seat); return won(cut ? v * (1 - cut) : v); }; // 변호사는 내는 돈만 줄어듦(땅의 통행료는 그대로)
   // 파산 위험(화면의 붉은 테두리는 out 이 E.danger.out 보다 클 때): 다음에 두 주사위로 갈 수 있는 칸의 통행료를 보고 { sell 다 팔면 받을 돈, most 가장 큰 통행료, short 현금으로 못 낼 확률, out 다 팔아도 못 내 파산할 확률 }
   function risk(s, seat) {
     const p = s.players[seat], sell = tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0), o = D.odds(null).sum, r = { sell, most: 0, short: 0, out: 0 };
@@ -100,13 +101,13 @@
   // 캐릭터 능력(characters.js). 값은 캐릭터 id 와 바퀴차로만 계산
   const perk = (s, seat, kind) => CH.rate(s.players[seat].char, lapOf(s, seat), kind);
   const markupOf = (s, i) => (s.own[i] ? Math.max(...s.players.map((p, k) => (k === s.own[i].o || (E.team.share && p.alive && teamOf(s, k) === teamOf(s, s.own[i].o)) ? perk(s, k, "markup") : 0))) : 0); // 협상가 만렙의 웃돈. 팀전은 팀원 도시도(겹쳐도 한 번)
-  const takeCost = (s, i, seat) => { const up = markupOf(s, i), v = up ? won(acquireCost(s, i) * (1 + up)) : acquireCost(s, i), cut = perk(s, seat, "deal"); /* markup: 협상가 만렙의 도시는 웃돈 */ return won(v * (1 - cut)); }; // 그 사람이 낼 인수 비용(협상가 할인)
+  const takeCost = (s, i, seat) => { const up = markupOf(s, i), v = up ? won(acquireCost(s, i) * (1 + up)) : acquireCost(s, i), cut = perk(s, seat, "deal") + gain(s, seat, "deal"); /* markup: 협상가 만렙의 도시는 웃돈 */ return won(v * (1 - cut)); }; // 그 사람이 낼 인수 비용(협상가 할인)
   const levelOf = (s, seat) => CH.level(lapOf(s, seat));
   const control = (s, seat) => +(E.dice.control + perk(s, seat, "control") + gain(s, seat, "aim")).toFixed(4);
   // lap 바퀴차에 들어설 때의 월급: base 기본 · extra 투자자 추가분(기본 월급의 상한과 따로). 월급과 능력은 같은 바퀴의 값(첫 월급 300 + 10%)
   const rule = (s, k) => (k === "toll" && ((s.players.length === 2 && E.step("tollPair")) || (E.step(k) !== E[k] && E.step(k)))) || purse(s.players.length)[k] || E[k];               // 1:1 · 4명에 따로 정한 숫자가 있으면 그것, 없으면 공통
   const purse = (n) => (n === 2 && E.pair) || (n === 4 && E.quad) || E; // 시작한 사람 수로 정함(중간에 파산해 두 명이 남아도 그대로) · pair · quad 가 없는 예전 규칙 버전도 됨
-  function salaryOf(s, seat, lap) { const row = E.salaryAt === "before" ? lap - 1 : lap, base = E.at(rule(s, "salary"), row); return { base, extra: won(base * CH.rate(s.players[seat].char, row, "salary")) }; }
+  function salaryOf(s, seat, lap) { const row = E.salaryAt === "before" ? lap - 1 : lap, base = E.at(rule(s, "salary"), row); return { base, extra: won(base * (CH.rate(s.players[seat].char, row, "salary") + gain(s, seat, "salary"))) }; }
   // 사거나(from = -1) 지을 때 낼 돈: base 원래 가격 · off 할인. 건축가는 건설비에만(땅값 제외), 여행가는 관광지 구매에만. 인수 비용은 협상가만(takeCost)
   function quote(s, seat, i, from, lv) {
     const base = invested(i, lv) - (from < 0 ? 0 : invested(i, from)), land = from < 0 ? price(i) : 0, less = gain(s, seat, "land"); // 도서관 책의 할인은 캐릭터 할인에 더함
@@ -121,7 +122,7 @@
   function levels(s, i, seat, from) {
     const out = []; if (from >= 0 && Y.banned(s, i)) return out; // 용원 빌런: 못 짓는 가게
     for (let lv = from + 1; lv < E.step("levels").length; lv++) { if (!E.steps().includes(lv)) continue;
-      if (lv && !isCity(i)) break;
+      if (lv && (!isCity(i) || Y.halted(s, seat, "nobuild"))) break;
       if (unlocked(s, seat, lv) && ready(from, lv)) out.push(Object.assign({ lv, toll: toll(s, i, lv, seat) }, quote(s, seat, i, from, lv)));
     }
     return out;
@@ -172,10 +173,10 @@
     s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : E.turnSeconds) * 1000 : 0; }
 
   function startTurn(s) {
-    const p = me(s); s.dbl = 0; s.again = false; delete s.extra; delete s.spin; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn }); Y.gullBite(s); if (Y.wake(s)) return nextTurn(s);
+    const p = me(s); Y.adjourn(s); s.dbl = 0; s.again = false; delete s.extra; delete s.spin; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn }); Y.gullBite(s); if (Y.wake(s)) return nextTurn(s); Y.onAir(s);
     if (p.rest > E.resort.maxTurns) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
     else if (p.rest) ask(s, { k: "resort", fee: resortFee(s, s.turn, p.rest), nth: p.rest, ticket: F.holds(s, s.turn, "resort") });
-    else if (p.fly) { p.fly = false; const per = MP.info(s.map).busFare ? E.bus.per : 0, fee = per || airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, ...(per && { per }), stay: E.airport.allowStay }); /* per: 버스는 한 칸마다 */ else log(s, "nofare", { p: s.turn }); }
+    else if (p.fly) { p.fly = false; const per = MP.info(s.map).busFare ? won(E.bus.per * (1 - gain(s, s.turn, "bus"))) : 0, fee = per || airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, ...(per && { per }), stay: E.airport.allowStay }); /* per: 버스는 한 칸마다 */ else log(s, "nofare", { p: s.turn }); }
     else { // 만렙: 주사위 대신 승부사는 마카오, 점술가는 무작위 찬스 칸으로 갈지 고름. 걸어가지 않고 바로 옮김. 만렙이 된 뒤 처음 한 번은 꼭 나옴(p.met)
       const go = (kind) => { const c = perk(s, s.turn, kind); if (!c || (p.met && s.rnd() >= c)) return false; p.met = 1; return true; };
       if (p.pos !== B.at.casino && p.cash >= (E.macau.least || 0) && go("invite")) ask(s, { k: "invite", t: B.at.casino });
@@ -188,7 +189,7 @@
     let i = s.turn; delete s.players[i].dash;
     do {
       i = after(s, i);
-      if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); const w = tideOf(s); if (w && w.high !== MP.tide(s.map, s.round - 1).high) log(s, "tide", { high: w.high }); }
+      if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); Y.finish(s); const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); const w = tideOf(s); if (w && w.high !== MP.tide(s.map, s.round - 1).high) log(s, "tide", { high: w.high }); }
     } while (!s.players[i].alive);
     if (judge(s)) return;
     s.turn = i; chase(s); startTurn(s);
@@ -206,10 +207,10 @@
     Y.expire(s); s.oly = s.oly.filter((x) => !x.until || x.until > s.round); s.cuts = s.cuts.filter((c) => !c.until || c.until > s.round);
   }
   function done(s) { // 도착한 칸의 일이 모두 끝남
-    if (s.phase === "end" || s.pend || charge(s)) return;
+    if (s.phase === "end" || s.pend || charge(s)) return; if (me(s).alive && me(s).vote) return Y.vote(s); // 용원초를 지난 차례의 일이 끝나면: 학생자치회는 안건, 로봇코딩부 만렙은 공사
     if (me(s).alive && s.again) { s.again = false; s.phase = "roll"; log(s, "again", { p: s.turn }); return; }
     if (s.spin) { delete s.spin; if (me(s).alive && !me(s).rest && !me(s).fly) { s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, spin: 1 }); return; } } // 용원 아이템 팽이
-    const p = me(s), more = p.alive && !s.extra && !p.rest && !p.fly ? perk(s, s.turn, "more") : 0; if (more && s.rnd() < more) { s.extra = 1; s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, extra: 1 }); bonus(s, s.turn, perk(s, s.turn, "fund"), "fund"); return; } // 여행가: 차례에 한 번까지
+    const p = me(s), more = p.alive && !s.extra && !p.rest && !p.fly ? perk(s, s.turn, "more") + gain(s, s.turn, "more") : 0; if (more && s.rnd() < more) { s.extra = 1; s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, extra: 1 }); bonus(s, s.turn, perk(s, s.turn, "fund"), "fund"); return; } // 여행가: 차례에 한 번까지
     nextTurn(s);
   }
   // 여러 사람이 차례로 내기(수하물 초과 요금): 내는 동안만 turn 이 그 사람을 가리켜 땅 팔기 · 팀원 지원 · 파산이 자기 차례와 똑같이 되고, 다 내면 카드를 뽑은 사람(home)으로 돌아옴
@@ -260,7 +261,7 @@
   function salary(s, seat) {
     const p = s.players[seat], was = lapOf(s, seat); p.laps++; const lap = was + 1, pay = salaryOf(s, seat, lap), base = p.nopay ? 0 : pay.base, extra = p.nopay ? 0 : pay.extra, amt = base + extra; // 마친 바퀴의 월급 → 레벨 → 건물 해금
     give(s, seat, amt); log(s, "salary", Object.assign({ p: seat, amt, lap }, extra ? { extra } : {}, p.nopay ? { none: 1 } : {})); delete p.nopay; // 용원 무잔: 월급을 한 번 못 받음(바퀴와 해금은 그대로)
-    const rich = perk(s, seat, "interest"), had = p.cash - amt;
+    if (perk(s, seat, "agenda") || perk(s, seat, "robot")) p.vote = 1; const rich = perk(s, seat, "interest"), had = p.cash - amt;
     if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
     if (rich) bonus(s, seat, Math.min(E.interestMax, won(had * rich)), "interest"); // 투자자: 월급을 받기 전 현금의 이자
     const lv = E.step("unlockLap").lastIndexOf(lap); if (lv > 0) log(s, "unlock", { p: seat, lv, lap });
@@ -335,15 +336,17 @@
     if (amt > 0 && me(s).blaze) { log(s, "blaze", { p: seat, to: o.o, t: i, amt }); return offerAcquire(s); } // 용원 렌고쿠: 멈춘 상대 가게도 공짜
     const free = amt > 0 ? perk(s, seat, "free") : 0; if (free && s.rnd() < free) { log(s, "waive", { p: seat, to: o.o, t: i, amt }); return offerAcquire(s); } // 변호사: 카드 · 팀원을 쓰기 전에 면제
     if (amt <= 0) return offerAcquire(s); // 낸 돈이 없으면 방문 수도 오르지 않음
-    const card = F.holds(s, seat, "toll") ? me(s).card : null, umb = Y.holds(s, seat, "umbrella"), slip = Y.holds(s, seat, "slip");
+    const card = F.holds(s, seat, "toll") ? me(s).card : null, quiet = Y.halted(s, seat, "nocap"), umb = !quiet && Y.holds(s, seat, "umbrella"), slip = !quiet && Y.holds(s, seat, "slip");
     if (card || umb || slip || T.canCover(s, seat) != null) return ask(s, { k: "toll", t: i, amt, to: o.o, card, ...(umb && { umb }), ...(slip && { slip: i > 1 ? 2 : 1 }), less: card ? won(amt * (1 - C.get(card).fx.off)) : amt }); // less: 카드를 쓰면 낼 돈
     pay(s, seat, o.o, amt, "toll", "acquire");
   }
-  // 동부도서관: 책 한 권(무작위)을 읽어 능력치가 오름
-  function library(s) { // 아직 오를 수 있는 능력치를 먼저 고르고, 그 능력치의 책 가운데 한 권
-    const all = Object.keys(E.books), ups = Object.keys(E.bookUp).filter((u) => reads(s, s.turn, u) < E.bookMax && all.some((id) => E.books[id][1] === u)), one = (a) => a[Math.floor(s.rnd() * a.length)]; if (!ups.length) { log(s, "nobook", { p: s.turn }); return done(s); }
-    const up = one(ups), id = one(all.filter((x) => E.books[x][1] === up)), p = me(s); p.books = (p.books || []).concat(id); log(s, "book", { p: s.turn, id, sum: gain(s, s.turn, up) }); done(s);
+  // 동부도서관: 아직 오를 수 있는 능력치의 책 가운데 서로 다른 두 권이 나오고 하나를 고름(창의수학부 만렙은 둘 다)
+  function library(s) {
+    const open = E.bookUp ? Object.keys(E.books).filter((id) => E.bookUp[E.books[id][1]] && reads(s, s.turn, E.books[id][1]) < E.bookMax) : [], see = [];
+    while (open.length && see.length < 2) see.push(...open.splice(Math.floor(s.rnd() * open.length), 1)); if (!see.length) { log(s, "nobook", { p: s.turn }); return done(s); }
+    if (see.length < 2 || perk(s, s.turn, "both")) { see.forEach((id) => read(s, id)); return done(s); } ask(s, { k: "shelf", see });
   }
+  function read(s, id) { const p = me(s), up = E.books[id][1]; if (reads(s, s.turn, up) >= E.bookMax) return; p.books = (p.books || []).concat(id); log(s, "book", { p: s.turn, id, sum: gain(s, s.turn, up) }); }
   function homecoming(s, i) { // 우리 땅에 도착: 불리한 효과가 풀리고, 랜드마크면 통행료 2배(0 = 끝나는 라운드 없음)
     if (E.homeCure) cure(s, i);
     if (canX2(s, i)) { s.x2[i] = 0; log(s, "home", { p: s.turn, t: i }); }
@@ -380,7 +383,7 @@
   const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, ourTiles, hostTiles, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
-  const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, TILES });
+  const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, gain: (...a) => gain(...a), lapOf, worth, TILES });
 
   function judge(s) {
     if (s.phase === "end") return true;
@@ -441,7 +444,7 @@
       const q = s.pend, cost = m.card ? q.less : q.cost; if (m.card && !q.card) bad("쓸 수 있는 카드가 없어요."); if (me(s).cash < cost) bad("돈이 모자라요.");
       if (m.card) F.spend(s, s.turn);
       me(s).cash -= cost; give(s, q.to, cost); s.pend = null;
-      log(s, "acquire", { p: s.turn, t: q.t, to: q.to, amt: cost, ...(q.full && { off: q.full - q.cost }) });
+      log(s, "acquire", { p: s.turn, t: q.t, to: q.to, amt: cost, ...(q.full && { off: q.full - q.cost }) }); Y.sold(s, q.to, cost);
       const lv = s.own[q.t].lv; own(s, q.t, s.turn, lv, cost); // 취득원가 = 인수자가 실제로 낸 돈
       const next = E.acquire.buildAfter ? levels(s, q.t, s.turn, lv) : [];
       if (next.length && T.reach(s, s.turn) >= next[0].cost) return ask(s, { k: "build", t: q.t, lv: next });
@@ -499,8 +502,9 @@
     const rec = taps > (s.gymTop ? s.gymTop.n : 0), was = !!s.gymTop; if (rec) s.gymTop = { p: s.turn, n: taps }; // 이 판의 최고 기록(보여 주기만 함)
     log(s, "gym", { p: s.turn, taps, step, per }); ask(s, { k: "lift", per, taps, rec: rec && was });
   };
+  ACT.shelf = (s, m) => { const id = s.pend.see[m.pick]; if (!id) bad("책을 하나 골라 주세요."); s.pend = null; read(s, id); done(s); };
   ACT.lift = (s, m, rnd) => {
-    const d = D.roll(rnd), amt = (d[0] + d[1]) * s.pend.per; s.pend = null; log(s, "cast", { p: s.turn, d });
+    const d = D.roll(rnd), amt = won((d[0] + d[1]) * s.pend.per * (1 + gain(s, s.turn, "gym")) * (perk(s, s.turn, "double") || 1)); s.pend = null; log(s, "cast", { p: s.turn, d });
     give(s, s.turn, amt); log(s, "gain", { p: s.turn, amt, why: "gym" }); done(s);
   };
   function raise(s, t, o) { // 건설비를 내고 o.lv 단계로
@@ -510,7 +514,7 @@
   function prize(s, amt, step) { give(s, s.turn, amt); log(s, "prize", { p: s.turn, amt, step }); done(s); }
   Object.assign(ACT, F.ACT, T.ACT, Y.ACT);
   const HELP = { helpAid: 1, helpGuard: 1 }; // 고르던 창(pend)을 둔 채 팀원에게 부탁하는 수
-  const PASS = { buy: 1, build: 1, acquire: 1, fly: 1, casino: 1, olympics: 1, develop: 1, invite: 1, claw: 1, flea: 1 };
+  const PASS = { buy: 1, build: 1, acquire: 1, fly: 1, casino: 1, olympics: 1, develop: 1, invite: 1, claw: 1, flea: 1, robot: 1 };
   function pass(s) {
     const q = s.pend; if (!q || !PASS[q.k] || (q.k === "fly" && !q.stay) || (q.k === "olympics" && !q.skip)) bad("그냥 지나갈 수 없어요.");
     s.pend = null; if (q.k === "casino" && q.step) return prize(s, q.win, q.step); log(s, "pass", { p: s.turn, what: q.k });
@@ -522,7 +526,7 @@
     if (s.phase === "roll") return { k: "roll" };
     const q = s.pend, f = F.fallback(s) || T.fallback(s) || Y.fallback(s); if (f) return f;
     if (q.k === "toll") return { k: "toll", card: false };
-    if (q.k === "gym") return { k: "gym", taps: 0 }; if (q.k === "lift") return { k: "lift" };
+    if (q.k === "shelf") return { k: "shelf", pick: 0 }; if (q.k === "gym") return { k: "gym", taps: 0 }; if (q.k === "lift") return { k: "lift" };
     if (q.k === "resort") return { k: "resort", how: "roll" };
     if (q.k === "olympics") return { k: "olympics", t: q.tiles.slice().sort((a, b) => toll(s, b) - toll(s, a))[0] };
     if (q.k === "fly" && !q.stay) return { k: "fly", t: (me(s).pos + 1) % N };
@@ -566,7 +570,7 @@
       s.draw = (x) => F.draw(x, rnd);
       if (m.k === "roll") ACT.roll(s, m, rnd);
       else if (m.k === "pass") pass(s);
-      else if (m.k === "item") Y.useItem(s, m);
+      else if (m.k === "item") Y.useItem(s, m); else if (m.k === "trick") Y.trick(s, m);
       else { if (!s.pend || (s.pend.k !== m.k && !HELP[m.k]) || !ACT[m.k]) bad("지금은 할 수 없는 일이에요."); ACT[m.k](s, m, rnd, seat, out); }
       delete s.draw;
       if (s.phase !== "end") judge(s);

@@ -4,9 +4,25 @@
 (function (root) {
   const CM = root.CM, E = CM.economy, esc = CM.cards.esc, D = document;
   // 능력치의 이름과 부호. 책 제목 · 표지는 economy.js 의 books(표지 그림은 2:3, 글자 없이 · 제목은 여기서 얹음)
-  const UP = { aim: ["주사위 성공률", "+"], land: ["가게 살 때", "−"], build: ["건축비", "−"], take: ["받는 통행료", "+"], give: ["내는 통행료", "−"] };
+  const UP = {
+    aim: ["주사위 성공률", "+"], more: ["한 번 더 굴릴 확률", "+"], land: ["가게 살 때", "−"], build: ["건축비", "−"], take: ["받는 통행료", "+"], give: ["내는 통행료", "−"], salary: ["용돈", "+"], deal: ["인수할 때", "−"], sold: ["가게를 뺏길 때 받는 돈", "+"],
+    play: ["미니게임 성공 폭", "+"], claw: ["인형뽑기 성공 폭", "+"], gym: ["헬스 404 상금", "+"], bus: ["버스 요금", "−"], gold: ["황금 캡슐 확률", "+"], ward: ["빌런을 막을 확률", "+"],
+  };
   const pct = (v) => Math.round(v * 1000) / 10 + "%", of = (id) => E.books[id] || ["책", "aim", "#2c64b8"], name = (id) => of(id)[0], up = (id) => { const u = of(id)[1]; return `${UP[u][0]} ${UP[u][1]}${pct(E.bookUp[u])}`; };
   const cover = (id) => { const b = of(id), n = Math.max(...b[0].split(" ").map((x) => x.length)); return `<div class="tb__c" style="--b:${b[2]};--n:${Math.max(4, n)}${b[3] ? `;background-image:url(${b[3]})` : ""}"><b>${b[0].split(" ").map((x) => `<i>${esc(x)}</i>`).join(" ")}</b></div>`; };
+  // 책 두 권 가운데 하나 고르기: 오르는 만큼과 지금까지 쌓인 만큼
+  const shelf = (s, q) => `<article class="cs sf"><span class="clk"></span><header><small>동부도서관</small><h2>어떤 책을 읽을까요?</h2></header><div class="sf__c">${q.see.map((id, k) => { const u = of(id)[1], had = CM.engine.gain(s, s.turn, u), t = UP[u]; return `<button data-shelf="${k}" aria-label="${esc(name(id))}, ${up(id)}">${cover(id)}<span><small>${esc(name(id))}</small><b>${t[0]}</b><strong>${t[1]}${pct(E.bookUp[u])}</strong><em>${had ? `지금까지 ${t[1]}${pct(had)}` : "처음 읽어요"}</em></span></button>`; }).join("")}</div></article>`;
+  /* 학생자치회의 안건: [이름, 모두에게, 나만 빠지면, 그림] */
+  const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, AGENDA = {
+    half: ["통행료 절반", () => "모든 가게의 통행료가 절반이에요", "내 가게는 통행료를 다 받아요", ico('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/>')],
+    twofold: ["통행료 두 배", () => "모든 가게의 통행료가 두 배예요", "나는 통행료를 두 배로 내지 않아요", ico('<circle cx="9" cy="14" r="6"/><path d="M12 8.800a6 6 0 1 1 3 11"/>')],
+    nobuild: ["건물 짓기 금지", () => "아무도 건물을 못 지어요", "나는 건물을 지을 수 있어요", ico('<path d="M5 20v-9l7-5.500 7 5.500v9zM3 3l18 18"/>')],
+    nocap: ["캡슐 쓰기 금지", () => "아무도 캡슐을 못 써요", "나는 캡슐을 쓸 수 있어요", ico('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M3 3l18 18"/>')],
+    gift: ["모두 캡슐 선물", () => "모두 캡슐을 하나씩 받아요", "", ico('<path d="M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C8 7.500 7 3 9.500 3S12 7.500 12 7.500zM12 7.500c4 0 5-4.500 2.500-4.500S12 7.500 12 7.500z"/>')],
+    fund: ["꼴찌 돕기", () => `모두 ${CM.money(E.clubs.fund)}씩 모아 꼴찌에게 줘요`, "나는 돈을 내지 않아요", ico('<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>')],
+  };
+  const agenda = (s, q) => `<article class="cs ag"><span class="clk"></span><header><small>학생자치회</small><h2>어떤 규칙을 정할까요?</h2></header><div class="ag__c" data-n="${q.list.length}">${q.list.map((id) => `<button data-agenda="${id}">${AGENDA[id][3]}<span><b>${AGENDA[id][0]}</b><small>${AGENDA[id][1]()}</small></span></button>`).join("")}</div></article>`;
+  const join = (id) => `<article class="cs ag"><span class="clk"></span><header><small>${AGENDA[id][0]}</small><h2>나도 함께할까요?</h2></header><div class="ag__c" data-n="2"><button data-join="${id}"><span><b>나도 함께</b><small>${AGENDA[id][1]()}</small></span></button><button data-join="${id}" data-out="1"><span><b>나만 빠지기</b><small>${AGENDA[id][2]}</small></span></button></div><button class="bt" data-agendas>다시 고르기</button></article>`;
   // 지금까지 오른 능력치: [[이름, +6%]] — 현황판을 누르면 보임(holdings.js)
   const gains = (s, seat) => Object.keys(UP).map((u) => [UP[u], CM.engine.gain(s, seat, u)]).filter((x) => x[1]).map(([u, v]) => [u[0], u[1] + pct(v)]);
   // 책 한 권이 나오고 오른 능력치가 크게 뜸. 누르면 바로 넘어감
@@ -15,5 +31,5 @@
     b.innerHTML = `<div>${cover(o.id)}<p><small>${esc(o.who)} · ${esc(name(o.id))}</small><b>${k[0]}<em>${k[1]}${pct(v)}!</em></b>${more ? `<span>모두 더해 ${k[1]}${pct(o.sum)}</span>` : "<span>경기가 끝날 때까지 남아요</span>"}</p></div>`; D.body.append(b);
     await Promise.race([new Promise((r) => setTimeout(r, o.ms)), new Promise((r) => b.addEventListener("click", r, { once: true }))]); b.classList.add("is-out"); setTimeout(() => b.remove(), 220);
   }
-  CM.town = { book, name, up, gains, cover };
+  CM.town = { shelf, agenda, join, AGENDA, book, name, up, gains, cover };
 })(globalThis);

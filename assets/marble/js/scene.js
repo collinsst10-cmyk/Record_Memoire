@@ -382,6 +382,33 @@
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } { const w = sway(t.i, now); stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx: sx * (1 - w * .3), sy: sy * (1 + w * .6) }); } }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, amb); spark(CM.sights.front[t.id]);
     }
+    /* 공사 · 홍보의 남은 기간: 글자 없이 전구로만(사용자 2027-01-01 「상징적인 요소로 보여줘야지 텍스트 띄우면 안된다」 「비활성화된것도 보여줘」). 전체 개수를 늘 다 그리고, 꺼진 전구도 회색 유리로 보임.
+       공사는 한 라운드마다 하나씩 켜지고 다 켜지면 완성, 홍보는 모두 켜진 채 시작해 하나씩 꺼짐 */
+    function bulbs(q, x, y, all, on, col, now) {
+      const r = Math.max(4.2, U * .125), gap = r * 2.55, w = gap * (all - 1) + r * 3.3, h = r * 3.1; q.save(); q.fillStyle = "#0b1a36"; q.strokeStyle = "#ffffffd9"; q.lineWidth = Math.max(1, r * .22); q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, h / 2); q.fill(); q.stroke();
+      for (let k = 0; k < all; k++) { const bx = x + (k - (all - 1) / 2) * gap, lit = k < on;
+        if (lit) { const a = calm() ? .8 : .65 + .25 * Math.sin(now / 420 + k), gl = q.createRadialGradient(bx, y, r * .4, bx, y, r * 2.1); gl.addColorStop(0, col); gl.addColorStop(1, col + "00"); q.globalAlpha = a; q.fillStyle = gl; q.fillRect(bx - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2); q.globalAlpha = 1; }
+        q.beginPath(); q.arc(bx, y, r, 0, 7); q.fillStyle = lit ? col : "#33415c"; q.fill(); q.lineWidth = r * .26; q.strokeStyle = lit ? "#fff8d8" : "#8796b0"; q.stroke(); q.fillStyle = lit ? "#ffffffe0" : "#ffffff40"; q.beginPath(); q.ellipse(bx - r * .3, y - r * .34, r * .3, r * .2, -.6, 0, 7); q.fill(); }
+      q.restore();
+    }
+    function robot(q, x, y, z, now) { // 발끝(x, y), 키 z. 망치를 든 작은 로봇
+      const t = calm() ? 0 : now / 190, hit = Math.max(0, Math.sin(t)), bob = Math.abs(Math.sin(t / 2)) * z * .03, box = (bx, by, w, h, r, f) => { q.fillStyle = f; q.beginPath(); q.roundRect(bx * z, by * z, w * z, h * z, r * z); q.fill(); q.stroke(); };
+      q.save(); q.translate(x, y); q.fillStyle = "#0a1c3a55"; q.beginPath(); q.ellipse(0, 0, z * .36, z * .12, 0, 0, 7); q.fill(); q.translate(0, -bob); q.lineJoin = "round"; q.strokeStyle = "#17325a"; q.lineWidth = Math.max(1, z * .035);
+      box(-.2, -.14, .15, .14, .03, "#5c6f8c"); box(.05, -.14, .15, .14, .03, "#5c6f8c"); const g = q.createLinearGradient(-z * .25, 0, z * .25, 0); g.addColorStop(0, "#ffd277"); g.addColorStop(.5, "#f5a032"); g.addColorStop(1, "#c96f16"); box(-.25, -.46, .5, .34, .08, g); box(-.1, -.37, .2, .13, .03, "#fff3d6");
+      box(-.36, -.42, .1, .24, .05, "#dfe7f2"); const w = q.createLinearGradient(0, -z * .95, 0, -z * .5); w.addColorStop(0, "#fff"); w.addColorStop(1, "#c9d5e6"); box(-.3, -.88, .6, .4, .13, w); box(-.22, -.79, .44, .22, .08, "#17325a"); q.fillStyle = "#7df3ff"; [-.1, .1].forEach((e) => { q.beginPath(); q.ellipse(e * z, -.68 * z, z * .045, z * .06, 0, 0, 7); q.fill(); });
+      q.beginPath(); q.moveTo(0, -.88 * z); q.lineTo(0, -1 * z); q.stroke(); q.fillStyle = "#ff5a4f"; q.beginPath(); q.arc(0, -1.02 * z, z * .055, 0, 7); q.fill(); q.stroke();
+      q.translate(.3 * z, -.38 * z); q.rotate(-.9 + hit * 1.3); box(-.04, -.05, .3, .1, .05, "#dfe7f2"); box(.2, -.34, .07, .36, .02, "#9c6a3c"); box(.1, -.44, .27, .15, .03, "#71829c"); q.restore();
+    }
+    function speaker(q, x, y, r, now) { // 확성기: 소리 물결이 퍼짐
+      const a = calm() ? .5 : (now / 900) % 1; q.save(); q.translate(x, y); q.fillStyle = "#3a78c2"; q.strokeStyle = "#fff"; q.lineWidth = Math.max(1.2, r * .13); q.beginPath(); q.arc(0, 0, r, 0, 7); q.fill(); q.stroke(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "#fff"; q.beginPath(); q.moveTo(-r * .58, -r * .2); q.lineTo(-r * .2, -r * .2); q.lineTo(r * .2, -r * .5); q.lineTo(r * .2, r * .5); q.lineTo(-r * .2, r * .2); q.lineTo(-r * .58, r * .2); q.closePath(); q.fill();
+      q.strokeStyle = "#ffe27a"; [.42, .68].forEach((d, k) => { q.globalAlpha = calm() ? 1 : .45 + .55 * Math.max(0, Math.cos((a - k * .3) * 6.28)); q.beginPath(); q.arc(0, 0, r * d, -.62, .62); q.stroke(); }); q.restore();
+    }
+    const foot = (t) => { const [x, y] = miniAt(t); return pt(t.c[0] + (x - t.c[0]) * .5, t.c[1] + (y - t.c[1]) * .5); }; // 칸 이름을 가리지 않게 가게 바로 앞
+    function works(q, now) {
+      if (!view || view.phase === "end" || !CM.economy.clubs) return; const C = CM.economy.clubs, r = Math.max(4.2, U * .125);
+      (view.ads || []).forEach((a) => { const o = view.own[a.t]; if (!o || o.o !== a.o || a.until <= view.round) return; const [x, y] = foot(T[a.t]), R = Math.max(9, U * .3); speaker(q, x, y - R * 1.5, R, now); bulbs(q, x, y + r * .8, C.ad.rounds, a.until - view.round, "#ffd23f", now); });
+      (view.digs || []).forEach((d) => { const o = view.own[d.t]; if (!o || o.o !== d.o || o.lv !== d.lv) return; const all = C.dig[d.to], [x, y] = foot(T[d.t]), z = Math.max(26, U * .95), up = (view.ads || []).some((a) => a.t === d.t) ? U * .9 : 0; robot(q, x, y - r * 1.2 - up, z, now); bulbs(q, x, y + r * .8 - up, all, all - (d.until - view.round), "#4fe08a", now); });
+    }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
     let GROUP; CM.maps.on(() => { GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); }); });
     function links(q, now) {
@@ -620,7 +647,7 @@
       if (!on) {
         if (focus != null) { edge(g, T[focus], "#ffcf33"); }
         lure(g, amb); links(g, amb); multGlow(g, amb); // 테두리는 모두 건물보다 먼저
-        if (card) card.floor(g, now); if (ahead) ahead.floor(g, now); minis.forEach((t) => { wall(g, t); drawMini(g, t, now); if (multKey[t.i] > 0 && shown(t)) strip(g, t); }); stamp(tags, 0); embers(g, amb); olyFront(g, amb); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
+        if (card) card.floor(g, now); if (ahead) ahead.floor(g, now); minis.forEach((t) => { wall(g, t); drawMini(g, t, now); if (multKey[t.i] > 0 && shown(t)) strip(g, t); }); stamp(tags, 0); works(g, amb); embers(g, amb); olyFront(g, amb); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g); if (jet && jet.ride) drawJet(g); // 말이 타고 있으면 비행기 위에 말을 그림
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)

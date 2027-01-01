@@ -48,3 +48,5 @@
 
 /* 초대 링크로 온 사람: 별명은 휴대폰을 세운 채로도 적음(그다음부터 가로) */
 .is-invite #turnme { display: none; }
+
+.cs.cx .bt:not(.bt--go) { background: #ffffff14; color: var(--nv-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 70%, transparent); text-shadow: none; } /* 부동산 보기에서 연 캐릭터 설명은 #layer 밖이라 따로 */

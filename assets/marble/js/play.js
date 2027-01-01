@@ -52,7 +52,7 @@
         if (landed && broke >= n) X.say(`${n}장!`, cx + 128, 78, 36, v > 90 ? "#ffd84d" : "#fff", 1 + .5 * (1 - out((X.t - landed - n * 34) / 180)));
         const g = q.createLinearGradient(24, 0, W - 24, 0); [[0, "#5fb4ff"], [.36, "#ffc93c"], [.46, "#ff4f5e"], [.54, "#ff4f5e"], [.64, "#ffc93c"], [1, "#5fb4ff"]].forEach(([a, c]) => g.addColorStop(a, c)); X.box(22, 178, W - 44, 14, 7, "#fff"); X.box(24, 180, W - 48, 10, 5, g); X.box(24 + (W - 48) * x - 3.5, 173, 7, 24, 3.5, "#fff"); X.box(24 + (W - 48) * x - 2, 174.5, 4, 21, 2, "#17325a");
       });
-      return () => { if (hit != null) return; hit = X.t || 1; v = Math.max(1, Math.round((100 - Math.abs(x - .5) * 200) * 10) / 10); n = CM.games.tiles(v); o.snd("press", .4); setTimeout(() => o.end(v), 560 + n * 34 + 650); };
+      return () => { if (hit != null) return; hit = X.t || 1; v = o.ease(Math.max(1, Math.round((100 - Math.abs(x - .5) * 200) * 10) / 10)); n = CM.games.tiles(v); o.snd("press", .4); setTimeout(() => o.end(v), 560 + n * 34 + 650); };
     },
     // 순간 승부: 마주 보다가 느낌표가 뜨는 순간. 그 전에 누르면 실패
     duel(s, o) {
@@ -67,7 +67,7 @@
         if (shown && !hit) { const p = out((performance.now() - shown) / 90); X.say("!", W / 2, 76, 108, "#f0283c", 1.5 - .5 * p, "#fff", .13); if (performance.now() - shown > 1500) { hit = X.t; v = 0; o.end(0); X.late = 1; } }
         if (hit) X.say(v ? `${(v / 1000).toFixed(3)}초` : X.late ? "늦었어요!" : "너무 빨랐어요!", W / 2, 56, 36, v && v < 300 ? "#ffd84d" : "#fff", 1 + .5 * (1 - out((X.t - hit) / 180)));
       });
-      return () => { if (hit) return; const late = shown ? performance.now() - shown : 0; hit = X.t || 1; v = shown ? Math.max(1, Math.round(late)) : 0; if (v) { X.flash = 1; X.stop(90); X.shake(16); X.boom(R, G - 40, 1.1); o.snd("hit", .8, 1.1); setTimeout(() => o.snd("thud", .5), 320); } else o.snd("nope", .5); setTimeout(() => o.end(v), 1250); };
+      return () => { if (hit) return; const late = shown ? performance.now() - shown : 0; hit = X.t || 1; v = shown ? o.ease(Math.max(1, Math.round(late))) : 0; if (v) { X.flash = 1; X.stop(90); X.shake(16); X.boom(R, G - 40, 1.1); o.snd("hit", .8, 1.1); setTimeout(() => o.snd("thud", .5), 320); } else o.snd("nope", .5); setTimeout(() => o.end(v), 1250); };
     },
     // 홈런 치기: 공이 방망이 앞에 오는 순간. 어긋난 만큼 덜 날아감
     homer(s, o) {
@@ -81,7 +81,7 @@
         else { const f = (t - hit) / 1000, P = .35 + v / 150 * .65, x = bx + f * W * .95 * P, y = by - f * 250 * P + 95 * f * f; trail.push([x, y]); if (trail.length > 16) trail.shift(); trail.forEach(([a, b], i) => { q.fillStyle = `rgba(255,216,77,${i / 26})`; q.beginPath(); q.arc(a, b, 2 + i * .45, 0, 7); q.fill(); }); ball(x, y, 11); X.say(`${(v * out((t - hit) / 800)).toFixed(1)}m`, W * .55, 84, 42, v >= 120 ? "#ffd84d" : "#fff"); if (v >= 120 && t - hit > 700) X.say("홈런!", W * .55, 40, 30, "#ff6b5e", 1 + .5 * (1 - out((t - hit - 700) / 180))); }
         if ((hit && !v && t - hit > 60) || over) X.say("헛스윙!", W * .55, 76, 36); if (!hit && !over && t > AT + 260) { over = true; o.snd("bad", .4); setTimeout(() => o.end(0), 700); }
       });
-      return () => { if (hit || over) return; hit = X.t || 1; v = CM.games.fly(Math.abs(X.t - AT)); if (v) { X.stop(80 + v * .5); X.shake(8 + v / 10); X.flash = v >= 120 ? .9 : .4; X.boom(bx + 4, by, .6 + v / 170); X.spray(bx, by, 14, ["#ffd84d", "#fff", "#ff9b3d"]); o.snd("hit", .5 + v / 300, 1.15); if (v >= 120) setTimeout(() => o.snd("firework", .5), 750); } else o.snd("fly", .4, 1.3); setTimeout(() => o.end(v), v ? 1450 : 900); };
+      return () => { if (hit || over) return; hit = X.t || 1; v = o.ease(CM.games.fly(Math.abs(X.t - AT))); if (v) { X.stop(80 + v * .5); X.shake(8 + v / 10); X.flash = v >= 120 ? .9 : .4; X.boom(bx + 4, by, .6 + v / 170); X.spray(bx, by, 14, ["#ffd84d", "#fff", "#ff9b3d"]); o.snd("hit", .5 + v / 300, 1.15); if (v >= 120) setTimeout(() => o.snd("firework", .5), 750); } else o.snd("fly", .4, 1.3); setTimeout(() => o.end(v), v ? 1450 : 900); };
     },
     // 펀치 기계: 힘이 차올랐다가 끝에서 뚝 떨어짐. 갈수록 빨라짐
     punch(s, o) {
@@ -95,7 +95,7 @@
         X.box(gx - 15, 18, 30, 146, 9, "#0b1636"); const f = hit > 0 ? v / 100 : p, h = 138 * f, gg = q.createLinearGradient(0, 160, 0, 22); gg.addColorStop(0, "#5fb4ff"); gg.addColorStop(.6, "#ffc93c"); gg.addColorStop(1, "#ff3f4f"); X.box(gx - 11, 160 - h, 22, h, 6, gg); q.fillStyle = "#fff"; q.fillRect(gx - 19, 21, 38, 3);
         if (done) X.say(`${Math.round(v * 9.99 * out(after / .55))}`, W * .27, 52, 48, v > 90 ? "#ffd84d" : "#fff");
       });
-      return () => { if (hit != null) return; hit = X.t || 1; v = Math.max(1, Math.round(p * 1000) / 10); o.snd("press", .3); setTimeout(() => o.end(v), 1500); };
+      return () => { if (hit != null) return; hit = X.t || 1; v = o.ease(Math.max(1, Math.round(p * 1000) / 10)); o.snd("press", .3); setTimeout(() => o.end(v), 1500); };
     },
   };
   const choose = (q) => `<article class="cs pg"><span class="clk"></span><header><small>미니게임 · 이기면 구슬 하나</small><h2>어떤 놀이를 할까요?</h2></header><div class="pg__c" data-n="${q.list.length}">${q.list.map((id) => `<button data-play="${id}"><b>${G0[id].name}</b><span>${G0[id].how}</span></button>`).join("")}</div></article>`;
@@ -107,7 +107,7 @@
   // 「시작」을 누르면 5초가 흐름 → 놀이가 끝나면 done(값)
   function run(box, q, o) { // o = { snd, me · foe { char, seat }, done }
     const s = { box, stage: box.querySelector(".pl__s"), btn: box.querySelector(".pl__b") }; let hit = null, over = false; const end = (v) => { if (over || !box.isConnected) return; over = true; s.btn.disabled = true; box.classList.add("is-over"); setTimeout(() => { if (box.isConnected) o.done(v); }, 350); };
-    pic(HIT); [o.me, o.foe].forEach((w) => pic(A.dyed(w.char || "architect", "token", w.seat))); const tap = (e) => { if (over || (!hit && e.currentTarget !== s.btn)) return; if (hit) { return hit(); } o.snd("tap", .4); box.classList.add("is-go"); hit = RUN[q.game](s, { seed: q.seed, snd: o.snd, me: o.me, foe: o.foe, end }); };
+    pic(HIT); [o.me, o.foe].forEach((w) => pic(A.dyed(w.char || "architect", "token", w.seat))); const tap = (e) => { if (over || (!hit && e.currentTarget !== s.btn)) return; if (hit) { return hit(); } o.snd("tap", .4); box.classList.add("is-go"); hit = RUN[q.game](s, { ease: (v) => CM.games.ease(q.game, v, ((q.wide || []).find((x) => x[0] === o.me.seat) || [0, 0])[1]), seed: q.seed, snd: o.snd, me: o.me, foe: o.foe, end }); };
     press(s.btn, tap); press(s.stage, tap); // 시작한 뒤에는 놀이 자리를 눌러도 됨
   }
   // 결과: 잘한 순서로. e = 기록의 match

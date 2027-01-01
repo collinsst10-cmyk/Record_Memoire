@@ -64,7 +64,7 @@
 
   /* 인형뽑기: 집게가 좌우로 오가고, 누르면 그 자리에서 내려감 */
   const C = E.claw, zone = (w, v, k) => `<i class="kw__z kw__z--${k}" style="--w:${w}%"></i>`;
-  const claw = (q) => `<article class="cs kw"><span class="clk"></span><header><small>인형뽑기 · 한 번에 ${M(q.cost)}</small><h2>가운데에서 멈추면 큰 인형!</h2></header><div class="kw__b"><div class="kw__r"><div class="kw__a"><u></u>${svg('<path d="M12 1v6M7 8h10l3 6-3.5 7M17 8M7 8l-3 6 3.5 7M12 8v7"/>')}</div></div><div class="kw__f">${C.steps.slice().reverse().map(([w, v], k) => zone(w, v, C.steps.length - 1 - k)).join("")}</div></div><ul>${C.steps.map(([, v], k) => `<li class="kw__l--${k}">${M(v)}</li>`).join("")}</ul><div class="two"><button class="bt" data-m="pass">안 할래요</button><button class="bt bt--go" data-claw>지금 뽑기</button></div></article>`;
+  const claw = (q) => ((f) => `<article class="cs kw"><span class="clk"></span><header><small>인형뽑기 · 한 번에 ${M(q.cost)}</small><h2>가운데에서 멈추면 큰 인형!</h2></header><div class="kw__b"><div class="kw__r"><div class="kw__a"><u></u>${svg('<path d="M12 1v6M7 8h10l3 6-3.5 7M17 8M7 8l-3 6 3.5 7M12 8v7"/>')}</div></div><div class="kw__f">${C.steps.slice().reverse().map(([w, v], k) => zone(Math.min(100, w * f), v, C.steps.length - 1 - k)).join("")}</div></div><ul>${C.steps.map(([, v], k) => `<li class="kw__l--${k}">${M(v)}</li>`).join("")}</ul><div class="two"><button class="bt" data-m="pass">안 할래요</button><button class="bt bt--go" data-claw>지금 뽑기</button></div></article>`)(1 + (q.wide || 0)); // wide: 교실놀이부와 책이 넓혀 준 폭
   function sweep(box, o) { // o = { done(어긋남 0~100), snd }
     const a = box.querySelector(".kw__a"), b = box.querySelector("[data-claw]"), t0 = performance.now(); let x = 0, over = false;
     const at = () => { const u = ((performance.now() - t0) / C.sweep) % 2; return u < 1 ? u : 2 - u; }; // 한쪽 끝에서 다른 끝까지 C.sweep 밀리초
@@ -74,9 +74,9 @@
   }
 
   /* 문방구 뽑기: 기계는 gacha.js. 이 창은 점술가에게 속이 보이는 캡슐 셋이 나왔을 때만 */
-  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "점술가에게는 속이 보여요" : "문방구 뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
+  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "문방구 뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
   /* 아이템 가방: 주사위 옆 단추 → 쓰는 창 */
-  const bag = (list) => `<div class="bag">${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기">${icon(id)}<b>${name(id)}</b></button>`).join("")}</div>`;
+  const bag = (list, trick) => `<div class="bag">${trick ? `<button data-trick="" aria-label="바꿔치기"><i class="im is-trick">${svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>')}</i><b>바꿔치기</b></button>` : ""}${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기">${icon(id)}<b>${name(id)}</b></button>`).join("")}</div>`;
   // 판 네 줄 가운데 어디인지: 마름모 판에서 그 변만 굵게(0 = 출발점 다음 줄)
   const side = (x) => `<svg viewBox="0 0 44 26" aria-hidden="true"><path d="M22 2L42 13 22 24 2 13z"/><path class="on" d="${SIDES[x]}"/></svg>`, SIDES = ["M22 24L2 13", "M2 13L22 2", "M22 2L42 13", "M42 13L22 24"];
   function use(s, k, id) {
@@ -87,11 +87,13 @@
     else if (c) list = `<button class="bt bt--go" data-use="0">쓰기</button>`;
     return `<article class="cs us" data-id="${id}"><span class="clk"></span><header>${icon(id)}<div><h2>${name(id)} <i>${dark(id) ? "검은 캡슐 · " : evil(id) ? "빌런 · " : gold(id) ? "황금 캡슐 · " : ""}${ITEMS[id][0]}</i></h2><small>${ITEMS[id][1]}</small></div></header>${list || `<p>${id === "umbrella" || id === "slip" ? "통행료를 낼 때 쓰기 단추가 나와요." : id === "mirror" ? "빌런이 공격하면 저절로 써요." : id === "cure" ? "지금은 걸린 나쁜 효과가 없어요." : id === "hand" && !G.tilesOf(s, k).length ? "내 가게가 있어야 쓸 수 있어요." : "지금은 쓸 곳이 없어요."}</p>`}<button class="bt" data-x>닫기</button></article>`;
   }
+  // 마술공연부 만렙: 내놓을 내 캡슐 하나 → 바꿀 사람(상대 캡슐은 아무거나 하나)
+  const trick = (s, k, id) => `<article class="cs us tk2" data-id="${id}"><span class="clk"></span><header><div><h2>바꿔치기</h2><small>내 캡슐 하나를 상대 것과 바꿔요. 무엇이 올지는 몰라요</small></div></header><div class="tk2__m">${s.players[k].items.map((x) => `<button data-trick="${x}" aria-pressed="${x === id}">${icon(x)}<b>${name(x)}</b></button>`).join("")}</div><div class="vt__c">${G.items.canTrick(s, k).map((x) => person(s, x, "data-trickto", `캡슐 ${s.players[x].items.length}개`)).join("")}</div><button class="bt" data-x>닫기</button></article>`;
   const TO = { who: ["ttakji", "hand", "toxin", "vswap", "vweb", "vsleep", "vleech"], tile: ["balloon", "horn", "block", "vbreak", "vban"], side: I.dark.filter((id) => id === "vcool" || id === "vwipe") }, make = (id, v) => ({ k: "item", id, ...(TO.who.includes(id) ? { to: v } : TO.tile.includes(id) ? { t: v } : TO.side.includes(id) ? { side: v } : {}) });
   /* 카나오: 주사위 두 벌 가운데 하나 */
   const PIP = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }, die = (n) => `<i class="dd">${PIP[n].map((k) => `<u style="grid-area:${Math.ceil(k / 3)}/${(k - 1) % 3 + 1}"></u>`).join("")}</i>`;
   const twice = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("twice")} · 주사위 골라 가기</small><h2>어느 쪽으로 갈까요?</h2></header><div class="tw__c">${q.see.map((d, k) => { const n = s.players[s.turn].web ? Math.ceil((d[0] + d[1]) * I.web) : d[0] + d[1]; return `<button data-twice="${k}"><span>${die(d[0])}${die(d[1])}</span><b>${n}칸</b><small>${esc(G.place((s.players[s.turn].pos + n) % G.N).name)}${d[0] === d[1] ? " · 더블" : ""}</small></button>`; }).join("")}</div></article>`;
   /* 오바나이: 앞뒤 한 칸 가운데 하나. 그 칸에서 낼 통행료도 보여 줌 */
   const dodge = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("slip")} · 통행료 피해 가기</small><h2>어느 쪽으로 빠져나갈까요?</h2></header><div class="tw__c">${(q.slip > 1 ? [-1, 1] : [1]).map((by) => { const t = (s.players[s.turn].pos + by + G.N) % G.N, o = s.own[t], foe = o && G.teamOf(s, o.o) !== G.teamOf(s, s.turn); return `<button data-dodge="${by}"><b>${by < 0 ? "뒤로" : "앞으로"} 한 칸</b><small>${esc(G.place(t).name)}</small><small class="${foe ? "is-foe" : ""}">${foe ? `통행료 ${M(G.fare(s, t, s.turn))}` : "통행료 없음"}</small></button>`; }).join("")}</div><button class="bt" data-dodge="0" data-back="1">돌아가기</button></article>`;
-  CM.stall = { ITEMS, HERO, ART, art, orb, gold, dark, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, use, make, twice, dodge };
+  CM.stall = { ITEMS, HERO, ART, art, orb, gold, dark, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, trick, use, make, twice, dodge };
 })(globalThis);
