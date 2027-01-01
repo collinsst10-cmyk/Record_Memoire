@@ -44,3 +44,5 @@ html.is-space .hp .hp__s, html.is-space .hp.is-near .hp__s, html.is-space .hp.hp
 .is-space .mm__rain { display: none; } /* 우주에는 비가 없음 */
 /* 구매 창의 아이보리 바탕을 달빛 면으로 */
 html.is-space .deed .pay, html.is-space .deed__txt { background: #e6e9f8; } html.is-space .bs__i.is-lock, html.is-space .bs__i.is-done { background: #eef0fa; } html.is-space .bs__i.is-lock .bs__t { background: #dfe3f4; }
+/* 캐릭터 고르기: 첫 화면의 바다 대신 밤하늘 */
+.is-space #home:has(.cp) { background: radial-gradient(ellipse at 50% 50%, #0b0d3300 30%, #070a2acc 100%), url(../board/sp-draw.webp?v=1) 50% 50% / cover; } .is-space #home:has(.cp)::before, .is-space #home:has(.cp)::after { content: none; } .is-space .cp { background: var(--enamel) padding-box, var(--rim) border-box; }

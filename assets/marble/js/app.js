@@ -719,7 +719,7 @@
   /* ---------- 첫 화면 ---------- */
   let last = JSON.parse(localStorage.getItem("cm.setup") || "null") || { names: ["여행자 1", "여행자 2", "여행자 3", "여행자 4"], n: 2, team: false }; last.mode = last.mode in E.modes ? last.mode : E.mode; last.map = CM.maps.pick(last.map); last.kinds = last.kinds || ["human", "human", "human", "human"]; last.chars = last.chars || [null, null, null, null];
   const logo = A.logo();
-  const show = (h, cls = "") => { home.hidden = false; home.className = cls; home.innerHTML = h; };
+  const show = (h, cls = "") => { home.hidden = false; home.className = cls; home.innerHTML = h; document.documentElement.classList.toggle("is-space", CM.maps.now === "space" && !!home.querySelector(".cp")); }; // 우주맵은 캐릭터를 고를 때부터 밤하늘(첫 화면은 세 맵이 함께 쓰니 그대로)
   const tap = (id, f) => { const e = $("#" + id); if (e) e.onclick = f; };
   function menu() {
     document.body.classList.remove("is-invite"); DR.shut();    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
