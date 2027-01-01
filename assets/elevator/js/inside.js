@@ -11,15 +11,21 @@ window.EV = window.EV || {};
 EV.inside = (function () {
   /* 숫자는 초. give 얼굴이 보인 때부터 막을 시간 · soft 「덜 놀라게」 · nudge 손을 안 대면 저 혼자 움직여 보여 주는 때 · late 바로 안 나올 확률(콜린스 「바로 나오거나 안나오다가 나중에 나오거나」) · ajar 조금 열린 뚜껑을 올려다보는 동안 · calm 시선이 내려온 뒤 다시 터질 때까지 · p 는 뚜껑이 열린 정도(0 닫힘 ~ 1 다 열려 실패): out 갑자기 들리는 정도(첫 번째 · 두 번째) · heave 위에서 밀어 올리는 사이(초) · push 한 번에 열리는 정도 · hit 한 번 쳐서 닫히는 정도 · duo 둘일 때 덜 닫힘 */
   const T = { give: 2.8, soft: 3.8, nudge: 1.4, look: .42, hatch: { knock: [.5, 1.15], crack: 1.75, out: [.34, .52], heave: .6, push: .15, hit: .085, duo: .62, late: .5, ajar: [1.4, 2.6], calm: [.9, 2.4] }, rider: { step: .52, shake: 1.15, dark: .4, swipe: 40 },
+    /* still 웅크린 채 · steps 한 번 기어 올 때마다의 초 · from 붙잡힌 힘(0 떼어 냄 ~ 1 끝) · grow 1초에 세지는 정도 · hit 손가락 방향을 한 번 바꿀 때 풀리는 정도 · swing 한 번에 그을 거리(화면 너비의 비율) */
+    creep: { still: .75, steps: [.5, .3, .62, .24, .3], from: .55, grow: .2, hit: .125, swing: .16, duo: .62 },
     /* flap 날개 하나에 주는 시간 · out 갑자기 나오는 정도(0~1, 1이면 다 나와 실패) · grow 1초에 밀고 나오는 정도 · hit 한 번 두드려 들어가는 정도 · tape 봉하는 시간 · rub 그어야 하는 길이(상자 너비의 비율) · duo 둘일 때 덜 들어감 */
     box: { look: .3, flap: .75, hand: { out: .5, grow: .3, hit: .15 }, arm: { out: .52, grow: .34, hit: .12 }, head: { out: .5, grow: .3, hit: .088 }, tape: 2.3, rub: .5, soft: .7, duo: .62 } };
+  /* 변할 수 있는 주민과 변한 그림(콜린스 「더 다양하게」 2027-01-01). 학생 · 어르신은 안 변함 */
+  const TURN2 = { hood: "rider", guard: "guard-z", jogger: "jogger-x", park: "park-x", nurse: "nurse-x" };
+  const can = (who) => !!pics[TURN2[who]], any = (list) => list.filter((n, i) => can(n) && list.indexOf(n) === i);
   const LOOK = .56, C = .95, F = .81, OPEN = .8, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));          // LOOK 천장이 차지하는 화면 높이 · C 눈에서 천장까지(m) · F 화면 너비에 대한 초점 거리 · OPEN 뚜껑이 들린 각(라디안)
   const GRIP = 231 / 1242;                                                   // hatch-hands 그림에서 뚜껑 가장자리의 높이(scripts/elevator/inside.py)
   const HX = .285, Y0 = .47, Y1 = .86;                                        // 뚜껑: 반 너비 · 가까운 쪽(경첩) · 먼 쪽(열리는 쪽)
   let force = null, cv, k, pics = {}, G = null, run = null, base = null, key = "", look = 0, turn = 0, way = 1;          // look 천장 · 바닥을 보는 정도 · turn 뒤돌아본 정도(0 문 ~ 1 안쪽) · way 앞쪽이 있는 쪽(1 왼쪽 · -1 오른쪽)
   const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/inside/${n}.webp?v=2`; });
-  const has = (n) => !!pics[n] && (n !== "hatch" || !!pics.hair1 && !!pics.hair2);
-  async function looks(list = ["hatch", "hatch-hands", "rider", "box", "box-hand", "box-arm", "box-head", "rear", "../shroud/hair1", "../shroud/hair2"]) { (await Promise.all(list.map(get))).forEach((i, n) => { pics[list[n].replace(/.*\//, "")] = i; }); }
+  const has = (n) => (n === "creep" ? !!pics.crawl && !!pics["crawl-reach"] : n === "wall" || !!pics[n]) && (n !== "hatch" || !!pics.hair1 && !!pics.hair2);
+  async function looks(list = ["hatch", "hatch-hands", "rider", "box", "box-hand", "box-arm", "box-head", "rear", "../shroud/hair1", "../shroud/hair2", "../who/guard-z", "../who/jogger-x", "../who/park-x", "../who/nurse-x", "../who/crawl", "../who/crawl-reach"]) { (await Promise.all(list.map(get))).forEach((i, n) => { pics[list[n].replace(/.*\//, "")] = i; }); WALL.forEach((n) => get("../who/" + n).then((i) => { if (i) pics["who-" + n] = i; })); }          // 벽을 보고 선 모습은 뒤에서 천천히 받음. 없으면 그 사람은 앞을 봄
+  const WALL = ["guard-b", "hood-b", "jogger-b", "park-b", "nurse-b", "cello-b", "grandpa-b", "mover-b", "granny-b", "walker-b", "doyun-b"];
 
   /* ---------- 천장 ---------- */
   let W, H, D, eye;                                                          // 점 단위 화면 너비 · 높이, 점 하나(px), 눈높이가 천장 그림 아래 끝에서 얼마나 밑인지(점)
@@ -103,12 +109,13 @@ EV.inside = (function () {
       g.fillStyle = "rgb(2 3 3/.5)"; g.beginPath(); g.ellipse(ox + W * (.5 + x), y - 2, m.width * .36, 6, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(ox + W * (.5 + x) - m.width / 2 + idle * .5 + jx), Math.round(y - m.height + (idle > 0 ? 1 : 0)));
     }
     if (r.close) { const p = r.close, m = seat(p.n + "-" + p.odd, Math.round(h * 1.25)); if (m) { g.fillStyle = "rgb(2 3 3/.55)"; g.fillRect(ox, oy, W, h); g.drawImage(m, Math.round(ox + W / 2 - m.width / 2 + (G.soft ? 0 : Math.sin(t * 46) * 1.5)), Math.round(oy + h * .2)); } }          // 코앞에 선 것(js/odd.js)
-    if (r.kind === "box" || G.g.parcel) parcelFar(r, ox, oy);
+    if (r.kind === "box" && !look) parcelFar(r, ox, oy);
   }
   /** 밀리는 사람(js/odd.js): 놓으면 제자리로, 끝까지 밀리면 날아감 */
   function slide(p, t) { if (p.flung) { const e = (t - p.flung.t) / .2; p.dx = p.flung.x + p.flung.dir * 1.3 * e * e; } else if (p.to != null && p.dx) { const d = Math.min(.05, t - (p.was || t)); p.dx += (p.to - p.dx) * Math.min(1, d * 12); if (Math.abs(p.dx) < .002) p.dx = 0; } p.was = t; }
-  /** 주민들 발치에 놓인 상자(내려다보기 전) */
-  function parcelFar(r, ox, oy) { const w = Math.round(W * .36), m = pics.box && shot("box", w); if (!m) return; const h = Math.round(m.height * .8), x = Math.round(ox + W / 2 - w / 2 + (r.jx || 0)), y = Math.round(oy + cv.height * .985 - h + (r.jy || 0) * .6); k.fillStyle = "rgb(2 3 3/.6)"; k.fillRect(x - 3, Math.round(oy + cv.height * .985) - 5, w + 6, 7); k.drawImage(m, x, y, w, h); }
+  /** 주민들 발치에 놓인 상자(내려다보기 전). 시선이 내려가는 동안에는 parcel 이 이 자리에서부터 같은 상자를 키워 그림 → 화면에 상자는 늘 하나(콜린스 「택배상자 귀신할때 배경에도 택배상자가 있다」) */
+  const far = () => { const w = Math.round(W * FAR), i = pics.box, h = Math.round(w * i.height / i.width * .8); return { w, h, x: Math.round(W / 2 - w / 2), y: Math.round(cv.height * .985 - h) }; }, FAR = .36;
+  function parcelFar(r, ox, oy) { const m = pics.box && shot("box", Math.round(W * FAR)); if (!m) return; const { w, h, ...q } = far(), x = Math.round(ox + q.x + (r.jx || 0)), y = Math.round(oy + q.y + (r.jy || 0) * .6); k.fillStyle = "rgb(2 3 3/.6)"; k.fillRect(x - 3, Math.round(oy + cv.height * .985) - 5, w + 6, 7); k.drawImage(m, x, y, w, h); }
   /** 지금 태운 주민의 자리. skip 은 따로 그리는 사람(변하는 기사) */
   const crowd = (me, skip) => me.aboard.filter((n) => n !== skip).slice(0, SEAT.length).map((n, i) => ({ n, x: SEAT[i][0], row: SEAT[i][1], s: i + 1 }));
   /** 휙 돌아봄(to 1 안쪽 · 0 문 쪽) */
@@ -151,7 +158,7 @@ EV.inside = (function () {
   }
 
   async function rider(me, who) {
-    const h = T.rider, give = (G.soft ? T.soft : T.give) + (G.duo ? EV.EASY.duo.near : 0), r = run = { kind: "rider", z: 1, x: 0, y: 0, dust: [], push: 0, crowd: crowd(me, who), who }; fit(); cv.hidden = false;
+    const art = TURN2[who], h = T.rider, give = (G.soft ? T.soft : T.give) + (G.duo ? EV.EASY.duo.near : 0), r = run = { kind: "rider", z: 1, x: 0, y: 0, dust: [], push: 0, crowd: crowd(me, who), who, art, pic: art }; fit(); cv.hidden = false;
     /* 문을 보고 있는데 등 뒤에서 숨이 막히는 소리 → 등이 나갔다 켜짐 → 돌아보는 순간 이미 변해 있음(콜린스 「변한 기사는 뒤로 돌아보면서 나타나야지」) */
     me.sick = who; const t0 = G.clock; let beat = 0; snd("choke"); await G.until(() => { if (G.clock > beat) { beat = G.clock + .14; G.cctv(); } return G.clock - t0 > h.shake || !live(me); }); if (!live(me)) { me.sick = null; return end(); }
     G.dim(true); play("cut", .8); EV.stage.st.cab = G.calm ? .3 : 0; await G.wait(h.dark); if (!live(me)) return end();
@@ -166,6 +173,36 @@ EV.inside = (function () {
     G.wait(.12).then(() => { r.swept = true; }); if (!await face(me, 0, .3)) return end(); way = 1; EV.stage.st.door = .72; r.thru = G.clock; snd("burst"); G.wait(.5).then(() => { if (live(me)) snd("fall"); }); G.jolt(1.1); EV.door.hit(G.clock, 1, { soft: G.soft }); if (navigator.vibrate) navigator.vibrate(60);
     await G.until(() => G.clock - r.thru > .55 || !live(me)); cv.hidden = true; if (!live(me)) return end(); await G.until(() => EV.stage.st.door <= 0 || !live(me)); if (!live(me)) return end(); await G.wait(1.1); if (!live(me)) return end(); end(); return true;
   }
+  /**
+   * creep 천장에서 내려온 것(새 그림 없이 복도의 기는 것과 같은 그림): 지붕을 밟는 소리 → 등이 나가고 무언가 안으로 떨어짐 → 돌아보면 주민들 사이 바닥에 웅크림 → 끊기며 기어 옴 → 손으로 붙잡음 → 손가락을 좌우로 빠르게 흔들어 떼어 냄
+   * 떼어 내면 뒤로 나동그라지고, 등이 나갔다 켜지면 없음. 못 떼면 생명력 한 칸. t 는 기어 오는 걸음의 때(초)
+   */
+  async function creep(me) {
+    const h = T.creep, r = run = { kind: "creep", z: 0, grip: 0, dir: 0, n: 0, pull: 0, dust: [], crowd: crowd(me) }, S = EV.stage.st, sec = async (s) => { await G.wait(s); return live(me); }; fit();
+    if (!await sec(.35)) return end(); snd("roof1"); G.jolt(.35); if (!await sec(.55)) return end(); snd("roof2"); G.jolt(.7); if (!await sec(.4)) return end();
+    const c0 = S.cab; G.dim(true); S.cab = G.calm ? .3 : 0; play("cut", .8); if (!await sec(.3)) return end(); snd("land"); G.jolt(.9); if (navigator.vibrate) navigator.vibrate(40); if (!await sec(.45)) return end(); G.dim(false); S.cab = c0; cv.hidden = false; r.fear = .6; if (!await sec(.1) || !await face(me, 1)) return end();
+    if (!await sec(h.still)) return end(); r.fear = 1;
+    for (const [i, d] of h.steps.entries()) { const a = r.z, b = (i + 1) / h.steps.length, t0 = G.clock; snd("claw"); G.jolt(.12 + .1 * i); await G.until(() => { r.z = lerp(a, b, ss((G.clock - t0) / .13)); return G.clock - t0 > d / (G.soft ? .75 : 1) || !live(me); }); if (!live(me)) return end(); }
+    /* 붙잡음 */
+    r.held = G.clock; r.live = true; r.grip = h.from; snd("peek"); G.jolt(G.soft ? .4 : 1); if (navigator.vibrate) navigator.vibrate([40, 20, 40]); const side = () => (Math.floor(G.clock / .55) % 2 ? 1 : 0);
+    EV.cue.on("drag", { wait: .35, size: .22, at: () => [[W * D * (side() ? .78 : .22), cv.clientHeight * .6]], to: () => [W * D * (side() ? .22 : .78), cv.clientHeight * .6] }); let was = G.clock;
+    await G.until(() => { const dt = Math.min(.05, G.clock - was); was = G.clock; r.grip += h.grow * (G.soft ? .7 : 1) * dt; r.pull *= Math.exp(-dt * 9); return r.grip >= 1 || r.grip <= 0 || !live(me); }); r.live = false; EV.cue.off(); if (!live(me)) return end();
+    if (r.grip >= 1) { r.lost = true; r.leap = G.clock; if (!G.soft) G.A.pounce("crawl"); G.jolt(1.2); await G.wait(.2); if (!live(me)) return end(); G.dim(true); S.cab = 0; r.gone = true; r.fear = .6; await G.wait(.7); if (!live(me)) return end(); G.dim(false); S.cab = .8; await G.wait(.7); return live(me) ? false : end(); }
+    r.off = G.clock; snd("shove"); G.jolt(.9); if (!await sec(.16)) return end(); snd("slam"); G.jolt(.6); puff(r, G.clock, 20); if (!await sec(.5)) return end(); G.dim(true); S.cab = G.calm ? .3 : 0; play("cut", .8); r.gone = true; r.fear = .2; if (!await sec(.35)) return end(); snd("claw"); if (!await sec(.3)) return end(); G.dim(false); S.cab = c0; snd("slam"); G.jolt(.4); if (!await sec(.75)) return end(); await face(me, 0); end(); return true;
+  }
+  function crawler(r, t, ox, oy) {
+    if (r.gone) return; const g = k, h = cv.height; let z = r.z, dx = 0; if (r.leap) z = 1 + (t - r.leap) * 4; if (r.off != null) z = 1 - 1.08 * ss((t - r.off) / .17);
+    const near = r.held != null && (r.off == null || t - r.off < .05), i = pics[near ? "crawl-reach" : "crawl"], kx = G.soft ? .3 : 1; if (near) dx = r.pull * W * .07 + Math.sin(t * 43) * 1.3 * kx * r.grip; else if (r.off == null) dx = Math.sin(r.z * 9) * W * .035;
+    const w = near ? W * (.86 + .16 * r.grip) * (r.leap ? 1 + (t - r.leap) * 3.4 : 1) : lerp(W * .36, W * .8, z * z), m = shot(near ? "crawl-reach" : "crawl", Math.max(8, Math.round(w / 3) * 3)), y = oy + (near ? h * 1.03 : lerp(h * .9, h * 1, z));
+    g.fillStyle = "rgb(0 0 0/.55)"; g.beginPath(); g.ellipse(ox + W / 2 + dx, y - 4, m.width * .42, 9, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(ox + W / 2 + dx - m.width / 2), Math.round(y - m.height));
+  }
+  /** wall 막을 것이 없는 이벤트: 돌아보면 모두 멀쩡함 → 등이 나갔다 켜지면 모두 벽을 보고 서 있음 → 한 번 더 꺼졌다 켜지면 다시 멀쩡함(콜린스 「귀신 나올것 같으면서도 안덮치면 괜찮은거야」) */
+  async function wallward(me) {
+    const r = run = { kind: "wall", dust: [], crowd: crowd(me) }, S = EV.stage.st, c0 = S.cab, sec = async (s) => { await G.wait(s); return live(me); }, dark = async (s) => { G.dim(true); S.cab = G.calm ? .3 : 0; play("cut", .7); if (!await sec(s)) return false; G.dim(false); S.cab = c0; return true; }; fit();
+    play("breath", .5, .75); if (!await sec(.9)) return end(); cv.hidden = false; if (!await face(me, 1) || !await sec(.85)) return end();
+    if (!await dark(.3)) return end(); for (const p of r.crowd) if (pics["who-" + p.n + "-b"]) p.odd = "b"; if (!await sec(1.7)) return end(); play("groan", .25, .6); if (!await sec(.6)) return end();
+    if (!await dark(.42)) return end(); for (const p of r.crowd) p.odd = null; if (!await sec(.8)) return end(); await face(me, 0); end(); return true;
+  }
   /** 걸음: 발은 바닥에 두고 골반 · 어깨 · 고개 순서로 늦게 기울고, 든 발은 무릎 아래만 조금 올라감(얼굴은 줄 단위로 옆으로만 움직여 뭉개지지 않음) */
   let gaitC = null; function gait(m, ph, big) {
     const w = m.width, h = m.height, pad = Math.ceil(h * .05); if (!m.px) m.px = m.getContext("2d").getImageData(0, 0, w, h).data; if (!gaitC) gaitC = document.createElement("canvas"); gaitC.width = w + pad * 2; gaitC.height = h; const g = gaitC.getContext("2d"), I = g.createImageData(gaitC.width, h), d = I.data, s = m.px, W2 = gaitC.width;
@@ -177,7 +214,7 @@ EV.inside = (function () {
   function among(r, t, ox, oy) {
     const g = k, h = cv.height, S = h * TALL * 1.13, foot = oy + h * .935;
     let z = r.z, x = 0; if (r.kick != null) { const e = t - r.kick; if (e < .5) z -= .1 * Math.sin(Math.PI * cl(e / .5)); } if (r.off != null) { const e = (t - r.off) / .2; x = r.dx * W * 1.3 * e * e; }
-    const i = pics.rider, hh = S * 1.04 * z, m0 = shot("rider", Math.max(8, Math.round(hh * i.width / i.height / 3) * 3)), m = r.off == null ? gait(m0, r.walk || 0, G.soft ? .5 : 1) : m0, fy = foot + (z - 1) * h * .3; g.fillStyle = "rgb(0 0 0/.55)"; g.beginPath(); g.ellipse(ox + W / 2 + x, fy - 2, m0.width * .34, 7, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(ox + W / 2 + x - m.width / 2), Math.round(fy - m.height));
+    const i = pics[r.art], hh = S * 1.04 * z, m0 = shot(r.art, Math.max(8, Math.round(hh * i.width / i.height / 3) * 3)), m = r.off == null ? gait(m0, r.walk || 0, G.soft ? .5 : 1) : m0, fy = foot + (z - 1) * h * .3; g.fillStyle = "rgb(0 0 0/.55)"; g.beginPath(); g.ellipse(ox + W / 2 + x, fy - 2, m0.width * .34, 7, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(ox + W / 2 + x - m.width / 2), Math.round(fy - m.height));
   }
   function man(r, t) {
     const S = EV.stage.geo(), door = EV.stage.HW * S.S / D, cx = S.CX / D, fl = S.CY / D + 12, g = k; let z = r.z, a = 1, dy = 0, x = r.x;
@@ -211,8 +248,16 @@ EV.inside = (function () {
     g.putImageData(I, ox - 4, oy - up);
   }
   const spot = (r) => { const w = Math.round(W * BW), m = shot("box", w), fh = Math.round(cv.height * LOW); return { m, w, x: Math.round((W - w) / 2), y: cv.height - fh + Math.round((fh - m.height) * .62) }; };
+  let small1 = null;
   function parcel(r, t) {
-    const g = k, y0 = cv.height - Math.round(look * cv.height * LOW); g.drawImage(floor, 0, y0); const S = spot(r), m = S.m, w = S.w, h = m.height, ox = S.x + Math.round(r.jx), oy = S.y + Math.round(r.jy) + (y0 - (cv.height - floor.height)); if (oy > cv.height) return;
+    const y0 = cv.height - Math.round(look * cv.height * LOW); k.drawImage(floor, 0, y0); if (look >= 1) { carton(r, t, k); return shade(y0); }
+    /* 시선이 움직이는 동안: 다 내려다본 모습을 따로 그려, 발치의 작은 상자 자리에서 큰 자리까지 이어지게 줄여 찍음 */
+    if (!small1) small1 = document.createElement("canvas"); if (small1.width !== W || small1.height !== cv.height) { small1.width = W; small1.height = cv.height; } const g = small1.getContext("2d", { willReadFrequently: true }); g.clearRect(0, 0, W, cv.height); carton(r, t, g); shade(y0);
+    const S = spot(r), F0 = far(), fy = F0.y - look * cv.height * (LOW - .16), q = lerp(F0.w / S.w, 1, look), qy = lerp(F0.h / S.m.height, 1, look), x = lerp(F0.x, S.x, look), y = lerp(fy, S.y, look); k.imageSmoothingEnabled = false; k.drawImage(small1, Math.round(x - S.x * q), Math.round(y - S.y * qy), Math.round(W * q), Math.round(cv.height * qy));
+  }
+  const shade = (y0) => { if (EV.stage.st.cab <= .9) { k.fillStyle = "rgb(2 3 3/.45)"; k.fillRect(0, y0, W, cv.height); } };
+  function carton(r, t, g) {
+    const S = spot(r), m = S.m, w = S.w, h = m.height, ox = S.x + Math.round(r.jx), oy = S.y + Math.round(r.jy);
     g.fillStyle = "rgb(2 3 3/.6)"; g.beginPath(); g.ellipse(W / 2, S.y + (oy - S.y - Math.round(r.jy)) + h * .95, w * .5, h * .1, 0, 0, 7); g.fill(); g.drawImage(m, ox, oy); const P = (p) => [ox + p[0] * w, oy + p[1] * h], any = r.f.some((a) => a > .015);
     if (any) {
       const q = [TOPQ.bl, TOPQ.br, TOPQ.fr, TOPQ.fl].map(P); const poly = (l, c) => { g.beginPath(); l.forEach((p, i) => g[i ? "lineTo" : "moveTo"](Math.round(p[0]), Math.round(p[1]))); g.closePath(); g.fillStyle = c; g.fill(); }; poly(q, "#030303"); poly([q[0], q[1], [q[1][0] - w * .03, q[1][1] + h * .1], [q[0][0] + w * .03, q[0][1] + h * .1]], "#15110c");          // 안쪽 뒷벽
@@ -228,10 +273,10 @@ EV.inside = (function () {
     if (r.leap != null) {          // 못 막음: 머리가 상자를 뚫고 눈앞까지. 네 장 만에
       const e = Math.min(3, Math.floor((t - r.leap) / .05)), z = [1, 1.35, 1.9, 2.7][e], i = shot("box-head", Math.round(w * .86 * z)), y = Math.round(e ? oy + h * (.24 + .04 * e) - i.height / 2 : P(TOPQ.sf)[1] - i.height); g.drawImage(i, Math.round(W / 2 - i.width / 2), y); if (e) { g.fillStyle = "#030303"; g.fillRect(0, y + i.height - 1, W, cv.height); }
     }
-    const lit = EV.stage.st.cab > .9 ? 1 : .5; if (lit < 1) { g.fillStyle = "rgb(2 3 3/.45)"; g.fillRect(0, y0, W, cv.height); }
   }
   async function box(me, full = true) {
-    const B = T.box, sl = G.soft ? B.soft : 1, two = G.duo, r = run = { kind: "box", f: [0, 0, 0, 0], ft: [0, 0, 0, 0], parts: [], jx: 0, jy: 0, bump: 0, tape: null, step: "", dust: [], crowd: crowd(me) }; fit(); ground(); shot("box", Math.round(W * BW)); const sec = async (s) => { await G.wait(s); return live(me); };
+    const B = T.box, sl = G.soft ? B.soft : 1, two = G.duo, r = run = { kind: "box", f: [0, 0, 0, 0], ft: [0, 0, 0, 0], parts: [], jx: 0, jy: 0, bump: 0, tape: null, step: "", dust: [], crowd: crowd(me) }; r.crowd = r.crowd.filter((p) => p.n !== "parcel" || pics["who-parcel-e"]).map((p) => (p.n === "parcel" ? Object.assign(p, { odd: "e" }) : p)); fit(); ground();          // 태운 택배 기사가 있으면 바닥의 것이 그 사람의 상자라, 상자를 든 모습으로는 안 서 있음
+ shot("box", Math.round(W * BW)); const sec = async (s) => { await G.wait(s); return live(me); };
     /* 등 뒤에서 상자가 두 번 들썩 → 돌아보면 주민들 발치에 상자 → 시선이 내려감 → 또 들썩(복도의 기사가 든 상자와 같은 단서) */
     const thump = (v) => { r.bump = v; snd("roof1"); G.jolt(.25 * v); if (navigator.vibrate) navigator.vibrate(20); }; if (!await sec(.45)) return end(); thump(.6); if (!await sec(.3)) return end(); thump(1); if (!await sec(.25)) return end(); cv.hidden = false; if (!await face(me, 1)) return end(); r.fear = .5; if (!await sec(.3)) return end(); thump(.9); if (!await sec(.45)) return end();
     const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / B.look; look = ss(e); return e >= 1 || !live(me); }); if (!live(me)) return end(); if (!await sec(.35)) return end(); thump(.7); if (!await sec(.3)) return end(); thump(1.1); if (!await sec(.4)) return end();
@@ -255,7 +300,7 @@ EV.inside = (function () {
     }
     /* 안에서 한 번 더 받지만 열리지 않음 → 긁는 소리 → 조용 */
     if (full) { r.tape = 1; snd("slam"); G.jolt(.5); } if (!await sec(.5)) return end(); r.bump = .5; box2("bump") || snd("roof1"); if (!await sec(.5)) return end(); snd("claw"); if (!await sec(.55)) return end();
-    const t1 = G.clock; await G.until(() => { const e = (G.clock - t1) / (B.look * 1.4); look = 1 - ss(e); return e >= 1 || !live(me); }); if (live(me)) { me.parcel = true; await face(me, 0); } end(); return true;
+    const t1 = G.clock; await G.until(() => { const e = (G.clock - t1) / (B.look * 1.4); look = 1 - ss(e); return e >= 1 || !live(me); }); if (live(me)) await face(me, 0); end(); return true;
   }
   /** 다 나와 버림: 눈앞까지 튀어 오르고 등이 나감. 켜지면 상자는 벌어진 채 비어 있음. 끝인지 한 칸 줄어드는지는 game.js */
   async function burst(me, r) {
@@ -290,6 +335,8 @@ EV.inside = (function () {
   function end() { if (run) EV.cue.off(); run = null; look = turn = 0; way = 1; set(0); if (cv) cv.hidden = true; return null; }
   const frontX = () => -way * Math.round(turn * W * (1 + SIDE));          // 앞쪽(문)이 옆으로 밀려난 만큼(점)
   let shown = 0; const set = (v) => { if (v === shown) return; shown = v; const s = document.body.style; if (v) s.setProperty("--turn", v * D + "px"); else s.removeProperty("--turn"); document.body.classList.toggle("is-look", !!v); };
+  /** 멈추지 않고 내려가는 길(콜린스 「엘베타고 내려가다가도 일어날 수 있게」): 지나가는 층의 불빛이 문의 창으로 들어와 안쪽 벽과 사람들 위를 위에서 아래로 훑음 */
+  function passing(r, t, ox) { const h = cv.height, e = ((t - r.roll) % 1.35) / .75; if (e > 1 || G.calm) return; const y = lerp(-.3, 1.05, e) * h, bh = h * .2; k.save(); k.globalCompositeOperation = "overlay"; for (const [x, w] of [[.2, .27], [.53, .27]]) for (const [p, a] of [[0, .1], [.04, .13]]) { k.fillStyle = `rgb(214 224 200 / ${a})`; k.fillRect(Math.round(ox + W * (x + p / 2)), Math.round(y + bh * p), Math.round(W * (w - p)), Math.round(bh * (1 - 2 * p))); } k.restore(); }
   /** 매 장면(멈춤이면 부르지 않음) */
   function tick(t, dt) {
     const r = run; if (!r || cv.hidden && r.kind !== "box") return; const st = EV.stage.st, h = cv.height; r.scare = (r.scare || 0) + ((r.fear || 0) - (r.scare || 0)) * Math.min(1, dt * 7);
@@ -298,9 +345,9 @@ EV.inside = (function () {
       if (r.gone) r.a = .62 + .16 * Math.sin((t - r.gone) * 6) * Math.exp(-(t - r.gone) * 1.6); else r.a += (r.to - r.a) * Math.min(1, dt * (r.lost ? 26 : 15)); r.len += (r.lenTo * h - r.len) * Math.min(1, dt * (r.lost ? 16 : 13)); r.lit = st.cab > .9 ? 1 : .55;
     }
     set(frontX()); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, W, h); if (turn > 0) {
-      const geo = EV.stage.geo(), fx = frontX(), ox = fx + way * Math.round(W * (1 + SIDE)), sx = Math.round((st.sx || 0) * geo.S / D), sy = Math.round((st.sy || 0) * geo.S / D), cl0 = Math.round(h * TOPL), low = r.kind === "box", oy = Math.round(low ? -look * h * (LOW - .16) : look * (H - cl0)); if (turn < 1) k.drawImage(side, way > 0 ? fx + W : fx - side.width, 0);
+      const geo = EV.stage.geo(), fx = frontX(), ox = fx + way * Math.round(W * (1 + SIDE)), sx = Math.round((st.sx || 0) * geo.S / D), sy = Math.round((st.sy || 0) * geo.S / D + (r.roll && !G.soft ? Math.sin(t * 37) * .55 + Math.sin(t * 23) * .45 : 0)), cl0 = Math.round(h * TOPL), low = r.kind === "box", oy = Math.round(low ? -look * h * (LOW - .16) : look * (H - cl0)); if (turn < 1) k.drawImage(side, way > 0 ? fx + W : fx - side.width, 0);
       if (!st.cab) { k.fillStyle = "#020303"; k.fillRect(ox, 0, W, h); } else {
-        k.save(); k.beginPath(); k.rect(ox, 0, W, h); k.clip(); k.translate(sx, sy); if (r.kind === "haunt") haunted(r, ox, oy); else rear(r, t, ox, oy); if (r.kind === "rider" && !r.swept) among(r, t, ox, oy);
+        k.save(); k.beginPath(); k.rect(ox, 0, W, h); k.clip(); k.translate(sx, sy); if (r.kind === "haunt") haunted(r, ox, oy); else rear(r, t, ox, oy); if (r.kind === "rider" && !r.swept) among(r, t, ox, oy); if (r.kind === "creep") crawler(r, t, ox, oy); if (r.roll) passing(r, t, ox);
         const cy = oy + cl0 - H; if (cy > -H) { k.save(); k.translate(ox, cy); if (r.kind === "hatch") ceiling(r, t); else k.drawImage(shut, 0, 0); k.restore(); } if (st.cab < .9 && !low) { k.fillStyle = "rgb(2 3 3/.4)"; k.fillRect(ox - 9, -9, W + 18, h + 18); } k.restore();
         if (low && look > 0) { if (r.dark) { k.fillStyle = "#020303"; k.fillRect(0, 0, W, h); } else parcel(r, t); }
       }
@@ -318,13 +365,16 @@ EV.inside = (function () {
     cv.addEventListener("pointermove", (e) => { const r = run, a = rub.get(e.pointerId); if (!a || !r || r.step !== "tape" || !r.live || G.paused) return; const l = Math.hypot(e.clientX - a[0], e.clientY - a[1]) / D / (W * BW); if (l < .04) return; rub.set(e.pointerId, [e.clientX, e.clientY]); send("irub", +l.toFixed(3)); });
     for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => rub.delete(e.pointerId));
     cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || r.kind === "box" || r.kind === "odd" || !r.live || G.paused || id != null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; if (r.kind === "hatch") { id = null; send("ibox", [+(x0 / D / W).toFixed(2), +(y0 / D / cv.height).toFixed(2)]); } });
-    cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || G.paused) return; if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { id = null; send("ipush", Math.sign(e.clientX - x0) || 1); } });
+    /* creep: 손가락을 좌우로. 방향을 바꿔 swing 만큼 그을 때마다 "ipull" 방향 */
+    let sw = null; cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || r.kind !== "creep" || !r.live || G.paused) return; if (!sw || sw.id !== id) sw = { id, x: x0, dir: 0 }; const d = e.clientX - sw.x; if (Math.sign(d) === sw.dir) { sw.x = e.clientX; return; } if (Math.abs(d) > T.creep.swing * W * D) { sw.dir = Math.sign(d); sw.x = e.clientX; send("ipull", sw.dir); } });
+    cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || r.kind === "creep" || G.paused) return; if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { id = null; send("ipush", Math.sign(e.clientX - x0) || 1); } });
     for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; });
   }
   /** 보낸 손동작이 판에 닿는 곳. who 0 · 1(혼자면 0). 함께 하기에서는 뚜껑과 상자는 한 번 두드려 덜 들어가고, 기사는 둘 다 밀어야 나감(한 사람만 밀면 비틀거리기만 함) */
   function act(who, n, v) {
     const r = run; if (!r || !r.live) return false; const h = r.by = r.by || {};
     if (n === "ibox" && r.kind === "hatch") { r.p = Math.max(0, r.p - T.hatch.hit * (G.duo ? T.hatch.duo : 1)); r.kick = 1; r.n++; r.a = Math.max(.03, r.a - .09); r.len = Math.max(8, r.len - cv.height * .045); EV.cue.poke(v[0] * W * D, v[1] * cv.height * D); G.A.clap && G.A.clap(r.n % 2, G.soft); if (r.n % 3 === 0) snd("pull"); puff(r, G.clock, 3); G.jolt(.3); if (navigator.vibrate) navigator.vibrate(18); }
+    else if (n === "ipull" && r.kind === "creep") { r.grip -= T.creep.hit * (G.duo ? T.creep.duo : 1); r.pull = v; r.n++; EV.cue.poke(W * D * (.5 + .2 * v), cv.clientHeight * .6); G.A.clap && G.A.clap(r.n % 2, G.soft); if (r.n % 2) snd("pull"); G.jolt(.45); if (navigator.vibrate) navigator.vibrate(20); }
     else if (n === "ipush" && r.kind === "rider") { r.dx = v; h[who] = G.clock; EV.cue.poke(W * D * .45, cv.clientHeight * .54); if (!G.duo || G.clock - (h[1 - who] ?? -9) < EV.EASY.duo.wait) r.done = true; else { r.kick = G.clock; G.jolt(.5); play("body2", .7); } }
     else if (n === "ibox" && r.kind === "box") {
       const S = spot(r), hand = () => EV.cue.poke((S.x + v[0] * S.w) * D, (S.y + v[1] * S.w) * D), two = G.duo, near = (l, at) => l.map((x) => [x, Math.hypot(at(x)[0] - v[0], at(x)[1] - v[1])]).sort((a, b) => a[1] - b[1])[0];
@@ -342,5 +392,7 @@ EV.inside = (function () {
     /** 누른 자리에 선 사람. 앞줄 먼저, 겹치면 가운데가 가까운 쪽 */
     hit(cx, cy) { const X = cx / D, Y = cy / D, h = cv.height; for (const row of [1, 0, -1]) { const c = run.crowd.filter((p) => p.row === row && !p.gone).map((p) => { const H0 = h * TALL * SIZE(row) * (SMALL[p.n] || 1), y = h * FOOT(row); return [p, Math.abs(X - W * (.5 + p.x)), Y > y - H0 && Y < y, H0 * .2]; }).filter((q) => q[2] && q[1] < q[3]).sort((a, b) => a[1] - b[1]); if (c.length) return c[0][0]; } return null; },
   };
-  return { kit, box, spare, haunt, get still() { return still; }, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
+  /** 이벤트 하나를 돌림. rolling 이면 승강기가 멈추지 않음 */
+  const play1 = (me, kind, rolling) => { const p = kind === "box" ? box(me, !me.first) : kind === "hatch" ? hatch(me) : kind === "creep" ? creep(me) : kind === "wall" ? wallward(me) : rider(me, pickOne(any(me.aboard))); if (rolling && run) run.roll = G.clock; return p; }, pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+  return { kit, play: play1, any, can, get away() { return !!run && turn > .6; }, box, spare, haunt, get still() { return still; }, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
 })();

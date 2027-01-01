@@ -16,7 +16,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"), now = M
     const p = await c.newPage(); p.on("pageerror", (e) => bad.push(String(e))); await p.goto(url); return p;
   };
   const shot = async (p, n) => { if (OUT) { await p.addStyleTag({ content: ".firebase-emulator-warning { display: none !important }" }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(OUT, n + ".png") }); } };
-  const a = await open(URL0, token("junho@test.local", "111")); await a.click("#mPlay", { timeout: 40000 }); await a.click("#mMake"); await a.fill("#oName", "준호"); await a.click("#sGo"); await a.waitForSelector(".lb__n"); await a.click("#lInvite");
+  const a = await open(URL0, token("junho@test.local", "111")); await a.click("#mPlay", { timeout: 40000 }); await a.click("#mMake"); await a.click("[data-ok]"); await a.fill("#oName", "준호"); await a.click("#sGo"); await a.waitForSelector(".lb__n"); await a.click("#lInvite");
   const link = (await a.evaluate(() => navigator.clipboard.readText())).replace("?room", "?emu&two&room"), code = /room=(\d+)/.exec(link)[1], g = await open(link, "", { width: 1440, height: 900 });
   await g.fill("#oName", "조안", { timeout: 40000 }); await g.click("#sGo"); await g.click("#lReady"); await a.click("#lGo:not(:disabled)");
   await Promise.all([a.click('[data-pick="1"]:not(:disabled)', { timeout: 20000 }), g.click('[data-pick="4"]:not(:disabled)', { timeout: 20000 })]); await Promise.all([a, g].map((p) => p.waitForSelector(".tk", { timeout: 20000 }))); await a.waitForTimeout(2500);
