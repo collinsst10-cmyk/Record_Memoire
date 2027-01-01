@@ -32,7 +32,7 @@
   const price = (i) => E.price[keyOf(i)] || 0;
   const tollBase = (i) => (E.tollBase ? E.tollBase.flat + price(i) * E.tollBase.slope : price(i)); // 도시 통행료의 기준: 싼 도시와 비싼 도시의 차이를 좁힘. 없으면 땅값 그대로(예전 규칙)
   const tidy = (n) => { const u = (E.tollBase && E.tollBase.unit) || 1; return won(n / u) * u; };
-  const buildCost = (i, lv) => won(price(i) * E.build[lv]);                 // 그 단계까지의 누적 건설비
+  const buildCost = (i, lv) => won(price(i) * E.step("build")[lv]);                 // 그 단계까지의 누적 건설비
   const invested = (i, lv) => price(i) + buildCost(i, lv);                  // 토지 + 건물에 들인 돈
   // 부동산의 값 셋: 기본 가치 invested(땅값 + 단계) · 취득원가 own[칸].paid(지금 주인이 사고 짓고 인수하며 낸 돈, 통행료는 넣지 않음) · 매각 기준가(둘 중 낮은 값). 어디에 무엇을 쓰는지는 E.basis
   //   저장하는 것은 paid 하나뿐, 나머지는 늘 계산
@@ -104,7 +104,7 @@
   const levelOf = (s, seat) => CH.level(lapOf(s, seat));
   const control = (s, seat) => +(E.dice.control + perk(s, seat, "control")).toFixed(4);
   // lap 바퀴차에 들어설 때의 월급: base 기본 · extra 투자자 추가분(기본 월급의 상한과 따로). 월급과 능력은 같은 바퀴의 값(첫 월급 300 + 10%)
-  const rule = (s, k) => purse(s.players.length)[k] || E[k];               // 1:1 · 4명에 따로 정한 숫자가 있으면 그것, 없으면 공통
+  const rule = (s, k) => (k === "toll" && ((s.players.length === 2 && E.step("tollPair")) || (E.step(k) !== E[k] && E.step(k)))) || purse(s.players.length)[k] || E[k];               // 1:1 · 4명에 따로 정한 숫자가 있으면 그것, 없으면 공통
   const purse = (n) => (n === 2 && E.pair) || (n === 4 && E.quad) || E; // 시작한 사람 수로 정함(중간에 파산해 두 명이 남아도 그대로) · pair · quad 가 없는 예전 규칙 버전도 됨
   function salaryOf(s, seat, lap) { const row = E.salaryAt === "before" ? lap - 1 : lap, base = E.at(rule(s, "salary"), row); return { base, extra: won(base * CH.rate(s.players[seat].char, row, "salary")) }; }
   // 사거나(from = -1) 지을 때 낼 돈: base 원래 가격 · off 할인. 건축가는 건설비에만(땅값 제외), 여행가는 관광지 구매에만. 인수 비용은 협상가만(takeCost)
@@ -116,12 +116,12 @@
   // 동부도서관의 책: p.books = 가진 책(빈 목록은 두지 않음). use 는 쓰고 알림
   const has = (s, seat, id) => (s.players[seat].books || []).includes(id);
   function use(s, seat, id, t) { if (!has(s, seat, id)) return; const p = s.players[seat]; p.books = p.books.filter((x) => x !== id); if (!p.books.length) delete p.books; log(s, "read", { p: seat, id, ...(t != null && { t }) }); }
-  const unlocked = (s, seat, lv) => lapOf(s, seat) >= E.unlockLap[lv];
-  const ready = (from, lv) => lv < 4 || !E.landmarkAfter || from === E.landmarkAfter; // 랜드마크는 그랜드 호텔이 이미 선 도시에만
+  const unlocked = (s, seat, lv) => lapOf(s, seat) >= E.step("unlockLap")[lv];
+  const ready = (from, lv) => lv < 4 || !E.step("landmarkAfter") || E.up(from) === lv; // 랜드마크는 바로 아래 단계가 이미 선 도시에만
   // 살 때(from = -1) · 지을 때 고를 수 있는 단계: [{ lv, cost(차액 · 할인 뒤), toll, 할인이 있으면 base · off }]
   function levels(s, i, seat, from) {
     const out = []; if (from >= 0 && Y.banned(s, i)) return out; // 용원 빌런: 못 짓는 가게
-    for (let lv = from + 1; lv < E.levels.length; lv++) {
+    for (let lv = from + 1; lv < E.step("levels").length; lv++) { if (!E.steps().includes(lv)) continue;
       if (lv && !isCity(i)) break;
       if (unlocked(s, seat, lv) && ready(from, lv)) out.push(Object.assign({ lv, toll: toll(s, i, lv, seat) }, quote(s, seat, i, from, lv)));
     }
@@ -264,9 +264,9 @@
     const rich = perk(s, seat, "interest"), had = p.cash - amt;
     if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
     if (rich) bonus(s, seat, Math.min(E.interestMax, won(had * rich)), "interest"); // 투자자: 월급을 받기 전 현금의 이자
-    const lv = E.unlockLap.lastIndexOf(lap); if (lv > 0) log(s, "unlock", { p: seat, lv, lap });
+    const lv = E.step("unlockLap").lastIndexOf(lap); if (lv > 0) log(s, "unlock", { p: seat, lv, lap });
     if (perk(s, seat, "extend")) { // 건축가 만렙: 월급날 우리 도시 하나(무작위)가 공짜로 한 단계. 랜드마크로는 올라가지 않음(사용자 2026-12-31)
-      const a = ourTiles(s, seat).filter((t) => isCity(t) && s.own[t].lv < 3 && !Y.banned(s, t) && unlocked(s, seat, s.own[t].lv + 1)); if (a.length) { const t = a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))]; s.own[t].lv++; log(s, "rise", { p: seat, t, lv: s.own[t].lv, job: 1, ...(s.own[t].o !== seat && { to: s.own[t].o }) }); }
+      const a = ourTiles(s, seat).filter((t) => isCity(t) && E.up(s.own[t].lv) < 4 && !Y.banned(s, t) && unlocked(s, seat, E.up(s.own[t].lv))); if (a.length) { const t = a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))]; s.own[t].lv = E.up(s.own[t].lv); log(s, "rise", { p: seat, t, lv: s.own[t].lv, job: 1, ...(s.own[t].o !== seat && { to: s.own[t].o }) }); }
     }
   }
   // 앞으로 steps 칸. 출발점을 지나거나 도착하면 월급 한 번

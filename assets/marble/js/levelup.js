@@ -16,7 +16,7 @@
     el.innerHTML = `<i class="lvup__r"></i><i class="lvup__g"></i><i class="lvup__o"></i>${Array.from({ length: n }, (_, i) => `<i class="lvup__s" style="--a:${(i * 137.5) % 360}deg;--l:${38 + (i * 29) % 46};--d:${((i * 7) % 10) / 22}s;--z:${1.1 + ((i * 5) % 7) / 4}vh"></i>`).join("")}
       <img class="lvup__w" src="${who}" alt=""><div class="lvup__t"><img class="lvup__h" src="${word}" alt="LEVEL UP!">
       <div class="lvup__b"><div class="lvup__l"><p class="lvup__n"><small>Lv.</small><span><img src="${num(o.lv - 1)}" alt=""><img src="${num(o.lv)}" alt="${o.lv}"></span></p><p class="lvup__a">${NAME[c.kind]} <b>${CH.show(o.char, o.lv)}</b></p>${top && c.top ? `<p class="lvup__a lvup__x">${c.top.name}<small>${CM.maps.cash(c.top.text)}</small></p>` : ""}</div>
-      ${house ? `<figure class="lvup__c"><i></i><img src="${house}" alt=""><img src="${house}" alt=""><figcaption>${E.levels[o.build]}</figcaption></figure>` : ""}</div></div>`;
+      ${house ? `<figure class="lvup__c"><i></i><img src="${house}" alt=""><img src="${house}" alt=""><figcaption>${E.step("levels")[o.build]}</figcaption></figure>` : ""}</div></div>`;
     D.body.append(el); let over; const tap = new Promise((k) => { over = k; }); el.addEventListener("click", (e) => { e.stopPropagation(); over(); });
     const ms = (CM.tempo.level[o.lv] || CM.tempo.level[2]) * o.rate, k = ms / (LEN[o.lv] || LEN[2]); el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = 1 / k; });
     if (top) setTimeout(() => el.isConnected && CM.stage.shake(7), 420 * k);

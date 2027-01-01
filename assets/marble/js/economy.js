@@ -24,6 +24,10 @@
     unlockLap: [1, 1, 1, 2, 3],        // [확정 2026-12-26] 시작부터 부티크 호텔까지, 한 바퀴 뒤 그랜드 호텔, 두 바퀴 뒤 랜드마크. 단계마다 풀리는 바퀴차(사람마다 따로 · 시작 = 1바퀴차) · 아래 단계를 건너뛰어도 됨 · 올릴 때는 차액만
 
     landmarkAfter: 3,                  // [확정 2026-12-27] 「랜드마크 바로 안되게」 「그랜드호텔 짓고 나서」 「그 다음 기회 있을때」: 이 단계가 이미 서 있는 도시만 랜드마크로. 없으면 예전처럼 건너뛰어 지음
+    // 맵마다 다른 건물 단계(없는 맵 · 없는 항목은 위아래의 공통 숫자). 읽을 때는 꼭 아래의 step(이름) 으로, 이름은 이 한 곳에서만 고칠 것
+    //   용원 「에어비앤비, 호텔은 안어울리니깐 다른 컨셉으로」 「3개말고 2개-랜드마크」 「1호점, 2호점, 랜드마크로 하자」 2027-01-01. 랜드마크는 어느 맵이나 4단계라 3단계는 비워 둠(hole). tollPair = 1:1 의 통행료 배율
+    //   [초기값] 랜드마크까지 드는 돈과 통행료는 공통과 같고, 2호점 = 그랜드 호텔의 값 · 1호점 = 에어비앤비와 부티크의 사이. 1호점은 시작부터, 2호점은 한 바퀴, 랜드마크는 두 바퀴 뒤
+    stages: { yongwon: { hole: 3, levels: ["토지", "1호점", "2호점", "2호점", "랜드마크"], levelsEn: ["LAND", "FIRST SHOP", "SECOND SHOP", "SECOND SHOP", "LANDMARK"], unlockLap: [1, 1, 2, 99, 3], landmarkAfter: 2, build: [0, .5, 1.2, 1.2, 2], toll: [.2, .8, 2.4, 2.4, 4.5], tollPair: [.2, 1.1, 3, 3, 6] } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -122,6 +126,13 @@
     mode: "STANDARD",
     players: { min: 2, max: 4 },
   };
+  // 지금 맵의 건물 단계(maps.js 가 on 으로 알려 줌). 배열을 바꾸지 않고 골라 읽으므로 규칙 버전(pack.js)과 섞이지 않음
+  let map = "world"; const own = (k) => { const S = (X.stages || {})[map]; return S && S[k]; };
+  X.on = (id) => { map = id; };
+  X.step = (k) => (own(k) != null ? own(k) : X[k]);
+  X.up = (lv) => (lv + 1 === own("hole") ? lv + 2 : lv + 1);                            // 한 단계 위
+  X.down = (lv) => (lv === own("hole") || lv - 1 === own("hole") ? lv - 2 : lv - 1);    // 한 단계 아래
+  X.steps = () => X.step("levels").map((_, i) => i).filter((i) => !i || i !== own("hole")); // 지금 맵에 있는 단계들
   if (typeof module === "object" && module.exports) module.exports = X;
   (root.CM = root.CM || {}).economy = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

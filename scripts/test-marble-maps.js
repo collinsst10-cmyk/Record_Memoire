@@ -95,7 +95,7 @@ ok("캡슐: 사네미 · 무이치로 · 미츠리 · 교메이", () => {
   const y = arm("yoyo", (x) => { x.players[0].pos = 12; }), seen = new Set(), R = G.rng(5); for (let i = 0; i < 400; i++) { const e = G.apply(y, 0, { k: "item", id: "yoyo" }, { rnd: R, now: 1000 }); seen.add(e.log.find((x) => x.k === "land").t); } A.ok(seen.size === 35 && !seen.has(12)); // 지금 칸만 빼고 어디든
   const H = (f) => arm("hand", (x) => { own(own(x, "daiso", 0, 2), "cu", 0, 0); x.players[1].pos = B.at.daiso - 2; f && f(x); }), half = Math.round(G.due(H(), B.at.daiso) * E.items.hand); // 가까운 내 가게로 끌려와 통행료의 절반
   s = go(H(), { k: "item", id: "hand", to: 1 }); A.equal(s.players[1].pos, B.at.daiso); A.ok(Math.abs(cash(s)[0] - 5000 - half) <= 1 && cash(s)[0] + cash(s)[1] === 10000 && s.phase === "roll"); s = go(H((x) => { x.players[1].cash = 7; }), { k: "item", id: "hand", to: 1 }); A.deepEqual(cash(s).slice(0, 2), [5007, 0]); A.ok(s.players[1].alive); A.equal(go(H((x) => { x.players[1].pos = B.at.cu + 1; }), { k: "item", id: "hand", to: 1 }).players[1].pos, B.at.cu); A.equal(G.items.choices(arm("hand"), 0, "hand"), null);
-  const b = arm("block", (x) => own(own(x, "daiso", 0, 1), "cu", 0, 3)); s = go(b, { k: "item", id: "block", t: B.at.daiso }); A.deepEqual([s.own[B.at.daiso].lv, s.players[0].cash, s.phase], [2, 5000, "roll"]); A.throws(() => go(b, { k: "item", id: "block", t: B.at.cu })); b.players[0].laps = 3; s = go(b, { k: "item", id: "block", t: B.at.cu }); A.deepEqual([s.own[B.at.cu].lv, s.players[0].cash], [4, 5000]); // 랜드마크까지
+  const b = arm("block", (x) => own(own(x, "daiso", 0, 0), "cu", 0, 2)); s = go(b, { k: "item", id: "block", t: B.at.daiso }); A.deepEqual([s.own[B.at.daiso].lv, s.players[0].cash, s.phase], [1, 5000, "roll"]); A.throws(() => go(b, { k: "item", id: "block", t: B.at.cu })); b.players[0].laps = 3; s = go(b, { k: "item", id: "block", t: B.at.cu }); A.deepEqual([s.own[B.at.cu].lv, s.players[0].cash], [4, 5000]); // 랜드마크까지
   BOT.strict = true; for (const id of E.items.list) for (const r of [.1, .9]) { const g = arm(id, (x) => { own(x, "daiso", 0, 1); x.players[0].pos = 12; x.players[1].items = ["lock"]; }); go(g, BOT.choose(g, 0, "smart", null, seq(r, .4, .5, .2)), G.rng(2)); } BOT.strict = false;
 });
 const foeArm = (id, f) => arm(id, (x) => { own(own(x, "daiso", 1, 2), "cu", 2, 4); x.players[0].pos = 12; f && f(x); }), T = B.at.daiso, hit = (id, m = {}, f) => go(foeArm(id, f), { k: "item", id, ...m });
@@ -152,5 +152,11 @@ ok("새 창에서 시간이 지나도, 고르는 중 상대가 나가도 판이 
 });
 ok("용원은 돈을 원 단위로 보여 줌(1만 = 50원), 세계 여행은 그대로", () => {
   MP.use("yongwon"); A.equal(MP.won(), 50); A.equal(MP.cash("한 번 더 굴릴 때마다 +150만"), "한 번 더 굴릴 때마다 +7,500원"); A.equal(MP.cash("1,000만원을 받아요"), "50,000원을 받아요"); MP.use("world"); A.equal(MP.won(), 0); A.equal(MP.cash("+150만"), "+150만");
+});
+ok("용원 건물은 1호점 · 2호점 · 랜드마크", () => {
+  const E = require("../assets/marble/js/economy.js"); let s = game(); MP.use("yongwon"); const t = B.at.daiso, lv = (laps, from) => { s.players[0].laps = laps; return G.levels(s, t, 0, from).map((x) => x.lv); };
+  A.deepEqual(E.steps().map((x) => E.step("levels")[x]), ["토지", "1호점", "2호점", "랜드마크"]); A.deepEqual([lv(0, -1), lv(1, -1), lv(2, -1), lv(2, 1), lv(2, 2), lv(1, 2)], [[0, 1], [0, 1, 2], [0, 1, 2], [2], [4], []]);
+  A.deepEqual([0, 1, 2].map(E.up), [1, 2, 4]); A.deepEqual([4, 2, 1].map(E.down), [2, 1, 0]);
+  const top = (m) => { MP.use(m); return [E.step("build")[4], E.step("toll")[4]]; }; A.deepEqual(top("yongwon"), top("world")); A.equal(E.steps().length, 5); A.equal(E.step("levels")[1], "에어비앤비");
 });
 MP.use("world"); console.log(`맵 시험 ${n}개 통과`);

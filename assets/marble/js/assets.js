@@ -9,6 +9,8 @@
   const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials" };
   const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 아직 그림이 없는 칸(그림은 사용자가 나중에)
+  const LENT = { subway: "buildings/boutique-hotel-0", noonnoppi: "buildings/boutique-hotel-0" }; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
+  const shops = () => root.CM.economy.steps().length < 5; // 1호점 · 2호점이 있는 맵(용원): 건물 그림 대신 그 가게 그림을 작게 세움. 1호점 · 2호점 그림이 오면 piece · building 에서 바꿀 것
   const dir = (id) => FOLDER[P[id].type] + "/" + (TWIN[id] || id);
 
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
@@ -45,13 +47,14 @@
   const X = {
     dir, READY, SEATS, over, hue, team(on) { teamed = !!on; }, // team: 지금 보여 주는 방 · 경기가 팀전인지
     PIECE: { span: 2.32, anchor: [.5, .7008] }, // 판 위 건물 그림 한 변 = 바닥(마당) 한 변의 몇 배 · 바닥 가운데(scripts/marble/yardart.py)
-    mini(id) { if (BARE.has(id)) return { id, src: EMPTY, anchor: [.5, .82], scale: 1, fx: null }; const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
+    mini(id) { if (BARE.has(id)) return { id, src: EMPTY, anchor: [.5, .82], scale: 1, fx: null }; const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: LENT[id] ? LENT[id] + ".webp" + V : url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
     tile: (id) => (["start", "resort", "olympics", "airport"].includes(id) ? `board/corner-${id}.webp?v=17` : X.mini(id).src), // 판 위 칸에 세울 그림. 세계 여행의 모서리는 판에 맞춰 구운 그림이 따로
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
-    piece: (lv, seat) => `buildings/cut-${BUILD[lv]}-${hue(seat)}.webp` + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
-    building: (id, lv, seat) => `buildings/${BUILD[lv]}-${hue(seat)}.webp` + V,
+    pieceFit: () => (shops() ? { span: 2.35, anchor: CITY_ANCHOR } : X.PIECE), // 판 위 작은 건물의 크기 · 바닥 가운데
+    piece: (lv, seat, id) => (shops() && lv ? X.mini(id || "emart24").src : `buildings/cut-${BUILD[lv]}-${hue(seat)}.webp` + V), lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
+    building: (id, lv, seat) => (shops() && lv ? X.mini(id || "emart24").src : `buildings/${BUILD[lv]}-${hue(seat)}.webp` + V),
     // 옷을 자리 색으로 물들인 그림(사용자 2026-12-28 「캐릭터도 색이 확실히 구분되게해」, 굽기 scripts/marble/seatart.py). 자리를 넘기면 이것을, 안 넘기면(캐릭터 고르기 · 설명) 원래 옷
     dyed: (char, f, seat) => `characters/${body(char)}/seat/${f}-${hue(seat)}.webp` + V,
     portrait(id, seat) { if (seat != null) id = body(id); const a = `characters/${id}/portrait`; if (seat != null && READY.has(a) && !over[a]) return X.dyed(id, "portrait", seat); return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕

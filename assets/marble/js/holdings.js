@@ -50,8 +50,8 @@
   setTimeout(() => { new Image().src = "board/lands.webp?v=1"; }, 3000); // 처음 누를 때도 바로 보이게
   function item(s, i, seat) {
     const id = G.idOf(i), pl = G.place(i), lv = s.own[i].lv, city = pl.type === "city", name = esc(pl.name), pay = M(G.toll(s, i));
-    const pic = city && lv ? `<img class="bk__b" src="${lv === 4 ? A.mini(id).src : A.piece(lv, seat)}" data-lv="${lv}" alt="">` : "";
-    return `<button class="bk__i" data-tile="${i}" aria-label="${name}${city ? ` ${esc(E.levels[lv])}` : ""} 통행료 ${pay}"><i class="bk__a${pic ? " is-built" : ""}" style="${pl.as ? "background:" + P.GROUPS[pl.group].color + "55" : `--at:${ART.indexOf(id)}`}">${pic || (pl.as ? `<img class="bk__b" src="${A.mini(id).src}" data-lv="4" alt="">` : "")}</i><span><b>${esc(pl.short || pl.name)}</b><em>${pay}</em></span></button>`;
+    const pic = city && lv ? `<img class="bk__b" src="${lv === 4 ? A.mini(id).src : A.piece(lv, seat, id)}" data-lv="${lv}" alt="">` : "";
+    return `<button class="bk__i" data-tile="${i}" aria-label="${name}${city ? ` ${esc(E.step("levels")[lv])}` : ""} 통행료 ${pay}"><i class="bk__a${pic ? " is-built" : ""}" style="${pl.as ? "background:" + P.GROUPS[pl.group].color + "55" : `--at:${ART.indexOf(id)}`}">${pic || (pl.as ? `<img class="bk__b" src="${A.mini(id).src}" data-lv="4" alt="">` : "")}</i><span><b>${esc(pl.short || pl.name)}</b><em>${pay}</em></span></button>`;
   }
   // 그룹의 땅마다 점 하나: 가진 사람 색, 빈 동그라미 = 주인 없음
   const dots = (s, all) => `<i class="bk__d" aria-hidden="true">${all.map((i) => `<u${s.own[i] ? ` style="--o:${color(s.own[i].o)}"` : ""}></u>`).join("")}</i>`;

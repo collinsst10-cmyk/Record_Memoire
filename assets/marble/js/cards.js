@@ -59,10 +59,10 @@
     const at0 = gain ? then(s, i, view, Math.max(0, lvNow)) : s, why = G.cutsOn(at0, i).length || G.effects(at0, i).some((x) => x.k !== "mono") ? CM.crewUI.tolls(at0, i) : ""; // 독점뿐이면 이름 아래 표시로 충분
     let rows = "";
     if (city) {
-      rows = `<div class="bs">${E.levels.map((n, lv) => {
-        const r = make && q && q.lv.find((x) => x.lv === lv), cur = lv === lvNow, done = lv < lvNow, late = G.lapOf(s, view) < E.unlockLap[lv], lock = !cur && !done && !r && (make || mode === "acquire") && (late || !G.ready(lvNow, lv)), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid;
+      rows = `<div class="bs" style="--n:${E.steps().length}">${E.steps().map((lv) => { const n = E.step("levels")[lv];
+        const r = make && q && q.lv.find((x) => x.lv === lv), cur = lv === lvNow, done = lv < lvNow, late = G.lapOf(s, view) < E.step("unlockLap")[lv], lock = !cur && !done && !r && (make || mode === "acquire") && (late || !G.ready(lvNow, lv)), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid;
         const c = r || (cur || done ? null : make || mode === "acquire" ? G.quote(s, view, i, lvNow, lv) : { cost: G.invested(i, lv) - (o ? G.invested(i, lvNow) : 0) }), t = seen(lv);
-        const tag = cur ? `<em class="bs__k">지금</em>` : lock ? `<em class="bs__k">${LOCK}${G.ready(lvNow, lv) ? E.unlockLap[lv] + "바퀴" : "그랜드 먼저"}</em>` : aid ? `<em class="bs__k is-aid">지원 ${M(aid.amt)}</em>` : dim ? `<em class="bs__k is-no">${M(r.cost - me.cash)} 부족</em>` : "";
+        const tag = cur ? `<em class="bs__k">지금</em>` : lock ? `<em class="bs__k">${LOCK}${G.ready(lvNow, lv) ? E.step("unlockLap")[lv] + "바퀴" : E.step("levels")[E.step("landmarkAfter")].split(" ")[0] + " 먼저"}</em>` : aid ? `<em class="bs__k is-aid">지원 ${M(aid.amt)}</em>` : dim ? `<em class="bs__k is-no">${M(r.cost - me.cash)} 부족</em>` : "";
         const inner = `${tag}<span class="bs__p" data-lv="${lv}"><img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, own && !gain ? o.o : view)}" alt=""></span><b class="bs__n">${esc(n)}</b><span class="bs__c${c && c.off ? " is-off" : ""}">${c ? `${o ? "+" : ""}${M(c.cost)}` : ""}</span><span class="bs__t"><small>통행료</small>${M(t)}</span>`;
         return r ? `<label class="bs__i${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" aria-label="${esc(n)}" data-cost="${r.cost}" data-toll="${t}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="bs__i${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
       }).join("")}</div>`;

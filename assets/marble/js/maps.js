@@ -18,8 +18,8 @@
       { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("emart24", "shanghai", "이마트24", "EMART24", "노란 간판 편의점"), L("seven-eleven", "taipei", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥", { short: "세븐" }), "yw-gacha",
         "yw-play", L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("hanaro", "singapore", "하나로마트", "HANARO MART", "과일이 많은 큰 마트", { short: "하나로" }), "yw-gacha"] },
       { name: "문구점 골목", tiles: [L("yw-library", "resort", "동부도서관", "LIBRARY", "만화책도 있는 도서관", { type: "library" }), L("yw-books", "tokyo", "용원서점", "BOOK STORE", "새 학기 문제집", { short: "서점" }), L("alpha", "istanbul", "알파문구", "ALPHA", "준비물은 모두 여기", { short: "알파" }), L("yw-flea", "tax", "벼룩시장", "FLEA MARKET", "가게를 맞바꿔요", { type: "flea", short: "벼룩시장" }),
-        "yw-play", L("ire", "athens", "이레 순쌀떡볶이", "TTEOKBOKKI", "학교 끝나고 떡볶이", { short: "떡볶이" }), L("hotdog", "dubai", "명랑핫도그", "HOT DOG", "쭉 늘어나는 치즈", { short: "핫도그" }), L("bbq", "sydney", "BBQ", "BBQ", "황금빛 치킨"), "yw-gacha"] },
-      { name: "학원 거리", tiles: [L("yw-bus", "airport", "버스 정류장", "BUS STOP", "어디든 데려다줘요", { type: "bus" }), L("taekwondo", "prague", "극동태권도", "TAEKWONDO", "우렁찬 기합 소리", { short: "태권도" }), L("artclass", "vienna", "아트앤하트 미술학원", "ART CLASS", "알록달록 물감", { short: "미술" }), L("piano", "berlin", "피아노학원", "PIANO", "도레미파솔", { short: "피아노" }), "yw-gacha",
+        "yw-play", L("subway", "athens", "서브웨이", "SUBWAY", "내 맘대로 샌드위치"), L("hotdog", "dubai", "명랑핫도그", "HOT DOG", "쭉 늘어나는 치즈", { short: "핫도그" }), L("bbq", "sydney", "BBQ", "BBQ", "황금빛 치킨"), "yw-gacha"] },
+      { name: "학원 거리", tiles: [L("yw-bus", "airport", "버스 정류장", "BUS STOP", "어디든 데려다줘요", { type: "bus" }), L("taekwondo", "prague", "극동태권도", "TAEKWONDO", "우렁찬 기합 소리", { short: "태권도" }), L("artclass", "vienna", "아트앤하트 미술학원", "ART CLASS", "알록달록 물감", { short: "미술" }), L("noonnoppi", "berlin", "눈높이", "NOONNOPPI", "매일 조금씩 쑥쑥"), "yw-gacha",
         L("yw-claw", "casino", "인형뽑기", "CLAW MACHINE", "한 번만 더!", { type: "claw" }), L("gongcha", "rome", "공차", "GONG CHA", "쫀득한 펄"), L("paris-baguette", "barcelona", "파리바게뜨", "PARIS BAGUETTE", "생일 케이크", { short: "파바" }), L("dominos", "amsterdam", "도미노피자", "DOMINO'S", "따끈한 피자 한 판", { short: "도미노" })] },
       { name: "신나는 거리", tiles: [L("yw-gym", "olympics", "헬스 404", "GYM 404", "힘이 불끈", { type: "gym" }), L("mcdonalds", "paris", "맥도날드", "McDONALD'S", "해피밀 장난감"), L("kfc", "london", "KFC", "KFC", "바삭한 치킨"), "yw-gacha", L("fish-market", null, "용원어시장", "FISH MARKET", "통발과 갈매기", { type: "market", short: "어시장" }),
         "yw-play", L("kidspang", "lucerne", "키즈팡팡", "KIDS CAFE", "볼풀과 미끄럼틀"), L("bowling", "santorini", "그랜드볼링장", "BOWLING", "스트라이크!", { short: "볼링장" }), L("daiso", "new-york", "다이소", "DAISO", "없는 게 없는 가게")] },
@@ -35,7 +35,7 @@
   const heard = []; let now = "world";
   const pick = (id) => (Object.prototype.hasOwnProperty.call(LIST, id) ? id : "world");
   function use(id) {
-    id = pick(id); if (id === now) return false; now = id;
+    id = pick(id); if (id === now) return false; now = id; E.on(id);
     LIST[id].sides.forEach((s, a) => { B.SIDES[a].name = s.name; B.SIDES[a].tiles.splice(0, B.SIDES[a].tiles.length, ...s.tiles); }); B.lay();
     Object.entries(local[id]).forEach(([w, t]) => { if (!(w in B.at)) B.at[w] = B.at[t]; }); // 세계 여행 이름으로도 짝인 칸을 찾음(찬스카드의 국세청 · 공항)
     heard.forEach((f) => f(id)); return true;

@@ -5,7 +5,7 @@
 (function (root) {
   const pct = (v) => `${Math.round(v * 100)}%`;
   function text(E, M) { // [제목, [한 줄씩]]
-    const L = E.levels, C = E.chase, K = E.catch, up = [1, 2, 3, 4].map((lv) => [L[lv], E.unlockLap[lv] - 1]).filter((x) => x[1] > 0);
+    const L = E.step("levels"), C = E.chase, K = E.catch, up = E.steps().slice(1).map((lv) => [L[lv], E.step("unlockLap")[lv] - 1]).filter((x) => x[1] > 0);
     return [
       ["이기는 법", ["시간이 끝났을 때 총자산이 가장 많으면 이겨요", "상대가 모두 파산하면 바로 이겨요", `색깔 ${E.win.colorGroups}개, 자연 관광지 4곳, 판의 한 줄을 독점해도 이겨요`, ...(E.play ? [`용원 맵은 관광지 대신 구슬! 미니게임에서 이겨 ${E.play.goal}개를 모으면 끝이에요`] : [])]],
       ["주사위", ["단추를 꾹 눌러 막대를 맞추고 놓으면 원하는 숫자가 더 잘 나와요", "더블이면 한 번 더 굴리고, 세 번 이어지면 리조트에서 쉬어요"]],
