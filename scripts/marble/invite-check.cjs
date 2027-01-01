@@ -18,7 +18,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"), token =
     const p = await c.newPage(); p.on("pageerror", (e) => bad.push(String(e))); await p.goto(url); return p;
   };
   const shot = async (p, n) => { if (OUT) { await p.addStyleTag({ content: ".firebase-emulator-warning { display: none !important }" }); await p.waitForTimeout(700); await p.screenshot({ path: path.join(OUT, n + ".png") }); } };
-  const a = await open(URL0, { token: token("junho@test.local", "111") }); await a.click("#mPlay", { timeout: 40000 }); await a.click("#mMake"); await a.fill("#oName", "준호"); await a.click("#sGo"); await a.waitForSelector(".lb__n");
+  const a = await open(URL0, { token: token("junho@test.local", "111") }); await a.click("#mPlay", { timeout: 40000 }); await a.click("#mMake"); await a.click("[data-ok]"); await a.fill("#oName", "준호"); await a.click("#sGo"); await a.waitForSelector(".lb__n");
   await a.click("#lInvite"); const link = (await a.evaluate(() => navigator.clipboard.readText())).replace("?room", "?emu&two&room"); A.match(link, /room=\d{6}&key=[\w-]{16}$/); const code = /room=(\d+)/.exec(link)[1]; console.log("준호가 방을 만들고 초대 링크를 복사");
   const port = { ctx: { viewport: { width: 390, height: 844 } } }, [g, w] = await Promise.all([open(link, port), open(link.replace(/key=.{6}/, "key=aaaaaa"))]);
   await g.waitForSelector("#oName", { timeout: 40000 }); A.equal(await g.isVisible("#oCode"), false); A.equal(await g.isVisible("#turnme"), false); await g.fill("#oName", "외삼촌"); await shot(g, "1-invite-phone");

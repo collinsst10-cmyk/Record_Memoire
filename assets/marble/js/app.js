@@ -724,7 +724,7 @@
     document.body.classList.remove("is-invite"); DR.shut();    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
     const back = inv && !(r && r.code === inv.code); // 초대 링크로 왔는데 아직 못 들어간 방
     show(`<section class="hm"><p class="hm__k">WORLD TOUR BOARD GAME</p>${logo}<nav><div id="mOpen"></div>${back ? `<button class="bt bt--go" id="mInv">초대받은 방 들어가기</button>` : ""}${r ? `<button class="bt bt--go" id="mBack">하던 방으로 돌아가기<small>방 번호 ${r.code}</small></button>` : ""}${sv ? `<button class="bt ${r || back ? "" : "bt--go"}" id="mResume">이어서 하기<small>${sv.round}라운드 · ${sv.players.map((p) => esc(p.name)).join(", ")}</small></button>` : ""}<button class="bt ${sv || r || back ? "" : "bt--go"}" id="mPlay">PLAY GAME</button><div class="two"><button class="bt" id="mLog">경기 기록</button><button class="bt" id="mSet">설정</button></div></nav>${env ? `<p class="hm__p">${esc(env)} · ${esc(CM.config.build || "")}</p>` : ""}<div class="hm__f"><button class="hm__b" id="mHow">게임 방법</button><button class="hm__b" id="mNews">업데이트 소식</button>${env || CM.net.guest() ? "" : `<a class="hm__b" href="../../index.html#playroom">놀이 공간으로</a>`}</div></section>`);
-    tap("mResume", () => { gen++; room = null; net = CM.net.local({ resume: true, onState }); }); tap("mBack", () => go(r.code, r.name, r.key)); tap("mInv", () => who(inv.code, inv.key)); tap("mPlay", on ? play : setup); tap("mLog", () => CM.records.open({ show, home, back: menu, get: CM.net.records })); tap("mSet", () => $("#gear").click()); tap("mNews", () => CM.news.show(open, true)); tap("mHow", () => CM.guide.show(open)); rooms(); CM.news.show(open); // 업데이트한 뒤 처음이면 못 본 소식
+    tap("mResume", () => { gen++; room = null; net = CM.net.local({ resume: true, onState }); }); tap("mBack", () => go(r.code, r.name, r.key)); tap("mInv", () => who(inv.code, inv.key)); tap("mPlay", on ? play : () => mapOf(setup, menu)); tap("mLog", () => CM.records.open({ show, home, back: menu, get: CM.net.records })); tap("mSet", () => $("#gear").click()); tap("mNews", () => CM.news.show(open, true)); tap("mHow", () => CM.guide.show(open)); rooms(); CM.news.show(open); // 업데이트한 뒤 처음이면 못 본 소식
   }
   // 상대가 만든 방: 첫 화면 · 방 고르기 화면에 저절로 뜨고, 누르면 방 번호 · 별명 없이 바로 들어감(사용자 「방 만들면 뜨게해줘. 클릭하면 바로할수있게」 2026-12-28)
   let rang = "", inv = null; // inv 초대 링크로 받은 방 { code, key }
@@ -739,20 +739,20 @@
   }
   function play() { // 어떻게 함께할지(초대로 온 손님은 방을 만들지 않으므로 온라인 단추가 없음)
     const g = CM.net.guest(); show(`<section class="hm">${logo}<nav><div id="mOpen"></div>${g ? "" : `<button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button>`}<button class="bt ${g ? "bt--go" : ""}" id="mSolo">컴퓨터와 하기</button><div class="two"><button class="bt" id="mHome">뒤로</button><button class="bt" id="mLocal">한 기기로 하기</button></div></nav></section>`);
-    tap("mMake", () => who(null)); tap("mJoin", () => who("")); tap("mSolo", () => local(true)); tap("mLocal", () => local(false)); tap("mHome", menu); rooms();
+    tap("mMake", make); tap("mJoin", () => who("")); tap("mSolo", () => local(true)); tap("mLocal", () => local(false)); tap("mHome", menu); rooms();
   }
+  const mapOf = (next, back) => L.maps({ show, sel: last.map, back, done: (m) => { last.map = m; next(); } }), make = () => mapOf(() => who(null), play); // 어떻게 하든 맵부터 따로 한 화면에서 고름(js/lobby.js 의 maps)
   const field = (k) => (A.team(last.team && last.n === 4), `<label class="nm" style="--c:${color(k)}"><i>${A.face(k)}</i><input maxlength="10" value="${esc(last.names[k])}" data-n="${k}" aria-label="${A.SEATS[k].name} 이름" ${last.kinds[k] === "human" ? "" : "hidden"}>${last.kinds[k] === "human" ? "" : `<b>컴퓨터 ${k + 1}</b>`}${k ? `<button class="kd${last.kinds[k] === "human" ? "" : " is-com"}" type="button" data-kind="${k}">${U.levelName(last.kinds[k])}</button>` : ""}${last.team && last.n === 4 ? TU.badge(k % 2) : ""}</label>`);
-  const MAPS = CM.maps.ids.map((k) => [k, CM.maps.info(k).name]);
   const rules = (o) => `<div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), o.mode)}${o.map === "yongwon" ? `<small class="opt__m">구슬 ${V.goal({ opt: o })}개 모으면 승리</small>` : ""}</div>`;
   function local(solo) { // 컴퓨터와(나머지 자리는 모두 컴퓨터) · 한 기기로(두 번째 자리는 사람부터, 나머지는 하던 대로)
-    last.solo = solo; last.kinds = last.kinds.map((x, k) => (!k ? "human" : solo ? (x === "human" ? "normal" : x) : k === 1 ? "human" : x)); setup();
+    last.solo = solo; last.kinds = last.kinds.map((x, k) => (!k ? "human" : solo ? (x === "human" ? "normal" : x) : k === 1 ? "human" : x)); mapOf(setup, CM.config.online ? play : menu);
   }
   function setup() {
-    const o = last; show(`<section class="st"><h2>${o.solo ? "컴퓨터와 하기" : "누가 함께하나요?"}</h2><div class="opt"><span>인원</span>${seg("n", [[2, "2명"], [3, "3명"], [4, "4명"]], o.n)}<span>맵</span>${seg("map", MAPS, o.map)}</div><div class="nms">${Array.from({ length: o.n }, (_, k) => field(k)).join("")}</div>${rules(o)}${o.n === 4 ? `<div class="opt"><span>편</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], o.team ? "1" : "0")}</div>` : ""}<div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">여행 시작</button></div></section>`);
+    const o = last; show(`<section class="st"><h2>${o.solo ? "컴퓨터와 하기" : "누가 함께하나요?"} · ${CM.maps.info(o.map).name}</h2><div class="opt"><span>인원</span>${seg("n", [[2, "2명"], [3, "3명"], [4, "4명"]], o.n)}</div><div class="nms">${Array.from({ length: o.n }, (_, k) => field(k)).join("")}</div>${rules(o)}${o.n === 4 ? `<div class="opt"><span>편</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], o.team ? "1" : "0")}</div>` : ""}<div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">여행 시작</button></div></section>`);
     const read = () => home.querySelectorAll("[data-n]").forEach((e) => { last.names[+e.dataset.n] = e.value.trim() || "여행자 " + (+e.dataset.n + 1); });
-    home.querySelectorAll("[data-seg] button").forEach((b) => { b.onclick = () => { read(); const k = b.parentNode.dataset.seg; last[k] = k === "team" ? b.dataset.v === "1" : k === "mode" || k === "map" ? b.dataset.v : +b.dataset.v; setup(); }; });
+    home.querySelectorAll("[data-seg] button").forEach((b) => { b.onclick = () => { read(); const k = b.parentNode.dataset.seg; last[k] = k === "team" ? b.dataset.v === "1" : k === "mode" ? b.dataset.v : +b.dataset.v; setup(); }; });
     home.querySelectorAll("[data-kind]").forEach((b) => { b.onclick = (e) => { e.preventDefault(); read(); const k = +b.dataset.kind; do last.kinds[k] = U.next(last.kinds[k]); while (last.solo && last.kinds[k] === "human"); setup(); }; });
-    $("#sBack").onclick = CM.config.online ? play : menu; $("#sGo").onclick = () => { read(); crew(0, []); };
+    $("#sBack").onclick = () => mapOf(setup, CM.config.online ? play : menu); $("#sGo").onclick = () => { read(); crew(0, []); };
   }
   function crew(k, by) { // 사람마다 차례로 캐릭터 고르기(컴퓨터는 아직 안 나온 캐릭터 가운데 무작위)
     const o = last; while (k < o.n && o.kinds[k] !== "human") k++; if (k >= o.n) return startLocal(o);
@@ -768,7 +768,7 @@
   function who(code, key) { // key 가 있으면 초대 링크: 별명만 적음
     const invited = !!key; document.body.classList.toggle("is-invite", invited);
     show(`<section class="st"><h2>${invited ? "초대받은 방" : code == null ? "방 만들기" : "방 들어가기"}</h2>${code == null || invited ? "" : `<label class="cd"><input id="oCode" inputmode="numeric" maxlength="6" placeholder="방 번호 6자리" value="${esc(code)}"></label>`}<label class="nm" style="--c:${color(0)}"><input id="oName" maxlength="10" placeholder="별명" value="${esc(localStorage.getItem("cm.name") || "")}"></label><div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">${code == null ? "만들기" : "들어가기"}</button></div></section>`);
-    $("#sBack").onclick = invited ? menu : play; if (invited) $("#oName").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) $("#sGo").click(); }; $("#sGo").onclick = () => { const n = $("#oName").value.trim(), c = invited ? code : $("#oCode") && $("#oCode").value.trim(); if (!n) return toast("별명을 적어 주세요."); if ($("#oCode") && !/^\d{6}$/.test(c)) return toast("방 번호 6자리를 적어 주세요."); localStorage.setItem("cm.name", n); go(c, n, key); };
+    $("#sBack").onclick = invited ? menu : code == null ? make : play; if (invited) $("#oName").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) $("#sGo").click(); }; $("#sGo").onclick = () => { const n = $("#oName").value.trim(), c = invited ? code : $("#oCode") && $("#oCode").value.trim(); if (!n) return toast("별명을 적어 주세요."); if ($("#oCode") && !/^\d{6}$/.test(c)) return toast("방 번호 6자리를 적어 주세요."); localStorage.setItem("cm.name", n); go(c, n, key); };
   }
   function login() { // 사이트 로그인이 없거나 오래됨 → 놀이 공간(로그인 화면)에 다녀옴
     show(`<section class="hm">${logo}<nav><p class="hm__n">온라인은 사이트에 로그인한 뒤에 할 수 있어요.</p><a class="bt bt--go" href="../../index.html#playroom">로그인하러 가기</a><button class="bt" id="mHome">뒤로</button></nav></section>`);
@@ -786,12 +786,17 @@
     if (S) { gen++; running = entering = false; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); }
     if (sigOn) { sigOn = false; TU.stop(); }
     if (r.draw) { picking = false; return DR.room(r, net, toast); } DR.shut(); if (drew) toast("나간 사람이 있어 대기실로 돌아왔어요.");
-    if (!picking) L.draw({ net, show, home, send, toast, exit, char }, r, h);
+    if (!picking) L.draw({ net, show, home, send, toast, exit, char, map }, r, h);
   }
   const send = (d) => (net ? net.ask(d).catch((e) => toast(e.message)) : Promise.resolve());
   function char() { // 대기실에서 내 캐릭터 고르기
     const r = room, k = net.mine; picking = true; const end = () => { picking = false; if (room) onRoom(room, here); };
     CM.maps.use(r.opt.map); X.picker(show, { who: r.seats[k].name, color: color(k), sel: r.seats[k].char || (r.seats[k].any ? "random" : null), by: r.seats.map((x, i) => [x && x.char, color(i), x && x.name]).filter((x, i) => x[0] && i !== k) }, async (id) => { await send({ op: "char", char: id }); end(); }, end);
+  }
+
+  function map() { // 대기실에서 맵 바꾸기(방장). 고르는 동안 다른 사람이 들어와도 화면을 바꾸지 않음
+    picking = true; const end = () => { picking = false; if (room) onRoom(room, here); };
+    L.maps({ show, sel: room.opt.map, back: end, done: async (m) => { if (room && m !== room.opt.map) await send({ op: "set", opt: Object.assign({}, room.opt, { map: m }) }); end(); } });
   }
 
   /* ---------- 시작 ---------- */
