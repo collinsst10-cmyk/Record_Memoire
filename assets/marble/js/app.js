@@ -331,7 +331,7 @@
     async win(e) { // 이긴 땅이 빛난 뒤 구름을 지나 승리 화면으로(ending)
       scene.clearDice(); scene.focus(null); const w = S.win; if (!w || short() || e.why === "bankrupt") return;
       const mineT = G.TILES.filter((t) => D.own[t.i] && w.seats.includes(D.own[t.i].o)), pick = { color: (t) => G.monopoly(D, t.i), tour: (t) => G.place(t.i).type === "nature", line: (t) => G.TILES.filter((x) => x.side === t.side && P.buyable(x.id)).every((x) => D.own[x.i] && w.seats.includes(D.own[x.i].o)), marble: () => false }[e.why];
-      scene.glow(mineT.filter(pick || (() => true)).map((t) => t.i)); snd("gold", .6); const off = ST.title(esc(w.seats.map((k) => S.players[k].name).join(" · ")), { color: `컬러 그룹 ${E.win.colorGroups}곳 완성!`, tour: "자연 관광지 모두 완성!", line: "한 줄 모두 완성!", asset: "총자산 1위!", marble: `구슬 ${V.RULES.marble.cfg.goal}개 완성!` }[e.why] || esc(V.RULES[e.why].name), color(w.seats[0])); await sleep(TP.scene.win * cutK()); off();
+      scene.glow(mineT.filter(pick || (() => true)).map((t) => t.i)); snd("gold", .6); const off = ST.title(esc(w.seats.map((k) => S.players[k].name).join(" · ")), { color: `컬러 그룹 ${E.win.colorGroups}곳 완성!`, tour: "자연 관광지 모두 완성!", line: "한 줄 모두 완성!", asset: "총자산 1위!", marble: V.RULES.marble.cfg.goal === 7 ? "LUCKY 7!" : `구슬 ${V.RULES.marble.cfg.goal}개 완성!` }[e.why] || esc(V.RULES[e.why].name), e.why === "marble" ? "#f0a624" : color(w.seats[0])); if (e.why === "marble") { snd("jackpot", .6); w.seats.forEach((k) => { const [x, y] = plateXY(k); scene.burst(x, y, "#ffd766", 30); }); } await sleep(TP.scene.win * cutK()); off();
     },
   };
   const moreBy = (k) => { const c = CH.of(D.players[k].char); return c && c.kind === "more" ? c.name : "책 능력치"; }; // 한 번 더 굴리기가 어디서 왔는지(용원은 책으로도 생김)

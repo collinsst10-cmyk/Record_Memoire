@@ -212,9 +212,9 @@ ok("미니게임: 이상한 값은 범위 안으로, 컴퓨터는 바로 값이 
   A.deepEqual([PG.fly(0), PG.fly(75), PG.fly(151), PG.tiles(100), PG.tiles(3), PG.tiles(0)], [150, 75, 0, 10, 1, 0]);
   const g = game(); g.players[1].kind = g.players[2].kind = "com"; const s = duelOf(g, "homer"); A.deepEqual([s.pend.wait, Object.keys(s.pend.got)], [[0], ["1", "2"]]);
 });
-ok("구슬 넷이면 바로 승리, 팀전은 둘의 구슬을 더함", () => {
+ok("구슬 일곱이면 바로 승리, 팀전은 둘의 구슬을 더함", () => {
   const win = (o, m) => { const g = game(o.k || 3, { mode: "STANDARD", ...o.o }); g.players.forEach((p, i) => { if (m[i]) p.marbles = m[i]; }); let s = duelOf(g); for (const k of s.pend.wait.slice()) s = me(s, k, { k: "match", v: k === 0 ? 90 : 10 }); return s; };
-  A.equal(win({}, [2]).phase === "end", false); let s = win({}, [3]); A.deepEqual([s.phase, s.players[0].marbles], ["end", 4]); s = win({ k: 4, o: { team: true } }, [1, 0, 2]); A.equal(s.phase, "end");
+  A.equal(win({}, [5]).phase === "end", false); let s = win({}, [6]); A.deepEqual([s.phase, s.players[0].marbles], ["end", 7]); s = win({ k: 4, o: { team: true } }, [3, 0, 3]); A.equal(s.phase, "end");
 });
 ok("새 창에서 시간이 지나도, 고르는 중 상대가 나가도 판이 이어짐", () => {
   for (const id of ["fish-market", "yw-claw", "yw-gacha", "yw-flea"]) { const g = own(own(game(), "yewon", 0), "yw-semyung", 1); const s = at(g, id); go(s, G.fallback(s)); const q = G.apply(s, 1, { k: "quit" }, { rnd: G.rng(1), now: 0 }); if (q.pend) go(q, G.fallback(q)); }

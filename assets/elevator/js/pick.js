@@ -1,7 +1,8 @@
 /**
- * 심야 승강기 — 난이도 화면(화면팀 24). 층마다 뚫린 창 셋이고 아래로 갈수록 다가와 있음(콜린스 2027-01-01 「층마다 뚫린 창 셋」을 고름)
+ * 심야 승강기 — 난이도 화면(화면팀 24). 층마다 뚫린 창 넷이고 아래로 갈수록 다가와 있음(콜린스 2027-01-01 「층마다 뚫린 창 셋」을 고름)
  *   30층 복도 끝에 등을 보인 사람 → 다시 보면 이쪽을 봄 → 없음
  *   40층 등이 나갔다 들어올 때마다 다가오는 여자      50층 붉은 불빛 속의 무리, 옆에서 들어오는 얼굴
+ *   60층 승강기 안에서 뒤를 본 모습: 모두 벽을 보고 서 있다가 하나만 이쪽을 봄. 헬을 깨기 전에는 창 대신 닫힌 쇠문이고 숫자도 꺼져 있음(level.js 의 open)
  * 창에는 글을 쓰지 않고 이름은 아래 쇠판에. 누르고 있는 동안 다른 층의 등이 꺼지고, 떼면 바로 시작(level.js)
  * 순서와 길이는 PLAY 한 줄씩 [모습, 초]. 사람은 WHO [그림, 가운데 x(0~1), 키(점), 창 높이의 몇 배에 발, 더할 점, 밝기]. 세로 화면에서만. 가로는 예전 글자 단추
  * 「덜 놀라게」면 다가온 모습과 얼굴을 건너뛰고, 「깜박임 줄이기」면 멈춘 한 장
@@ -9,23 +10,28 @@
 window.EV = window.EV || {};
 EV.pick = (function () {
   const box = document.querySelector("#pick"); if (!box) return {};
-  const V = "?v=1", NAME = { normal: ["노말", 30], night: ["나이트메어", 40], hell: ["헬", 50] }, KEY = Object.keys(NAME), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const V = "?v=1", NAME = { normal: ["노말", 30], night: ["나이트메어", 40], hell: ["헬", 50], abyss: ["심연", 60] }, KEY = Object.keys(NAME), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const PLAY = {
     normal: [["back", 5.2], ["dark", .45], ["turned", 3.6], ["dark", .45], ["empty", 3], ["dark", .5]],
     night: [["far", 2], ["dark", .5], ["mid", 2.8], ["dark", .6], ["near", 5.4], ["dark", .8]],
     hell: [["crowd", 1.7], ["face", 6.6], ["dark", .7]],
+    abyss: [["backs", 4.2], ["dark", .5], ["one", 3.6], ["dark", .6]],
   };
-  const STILL = { normal: "back", night: "near", hell: "face" }, MILD = { normal: "back", night: "far", hell: "crowd" }, HARD = /^(turned|near|face)$/;
+  const STILL = { normal: "back", night: "near", hell: "face", abyss: "one" }, MILD = { normal: "back", night: "far", hell: "crowd", abyss: "backs" }, HARD = /^(turned|near|face|one)$/;
   const HALL = {
     normal: { hall: "h01t-0", zoom: .8, mid: .52, k: .95, tint: [.86, .95, .9] },
     night: { hall: "h05t-0", zoom: .74, mid: .5, k: .55, tint: [.84, .9, .92] },
     hell: { hall: "h34t-0", zoom: .8, mid: .5, k: .95, tint: [1.1, .3, .25] },
+    abyss: { hall: "h01t-0", zoom: .7, mid: .5, k: .4, tint: [.7, .8, .84] },
   };
   const lit = (i, j) => 1.05 - j * 1.1, GANG = [["who/dart", .6, 140, 1, 60, .55], ["who/wet", .93, 165, 1, 62, .7], ["who/gaunt", .1, 160, 1, 56, .5], ["who/gasp", .77, 172, 1, 72, .75]], SIDE = [["who/dart", .2, 74, .92, 0, .16], ["who/gaunt", .4, 92, 1, 4, .2]];
+  /* 심연: 승강기 안에서 뒤를 돌아본 모습. 모두 벽을 보고 서 있다가, 다시 켜지면 하나만 이쪽을 봄 */
+  const REAR = (h) => [["who/granny-b", .1, 132, 1, 60, .42], ["who/nurse-b", .33, 150, 1, 66, .5], ["who/park-b", .86, 158, 1, 68, .46], [h, .61, 156, 1, 66, .8]];
   const WHO = {
     normal: { empty: [], back: [["who/walker-b", .44, 56, .8, 0, .8]], turned: [["who/walker", .44, 60, .82, 0, .85]] },
     night: { far: [["who/miss", .55, 62, .84, 0, .5]], mid: [SIDE[0], ["who/miss", .58, 112, 1, 16, (i, j) => .85 - j * .8]], near: [SIDE[0], ["who/miss", .62, 190, 1, 88, lit], SIDE[1]] },
     hell: { crowd: GANG },
+    abyss: { backs: REAR("who/hood-b"), one: REAR("who/hood-x") },
   };
   const FACE = ["screen/fr-face", .3, 236, 1, 96, (i, j) => .92 - .25 * j];
   const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); box.prepend(cv);
@@ -64,32 +70,33 @@ EV.pick = (function () {
     const me = ++turn, w0 = innerWidth, h0 = innerHeight, dpr = devicePixelRatio || 1, cs = getComputedStyle(box); await Promise.all([document.fonts.load("24px EVbold", "노말"), document.fonts.load("24px EVdot", "노말")]).catch(() => {}); if (me !== turn) return;
     at = Math.max(1, Math.round(w0 * dpr / 270)) / dpr; W = Math.ceil(w0 / at); H = Math.ceil(h0 / at); const px = (v) => Math.round((parseFloat(cs.getPropertyValue(v)) || 0) / at), st = px("--st"), sb = px("--sb");
     box.dataset.look = 1; cv.width = W; cv.height = H; cv.style.width = W * at + "px"; cv.style.height = H * at + "px"; seed = 5; spot = {};
-    EV.cab.steel(p, 0, 0, W, H, .3, 11, H); const mh = 38, m0 = st + 6, y0 = m0 + mh + 8, foot = Math.ceil(46 / at), step = Math.floor((H - sb - foot - y0) / 3), ph = 36, wh = step - ph - 6, x = 9, w = W - 18;
+    EV.cab.steel(p, 0, 0, W, H, .3, 11, H); const mh = 38, m0 = st + 6, y0 = m0 + mh + 8, foot = Math.ceil(46 / at), step = Math.floor((H - sb - foot - y0) / KEY.length), ph = 36, wh = step - ph - 6, x = 9, w = W - 18;
     KEY.forEach((key, i) => {
       const y = y0 + i * step, Y = y + wh + 3; spot[key] = { x, y, w, h: wh, i: 0, t0: 0, pic: {}, was: "" }; p(x, y, w, wh, "#000");
       EV.cab.bevel(p, x - 1, y - 1, w + 2, wh + 2, false); EV.cab.bevel(p, x - 3, y - 3, w + 6, wh + 6, true);
-      plate(5, Y, W - 10, ph - 6, [.62, .52, .42][i], 31 + i); rust(5, Y, W - 10, ph - 6, [10, 40, 90][i]);
-      p(12, Y + 4, 47, ph - 14, "#050706"); EV.cab.bevel(p, 11, Y + 3, 49, ph - 12, false); g.drawImage(EV.cab.digits(NAME[key][1], 3), 19, Y + 5);
-      if (i === 1) drip(W - 30, Y, 10, 26); if (i === 2) { blot(W - 34, Y + 8, 13); drip(W - 40, Y + 6, 22, 40); blot(76, Y + 22, 7); }
-      paint(NAME[key][0], 70, Y + 2, 24, [[214, 216, 200], [206, 188, 174], [196, 60, 46]][i], [.2, .35, .3][i], true);
+      plate(5, Y, W - 10, ph - 6, [.62, .52, .42, .34][i], 31 + i); rust(5, Y, W - 10, ph - 6, [10, 40, 90, 150][i]); const shut = spot[key].shut = !EV.level.open(key); box.querySelector(`[data-level="${key}"]`).setAttribute("aria-disabled", shut);
+      p(12, Y + 4, 47, ph - 14, "#050706"); EV.cab.bevel(p, 11, Y + 3, 49, ph - 12, false); if (!shut) g.drawImage(EV.cab.digits(NAME[key][1], 3), 19, Y + 5);
+      if (i === 1) drip(W - 30, Y, 10, 26); if (i === 2) { blot(W - 34, Y + 8, 13); drip(W - 40, Y + 6, 22, 40); blot(76, Y + 22, 7); } if (i === 3) { drip(W - 60, Y, 34, 30); blot(W - 24, Y + 20, 9); }
+      if (shut) { const hw = w >> 1; for (const k of [0, 1]) { EV.cab.steel(p, x + k * hw, y, k ? w - hw : hw, wh, .2, 61 + k, H); EV.cab.bevel(p, x + k * hw, y, k ? w - hw : hw, wh, true); } p(x + hw - 1, y, 2, wh, "#020303"); rust(x, y, w, wh, 160); blot(x + hw - 14, y + wh * .5, 9); drip(x + hw - 14, y + wh * .5, 12, wh * .5); }
+      paint(NAME[key][0], 70, Y + 2, 24, [[214, 216, 200], [206, 188, 174], [196, 60, 46], shut ? [84, 84, 78] : [150, 34, 28]][i], [.2, .35, .3, .4][i], true); if (shut) paint("헬을 깨면 열림", W - 16, Y + 9, 12, [126, 126, 116], .25, false, true);
       put(box.querySelector(`[data-level="${key}"]`), 0, y - 3, W, step);
     });
     plate(5, m0, W - 10, mh, .5, 3); put(document.querySelector("#type"), 5, m0, W - 10, mh); put(document.querySelector("#unpick"), W / 2 - 50, H - sb - foot, 100, foot); dither(g, W, H); for (const k in spot) glass(spot[k], "dark");
-    KEY.forEach((k) => bake(k, w, wh, me));
+    KEY.forEach((k) => spot[k].shut || bake(k, w, wh, me));
   }
   /** 창 하나를 그림. u 는 얼굴이 옆에서 들어온 정도(0~1) */
   function glass(S, n, u = 1) {
-    const { x, y, w, h } = S, m = x + (w >> 1); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = "#040606"; g.fillRect(x, y, w, h); if (S.pic[n]) g.drawImage(S.pic[n], x, y); if (n === "face" && S.face) g.drawImage(S.face[0], x + S.face[1] - Math.round((1 - u) * 190), y + S.face[2]); g.restore();
+    const { x, y, w, h } = S, m = x + (w >> 1); if (S.shut) return; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = "#040606"; g.fillRect(x, y, w, h); if (S.pic[n]) g.drawImage(S.pic[n], x, y); if (n === "face" && S.face) g.drawImage(S.face[0], x + S.face[1] - Math.round((1 - u) * 190), y + S.face[2]); g.restore();
     p(m - 3, y, 6, h, "#0c1110"); p(m - 3, y, 1, h, "#2e3835"); p(m + 2, y, 1, h, "#050707"); p(m, y, 1, h, "#020303");
   }
   const flag = (k) => { try { return localStorage.getItem("ev." + k) === "1"; } catch (e) { return false; } }, say = (n, o) => EV.sound && EV.sound.play(n, o), shown = () => box.dataset.look && "pick" in document.body.dataset && document.body.dataset.mode === "home" && !document.hidden;
   let was = false, soft = false, calm = false;
   function run(ms) {
-    requestAnimationFrame(run); if (!shown()) { was = false; return; } if (!was) { was = true; held = ""; soft = flag("soft2"); calm = flag("calm2"); for (const k in spot) Object.assign(spot[k], { i: 0, t0: ms, was: "" }); }
+    requestAnimationFrame(run); if (!shown()) { was = false; return; } if (!was) { was = true; if (KEY.some((k) => spot[k] && !!spot[k].shut === EV.level.open(k))) build(); held = ""; soft = flag("soft2"); calm = flag("calm2"); for (const k in spot) Object.assign(spot[k], { i: 0, t0: ms, was: "" }); }
     const busy = box.querySelector("#level [aria-busy]"), only = busy ? busy.dataset.level : held;
     for (const k in spot) {
       const S = spot[k], P = PLAY[k]; if (!S.ok) { S.t0 = ms; continue; } let n = calm ? (soft ? MILD : STILL)[k] : P[S.i][0];
-      if (!calm && (ms - S.t0) / 1000 > P[S.i][1]) { do S.i = (S.i + 1) % P.length; while (soft && HARD.test(P[S.i][0])); S.t0 = ms; n = P[S.i][0]; if (n === "dark") say("tick", { vol: .22, rate: { normal: 1.1, night: .9, hell: .7 }[k] }); else if (n === "near") say("step1", { vol: .3, rate: .7, wet: .4 }); else if (n === "face") say("breath", { vol: .4 }); }
+      if (!calm && (ms - S.t0) / 1000 > P[S.i][1]) { do S.i = (S.i + 1) % P.length; while (soft && HARD.test(P[S.i][0])); S.t0 = ms; n = P[S.i][0]; if (n === "dark") say("tick", { vol: .22, rate: { normal: 1.1, night: .9, hell: .7, abyss: .5 }[k] }); else if (n === "near") say("step1", { vol: .3, rate: .7, wet: .4 }); else if (n === "face") say("breath", { vol: .4 }); }
       if (only && only !== k) n = "dark"; const u = n !== "face" || calm ? 1 : 1 - Math.pow(1 - Math.min(1, Math.floor((ms - S.t0) / 40) / 10), 2), s = n + u; if (s !== S.was) { S.was = s; glass(S, n, u); }
     }
   }

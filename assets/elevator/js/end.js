@@ -65,9 +65,14 @@ EV.end = (function () {
     P = P || await load(who); if (!P) return; const up = who === "ceil";
     const pw = Math.round(w * .24), ph = Math.round(pw * 1.36), m = P.height * .5 / ph, cc = P.width * ((EV.tale.K[who] || {}).face || EV.RIG[EV.RIG[who] ? who : rig].c), px = Math.round(w * .05), py = Math.round(top + 10); g.fillStyle = "#77827c"; g.fillRect(px - 2, py - 2, pw + 4, ph + 4); g.fillStyle = "#1a2322"; g.fillRect(px, py, pw, ph); g.imageSmoothingEnabled = true; g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); if (up) g.drawImage(P, 224, 200, 320, 435, px, py, pw, ph); else g.drawImage(P, cc - pw * m / 2, -10, pw * m, ph * m, px, py, pw, ph); g.restore();
   }
+  /** 심연의 나쁜 결말(js/abyss.js): 첫 화면의 그 복도(fr-hall). 등 밑에 제복 입은 사람 하나 */
+  async function last(cv) {
+    const C = document.querySelector("#cv"), w = cv.width = C.width, h = cv.height = C.height, g = cv.getContext("2d", { willReadFrequently: true }), im = await pic("fr-hall"), k = Math.max(w / 585, h * .86 / 1266), X = w / 2, Y = -h * .16; g.fillStyle = "#050707"; g.fillRect(0, 0, w, h); if (!im) return; g.imageSmoothingQuality = "high"; g.drawImage(im, X - 292 * k, Y, 585 * k, 1266 * k);
+    x = g; g.save(); g.translate(X, Y + 838 * k); g.scale(k, k); await person("guard", 0, 0, 172, "#050808", "#1b2725"); g.restore(); const f = g.createLinearGradient(0, h * .5, 0, h * .66); f.addColorStop(0, "rgba(5,7,7,0)"); f.addColorStop(1, "#050707"); g.fillStyle = f; g.fillRect(0, 0, w, h); dots(g, w, h);
+  }
   /** cv 화면 전체 캔버스. 점 수는 게임 화면과 같게 */
   async function draw(cv, kind, aboard, left, mon) {
-    const big = document.createElement("canvas"); big.width = W * 2; big.height = H * 2; x = big.getContext("2d"); x.scale(2, 2); s = 11; const C0 = document.querySelector("#cv"), L = C0.height > C0.width ? TALL : WIDE, fog = kind === "bad" ? await pic("fog" + L.name) : kind === "stop" && L === WIDE ? await pic("stop-w") : null;
+    const big = document.createElement("canvas"); big.width = W * 2; big.height = H * 2; x = big.getContext("2d"); x.scale(2, 2); s = 11; const C0 = document.querySelector("#cv"), L = C0.height > C0.width ? TALL : WIDE, fog = kind === "bad" ? await pic("fog" + L.name) : kind === "stop" && L === WIDE ? await pic("stop-w") : null; if (kind === "last") return last(cv);
     if (fog) { big.width = C0.width * 2; big.height = C0.height * 2; const F = L.fit(big.width, big.height), u = L.h / 128 * F.k; x.imageSmoothingQuality = "high"; x.drawImage(fog, F.x, F.y, F.w * F.k, F.h * F.k); if (kind === "stop") await jam(F); else x.setTransform(u, 0, 0, u, F.x + L.x * F.k - 320 * u, F.y + L.y * F.k - 172 * u); } else
     if (fog) ; else if (kind === "stop") stuck(); else lobby(kind === "bad");
     if (kind === "good") { const P = [[326, 186, 92], [276, 194, 112], [304, 166, 74], [348, 166, 78], [372, 190, 98]]; for (const i of [2, 3, 0, 4, 1]) if (aboard[i]) await person(aboard[i], ...P[i], "#121a1a", "#a8987e"); }

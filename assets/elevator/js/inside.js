@@ -94,15 +94,19 @@ EV.inside = (function () {
   const seat = (n, size) => { const i = pics["who-" + n] || (pics["who-" + n] = EV.stage.img("w:" + n) || null); return i && i.height ? shot("who-" + n, Math.round(size * i.width / i.height)) : null; };
   const SMALL = { granny: .92, doyun: .94, jogger: .97, walker: .97, nurse: .96 };
   const TALL = .52;                                                          // 뒷줄 주민의 키(화면 높이의 비율)
+  const SIZE = (row) => (row > 0 ? 1.13 : row < 0 ? .97 : 1), FOOT = (row) => (row > 0 ? .935 : row < 0 ? FEET - .05 : FEET);          // 줄마다 크기 · 발 높이
   /** 안쪽 벽 → 주민(뒷줄 먼저). (ox, oy) 만큼 옮겨 그림. scare 겁먹은 정도: 벽 쪽 구석으로 물러나 떪 */
   function rear(r, t, ox, oy) {
     const g = k, h = cv.height, sc = r.scare || 0; g.drawImage(wall, ox, oy);
-    for (const row of [0, 1]) for (const p of r.crowd) if (p.row === row) {
-      const m = seat(p.n, Math.round(h * TALL * (row ? 1.13 : 1) * (SMALL[p.n] || 1))); if (!m) continue; const out = Math.sign(p.x || .01), x = p.x + out * sc * (row ? .09 : .13), idle = Math.round(Math.sin(t * .9 + p.s * 7) * 1.2), jx = sc && !G.soft ? Math.round(Math.sin(t * 41 + p.s * 11) * sc * .9) : 0, y = oy + h * (row ? .935 : FEET);
+    for (const row of [-1, 0, 1]) for (const p of r.crowd) if (p.row === row && !p.gone && p !== r.close) {
+      const m = seat(p.odd ? p.n + "-" + p.odd : p.n, Math.round(h * TALL * SIZE(row) * (SMALL[p.n] || 1))); if (!m) continue; if (r.kind === "odd") slide(p, t); const out = Math.sign(p.x || .01), x = p.x + (p.dx || 0) + (p.odd ? 0 : out * sc * (row > 0 ? .09 : .13)) + (p.shy && !G.soft ? Math.sin(t * 37 + p.s) * .0035 : 0), idle = Math.round(Math.sin(t * .9 + p.s * 7) * 1.2), jx = sc && !G.soft ? Math.round(Math.sin(t * 41 + p.s * 11) * sc * .9) : 0, y = oy + h * FOOT(row);
       g.fillStyle = "rgb(2 3 3/.5)"; g.beginPath(); g.ellipse(ox + W * (.5 + x), y - 2, m.width * .36, 6, 0, 0, 7); g.fill(); g.drawImage(m, Math.round(ox + W * (.5 + x) - m.width / 2 + idle * .5 + jx), Math.round(y - m.height + (idle > 0 ? 1 : 0)));
     }
+    if (r.close) { const p = r.close, m = seat(p.n + "-" + p.odd, Math.round(h * 1.25)); if (m) { g.fillStyle = "rgb(2 3 3/.55)"; g.fillRect(ox, oy, W, h); g.drawImage(m, Math.round(ox + W / 2 - m.width / 2 + (G.soft ? 0 : Math.sin(t * 46) * 1.5)), Math.round(oy + h * .2)); } }          // 코앞에 선 것(js/odd.js)
     if (r.kind === "box" || G.g.parcel) parcelFar(r, ox, oy);
   }
+  /** 밀리는 사람(js/odd.js): 놓으면 제자리로, 끝까지 밀리면 날아감 */
+  function slide(p, t) { if (p.flung) { const e = (t - p.flung.t) / .2; p.dx = p.flung.x + p.flung.dir * 1.3 * e * e; } else if (p.to != null && p.dx) { const d = Math.min(.05, t - (p.was || t)); p.dx += (p.to - p.dx) * Math.min(1, d * 12); if (Math.abs(p.dx) < .002) p.dx = 0; } p.was = t; }
   /** 주민들 발치에 놓인 상자(내려다보기 전) */
   function parcelFar(r, ox, oy) { const w = Math.round(W * .36), m = pics.box && shot("box", w); if (!m) return; const h = Math.round(m.height * .8), x = Math.round(ox + W / 2 - w / 2 + (r.jx || 0)), y = Math.round(oy + cv.height * .985 - h + (r.jy || 0) * .6); k.fillStyle = "rgb(2 3 3/.6)"; k.fillRect(x - 3, Math.round(oy + cv.height * .985) - 5, w + 6, 7); k.drawImage(m, x, y, w, h); }
   /** 지금 태운 주민의 자리. skip 은 따로 그리는 사람(변하는 기사) */
@@ -179,7 +183,7 @@ EV.inside = (function () {
     const S = EV.stage.geo(), door = EV.stage.HW * S.S / D, cx = S.CX / D, fl = S.CY / D + 12, g = k; let z = r.z, a = 1, dy = 0, x = r.x;
     z = .92; x = frontX();
     if (r.thru != null) { const e = (t - r.thru) / .5; z = .92 - .3 * cl(e); dy = 260 * e * e; a = 1 - ss((e - .25) / .6); }
-    const h = door * 2 * 2.05 * z, i = pics.rider, m0 = shot("rider", Math.max(8, Math.round(h * i.width / i.height / 3) * 3)), m = m0; g.save();
+    const h = door * 2 * 2.05 * z, pic = r.pic || "rider", i = pics[pic], m0 = shot(pic, Math.max(8, Math.round(h * i.width / i.height / 3) * 3)), m = m0; g.save();
     if (r.thru != null) { const o = EV.stage.st.door * door; g.beginPath(); g.rect(Math.round(cx - o), 0, Math.round(o * 2), S.CY / D); g.clip(); g.fillStyle = "#020303"; g.fillRect(0, 0, W, cv.height); } else { g.fillStyle = "rgb(0 0 0/.55)"; g.beginPath(); g.ellipse(cx + x, fl, m.width * .34, 7, 0, 0, 7); g.fill(); }
     g.drawImage(m, Math.round(cx + x - m.width / 2), Math.round(fl + dy - m.height)); if (a < 1) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgb(2 3 3 / ${1 - a})`; g.fillRect(0, 0, W, cv.height); } g.restore();
   }
@@ -301,7 +305,7 @@ EV.inside = (function () {
         if (low && look > 0) { if (r.dark) { k.fillStyle = "#020303"; k.fillRect(0, 0, W, h); } else parcel(r, t); }
       }
     }
-    if (r.kind === "rider" && r.swept && pics.rider && st.cab) man(r, t);
+    if ((r.kind === "rider" || r.kind === "odd") && r.swept && pics[r.pic || "rider"] && st.cab) man(r, t);
   }
   /* ---------- 손 ---------- */
   function bind(o) {
@@ -313,7 +317,7 @@ EV.inside = (function () {
     cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || r.kind !== "box" || !r.live || G.paused) return; if (r.step === "tape") { rub.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch (x) {} } else send("ibox", inbox(e)); });
     cv.addEventListener("pointermove", (e) => { const r = run, a = rub.get(e.pointerId); if (!a || !r || r.step !== "tape" || !r.live || G.paused) return; const l = Math.hypot(e.clientX - a[0], e.clientY - a[1]) / D / (W * BW); if (l < .04) return; rub.set(e.pointerId, [e.clientX, e.clientY]); send("irub", +l.toFixed(3)); });
     for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => rub.delete(e.pointerId));
-    cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || r.kind === "box" || !r.live || G.paused || id != null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; if (r.kind === "hatch") { id = null; send("ibox", [+(x0 / D / W).toFixed(2), +(y0 / D / cv.height).toFixed(2)]); } });
+    cv.addEventListener("pointerdown", (e) => { const r = run; if (!r || r.kind === "box" || r.kind === "odd" || !r.live || G.paused || id != null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; if (r.kind === "hatch") { id = null; send("ibox", [+(x0 / D / W).toFixed(2), +(y0 / D / cv.height).toFixed(2)]); } });
     cv.addEventListener("pointermove", (e) => { const r = run; if (e.pointerId !== id || !r || !r.live || G.paused) return; if (Math.hypot(e.clientX - x0, e.clientY - y0) > T.rider.swipe) { id = null; send("ipush", Math.sign(e.clientX - x0) || 1); } });
     for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; });
   }
@@ -330,5 +334,13 @@ EV.inside = (function () {
     else if (n === "irub" && r.kind === "box" && r.step === "tape") { r.rub++; if (r.rub % 3 === 1) { (r.rub === 1 && box2("tear")) || snd("pull"); const S = spot(r); if (r.rub === 1) EV.cue.poke((S.x + .5 * S.w) * D, (S.y + .5 * S.w) * D); } r.tape = Math.min(1, r.tape + v / T.box.rub); }
     return true;
   }
-  return { box, spare, haunt, get still() { return still; }, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
+  /* 이상해진 사람 골라내기(js/odd.js)가 같이 쓰는 안쪽 장면 */
+  const kit = {
+    face, end, snd, get run() { return run; }, get turned() { return !!run && turn > .5; }, set turn(v) { turn = v; }, set way(v) { way = v; }, hide() { cv.hidden = true; },
+    start(r) { run = r; turn = 0; fit(); cv.hidden = false; for (const p of r.crowd) pics["who-" + p.n] = pics["who-" + p.n] || EV.stage.img("w:" + p.n) || null; return r; },
+    async who(n) { return pics["who-" + n] || (pics["who-" + n] = await get("../who/" + n)); },
+    /** 누른 자리에 선 사람. 앞줄 먼저, 겹치면 가운데가 가까운 쪽 */
+    hit(cx, cy) { const X = cx / D, Y = cy / D, h = cv.height; for (const row of [1, 0, -1]) { const c = run.crowd.filter((p) => p.row === row && !p.gone).map((p) => { const H0 = h * TALL * SIZE(row) * (SMALL[p.n] || 1), y = h * FOOT(row); return [p, Math.abs(X - W * (.5 + p.x)), Y > y - H0 && Y < y, H0 * .2]; }).filter((q) => q[2] && q[1] < q[3]).sort((a, b) => a[1] - b[1]); if (c.length) return c[0][0]; } return null; },
+  };
+  return { kit, box, spare, haunt, get still() { return still; }, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
 })();
