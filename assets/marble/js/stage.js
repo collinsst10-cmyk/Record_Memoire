@@ -28,11 +28,22 @@
   }
   const nap = (ms) => new Promise((k) => setTimeout(k, ms));
   // 구름은 무슨 일이 있어도 걷힘(사용자 2027-01-01 「이렇게 로딩이 멈추는 이유는 뭐야?」: swap 이나 움직임에서 오류가 나면 구름만 남았음). 화면은 꼭 한 번 바꾸고, 오류는 구름이 걷힌 뒤에 부른 쪽(app.js)으로 넘김
+  // 어디서 얼마나 멈췄는지 이 기기에 적어 둠(아이폰에서만 생겨 여기서는 못 봄): 3초 넘게 걸리거나, 걷히기 전에 앱이 닫혔으면 화면에 한 줄로 알림(cm:slow → app.js)
+  const NOTE = "cm.sky", note = (v) => { try { if (v) localStorage.setItem(NOTE, v); else localStorage.removeItem(NOTE); } catch (e) {} };
+  let step = "", stepT = 0, took = []; const mark = (s) => { const t = performance.now(); if (step) took.push([step, t - stepT]); step = s; stepT = t; note(s); };
+  X.stuck = () => { let v = null; try { v = localStorage.getItem(NOTE); } catch (e) {} note(null); return v; };
   async function pass(swap, dir) {
+    took = []; step = ""; mark("구름 모으기");
+    try { await cover(async () => { mark("판 바꾸기"); await swap(); mark("처음 그리기"); }, dir); }
+    finally { mark(""); note(null); const all = took.reduce((n, x) => n + x[1], 0), top = took.slice().sort((a, b) => b[1] - a[1])[0]; if (all > 3000 && !D.hidden) dispatchEvent(new CustomEvent("cm:slow", { detail: `${top[0]} ${(top[1] / 1000).toFixed(1)}초` })); }
+  }
+  async function cover(swap, dir) {
     let did = false, bad = null; const old = [...D.querySelectorAll(".sky, .fog")], turn = async () => { did = true; try { await Promise.race([swap(), nap(6000)]); } catch (e) { bad = e; } };
     try { await sweep(turn, dir); } catch (e) { console.error("구름", e); D.querySelectorAll(".sky, .fog").forEach((x) => { if (!old.includes(x)) x.remove(); }); if (!did) await turn(); }
     if (bad) throw bad;
   }
+  // 판을 두 장면 그릴 때까지 구름을 그대로 둠(무거운 첫 그림이 걷히는 움직임과 겹치지 않게). 길어도 0.6초
+  const settled = () => Promise.race([nap(600), new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))]);
   async function sweep(swap, dir) {
     if (D.hidden) return void (await swap());
     if (off()) { const f = add("fog"); f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: "both" }); await nap(140); await swap(); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); await nap(120); setTimeout(() => f.remove(), 100); return; }
@@ -43,7 +54,7 @@
     const to = (i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; return up ? `translate(${dx * .6}vw, 135vh) scale(1.25)` : `translate(${dx * 2.4 + Math.sign(dx || 1) * 45}vw, ${dy * 1.5}vh) scale(2.1)`; };
     cl.forEach((c, i) => c.animate([{ transform: from(i), opacity: .5 }, { transform: "none", opacity: 1 }], { duration: IN - i * 22, delay: i * 22, easing: "cubic-bezier(.3, .1, .3, 1)", fill: "both" }));
     fog.animate([{ opacity: 0 }, { opacity: .25, offset: .45 }, { opacity: 1 }], { duration: IN, fill: "both" });
-    await nap(IN + 20); await swap(); await nap(60);
+    await nap(IN + 20); await swap(); await nap(60); await settled(); mark("구름 걷기");
     cl.forEach((c, i) => c.animate([{ transform: "none", opacity: 1 }, { transform: to(i), opacity: up ? 1 : 0 }], { duration: OUT - 60 + i * 10, easing: "cubic-bezier(.5, 0, .75, .5)", fill: "both" }));
     fog.animate([{ opacity: 1 }, { opacity: .3, offset: .45 }, { opacity: 0 }], { duration: OUT * .8, fill: "both" }); w.style.pointerEvents = "none";
     const see = D.getElementById("layer"), hero = up && !see.hidden ? see.querySelector(".vic") : cv; // 내려가면 판이 다가오고, 올라가면 승리 화면이 자리 잡음
