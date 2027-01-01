@@ -169,6 +169,7 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 함께 하기: 둘 다 눌러야 움직이고, 고개를 들었을 때 하나라도 누르고 있으면 들킴. 누름은 `EV.duo.send("sneak")`
 - 옆문이 양쪽에 있는 복도(`EASY.sneakHalls`)에만. 첫 판은 20층, 두 번째 판부터는 mixed() 가 밤 운동 주민이 혼자 오는 층에 둠
 
+- 승강기 안 이벤트는 다섯 가지: hatch 천장 뚜껑(두드리기) · box 택배 상자(누르기 · 두드리기 · 긋기) · rider 태운 사람이 변함(밀기, 누가 변하는지는 `TURN2`) · creep 천장에서 내려온 것(좌우로 흔들기) · wall 모두 벽을 봄(막을 것 없음). 한 판의 수는 난이도의 `inside`, wall 은 따로 40%. 지난 판의 종류는 뒤로 밀림(`ev.inside`). 절반 남짓은 멈추지 않고 내려가면서 일어남(game.js 의 `roll`, 뒤를 보는 동안만 창밖 시간을 미룸). 두 층 이상의 길은 `trip` · `passby` 가 빈 곳만. 상자는 화면에 늘 하나(`carton` 을 발치에서 이어 키움)
 - `js/inside.js` 승강기 안 이벤트(천장 뚜껑 끌어내려 닫기 · 변한 사람 밀쳐 내기). 층 사이에서만, 자리는 data.js `EASY.inside.at`, 그림 `img/inside/`(천장은 `scripts/elevator/inside.py` 로 구움)가 없으면 안 나옴. 로컬 확인 `EV.debug.inside("hatch")`
 ## 생명력과 몰아내기(`js/fight.js`, 값 `data.js` 의 `EASY.fight` · `EASY.miss`)
 - 덮친 것은 두드려 밀어냄(`game.js` 의 `fight()`). 밀어내도 한 칸이 줄고, 못 밀어내거나 세 번째로 덮치면 끝. 떼는 바로 끝. 제때 닫으면 줄지 않고, 두고 온 주민은 결말에만 영향
