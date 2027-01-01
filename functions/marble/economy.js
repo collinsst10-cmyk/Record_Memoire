@@ -106,8 +106,8 @@
     items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],
       gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5 }, max: 2, full: 300, rounds: 3,
       take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [200, 4] /* 「한텐구 그래도 나름 상현인데, 상향하자」 2027-01-02(그 전 100 = 5,000원) */ },
-    // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
-    play: { list: ["kiwa", "duel", "homer", "punch"], goals: { QUICK: 5, HALF: 6, STANDARD: 7, LONG: 7, UNLIMITED: 7 } /* 게임 시간마다 모을 구슬(modes 의 이름). 「구슬 모으는건 게임 시간에 따라 모으는 갯수가 달라야할듯」 「게임해보고 게임시간에 맞는 최적의 수를 찾아봐」 2027-01-02, 컴퓨터 대전 200판씩 */, goal: 7 /* 시간을 모를 때. 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01 */, sec: 20 },
+    // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 나올 수 있는 놀이(js/games.js, 저절로 뽑힘) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
+    play: { list: ["kiwa", "duel", "homer", "punch"], goals: { QUICK: 5, HALF: 6, STANDARD: 7, LONG: 7, UNLIMITED: 7 } /* 게임 시간마다 모을 구슬(modes 의 이름). 「구슬 모으는건 게임 시간에 따라 모으는 갯수가 달라야할듯」 「게임해보고 게임시간에 맞는 최적의 수를 찾아봐」 2027-01-02, 컴퓨터 대전 200판씩 */, goal: 7 /* 시간을 모를 때. 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01 */, sec: 28 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
