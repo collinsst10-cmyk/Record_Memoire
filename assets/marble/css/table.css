@@ -3,12 +3,12 @@
 body.is-play #board { background: none; }
 
 /* 현황판: 땅 개수를 빼고(땅은 카드 더미로 보임) 폭 · 높이를 줄임 */
-.hp__p { width: 12em; height: 4.7em; } .is-l .hp__p { padding: 0 .9em 0 3.1em; } .is-r .hp__p { padding: 0 3.1em 0 .9em; } .hp__o { width: 5.2em; height: 5.2em; }
-.hp__m { font-size: 1.62em; } .hp:has(.hp__g:not([hidden])) .hp__p { height: 5.1em; padding-bottom: .6em; }
+.hp__p { width: 12em; height: 5.3em; } .is-l .hp__p { padding: 0 .9em .6em 3.1em; } .is-r .hp__p { padding: 0 3.1em .6em .9em; } .hp__o { width: 5.2em; height: 5.2em; }
+.hp__m { font-size: 1.62em; } .hp:has(.hp__g:not([hidden])) .hp__p { height: 5.6em; padding-bottom: .8em; }
 /* 차례 이름표: 돈더미를 가리지 않게 현황판 안쪽 끝에 걸침 */
-.hp .hp__s, .hp.is-near .hp__s { top: calc(100% - .7em) !important; bottom: auto !important; z-index: 3; } .is-l .hp__s { left: auto; right: .9em; flex-direction: row-reverse; } .is-r .hp__s { right: auto; left: .9em; flex-direction: row; }
+.hp .hp__s, .hp.is-near .hp__s { top: calc(100% - .6em) !important; bottom: auto !important; z-index: 3; } .is-l .hp__s { left: auto; right: .9em; flex-direction: row-reverse; } .is-r .hp__s { right: auto; left: .9em; flex-direction: row; }
 .hp--bl .hp__v, .hp--br .hp__v { bottom: 5.9em; }
-.hp--bl .hp__u, .hp--br .hp__u { bottom: calc(4.7em / 1.75 + .25em); }
+.hp--bl .hp__u, .hp--br .hp__u { bottom: calc(5.3em / 1.75 + .25em); }
 
 /* 진행 글: 왼쪽 위 현황판과 게임판 사이(오른쪽 아래는 돈더미 자리) */
 #hud #log, body:has(.hp--br) #hud #log { --lx: calc(var(--sl) * .42 + var(--hx, 14px) + var(--hp, 1em) * 15.4); left: var(--lx); right: auto; top: calc(var(--st) + var(--hy, 14px)); bottom: auto; width: calc(50vw - 60px - var(--lx)); max-width: 21em; }

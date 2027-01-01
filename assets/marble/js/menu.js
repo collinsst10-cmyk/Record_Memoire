@@ -29,12 +29,12 @@
   function html(o) {
     const p = o.pref, s = CM.sound.on;
     return `<article class="set sm" data-gfx-on data-page="main"${s ? "" : " data-mute"}>
-<section class="sm__p sm__p--main"><header class="sm__h"><h2>메뉴</h2>${o.code ? `<p>방 <b>${o.code}</b></p>` : ""}${close}</header>
+<section class="sm__p sm__p--main"><header class="sm__h"><h2>설정</h2>${o.code ? `<p>방 <b>${o.code}</b></p>` : ""}${close}</header>
 <div class="sm__q">${knob({ at: `id="oSnd" data-snd aria-pressed="${s}"`, icon: I.on + I.off, name: "소리", now: loud() })}${knob({ at: `data-go="sound"`, icon: I.vol, name: "음량", now: "조절" })}${knob({ at: `data-pace aria-pressed="${p.speed > 1}"`, icon: I.go1 + I.go2, name: "빠르기", now: pace(p.speed) })}${knob({ at: `data-go="log"`, icon: I.log, name: "지난 일", now: "보기" })}${voice()}</div>
 <div class="sm__l">${line(I.cine, "연출", `data-seg="cine"`, [["all", "모두"], ["short", "짧게"], ["off", "끄기"]], p.cine)}${line(I.cam, "화면 따라가기", `data-seg="cam"`, [["all", "모두"], ["mine", "내 차례만"], ["off", "끄기"]], p.cam)}${line(I.gfx, "그래픽", "data-gfx", [["low", "낮음"], ["std", "보통"], ["high", "높음"]], gfx())}</div>
 <footer class="sm__f">${o.live && o.room ? `<button id="oStop"><span>그만두자고 묻기</span></button>` : ""}${o.live ? `<button id="oOut" class="sm__out">${I.out}<span>${o.room ? "기권하고 나가기" : "이 판 끝내기"}</span></button>` : ""}</footer></section>
-<section class="sm__p sm__p--sound" inert><header class="sm__h"><button class="ib sm__x" data-go="main" aria-label="메뉴로 돌아가기">${I.back}</button><h2>음량</h2><button class="sm__m" data-snd aria-pressed="${s}" aria-label="소리 켜고 끄기">${I.on + I.off}<span>${loud()}</span></button>${close}</header><div class="sm__v">${CM.soundUI.rows()}</div></section>
-<section class="sm__p sm__p--log" inert><header class="sm__h"><button class="ib sm__x" data-go="main" aria-label="메뉴로 돌아가기">${I.back}</button><h2>지난 일</h2>${close}</header>${past(o.log)}</section></article>`;
+<section class="sm__p sm__p--sound" inert><header class="sm__h"><button class="ib sm__x" data-go="main" aria-label="설정으로 돌아가기">${I.back}</button><h2>음량</h2><button class="sm__m" data-snd aria-pressed="${s}" aria-label="소리 켜고 끄기">${I.on + I.off}<span>${loud()}</span></button>${close}</header><div class="sm__v">${CM.soundUI.rows()}</div></section>
+<section class="sm__p sm__p--log" inert><header class="sm__h"><button class="ib sm__x" data-go="main" aria-label="설정으로 돌아가기">${I.back}</button><h2>지난 일</h2>${close}</header>${past(o.log)}</section></article>`;
   }
   function bind(layer, o) {
     const el = layer.querySelector(".sm"), all = (q) => el.querySelectorAll(q), bars = () => all("[data-vol]").forEach((i) => { i.disabled = !CM.sound.on; });

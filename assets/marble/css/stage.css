@@ -1,5 +1,6 @@
 /* CREW MARBLE — 무대: 구름 지나기 · 시선 · 큰 장면 · 첫 로딩. 움직임은 js/stage.js 와 한 쌍 */
 #board { transition: filter .25s, transform .5s cubic-bezier(.2, .85, .25, 1); transform-origin: 0 0; } #board.is-cam { transition: filter .25s; will-change: transform; }
+#hud #sea { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 0; transition: transform .5s cubic-bezier(.2, .85, .25, 1), opacity .25s; } .is-cam #hud #sea { transition: opacity .25s; will-change: transform; } .is-look #sea { opacity: .35; }
 /* 말을 따라가는 동안: 판에 붙어 보이던 명패 · 숫자는 잠깐 비킴 */
 #mid .sum { transition: opacity .25s; } .is-cam #pot { opacity: 0 !important; } .is-cam #mid .sum { opacity: 0; }
 /* 구름 지나기 */
@@ -22,6 +23,6 @@
 .boot__f img { position: absolute; left: calc(var(--p, 0) * 100%); top: 50%; width: 58px; translate: -50% -58%; filter: drop-shadow(0 5px 5px #0c223f66); transition: left .35s; animation: bobp 1.3s ease-in-out infinite; } @keyframes bobp { 50% { margin-top: -5px; rotate: -3deg; } } .boot b { color: #fff; text-shadow: 0 1px 4px #050f22, 0 0 10px #0b2a50; }
 .boot.is-loop .boot__f { overflow: hidden; } .boot.is-loop .boot__f img { animation: loopp 1.9s linear infinite; } @keyframes loopp { from { left: -14%; } to { left: 114%; } } .boot.is-loop .boot__f i { left: 0; right: 0; background: #ffffff66; }
 #layer.is-end .end { animation: fade .2s .5s cubic-bezier(.2, 1.1, .35, 1) both; } #layer.is-end .end__r > div { animation: rise .35s calc(1.95s + var(--k, 0) * .12s) both; } #layer.is-end .end__r > div:nth-child(2) { --k: 1; } #layer.is-end .end__r > div:nth-child(3) { --k: 2; } #layer.is-end .end__r > div:nth-child(4) { --k: 3; } #layer.is-end > .vic { animation: none; } 
-@media (prefers-reduced-motion: reduce) { .boot__f img, .mtitle, .lit i, .lit b, #layer.is-end .end, #layer.is-end .end__r > div { animation: none; } #board { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .boot__f img, .mtitle, .lit i, .lit b, #layer.is-end .end, #layer.is-end .end__r > div { animation: none; } #board, #hud #sea { transition: none; } }
 /* 바꿔 끼우는 로고 그림(js/assets.js 의 WORDS) */
 .logo .word { height: 2.3em; max-width: 86vw; object-fit: contain; } .logo.is-art { filter: drop-shadow(0 .1em .16em #050f2288); }
