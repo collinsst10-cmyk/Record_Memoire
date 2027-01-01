@@ -46,7 +46,7 @@
     vsleep: ["엔무", "스르르 잠들기!"], vleech: ["규타로", "야금야금 빼앗기!"], vban: ["다키", "꽁꽁 묶기!"], vrain: ["한텐구", "모두 내놔!"], vwipe: ["코쿠시보", "싹둑 없애기!"],
   };
   const ART = []; // 무기와 효과 그림이 오면 items/{아이템}.webp(정사각형 · 투명 바탕)로 넣고 여기에 이름을 적음 → 뽑는 장면 · 가방 · 쓰는 창이 그림으로 바뀜
-  const gold = (id) => I.gold.includes(id), evil = (id) => id[0] === "v", name = (id) => HERO[id][0], who = (id) => `${evil(id) ? "빌런 " : ""}${name(id)}`, icon = (id) => `<i class="im${ART.includes(id) ? " is-art" : ""}" style="--i:${ITEMS[id][2]}">${ART.includes(id) ? `<img src="items/${id}.webp?v=1" alt="">` : ITEMS[id][3]}</i>`;
+  const art = (id) => `items/${id}.webp?v=1`, gold = (id) => I.gold.includes(id), evil = (id) => id[0] === "v", name = (id) => HERO[id][0], who = (id) => `${evil(id) ? "빌런 " : ""}${name(id)}`, icon = (id) => `<i class="im${ART.includes(id) ? " is-art" : ""}" style="--i:${ITEMS[id][2]}">${ART.includes(id) ? `<img src="${art(id)}" alt="">` : ITEMS[id][3]}</i>`;
 
   /* 어시장: 둘 중 하나 */
   function market(s) {
@@ -86,5 +86,5 @@
   const twice = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("twice")} · 주사위 골라 가기</small><h2>어느 쪽으로 갈까요?</h2></header><div class="tw__c">${q.see.map((d, k) => { const n = s.players[s.turn].web ? Math.ceil((d[0] + d[1]) * I.web) : d[0] + d[1]; return `<button data-twice="${k}"><span>${die(d[0])}${die(d[1])}</span><b>${n}칸</b><small>${esc(G.place((s.players[s.turn].pos + n) % G.N).name)}${d[0] === d[1] ? " · 더블" : ""}</small></button>`; }).join("")}</div></article>`;
   /* 오바나이: 앞뒤 한 칸 가운데 하나. 그 칸에서 낼 통행료도 보여 줌 */
   const dodge = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("slip")} · 통행료 피해 가기</small><h2>어느 쪽으로 빠져나갈까요?</h2></header><div class="tw__c">${(q.slip > 1 ? [-1, 1] : [1]).map((by) => { const t = (s.players[s.turn].pos + by + G.N) % G.N, o = s.own[t], foe = o && G.teamOf(s, o.o) !== G.teamOf(s, s.turn); return `<button data-dodge="${by}"><b>${by < 0 ? "뒤로" : "앞으로"} 한 칸</b><small>${esc(G.place(t).name)}</small><small class="${foe ? "is-foe" : ""}">${foe ? `통행료 ${M(G.fare(s, t, s.turn))}` : "통행료 없음"}</small></button>`; }).join("")}</div><button class="bt" data-dodge="0" data-back="1">돌아가기</button></article>`;
-  CM.stall = { ITEMS, HERO, ART, gold, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, use, make, twice, dodge };
+  CM.stall = { ITEMS, HERO, ART, art, gold, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, use, make, twice, dodge };
 })(globalThis);

@@ -42,19 +42,19 @@
   }
   let quit = null;
   function summon(o) {
-    if (quit) quit(); const SL = CM.stall, id = o.id, bad = SL.evil(id), gold = SL.gold(id), [kind, c, d, cue] = FX[id], it = SL.ITEMS[id], [name, say] = SL.HERO[id], rate = o.rate || 1, still = root.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (quit) quit(); const SL = CM.stall, id = o.id, bad = SL.evil(id), gold = SL.gold(id), pic = SL.ART.includes(id), [kind, c, d, cue] = FX[id], it = SL.ITEMS[id], [name, say] = SL.HERO[id], rate = o.rate || 1, still = root.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const A = o.use || o.cut || still ? 0 : gold ? 1050 : 640, B = A + (o.use ? 800 : gold ? 1300 : 1000), T = A + (o.use ? 1250 : o.cut ? 1500 : 1950) + (gold ? (o.use ? 250 : 500) : 0), snd = o.snd || (() => {}), esc = CM.cards.esc, el = document.createElement("div"); // A 쪼개짐 · B 효과 끝 · T 끝
-    el.className = `sm${bad ? " is-bad" : ""}${gold ? " is-gold" : ""}${o.use ? " is-use" : ""}${still ? " is-still" : ""}`; el.style.cssText = `--c:${c};--d:${d};--r:${rate};--at:${(A + (o.use ? 120 : 230)) / rate}ms`; el.setAttribute("role", "status");
-    el.innerHTML = `<canvas></canvas><div class="sm__t"><small>${o.use ? (bad ? "빌런의 공격" : "") : bad ? "빌런 등장" : gold ? "황금 캡슐!" : "캡슐 등장"}${o.who ? `${bad || !o.use ? " · " : ""}${esc(o.who)}` : ""}</small>${SL.ART.includes(id) ? SL.icon(id) : ""}<strong style="--n:${name.length}">${name}</strong><em>${say}</em><p>${o.use ? o.sub || it[0] : it[1]}</p></div>`; document.body.append(el);
+    el.className = `sm${bad ? " is-bad" : ""}${gold ? " is-gold" : ""}${o.use ? " is-use" : ""}${still ? " is-still" : ""}${pic ? " is-pic" : ""}`; el.style.cssText = `--c:${c};--d:${d};--r:${rate};--at:${(A + (o.use ? 120 : 230)) / rate}ms`; el.setAttribute("role", "status");
+    el.innerHTML = `<canvas></canvas>${pic ? `<img class="sm__i" src="${SL.art(id)}" alt="">` : ""}<div class="sm__t"><small>${o.use ? (bad ? "빌런의 공격" : "") : bad ? "빌런 등장" : gold ? "황금 캡슐!" : "캡슐 등장"}${o.who ? `${bad || !o.use ? " · " : ""}${esc(o.who)}` : ""}</small><strong style="--n:${name.length}">${name}</strong><em>${say}</em><p>${o.use ? o.sub || it[0] : it[1]}</p></div>`; document.body.append(el);
     const cv = el.firstChild, q = cv.getContext("2d"), k = Math.min(1.5, root.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight, g = h / 100, r = Array.from({ length: 60 }, (_, i) => { const v = Math.sin((i + 1) * 127.1 + id.length * 31.7) * 43758.5453; return v - Math.floor(v); }); cv.width = w * k; cv.height = h * k;
     return new Promise((done) => {
       const t0 = performance.now(), heard = {}, cueAt = (t, n, v, p) => { if (now >= t && !heard[t + n]) { heard[t + n] = 1; snd(n, v, p); } }; let now = 0, over = false;
       const end = () => { if (over) return; over = true; quit = null; el.classList.add("is-off"); setTimeout(() => el.remove(), 180); done(); }; quit = end; el.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); end(); });
       (function frame() {
         if (over) return; now = (performance.now() - t0) * rate; if (now >= T) return end();
-        q.setTransform(k, 0, 0, k, 0, 0); q.globalAlpha = 1; q.clearRect(0, 0, w, h); const cx = w / 2, cy = h * .5;
-        if (bad) { const u = out((now - A * .5) / 800), R = 25 * g, y = h * (1.2 - .86 * u); q.globalAlpha = .28; q.fillStyle = "#ff2a3f"; for (const z of [1.9, 1.45]) { q.beginPath(); q.arc(cx, y, R * z, 0, TAU); q.fill(); } q.globalAlpha = 1; q.fillStyle = "#c3122b"; q.beginPath(); q.arc(cx, y, R, 0, TAU); q.fill(); q.fillStyle = "#8d0b20"; for (const [a, b, z] of [[-.35, -.2, .2], [.3, .25, .26], [.1, -.5, .12], [-.3, .45, .14]]) { q.beginPath(); q.arc(cx + a * R, y + b * R, z * R, 0, TAU); q.fill(); } }
-        if (gold && now >= A) { const R = Math.hypot(w, h) * .6, u = out((now - A) / 500); for (let i = 0; i < 16; i++) { const a = TAU * i / 16 + now / 2600, z = TAU / 64; q.globalAlpha = .3 * u; q.fillStyle = i % 2 ? "#ffd24a" : "#fff1b8"; q.beginPath(); q.moveTo(cx, cy); q.lineTo(cx + Math.cos(a - z) * R * u, cy + Math.sin(a - z) * R * u); q.lineTo(cx + Math.cos(a + z) * R * u, cy + Math.sin(a + z) * R * u); q.fill(); } }
+        q.setTransform(k, 0, 0, k, 0, 0); q.globalAlpha = 1; q.clearRect(0, 0, w, h); const cx = pic ? w * .27 : w / 2, cy = h * .5;
+        if (bad) { const u = out((now - A * .5) / 800), R = 25 * g, y = h * (1.2 - .86 * u); q.globalAlpha = .28; q.fillStyle = "#ff2a3f"; for (const z of [1.9, 1.45]) { q.beginPath(); q.arc(w / 2, y, R * z, 0, TAU); q.fill(); } q.globalAlpha = 1; q.fillStyle = "#c3122b"; q.beginPath(); q.arc(w / 2, y, R, 0, TAU); q.fill(); q.fillStyle = "#8d0b20"; for (const [a, b, z] of [[-.35, -.2, .2], [.3, .25, .26], [.1, -.5, .12], [-.3, .45, .14]]) { q.beginPath(); q.arc(w / 2 + a * R, y + b * R, z * R, 0, TAU); q.fill(); } }
+        if (gold && now >= A) { const R = Math.hypot(w, h) * (pic ? .9 : .6), u = out((now - A) / 500); for (let i = 0; i < 16; i++) { const a = TAU * i / 16 + now / 2600, z = TAU / 64; q.globalAlpha = .3 * u; q.fillStyle = i % 2 ? "#ffd24a" : "#fff1b8"; q.beginPath(); q.moveTo(cx, cy); q.lineTo(cx + Math.cos(a - z) * R * u, cy + Math.sin(a - z) * R * u); q.lineTo(cx + Math.cos(a + z) * R * u, cy + Math.sin(a + z) * R * u); q.fill(); } }
         if (!still) {
           if (A) {
             cueAt(0, bad ? "omen" : "press", .5); cueAt(300, "press", .5, 1.2); cueAt(A - 20, "pop", .7);
@@ -70,5 +70,7 @@
       })();
     });
   }
-  CM.summon = summon; CM.summonFx = FX;
+  // 그림이 늦게 뜨지 않게: 뽑기 기계가 열릴 때 한 번 미리 받아 둠
+  let got = false; const warm = () => { if (got) return; got = true; CM.stall.ART.forEach((id) => { new Image().src = CM.stall.art(id); }); };
+  CM.summon = summon; CM.summonWarm = warm; CM.summonFx = FX;
 })(globalThis);
