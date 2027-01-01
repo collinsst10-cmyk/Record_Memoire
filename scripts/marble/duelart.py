@@ -6,12 +6,13 @@ from PIL import Image
 from scipy import ndimage as nd
 import seatart as S
 def wear(c, a): # 겉옷: seatart 의 색 고르기 그대로, 칼에 가려 떨어진 소매 · 옷자락 조각(목 아래)도 함께
-    h, s, v = [x / 255 for x in np.moveaxis(np.asarray(Image.fromarray(a[..., :3]).convert('HSV'), float), -1, 0)]; on = a[..., 3] > 8; core, soft = S.WEAR['club/' + c]
+    h, s, v = [x / 255 for x in np.moveaxis(np.asarray(Image.fromarray(a[..., :3]).convert('HSV'), float), -1, 0)]; on = a[..., 3] > 40; lab, _ = nd.label(on); size = np.bincount(lab.ravel()); size[0] = 0; on = lab == size.argmax(); core, soft = S.WEAR['club/' + c]
     if c == "architect": soft = (*soft[:3], .40)  # 머리끝의 청록은 옷이 아님
     m = S.tidy(nd.binary_propagation(nd.binary_opening(S.pick(h, s, v, core) & on), mask=S.pick(h, s, v, soft) & on), 40); lab, n = nd.label(m); size = np.bincount(lab.ravel()); size[0] = 0; big = size >= size.max() * .035; ys = np.where(big[lab])[0]
     for i, b in enumerate(nd.find_objects(lab), 1):
         if not big[i] and size[i] > 40 and b[0].start > ys.min() + (ys.max() - ys.min()) * .2: big[i] = True
     return big[lab]
+FLIP = ['fortuneteller']  # 칼을 반대쪽에 든 그림: 여덟 모두 칼이 그림의 왼쪽(화면에서는 뒤집어 오른쪽)에 오게
 src, key, *names = sys.argv[1:]; out = 'assets/marble/play/duel/'; tmp = tempfile.mkdtemp(); os.makedirs(out, exist_ok=True)
 for c in names or [k[5:] for k in S.WEAR if k.startswith('club/')]:
     f = f'{src}/duel-{c}.png'
@@ -25,6 +26,7 @@ for c in names or [k[5:] for k in S.WEAR if k.startswith('club/')]:
         mx = (np.median(xs[ys > y1 - (y1 - y0) * .1]) if pose == 'ready' else (x0 + x1) / 2)
         if pose == 'ready': feet = xs[ys > y1 - (y1 - y0) * .1]; mx = (feet.min() + feet.max()) / 2
         r = int(max(mx - x0, x1 - mx)) + 4; cv = Image.new('RGBA', (2 * r, y1 - y0)); cv.paste(Image.fromarray(part[y0:y1, x0:x1]), (int(x0 - mx + r), 0)); cv = cv.resize((round(2 * r * k), round((y1 - y0) * k)), Image.LANCZOS)
+        if c in FLIP: cv = cv.transpose(Image.FLIP_LEFT_RIGHT)
         b = np.asarray(cv); ms = [wear(c, b)]
         for s, seat in enumerate(S.SEATS): S.dye(b, ms, seat).save(f'{out}{c}-{pose}-{s}.webp', quality=84, method=6)
         print(c, pose, cv.size)
