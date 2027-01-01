@@ -7,6 +7,7 @@ from scipy import ndimage as nd
 import seatart as S
 def wear(c, a): # 겉옷: seatart 의 색 고르기 그대로, 칼에 가려 떨어진 소매 · 옷자락 조각(목 아래)도 함께
     h, s, v = [x / 255 for x in np.moveaxis(np.asarray(Image.fromarray(a[..., :3]).convert('HSV'), float), -1, 0)]; on = a[..., 3] > 8; core, soft = S.WEAR['club/' + c]
+    if c == "architect": soft = (*soft[:3], .40)  # 머리끝의 청록은 옷이 아님
     m = S.tidy(nd.binary_propagation(nd.binary_opening(S.pick(h, s, v, core) & on), mask=S.pick(h, s, v, soft) & on), 40); lab, n = nd.label(m); size = np.bincount(lab.ravel()); size[0] = 0; big = size >= size.max() * .035; ys = np.where(big[lab])[0]
     for i, b in enumerate(nd.find_objects(lab), 1):
         if not big[i] and size[i] > 40 and b[0].start > ys.min() + (ys.max() - ys.min()) * .2: big[i] = True
@@ -15,7 +16,7 @@ src, key, *names = sys.argv[1:]; out = 'assets/marble/play/duel/'; tmp = tempfil
 for c in names or [k[5:] for k in S.WEAR if k.startswith('club/')]:
     f = f'{src}/duel-{c}.png'
     if not os.path.exists(f): continue
-    subprocess.run([sys.executable, key, f, f'{tmp}/a.webp', os.environ.get('BG', 'green'), '2496'], check=True, stdout=subprocess.DEVNULL); im = Image.open(f'{tmp}/a.webp').convert('RGBA'); a = np.asarray(im).copy(); on = a[..., 3] > 40
+    subprocess.run([sys.executable, key, f, f'{tmp}/a.webp', 'pink' if np.ptp(Image.open(f).convert('RGB').getpixel((9, 999))) and Image.open(f).convert('RGB').getpixel((9, 999))[0] > 150 else 'green', '2496'], check=True, stdout=subprocess.DEVNULL); im = Image.open(f'{tmp}/a.webp').convert('RGBA'); a = np.asarray(im).copy(); on = a[..., 3] > 40
     col = on.sum(0); W = a.shape[1]; mid = range(int(W * .36), int(W * .64)); cut = min(mid, key=lambda x: (col[max(0, x - 12):x + 12].sum(), abs(x - W / 2)))
     k = None
     for pose, part in (('ready', a[:, :cut]), ('hit', a[:, cut:])):
