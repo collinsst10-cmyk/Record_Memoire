@@ -97,8 +97,8 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) * (LOW(t) ? .85 : 1) : A.mini(t.id).scale * 1.7 * (t.i === 8 && CM.maps.now === "yongwon" ? .78 : 1)), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
-    const LOW = (t) => t.i === 28 && CM.maps.now === "yongwon"; // 오른쪽 모서리 앞 칸: 지붕 · 깃발 · 가벽이 바로 뒤 도미노피자의 이름을 가려 이 칸만 낮고 작게(사용자 2027-01-01 「미니어처때문에 글자 안보이면 안됨」). 8번 캡슐뽑기도 뒤의 하나로마트 이름 때문에 조금 작음(miniSpan)
+    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) * (LOW(t) ? .85 : 1) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
+    const LOW = (t) => t.i === 28 && CM.maps.now === "yongwon"; // 오른쪽 모서리 앞 칸: 지붕 · 깃발 · 가벽이 바로 뒤 도미노피자의 이름을 가려 이 칸만 낮고 작게(사용자 2027-01-01 「미니어처때문에 글자 안보이면 안됨」).
     const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PW(t) / 2; return at(t, 0, long - (LOW(t) ? .13 : 0)); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
@@ -128,8 +128,13 @@
     /* 바닥 40칸 한 벌(사용자 2026-12-28 「게임판 바닥칸 들도 다 점검해. 어색한게 한두개가 아니다」): 모든 칸이 같은 순서 — 어두운 홈(틈) → 상아색 옆면 → 에나멜 바닥 → 이름 띠 → 황동 가장자리(board/tile-rim.webp) → 왼쪽 위에서 오는 빛.
        도시 = 묶음 색을 옅게 + 진한 이름 띠, 관광지 = 칸 전체가 묶음 색 한 가지(자연 민트 · 테마 보라)와 이름만, 찬스 · 마카오 · 국세청 = 그림(scripts/marble/tileset.py). 관광지 바닥에 풍경 그림 · 무늬를 다시 넣지 말 것 */
     const FW = (t) => (t.w - .07) * 100, FH = (DEEP - .07) * 100, FR0 = 6, DARK = { casino: "#5c0f1b", tax: "#36434f", market: "#123f63" };
-    // 용원의 가게가 아닌 칸은 흰색 · 검정만(사용자 2027-01-01 「지금 색이 너무 많아서 헷갈리고 … 흰색 검정을 활용하는것도 좋을듯」): 색은 가게 여덟 무리에만. [바탕, 이름 띠, 글자]
-    const INK = ["#23262d", "#0c0e12", "#ffffff"], MONO = { capsule: ["#ffffff", "#e3e5ea", "#14161b"], claw: INK, flea: INK, play: INK, market: INK };
+    // 용원의 가게가 아닌 칸 [바탕, 이름 띠, 글자]: 캡슐뽑기 흰색 · 미니게임 검정에 단순한 그림 하나만(미니어처를 다시 세우지 말 것), 하나뿐인 인형뽑기 · 벼룩시장 · 어시장은 가게 여덟 색과도 서로도 다른 한 색씩(사용자 2027-01-01 「바닥만 단순하게」 「다른 구분되는 색으로」)
+    const INK = ["#23262d", "#0c0e12", "#ffffff"], MONO = { capsule: ["#ffffff", "#e3e5ea", "#14161b"], play: INK, claw: ["#8a3ffc", "#5b17c4", "#ffffff"], flea: ["#b4d429", "#7f9c0c", "#1c2400"], market: ["#16b8a6", "#07796d", "#ffffff"] };
+    // 바닥 그림(가운데 = 이름 띠를 뺀 땅의 가운데, 칸 너비 ≒ 93)
+    const ICON = {
+      capsule(q) { const r = 29, lw = 5; q.lineWidth = lw; q.strokeStyle = "#14161b"; q.beginPath(); q.arc(0, 0, r, Math.PI, 0); q.closePath(); q.fillStyle = "#e5383b"; q.fill(); q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.beginPath(); q.moveTo(-r, 0); q.lineTo(r, 0); q.stroke(); q.lineWidth = 5; q.lineCap = "round"; q.strokeStyle = "#ffffff"; q.beginPath(); q.arc(0, 0, r * .62, Math.PI * 1.12, Math.PI * 1.42); q.stroke(); },
+      play(q) { q.fillStyle = "#ffffff"; q.beginPath(); q.moveTo(-20, -19); q.bezierCurveTo(-8, -19, -10, -15, 0, -15); q.bezierCurveTo(10, -15, 8, -19, 20, -19); q.bezierCurveTo(33, -19, 38, 4, 37, 14); q.bezierCurveTo(36, 25, 25, 24, 20, 15); q.bezierCurveTo(16, 9, 13, 8, 0, 8); q.bezierCurveTo(-13, 8, -16, 9, -20, 15); q.bezierCurveTo(-25, 24, -36, 25, -37, 14); q.bezierCurveTo(-38, 4, -33, -19, -20, -19); q.fill(); q.fillStyle = INK[0]; q.fillRect(-27, -7, 16, 5); q.fillRect(-21.5, -12.5, 5, 16); for (const [x, y] of [[15, -4.5], [24, -4.5]]) { q.beginPath(); q.arc(x, y, 3.6, 0, 7); q.fill(); } },
+    };
     const lay = (q, t, dy, draw) => { q.save(); q.translate(0, dy); plane(q, t, 0, 0, draw); q.restore(); }, slab = (q, t, r = FR0) => { q.beginPath(); q.roundRect(-FW(t) / 2, -FH / 2, FW(t), FH, r); };
     function band(q, t, col) { const w = FW(t), b = BAND * 100; q.fillStyle = col; q.fillRect(-w / 2, FH / 2 - b, w, b); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, FH / 2 - b, w, 1.1); }
     function tile(q, t, p) {
@@ -139,7 +144,7 @@
         const w = FW(t); slab(q, t); q.save(); q.clip();
         if (art) q.drawImage(art, -w / 2, -FH / 2, w, FH); else { q.fillStyle = own || mono && mono[0] || (grp ? mix(grp.color, "#ffffff", .7) : type === "market" ? MARKET : (FLAT[type] || ["", "", "#24406b"])[2]); q.fillRect(-w / 2, -FH / 2, w, FH); }
         if (type !== "chance") { if (!own) band(q, t, mono ? mono[1] : DARK[type] || (grp ? grp.color : "#24406b")); }
-        if (type === "capsule" && flat(t.id)) { q.font = font(92, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const m = q.measureText("?"); q.fillStyle = mono[2]; q.fillText("?", 0, -BAND * 50 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); }
+        if (ICON[type] && flat(t.id)) { q.save(); q.translate(0, -BAND * 50); ICON[type](q); q.restore(); }
         q.restore(); if (img.rim) q.drawImage(img.rim, -w / 2, -FH / 2, w, FH);
       });
       { const c = pt(...at(t, 0, 0)), r = U * 1.05, g = q.createLinearGradient(c[0] - r * .7, c[1] - r, c[0] + r * .7, c[1] + r); g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(8,20,50,.12)"); quad(q, t, -t.w / 2 + .05, t.w / 2 - .05, -DEEP / 2 + .05, DEEP / 2 - .05); q.fillStyle = g; q.fill(); }
@@ -195,7 +200,7 @@
       }
       list.sort((a, b) => a.y - b.y); // 화면 뒤쪽부터
       list.forEach((v) => patch(q, t, v)); const fit = A.pieceFit(), an = fit.anchor;
-      list.forEach((v) => { const put = () => stand(q, bld(t.id, v.k + 1, o.o), ...at(t, v.al, v.aw), v.w * fit.span, { z: v.z, sx: v.sx, sy: v.sy, alpha: v.a, anchor: an }); if (!card || !card.pose(q, t.i, v.k, n, ...pt(...at(t, v.al, v.aw)), put)) put(); });
+      list.forEach((v) => { const put = () => stand(q, bld(t.id, v.k + 1, o.o), ...at(t, v.al, v.aw), v.w * fit.span * (LOW(t) ? .66 : 1), { z: v.z, sx: v.sx, sy: v.sy, alpha: v.a, anchor: an }); if (!card || !card.pose(q, t.i, v.k, n, ...pt(...at(t, v.al, v.aw)), put)) put(); });
       if (t0 && now - t0 > ((n - g0) * (TP.build + TP.buildGap) + 380) / speed) delete pulse[t.i]; if (!pulse[t.i] && !rz) had[t.i] = n;
     }
     // 건물 밑 그늘: 바닥 모양대로 붙어 있고, 떠 있으면 작고 옅음
@@ -232,7 +237,7 @@
     // 배수: 이름보다 크게, 숫자가 먼저 읽히게
     function times(q, k, [dark, d, col]) { q.font = font(47, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const y = q.measureText("X" + k).actualBoundingBoxAscent / 2; [[dark, d * 1.3], [col, 0]].forEach(([c, dy]) => { q.fillStyle = c; q.fillText("X" + k, 0, y + dy); }); } // 대문자 X(곱하기 기호는 누우면 + 로 읽힘). 사용자 제작 「2배」 그림은 이 크기에서 뭉개져 통행료를 낼 때 크게 씀(pop.js mult)
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
-    const tone = (p) => { const n = MONO[p.type]; if (n) return [n === INK ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.6)", 1, n[2]]; const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.35)", .9, g.ink] : ["rgba(10,20,45,.45)", 1.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
+    const tone = (p) => { const n = MONO[p.type]; if (n) return [n[2] === "#ffffff" ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.6)", 1, n[2]]; const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.35)", .9, g.ink] : ["rgba(10,20,45,.45)", 1.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
       const p = P.get(t.id), e = DEEP / 2 - .035;
       if (p.type !== "chance") {

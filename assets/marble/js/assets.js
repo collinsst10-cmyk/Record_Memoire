@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=51";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=52";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials" };
   // 맵마다 다른 돈 그림. 없는 것은 원화 뭉치 그대로. one = 한 뭉치(만원) · coin = 남은 돈 이만큼마다 동전 한 더미 · rich = 금빛 띠지 · 번짐
@@ -13,11 +13,11 @@
   const WON = { stack: "effects/cash-stack.webp?v=2", fly: "effects/cash.webp?v=2", icon: "ui/coin.webp?v=1", coins: "", one: 400, most: 32, coin: 0, rich: [5000, 10000] };
   const PURSE = { yongwon: { one: 400, most: 16, coin: 80 /*, stack: "effects/yw-note.webp?v=1", fly: "effects/yw-fly.webp?v=1", coins: "effects/yw-coins.webp?v=1", icon: "ui/yw-coin.webp?v=1" */ } };
   const purse = () => ({ ...WON, ...(root.CM.maps && PURSE[root.CM.maps.now]) });
-  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 바탕이 흰색 · 검정인 특별한 칸
+  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 미니어처 그림이 없는 특별한 칸
   // 그 칸에 세우는 미니어처(사용자 2027-01-01 「가능한 미니어처 느낌을 많이 활용하자」): cities/{id}/mini.webp 를 넣고 여기에 { id: [판번호, 크기, 바닥 너비(점)] } 를 적으면 섬. 640 정사각 · 투명 · 받침 없이 · 바닥 맨 아래 y = 560 · 가로 가운데 320
-  const PROPS = { "yw-gacha": [1, 1.05, 330], "yw-claw": [1, 1.1, 360], "yw-play": [1, 1.1, 300], "yw-flea": [1, 1, 440] };
+  const PROPS = { "yw-claw": [1, 1.1, 360], "yw-flea": [1, 1, 440] };
   const LENT = { subway: "buildings/boutique-hotel-0", noonnoppi: "buildings/boutique-hotel-0", yewon: "buildings/boutique-hotel-0", "yw-mtb": "buildings/boutique-hotel-0", "yw-hani": "buildings/boutique-hotel-0", "yw-pharm": "buildings/boutique-hotel-0", "yw-semyung": "buildings/boutique-hotel-0" }; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
-  const shops = () => !!root.CM.maps && root.CM.maps.now === "yongwon", shop = (lv) => Math.min(lv, 2); // 3호점 그림이 오면 2 를 3 으로 · 1 · 2 · 3호점이 있는 맵: 건물 그림은 buildings/store-{1 · 2 · 3}-{자리 색}
+  const shops = () => !!root.CM.maps && root.CM.maps.now === "yongwon", shop = (lv) => Math.min(lv, 3); // 1 · 2 · 3호점이 있는 맵: 건물 그림은 buildings/store-{1 · 2 · 3}-{자리 색}
   const dir = (id) => FOLDER[P[id].type] + "/" + (TWIN[id] || id);
 
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
@@ -59,7 +59,7 @@
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
-    pieceFit: () => X.PIECE, // 판 위 작은 건물의 크기 · 바닥 가운데
+    pieceFit: () => (shops() ? { span: 2.35, anchor: CITY_ANCHOR } : X.PIECE), // 판 위 작은 건물의 크기 · 바닥 가운데
     piece: (lv, seat) => (shops() && lv ? `buildings/cut-store-${shop(lv)}-${hue(seat)}.webp` + V : `buildings/cut-${BUILD[lv]}-${hue(seat)}.webp` + V), lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
     building: (id, lv, seat) => (shops() && lv ? `buildings/store-${shop(lv)}-${hue(seat)}.webp` + V : `buildings/${BUILD[lv]}-${hue(seat)}.webp` + V),
     // 옷을 자리 색으로 물들인 그림(사용자 2026-12-28 「캐릭터도 색이 확실히 구분되게해」, 굽기 scripts/marble/seatart.py). 자리를 넘기면 이것을, 안 넘기면(캐릭터 고르기 · 설명) 원래 옷
