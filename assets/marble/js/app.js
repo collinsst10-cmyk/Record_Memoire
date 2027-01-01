@@ -93,7 +93,7 @@
     async begin(e) { if (e.n !== drawn) await shout("출발!", { sub: `${esc(name(e.first))} 먼저`, ms: 1300 }); await lucky(); if (e.hot.length) await trend([], e.hot, true); else if (G.tideOf(S)) await tideCut(true, true); },
     async hot(e) { if (!layer.hidden) shut(); D.hot = { t: e.to, next: e.next }; await trend(e.from, e.to, false); },
     async turn(e) { overtake = null; HUD.settle(D); await overtake; await CM.alert.moment({ rate: rate() }); /* 새로 승리 직전이 된 사람이 있으면 한 장면(js/alert.js) */ D.turn = e.p; D.phase = "roll"; D.players[e.p].fly = false; scene.speed(rate()); scene.clearDice(); scene.focus(null); scene.redraw(D); drawPlates(); snd("turn", .22); if (net.mine === e.p) await shout("내 차례!", { small: true, ms: TP.mine }); else if (act1(e)) { chase(e.p); await sleep(TP.comTurn); } },
-    async round(e) { D.round = e.r; drawPlates(); Object.keys(D.x2).forEach((i) => { if (D.x2[i] && D.x2[i] <= e.r) delete D.x2[i]; }); D.oly = D.oly.filter((x) => !x.until || x.until > e.r); D.cuts = D.cuts.filter((c) => !c.until || c.until > e.r); scene.redraw(D); },
+    async round(e) { D.round = e.r; drawPlates(); Object.keys(D.x2).forEach((i) => { if (D.x2[i] && D.x2[i] <= e.r) delete D.x2[i]; }); D.oly = D.oly.filter((x) => !x.until || x.until > e.r); D.cuts = D.cuts.filter((c) => !c.until || c.until > e.r); scene.redraw(D); if (D.digs && D.digs.length) await lampsOn(1); },
     async tide(e) { if (!layer.hidden && !setting()) shut(); await tideCut(e.high); },
     // 용원의 모서리(js/town.js): 도서관 책 · 헬스 404
     async book(e) { const p = D.players[e.p]; p.books = (p.books || []).concat(e.id); drawPlates(); note(e.p, `${TW.name(e.id)} · ${TW.up(e.id)}`); snd("flip", .6); setTimeout(() => snd("good", .5), 320 / rate()); await TW.book({ id: e.id, who: meSeat() === e.p ? "" : p.name, color: color(e.p), ms: (short() ? 1000 : 2300) / rate() }); },
@@ -258,7 +258,7 @@
     async party(e) { // 생일 파티: 모두의 현황판에서 내 현황판으로 돈이 한꺼번에
       const [x, y] = scene.tokenXY(e.p), mine = e.who.find((v) => v.p === meSeat()); snd("win", .45); scene.burst(x, y, "#ffd54a", 24); scene.fireworks(D.players[e.p].pos); note(e.p, `생일 파티 · ${M(e.amt)} 받음`);
       const cry = shout("생일 파티!", { sub: mine ? `${esc(name(e.p))}에게 ${M(mine.amt)} 선물` : `${esc(name(e.p))} +${M(e.amt)}`, ms: 1600 }); await sleep(300); e.who.forEach((v) => cash(v.p, -v.amt, "선물")); await Promise.all(e.who.map((v) => scene.coins(...plateXY(v.p), ...plateXY(e.p), 10))); cash(e.p, e.amt, "선물"); snd("coin", .5); await cry; },
-    async rise(e) { const was = G.toll(D, e.t); if (e.robot) { D.digs = (D.digs || []).filter((x) => x.t !== e.t); snd("good", .5); scene.redraw(D); stamp(e.p, "로봇 공사 끝!", "hammer", "gold"); } if (e.job) stamp(e.p, "무료 증축!", "hammer", "gold"); note(e.p, `${pname(e.t)} ${e.robot ? "로봇 공사 끝" : e.job ? "무료 증축 · 건축가" : e.toy ? `${SL.name("block")} 캡슐` : "무료 건설"} · ${E.step("levels")[e.lv]}`); await raise(e, was); drawPlates(); if (e.to != null) { stamp(e.to, "팀원이 올려 줬어요!", "star", "green"); await sleep(500); } },
+    async rise(e) { const was = G.toll(D, e.t); if (e.robot) { const g = (D.digs || []).find((x) => x.t === e.t), n = g ? g.until - D.round : 0; if (n > 0) { g.until = D.round; scene.redraw(D); stamp(e.p, "도착! 바로 완성", "hammer", "gold"); await lampsOn(n); } D.digs = (D.digs || []).filter((x) => x.t !== e.t); snd("good", .5); scene.redraw(D); stamp(e.p, "로봇 공사 끝!", "hammer", "gold"); } if (e.job) stamp(e.p, "무료 증축!", "hammer", "gold"); note(e.p, `${pname(e.t)} ${e.robot ? "로봇 공사 끝" : e.job ? "무료 증축 · 건축가" : e.toy ? `${SL.name("block")} 캡슐` : "무료 건설"} · ${E.step("levels")[e.lv]}`); await raise(e, was); drawPlates(); if (e.to != null) { stamp(e.to, "팀원이 올려 줬어요!", "star", "green"); await sleep(500); } },
     async rob(e) { // 현금 강탈: 상대 현황판의 돈이 내 현황판으로 쏟아짐
       const who = esc(name(e.to)), lost = e.to === meSeat(); snd("hit", .6); ST.shake(4); note(e.p, `${who}의 현금 ${M(e.amt)} 강탈`);
       const cry = shout("현금 강탈!", { sub: lost ? `${esc(name(e.p))}에게 ${M(e.amt)} 뺏겼어요` : `${who}의 ${M(e.amt)}`, ms: 1500 }); cash(e.to, -e.amt, "강탈"); await scene.coins(...plateXY(e.to), ...plateXY(e.p), Math.min(20, 8 + Math.round(e.amt / 40))); cash(e.p, e.amt, "강탈"); snd("coin", .5); await cry; },
@@ -433,6 +433,7 @@
     const w = S.log.find((x) => x.n > e.n && x.n <= e.n + 2 && x.k === "salary" && x.p === e.p); let run = null;
     return (i) => { if (w && !run && (i == null || (i === 0 && e.to !== 0))) { early = w.n; CM.sound.event(w); run = EV.salary(w); } return i == null ? run : null; };
   }
+  async function lampsOn(n) { for (let k = 0; k < n; k++) { snd("unlock", .4); await sleep(230); } await sleep(short() ? 120 : 420); } // 로봇 공사의 불이 켜짐(그림은 scene.js 의 lampGlow, 간격은 LAMP.gap)
   async function raise(e, was) { // 건물이 올라감 · 랜드마크는 하늘에서 떨어져 놓임
     const [x, y] = scene.tileXY(e.t), toll = () => scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#24406b"); D.own[e.t].lv = e.lv;
     if (e.lv === 4 && !short()) { // 하늘에서 미니어처가 떨어져 쾅 박히는 장면(js/slam.js)
@@ -611,7 +612,7 @@
   }
   function robot() { // 로봇코딩부 만렙: 공사할 가게
     const q = S.pend, no = `<button class="bt" data-m="pass">이번엔 안 할래요</button>`; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], aim: aimAt });
-    if (choice == null) return ask(asking("로봇 공사", "어느 가게를 올릴까요?", "공짜예요. 2호점 · 3호점은 2라운드, 랜드마크는 3라운드 걸려요"), no);
+    if (choice == null) return ask(asking("로봇 공사", "어느 가게를 올릴까요?", "공짜예요. 그 가게나 용원초에 도착하면 바로 완성돼요"), no);
     const to = E.up(S.own[choice].lv); ask(spot(choice, `${E.clubs.dig[to]}라운드 뒤 <b>${E.step("levels")[to]}</b>`), `${no}<button class="bt bt--go" data-m="robot">공사 시작</button>`);
   }
   function ask(t, btn) { bar.innerHTML = `<span>${t}</span>${btn ? `<div class="two">${btn}</div>` : ""}`; bar.hidden = false; tick(); }

@@ -411,7 +411,7 @@
        공사는 한 라운드마다 하나씩 켜지고 다 켜지면 완성, 홍보는 모두 켜진 채 시작해 하나씩 꺼짐. 모형 = scripts/marble/workart.py, [너비, 높이, 그림 가운데의 바닥 위 높이](칸 단위)도 거기 값 */
     const WORK = { fence: [1, .9, .2], board: [1, .9, .2], rail: [1, .7, .05], lamp: [.24, .24, .05], robot: [1, 1, .3] }, rose = {};
     function work(q, n, v, x, y, { z = 0, s = 1, m = 0, e = 1 } = {}) { // m = 바닥 선의 기울기, e = 솟은 정도
-      const k = "w:" + n + v; if (!(k in img)) { if (!wait[k]) { wait[k] = 1; load(`board/work/${n}${v}.webp?v=2`).then((im) => { img[k] = im; dirty = true; ask(); }); } return; } if (!img[k]) return;
+      const k = "w:" + n + v; if (!(k in img)) { if (!wait[k]) { wait[k] = 1; load(`board/work/${n}${v}.webp?v=3`).then((im) => { img[k] = im; dirty = true; ask(); }); } return; } if (!img[k]) return;
       const [w, h, up] = WORK[n].map((c) => c * U * s), [sx, sy0] = pt(x, y), sy = sy0 - z * SZ * U, c = pre(k, Math.max(w, h)); q.save(); q.transform(1, (1 - e) * m, 0, e, 0, (1 - e) * (sy0 - m * sx)); q.drawImage(c, sx - w / 2, sy - up - h / 2, w, h); q.restore();
     }
     const jobOf = (i) => { // 그 칸의 공사 { all, on } · 홍보
@@ -420,12 +420,26 @@
     };
     const axis = (t) => (Math.abs(t.d[0]) > .5 ? ["-x", SY] : ["-y", -SY]);
     const risen = (i) => { if (rose[i] == null) rose[i] = performance.now(); const u = calm() ? 1 : Math.min(1, (performance.now() - rose[i]) / 520); if (u < 1) ask(); return 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); };
-    function fence(q, t) { const j = jobOf(t.i); if (!j) { delete rose[t.i]; return; } const e = risen(t.i), [v, m] = axis(t); if (!hotAt(t.i) && !olyAt(t.i)) work(q, j.dig ? "fence" : "board", v, ...at(t, 0, DEEP / 2 - .05), { m, e }); }
+    function fence(q, t) { const j = jobOf(t.i); if (!j) { delete rose[t.i]; delete lamps[t.i]; return; } const e = risen(t.i), [v, m] = axis(t); if (!hotAt(t.i) && !olyAt(t.i)) work(q, j.dig ? "fence" : "board", v, ...at(t, 0, DEEP / 2 - .05), { m, e }); }
+    // 켜진 불: 전구는 그대로 두고 빛만 번짐(사용자 2027-01-01 「불 들어왔을 때 눈에 잘 보이게 … 빛나는 것처럼」). 새로 켜지는 순간에는 한 번 번쩍. 여럿이 함께 켜지면 LAMP.gap 씩 차례로
+    const LAMP = { gap: 230, pop: 620 }, lamps = {}; let lampTop = []; // lampTop: 막 켜진 불은 그 칸에 선 말에 가리지 않게 말 위에 한 번 더
+    function litOf(i, k, lit, pop) { // 켜진 뒤 지난 시간(ms). 처음 그릴 때 이미 켜진 것은 번쩍이지 않음
+      const L = lamps[i] || (lamps[i] = { at: [], seen: 0 }), t = performance.now(); if (k === 0) L.wait = 0; if (!lit) { L.at[k] = null; L.seen |= 1 << k; return 0; }
+      if (L.at[k] == null) L.at[k] = pop && (L.seen >> k) & 1 ? t + LAMP.gap * L.wait++ : t - 9999; L.seen |= 1 << k; return t - L.at[k];
+    }
+    function lampGlow(q, x, y0, up, s, w, age, pw) {
+      if (age < 0) return ask(); const y = y0 - up, still = calm(), b = still ? .9 : .8 + .2 * Math.sin(w), p = still || age > LAMP.pop ? 0 : 1 - age / LAMP.pop, r = U * .27 * s * (1 + p * .9); q.save();
+      q.globalCompositeOperation = "source-over"; const ring = (rad, c, al) => { const g = q.createRadialGradient(x, y, 0, x, y, rad); c.forEach(([o, v]) => g.addColorStop(o, v)); q.globalAlpha = al; q.fillStyle = g; q.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+      ring(r, [[0, "#ffb52eee"], [.4, "#ff9416a8"], [1, "#ff860000"]], b * pw); q.globalCompositeOperation = "lighter"; ring(r * .7, [[0, "#ffd05acc"], [1, "#ff9a0000"]], b * pw); ring(U * .085 * s * (1 + p), [[0, "#ffffff"], [.5, "#fff3c0ee"], [1, "#ffd76000"]], b);
+      if (p) { q.globalAlpha = p; q.strokeStyle = "#fff6d2"; q.lineWidth = Math.max(1, U * .022); q.beginPath(); for (let a = 0; a < 8; a++) { const A = a * Math.PI / 4, r1 = U * (.14 + .2 * (1 - p)), r2 = r1 + U * (a % 2 ? .07 : .15) * p; q.moveTo(x + Math.cos(A) * r1, y + Math.sin(A) * r1); q.lineTo(x + Math.cos(A) * r2, y + Math.sin(A) * r2); } q.stroke(); ask(); }
+      q.restore();
+    }
     function works(q, now) {
+      lampTop = [];
       T.forEach((t) => { const j = jobOf(t.i); if (!j) return; const e = risen(t.i), [v, m] = axis(t);
         const row = (aw, z, { all, on }, n) => { const s = all > 3 ? 1.05 : 1.3, gap = Math.min(.28, .76 / (all - 1 || 1)); if (n) work(q, n, v, ...at(t, 0, aw), { m, e });
-          if (e > .9) for (let k = 0; k < all; k++) { const c = at(t, (k - (all - 1) / 2) * gap * (t.d[0] + t.d[1] < 0 ? -1 : 1), aw), lit = k < on; work(q, "lamp", lit ? "-on" : "-off", ...c, { z, s });
-            if (lit) { const [x, y] = pt(...c), r = U * .15 * s; beam(q, x, y - (z + .06) * SZ * U, r, calm() ? .35 : .3 + .25 * Math.sin(now / 420 + k), ["#ffc23acc", "#ffb00000"]); q.globalAlpha = 1; } } };
+          if (e > .9) for (let k = 0; k < all; k++) { const c = at(t, (k - (all - 1) / 2) * gap * (t.d[0] + t.d[1] < 0 ? -1 : 1), aw), lit = k < on, a = litOf(t.i, k, lit, n ? 1 : 0); work(q, "lamp", lit && a >= 0 ? "-on" : "-off", ...c, { z, s });
+            if (lit) { const on = () => lampGlow(q, ...pt(...c), (z + .07) * SZ * U, s, now / 520 - k * .9, a, n ? 1 : .6); on(); if (n && a < 1200) lampTop.push(() => { work(q, "lamp", a >= 0 ? "-on" : "-off", ...c, { z, s }); on(); }); } } };
         if (j.dig) { const s = .9, c = at(t, 0, .34), [x, y] = pt(...c); q.fillStyle = "#0a1c3a4d"; q.beginPath(); q.ellipse(x + U * .03, y, U * .26 * s * e, U * .12 * s * e, 0, 0, 7); q.fill(); work(q, "robot", calm() || Math.sin(now / 260) < 0 ? "-0" : "-1", ...c, { s, e }); row(-.09, .16, j.dig, "rail"); }
         if (j.ad) row(-.05 - DEEP / 2, 0, j.ad); }); // 홍보의 등은 칸 앞 테두리 위: 건물 · 이름과 겹치지 않음
     }
@@ -683,6 +697,7 @@
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g); if (jet && jet.ride) drawJet(g); // 말이 타고 있으면 비행기 위에 말을 그림
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)
+      if (lampTop.length) { lampTop.forEach((f) => f()); lampTop = []; ask(); }
       if (!on) clouds(g, amb);
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (jet && !jet.ride) drawJet(g);

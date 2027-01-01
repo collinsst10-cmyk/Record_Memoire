@@ -48,7 +48,7 @@ def board(m):  # 방송부 홍보판: 파란 판 + 흰 확성기 부조
 
 def lamp(m, on, blue=False):
     bk = mat('#2a2f38', .5, .02, edge=.35, dirt=.2); m.cyl(.06, .035, (0, 0, 0), bk, bev=.008)
-    g = mat('#ffb000', .25, 0, 0, edge=0, dirt=0, emit=.55, coat=.6) if on else mat('#a9b4c6', .2, 0, 0, edge=.3, dirt=.3, coat=1)
+    g = mat('#ffb000', .25, 0, 0, edge=0, dirt=0, emit=.55, coat=.6) if on else mat('#39424f', .25, 0, 0, edge=.25, dirt=.2, coat=.8)
     m.lathe([(.054, .03), (.056, .07), (.05, .1), (.034, .122), (0, .13)], (0, 0, 0), g)
 
 
