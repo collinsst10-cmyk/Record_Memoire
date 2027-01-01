@@ -97,8 +97,8 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) * (LOW(t) ? .85 : 1) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
-    const LOW = (t) => t.i === 28 && CM.maps.now === "yongwon"; // 오른쪽 모서리 앞 칸: 지붕 · 깃발 · 가벽이 바로 뒤 도미노피자의 이름을 가려 이 칸만 낮고 작게(사용자 2027-01-01 「미니어처때문에 글자 안보이면 안됨」)
+    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) * (LOW(t) ? .85 : 1) : A.mini(t.id).scale * 1.7 * (t.i === 8 && CM.maps.now === "yongwon" ? .78 : 1)), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
+    const LOW = (t) => t.i === 28 && CM.maps.now === "yongwon"; // 오른쪽 모서리 앞 칸: 지붕 · 깃발 · 가벽이 바로 뒤 도미노피자의 이름을 가려 이 칸만 낮고 작게(사용자 2027-01-01 「미니어처때문에 글자 안보이면 안됨」). 8번 캡슐뽑기도 뒤의 하나로마트 이름 때문에 조금 작음(miniSpan)
     const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PW(t) / 2; return at(t, 0, long - (LOW(t) ? .13 : 0)); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
@@ -150,7 +150,7 @@
     let multKey = ""; const keys = {}, sheet = (c, n, key, draw) => { if (c && keys[n] === key) return c; keys[n] = key; if (!c) c = document.createElement("canvas"); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const q = c.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high"; draw(q); return c; };
     CM.maps.on((id) => { Object.keys(keys).forEach((k) => delete keys[k]); Object.keys(small).forEach((k) => { if (/^[hf]\d/.test(k)) delete small[k]; }); dirty = true; if (ground) warm(id); }); // 칸 모양대로 구워 둔 빛 · 테두리도 새로
     function drawBase() {
-      const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !t.corner && !POPUP[P.get(t.id).type]), land = size + ["board", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("");
+      const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !t.corner && !POPUP[P.get(t.id).type]), land = size + ["board", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("") + port();
       ground = sheet(ground, "ground", land, drawGround);
       base = sheet(base, "base", land + "|" + T.map((t) => { const o = own[t.i]; return o ? (o.lv < 4 ? "a" : "b") : "-"; }).join("") + "|" + casts.map((t) => t.i + (img[lotKey(t)] ? "" : "?")).join() + "|" + multKey, (q) => {
         q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(ground, 0, 0); q.restore();
@@ -160,9 +160,13 @@
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       tags = sheet(tags, "tags", size + "|" + document.fonts.status + "|" + multKey, (l) => T.forEach((t) => label(l, t)));
     }
+    /* 용원의 바깥 배경: 신항 바다 · 바다색 판 틀 · 돈 놓는 바지선(js/piles.js). 그림 너비 = 26칸, 판 가운데 = 그림의 가로 50% · 세로 7.45/14.625 — 화면 크기에 맞춰 늘리면 부두가 돈과 겹침. 판 안쪽 바다도 같은 그림을 이어 그림. 용원일 때만 받고, 받기 전에는 세계 여행의 것 */
+    const PORT = { ywPort: "board/yw-port.webp?v=1", ywBase: "board/yw-base.webp?v=1" }, port = () => { if (CM.maps.now !== "yongwon") return false; for (const k in PORT) if (!(k in img) && !wait[k]) { wait[k] = 1; load(PORT[k]).then((im) => { img[k] = im; dirty = true; ask(); }); } return !!(img.ywPort && img.ywBase); };
+    const water = (q) => { const w = 26 * U, h = w * img.ywPort.height / img.ywPort.width; q.drawImage(img.ywPort, cx - w / 2, cy - h * 7.45 / 14.625, w, h); };
     function drawGround(q) {
-      if (img.base) { const f = A.base, k = (U * (f.half + f.back / 2)) / f.half / f.ppu, up = f.back * Math.SQRT1_2 * Math.sin(35 * Math.PI / 180); q.drawImage(img.base, cx - f.origin[0] * k, cy + (f.low - up) * U - f.origin[1] * k, img.base.width * k, img.base.height * k); } // 받침
-      const b = A.board, s = U / b.ppu; if (img.board) { // 판이 테이블에 놓인 그림자: 넓게 번지는 것 + 바닥에 붙은 짙은 것(빛은 왼쪽 위)
+      const YW = port(); if (YW) { water(q); const s = U / 117; q.save(); q.shadowColor = 'rgba(4,30,60,.55)'; q.shadowBlur = .9 * U * dpr; q.shadowOffsetX = .3 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.ywBase, cx - 1360 * s, cy - 734 * s, img.ywBase.width * s, img.ywBase.height * s); q.restore(); }
+      else if (img.base) { const f = A.base, k = (U * (f.half + f.back / 2)) / f.half / f.ppu, up = f.back * Math.SQRT1_2 * Math.sin(35 * Math.PI / 180); q.drawImage(img.base, cx - f.origin[0] * k, cy + (f.low - up) * U - f.origin[1] * k, img.base.width * k, img.base.height * k); } // 받침
+      const b = A.board, s = U / b.ppu; if (img.board && !YW) { // 판이 테이블에 놓인 그림자: 넓게 번지는 것 + 바닥에 붙은 짙은 것(빛은 왼쪽 위)
         q.save(); [["rgba(4,14,36,.5)", 1.5, .5, .55], ["rgba(3,10,28,.75)", .38, .1, .16]].forEach(([c, blur, x, y]) => { q.shadowColor = c; q.shadowBlur = blur * U * dpr; q.shadowOffsetX = x * U * dpr; q.shadowOffsetY = y * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); }); q.restore();
       }
       T.forEach((t) => { if (t.corner) return; quad(q, t, -t.w / 2 - .02, t.w / 2 + .02, -DEEP / 2 + .01, DEEP / 2 - .01); q.fillStyle = "#16294c"; q.fill(); }); // 칸 사이 홈: 모두 같은 남색(판 그림의 검은 세모 틈을 덮음)
@@ -172,7 +176,7 @@
        4 = 랜드마크: 작은 건물이 사라지고(raze) 도시 미니어처가 등장. 단계를 건너뛰어 지어도 그 단계까지 모두 섬 */
     /* 건물 자리(사용자 2026-12-26 「영역은 정하자 … 거기에 집어 넣자」): 도시 칸마다 에어비앤비 · 부티크 호텔 · 그랜드 호텔의 자리가 늘 같음. 한 채만 있어도 가운데로 옮기거나 키우지 말 것.
        SLOT = [칸 방향, 안쪽 방향, 바닥 한 변, 바닥판 반너비, 바닥판 반깊이](칸 단위). 빈 자리는 잔디에 옅은 바닥판으로 보임 */
-    const SLOT = [[-.2, -.06, .355, .178, .188], [.2, -.06, .355, .178, .188], [0, .5, .59, .378, .328]], SLOT2 = [[-.2, .1, .32, .16, .165], [.2, .1, .32, .16, .165], [0, .545, .55, .35, .28]], DUO = [[-.2, -.06, .355, .178, .188], [0, .5, .59, .378, .328]], DUO2 = [[-.2, .1, .32, .16, .165], [0, .545, .55, .35, .28]], slots = (t) => (CM.economy.steps().length < 5 ? (multOf(t) ? DUO2 : DUO) : multOf(t) ? SLOT2 : SLOT), had = {}, grow = {}, razing = {}; // had = 지금 서 있는 수, grow = 이 수부터 새로 떨어짐
+    const SLOT = [[-.2, -.06, .355, .178, .188], [.2, -.06, .355, .178, .188], [0, .5, .59, .378, .328]], SLOT2 = [[-.2, .1, .32, .16, .165], [.2, .1, .32, .16, .165], [0, .545, .55, .35, .28]], DUO = [[-.15, .0, .47, .225, .225], [.02, .5, .6, .378, .328]], DUO2 = [[-.16, .12, .42, .2, .2], [.02, .545, .56, .35, .28]], slots = (t) => (CM.economy.steps().length < 5 ? (multOf(t) ? DUO2 : DUO) : multOf(t) ? SLOT2 : SLOT), had = {}, grow = {}, razing = {}; // had = 지금 서 있는 수, grow = 이 수부터 새로 떨어짐
     function pads(q, t, soil) { slots(t).forEach(([al, aw, , a, b]) => { const box = (g, z = 0) => quad(q, t, al - a - g, al + a + g, aw - b - g, aw + b + g, z); q.save(); q.lineJoin = "round"; q.lineWidth = U * .035; q.fillStyle = q.strokeStyle = mix(soil, "#0b1a36", .3); box(-.016, .012); q.fill(); q.stroke(); q.fillStyle = q.strokeStyle = mix(soil, "#fffaf0", .74); box(-.03); q.fill(); q.stroke(); q.strokeStyle = mix(soil, "#ffffff", .3); q.lineWidth = U * .014; box(-.075); q.stroke(); q.restore(); }); }
     const HANG = .34, SQ = .5; // 떨어지기 전 하늘에 멈칫하는 비율 · 박힌 뒤 눌렸다 펴지는 시간(건물 시간에 대한 비율)
     function smalls(q, t, o, n, now) {
@@ -489,6 +493,9 @@
     function middle(q) {
       if (midKind === "map") return; const R = (H - DEEP - .12) * Math.SQRT2, dia = (r) => { q.beginPath(); q.moveTo(-r, 0); q.lineTo(0, -r); q.lineTo(r, 0); q.lineTo(0, r); q.closePath(); };
       q.save(); q.transform(U, 0, 0, SY * U, cx, cy); // 판 바닥 평면(가로세로는 화면 방향 그대로)
+      if (midKind === "art" && port()) { dia(R); q.restore(); q.save(); q.clip(); water(q); q.transform(U, 0, 0, SY * U, cx, cy); // 판 안쪽도 바깥과 이어진 같은 바다(등대 · 방파제 · 어선은 뺌)
+        q.beginPath(); q.moveTo(-R, 0); q.lineTo(0, -R); q.lineTo(R, 0); q.shadowColor = 'rgba(4,40,66,.6)'; q.shadowBlur = .5 * U * dpr; q.shadowOffsetX = .1 * U * dpr; q.shadowOffsetY = .2 * U * dpr; q.strokeStyle = '#1b4a66'; q.lineWidth = .12; q.stroke(); q.restore();
+        q.save(); q.transform(U, 0, 0, SY * U, cx, cy); q.strokeStyle = 'rgba(217,177,90,.75)'; q.lineWidth = .04; q.lineJoin = 'round'; dia(R - .02); q.stroke(); q.restore(); return; }
       if (midKind === "art") { if (img.center) { q.save(); dia(R); q.clip(); q.drawImage(img.center, -R, -R, R * 2, R * 2); q.restore(); q.strokeStyle = "rgba(217,177,90,.75)"; q.lineWidth = .04; q.lineJoin = "round"; dia(R - .02); q.stroke(); } q.restore(); return; }
       if (midKind === "calm") { dia(R); q.fillStyle = "rgba(15,48,96,.5)"; q.fill(); q.restore(); return; }
       const gr = q.createRadialGradient(0, -R * .2, R * .1, 0, 0, R); if (midKind === "emblem") { gr.addColorStop(0, "#2a5490"); gr.addColorStop(1, "#0f2546"); } else { gr.addColorStop(0, "#3fa6d8"); gr.addColorStop(.55, "#1f78b8"); gr.addColorStop(1, "#125a98"); }
