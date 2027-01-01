@@ -20,9 +20,9 @@
   // 셰이더 한 장: glow(본문) → { cv 캔버스, gl, U 값 자리 } 또는 null(WebGL 이 없음). summon.js 도 씀
   function glow(body) {
     const c = D.createElement("canvas"), g = c.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false }); if (!g) return null;
-    const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS) && !g.isContextLost()) console.warn("연출 셰이더", g.getShaderInfoLog(o)); return o; }, P = g.createProgram(); g.attachShader(P, mk(g.VERTEX_SHADER, VS)); g.attachShader(P, mk(g.FRAGMENT_SHADER, NOISE + body)); g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) return null;
-    g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const at = g.getAttribLocation(P, "p"); g.enableVertexAttribArray(at); g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0); const V = {}; for (let i = 0; i < g.getProgramParameter(P, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(P, i).name; V[n] = g.getUniformLocation(P, n); }
-    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); return { cv: c, gl: g, U: V };
+    const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS) && !g.isContextLost()) console.warn("연출 셰이더", g.getShaderInfoLog(o)); return o; }, link = (b) => { const P = g.createProgram(); g.attachShader(P, mk(g.VERTEX_SHADER, VS)); g.attachShader(P, mk(g.FRAGMENT_SHADER, NOISE + b)); g.bindAttribLocation(P, 0, "p"); g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) return null; const V = {}; for (let i = 0; i < g.getProgramParameter(P, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(P, i).name; V[n.replace("[0]", "")] = g.getUniformLocation(P, n); } return { P, U: V }; }, one = link(body); if (!one) return null;
+    g.useProgram(one.P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); return { cv: c, gl: g, U: one.U, P: one.P, link };
   }
   const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const FS = `uniform vec2 R,A,B,L; uniform float K,T,S,G,H,Z,N,Q;
@@ -64,8 +64,8 @@
    else{ // 말 하나가 얼어붙는 순간
      float f=exp(-T*5.);add(vec3(.25,.65,1.),exp(-r/(S*(1.2+2.4*f)))*(.4+1.4*f)*G);over(vec3(.93,1.,1.),spikes(v*vec2(1.,1.15),15.,S*4.6*(1.-exp(-T*26.)),8.,.24)*smoothstep(.24,.06,T));float rr=S*4.*(1.-exp(-T*6.)),b=abs(gr-rr)/(S*.6*exp(-T*2.))+fbm(vec2(atan(g.y,g.x)*6.,T*3.))*1.4-.45;over(vec3(.7,.93,1.),smoothstep(1.,.45,b)*smoothstep(.6,.15,T));}
    gl_FragColor=vec4(min(C.rgb,vec3(1.6)),clamp(C.a,0.,1.));}`;
-  let gl = null, glc = null, U = null, dead = false;
-  function build() { if (gl && !gl.isContextLost()) return true; if (dead) return false; const o = glow(FS); if (!o) { dead = true; gl = null; return false; } glc = o.cv; glc.className = "cast__c"; gl = o.gl; U = o.U; return true; }
+  let gl = null, glc = null, U = null, dead = false, base0 = null, progs = {};
+  function build() { if (gl && !gl.isContextLost()) return true; if (dead) return false; const o = glow(FS); if (!o) { dead = true; gl = null; return false; } glc = o.cv; glc.className = "cast__c"; gl = o.gl; U = o.U; base0 = o; progs = {}; return true; }
 
   /* ---------- 모양이 있는 것(캔버스): 얼음 기둥 · 부서진 돌 · 불똥 ---------- */
   let sc = null, q = null;
@@ -98,7 +98,7 @@
   function aim(P, z, ms = 260, o = {}) { start(); late(); const m = (k) => P.reduce((a, p) => a + p[k], 0) / P.length; unit = o.u || unit; cam.bye = false; cam.from = { z: cam.z, tx: cam.tx, ty: cam.ty }; cam.to = spot(m(0), m(1) - unit * (o.up ?? .6), z); cam.t = 0; cam.ms = ms; darkTo = o.dark ?? .8; if (!light) light = [m(0), m(1)]; light = [m(0), m(1)]; cam.r = o.r || 2.2; return CM.cast.wait(ms); }
   function end() { clearTimeout(offT); if (!on || !cam || cam.bye) return; cam.bye = true; darkTo = 0; list.forEach((o) => { o.bye = true; }); cam.from = { z: cam.z, tx: cam.tx, ty: cam.ty }; cam.to = { z: 1, tx: 0, ty: 0 }; cam.t = 0; cam.ms = 300; }
   function stop() { on = false; list = []; cam = null; light = null; glc.remove(); sc.remove(); sc = q = null; cv.style.transform = ""; cv.classList.remove("is-cam"); D.body.classList.remove("is-strike"); }
-  function hit(o, power) { o.hit = o.t; hold = .085; quake = power; quakeT = 0; flash = 1; kick = 1; if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) { /* 진동 없음 */ } }
+  function hit(o, power) { o.hit = o.t; if (!power) return; /* 조용한 효과는 흔들지 않음 */ hold = .085; quake = power; quakeT = 0; flash = o.soft ? .25 : 1; kick = o.soft ? .4 : 1; if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) { /* 진동 없음 */ } }
   function loop(now) {
     if (!on) return; const real = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; let dt = real; if (hold > 0) { hold -= real; dt = 0; }
     if (cam.t < 1) { cam.t = Math.min(1, cam.t + real * 1000 / cam.ms); const k = io(cam.t); for (const a of ["z", "tx", "ty"]) cam[a] = mix(cam.from[a], cam.to[a], k); } else if (cam.bye) return stop();
@@ -110,13 +110,28 @@
     const w = W(), v = V(), K = Math.min(1.25, root.devicePixelRatio || 1), D2 = Math.min(2, root.devicePixelRatio || 1), S = unit * cam.z; if (glc.width !== Math.round(w * K) || glc.height !== Math.round(v * K)) { glc.width = Math.round(w * K); glc.height = Math.round(v * K); } if (sc.width !== Math.round(w * D2) || sc.height !== Math.round(v * D2)) { sc.width = Math.round(w * D2); sc.height = Math.round(v * D2); }
     gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(U.R, w, v); gl.uniform1f(U.K, K); gl.uniform1f(U.S, S); const L = map(light); gl.uniform2f(U.L, ...L); gl.uniform1f(U.Q, cam.r); gl.uniform1f(U.N, 0); gl.uniform1f(U.G, dark); gl.drawArrays(gl.TRIANGLES, 0, 3);
     q.setTransform(D2, 0, 0, D2, 0, 0); q.clearRect(0, 0, w, v); const bye = cam.bye ? clamp(dark / .5) : 1;
-    for (const o of list) { const A = map(o.a || o.b), B = map(o.b); gl.uniform2f(U.A, ...A); gl.uniform2f(U.B, ...B); gl.uniform1f(U.T, o.t); gl.uniform1f(U.H, o.hit != null ? o.t - o.hit : -1); gl.uniform1f(U.Z, o.go ? o.go(o.t) : 0); gl.uniform1f(U.G, clamp((o.end - o.t) * 4) * bye); gl.uniform1f(U.N, o.n); gl.drawArrays(gl.TRIANGLES, 0, 3); q.save(); sc.style.opacity = bye; if (o.solid) o.solid(o, S, A, B); q.restore(); q.globalAlpha = 1; }
+    const spotOf = (v) => map(typeof v === "function" ? v() : v);
+    for (const o of list) { const A = spotOf(o.a || o.b), B = spotOf(o.b); if (o.k) { more(o, S, A, B, w, v, K, bye); continue; } gl.uniform2f(U.A, ...A); gl.uniform2f(U.B, ...B); gl.uniform1f(U.T, o.t); gl.uniform1f(U.H, o.hit != null ? o.t - o.hit : -1); gl.uniform1f(U.Z, o.go ? o.go(o.t) : 0); gl.uniform1f(U.G, clamp((o.end - o.t) * 4) * bye); gl.uniform1f(U.N, o.n); gl.drawArrays(gl.TRIANGLES, 0, 3); q.save(); sc.style.opacity = bye; if (o.solid) o.solid(o, S, A, B); q.restore(); q.globalAlpha = 1; }
     if (flash > .02) { const g = q.createRadialGradient(...L, 0, ...L, w * .75); g.addColorStop(0, "#fff"); g.addColorStop(1, flashC); q.globalAlpha = flash * .62; q.fillStyle = g; q.fillRect(0, 0, w, v); q.globalAlpha = 1; }
   }
+  // js/blow.js 의 효과: 저마다 셰이더 하나(처음 쓸 때 만듦) + 캔버스. 그리고 나면 원래 프로그램으로
+  const PRE = `uniform vec2 R,A,B,P[12];uniform float K,T,S,G,H,Z,M;uniform vec3 c1,c2,c3;vec4 C=vec4(0);void add(vec3 c,float a){C.rgb+=c*a*G;}void over(vec3 c,float a){a=clamp(a,0.,1.)*G;C=vec4(mix(C.rgb,c,a),max(C.a,a));}
+  // 물감처럼 세 겹: f 0 = 가장자리, 1 = 한가운데
+  void ink(float f,vec3 a,vec3 b,vec3 c,float al){add(b,exp(min(f,0.)*3.2)*.3*al*step(f,0.));over(a,smoothstep(0.,.08,f)*al);over(b,smoothstep(.24,.34,f)*al);over(c,smoothstep(.58,.7,f)*al);}
+  void star(vec2 v,float h,float n,float far,float s,vec3 a){over(a,spikes(v*vec2(1.,1.2),n,far*(1.-exp(-h*28.)),s,.34)*smoothstep(.28,.08,h)*step(0.,h));over(vec3(1.),spikes(v*vec2(1.,1.2),n,far*.78*(1.-exp(-h*28.)),s,.2)*smoothstep(.24,.06,h)*step(0.,h));}
+  void wave(vec2 g,float h,float far,float w,vec3 a,vec3 b){if(h<0.)return;float gr=length(g),rr=far*(1.-exp(-h*5.)),f=1.-abs(gr-rr)/(w*exp(-h*1.8))+(fbm(g/max(gr,.01)*3.+vec2(h*4.,far))-.5)*1.6;over(a,smoothstep(0.,.3,f)*smoothstep(.62,.12,h)*.85);over(b,smoothstep(.45,.75,f)*smoothstep(.5,.1,h)*.9);}
+  `;
+  const KIND = {}, hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+  function ready(k) { if (!(k in progs)) { const b = KIND[k].fs; progs[k] = b ? base0.link(PRE + "void main(){vec2 p=vec2(gl_FragCoord.x,R.y*K-gl_FragCoord.y)/K,u=(p-B)/S,ua=(p-A)/S,g=vec2(u.x,u.y/.574);" + b + "gl_FragColor=vec4(min(C.rgb,vec3(1.5)),clamp(C.a,0.,1.));}") : null; gl.useProgram(base0.P); } return progs[k]; }
+  function more(o, S, A, B, w, v, K, bye) {
+    const g = ready(o.k), D3 = KIND[o.k], h = o.hit != null ? o.t - o.hit : -1, pts = (o.pts || []).slice(0, 12).map(map), al = clamp((o.end - o.t) * 4) * bye; if (g) { const V = g.U, f = (n, x) => V[n] && gl.uniform1f(V[n], x), f2 = (n, x) => V[n] && gl.uniform2f(V[n], ...x); gl.useProgram(g.P); f2("R", [w, v]); f("K", K); f("S", S); f("T", o.t); f("H", h); f("G", al); f("Z", o.go ? o.go(o.t) : o.z || 0); f("M", pts.length); f2("A", A); f2("B", B); if (V.P && pts.length) gl.uniform2fv(V.P, pts.concat(Array(12 - pts.length).fill([-9999, -9999])).flat()); ["c1", "c2", "c3"].forEach((n, i) => { const c = (o.col || D3.col || [])[i]; if (c && V[n]) gl.uniform3f(V[n], ...hex(c)); }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.useProgram(base0.P); }
+    q.save(); q.globalAlpha = 1; if (D3.solid) D3.solid({ o, S, A, B, pts, h, al, q, w, v }); q.restore(); q.globalAlpha = 1;
+  }
+  function play(k, o) { const d = KIND[k], x = { k, at: d.at, end: d.end, power: d.power, go: d.go, ...o }; x.bits = d.bits ? d.bits() : []; const p = go(x, (o.col && o.col[1]) || d.flash || "#ffffff"); p.item = x; return p; } // 맞는 순간에 풀리는 약속
   let flashC = "#fff"; const go = (o, c) => { start(); late(); flashC = c || flashC; o.t = 0; list.push(o); return CM.cast.wait((o.at || 0) * 1000); };
 
   /* ---------- 효과 ---------- */
-  const X = { ok, aim, end, warm() { ["scooter", "vbreak", "vcool"].forEach(art); }, get on() { return on; } };
+  const X = { KIND, play, ready(k) { if (build()) ready(k); }, tool: { clamp, mix, out, io, rnd, poly, debris, spark, stone, make, TAU, SY }, ok, aim, end, warm() { ["scooter", "vbreak", "vcool"].forEach(art); }, get on() { return on; } };
   X.charge = (b) => go({ n: 1, b, end: .5 });
   const BX = .5036, BY = .834, SX = .497, SYY = .607; // 번개가 땅에 닿는 점 · 충격파가 터지는 점
   X.bolt = (a, b) => { list = list.filter((o) => o.n !== 1); return go({ n: 2, a, b, at: .13, end: 1.4, power: 14, bits: make(40, 5, spark(["#ffe45c", "#fff7c4", "#ffb01f"], 8)), solid(o, S, A, B) { // 조용히 멈췄다가 한 줄로 내달림 → 바닥의 불길만 남음
