@@ -94,6 +94,7 @@ node scripts/test-marble-team.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 팀�
 node scripts/test-marble-value.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 부동산 값 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
 node scripts/test-marble-chance.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 찬스카드 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
 node scripts/test-marble-maps.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 맵 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
+node scripts/test-marble-com.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 컴퓨터 시험 실패 $(tail -12 /tmp/marble.txt | tr '\n' ' ')"
 node scripts/test-marble-news.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 업데이트 소식 시험 실패 $(grep -m1 AssertionError /tmp/marble.txt)"
 if git rev-parse --verify -q "$base" >/dev/null && ! git diff --quiet "$base"...HEAD -- assets/marble/js assets/marble/css && git diff --quiet "$base"...HEAD -- assets/marble/js/news.js; then echo "::warning::CREW MARBLE 을 고쳤는데 업데이트 소식(assets/marble/js/news.js)이 그대로임 — 하는 사람이 느끼는 변화면 한 줄 추가"; fi
 node functions/test/marble.test.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 방 판정 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
