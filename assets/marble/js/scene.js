@@ -44,7 +44,7 @@
     const PLOT = (() => { const inset = .1, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
     const CW = DEEP - .035 * 2 - .062 * 2, PW = (t) => (t.corner ? CW : t.w - .07 - PLOT.inset * 2), CK = (t) => PW(t) / PLOT.w; // 모서리 칸의 땅 한 변 · 그 칸의 땅 너비 · 너비 1인 도시 칸에 견준 배율
-    const BARE = { chance: 1, capsule: 1, claw: 1, flea: 1, play: 1 }; // 미니어처를 세우지 않는 칸
+    const BARE = { chance: 1, capsule: 1, claw: 1, flea: 1, play: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
     const lot = (t) => t.corner || P.buyable(t.id) || P.get(t.id).type === "market", lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half).
     function plot(t, im = img["m:" + t.id], from = PLOT) {
@@ -61,7 +61,7 @@
       w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); return c;
     }
     // 다른 맵의 그림: 그 맵을 고르거나 그 맵의 경기에 들어올 때 받음(이미 있으면 그대로)
-    function warm(id) { CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || BARE[P.get(id).type]) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
+    function warm(id) { CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || flat(id)) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
     const wait = {};
     function bld(id, lv, seat) { const src = A.piece(lv, seat, id), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
     // 말 그림: 옷이 자리 색인 앞 · 뒷모습(assets.js dyed). 말 둘레에 색 테두리는 두르지 않음(사용자 2026-12-28 「촌스럽게 테두리를 입히지는 마」). 받는 동안만 원래 옷
@@ -103,7 +103,7 @@
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["₩", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"], claw: ["", "", "#ff9fc0"], flea: ["", "", "#f3cf7a"], play: ["", "", "#8fd0ff"] }, MARKET = "#1d5f8f", rise = {};
     const here = (t) => !!view && view.phase !== "end" && view.players[view.turn] && view.players[view.turn].alive && view.players[view.turn].pos === t.i;
     let bare = -1; // 쾅 떨어지는 동안(js/slam.js) 비워 둘 칸
-    const shown = (t) => { if (bare === t.i) return false; if (BARE[P.get(t.id).type]) return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
+    const shown = (t) => { if (bare === t.i) return false; if (flat(t.id)) return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
     // 모서리 칸의 땅: 가는 돌 테두리
     function yard(q, t) {
       const w = CW * 100; plane(q, t, 0, 0, (q) => { const box = (g, r) => { q.beginPath(); q.roundRect(-w / 2 - g, -w / 2 - g, w + g * 2, w + g * 2, r); }; q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = "#f3ead6"; box(2.2, 9); q.fill(); });
@@ -137,7 +137,7 @@
         const w = FW(t); slab(q, t); q.save(); q.clip();
         if (art) q.drawImage(art, -w / 2, -FH / 2, w, FH); else { q.fillStyle = own || mono && mono[0] || (grp ? mix(grp.color, "#ffffff", .7) : type === "market" ? MARKET : (FLAT[type] || ["", "", "#24406b"])[2]); q.fillRect(-w / 2, -FH / 2, w, FH); }
         if (type !== "chance") { if (!own) band(q, t, mono ? mono[1] : DARK[type] || (grp ? grp.color : "#24406b")); }
-        if (type === "capsule") { q.font = font(92, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const m = q.measureText("?"); q.fillStyle = mono[2]; q.fillText("?", 0, -BAND * 50 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); }
+        if (type === "capsule" && flat(t.id)) { q.font = font(92, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const m = q.measureText("?"); q.fillStyle = mono[2]; q.fillText("?", 0, -BAND * 50 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); }
         q.restore(); if (img.rim) q.drawImage(img.rim, -w / 2, -FH / 2, w, FH);
       });
       { const c = pt(...at(t, 0, 0)), r = U * 1.05, g = q.createLinearGradient(c[0] - r * .7, c[1] - r, c[0] + r * .7, c[1] + r); g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(8,20,50,.12)"); quad(q, t, -t.w / 2 + .05, t.w / 2 - .05, -DEEP / 2 + .05, DEEP / 2 - .05); q.fillStyle = g; q.fill(); }

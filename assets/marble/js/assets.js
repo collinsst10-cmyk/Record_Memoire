@@ -13,7 +13,9 @@
   const WON = { stack: "effects/cash-stack.webp?v=2", fly: "effects/cash.webp?v=2", icon: "ui/coin.webp?v=1", coins: "", one: 400, most: 32, coin: 0, rich: [5000, 10000] };
   const PURSE = { yongwon: { one: 200, most: 30, coin: 40 /*, stack: "effects/yw-note.webp?v=1", fly: "effects/yw-fly.webp?v=1", coins: "effects/yw-coins.webp?v=1", icon: "ui/yw-coin.webp?v=1" */ } };
   const purse = () => ({ ...WON, ...(root.CM.maps && PURSE[root.CM.maps.now]) });
-  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 아직 그림이 없는 칸(그림은 사용자가 나중에)
+  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 바탕이 흰색 · 검정인 특별한 칸
+  // 그 칸에 세우는 미니어처(사용자 2027-01-01 「가능한 미니어처 느낌을 많이 활용하자」): cities/{id}/mini.webp 를 넣고 여기에 { id: [판번호, 크기] } 를 적으면 섬. 640 정사각 · 투명 · 받침 없이 · 바닥 가운데 (320, 440) · 바닥 너비 448 안
+  const PROPS = {};
   const LENT = { subway: "buildings/boutique-hotel-0", noonnoppi: "buildings/boutique-hotel-0", yewon: "buildings/boutique-hotel-0", "yw-mtb": "buildings/boutique-hotel-0", "yw-hani": "buildings/boutique-hotel-0", "yw-pharm": "buildings/boutique-hotel-0", "yw-semyung": "buildings/boutique-hotel-0" }; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
   const shops = () => root.CM.economy.steps().length < 5; // 1호점 · 2호점이 있는 맵(용원): 건물 그림 대신 그 가게 그림을 작게 세움. 1호점 · 2호점 그림이 오면 piece · building 에서 바꿀 것
   const dir = (id) => FOLDER[P[id].type] + "/" + (TWIN[id] || id);
@@ -52,7 +54,7 @@
   const X = {
     dir, READY, SEATS, over, hue, team(on) { teamed = !!on; }, // team: 지금 보여 주는 방 · 경기가 팀전인지
     PIECE: { span: 2.32, anchor: [.5, .7008] }, // 판 위 건물 그림 한 변 = 바닥(마당) 한 변의 몇 배 · 바닥 가운데(scripts/marble/yardart.py)
-    mini(id) { if (BARE.has(id)) return { id, src: EMPTY, anchor: [.5, .82], scale: 1, fx: null }; const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: LENT[id] ? LENT[id] + ".webp" + V : url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
+    PROPS, mini(id) { const pr = PROPS[id]; if (pr) return { id, src: `cities/${id}/mini.webp?v=${pr[0]}`, anchor: CITY_ANCHOR, scale: .9 * (pr[1] || 1), fx: null }; if (BARE.has(id)) return { id, src: EMPTY, anchor: [.5, .82], scale: 1, fx: null }; const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: LENT[id] ? LENT[id] + ".webp" + V : url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
     tile: (id) => (["start", "resort", "olympics", "airport"].includes(id) ? `board/corner-${id}.webp?v=17` : X.mini(id).src), // 판 위 칸에 세울 그림. 세계 여행의 모서리는 판에 맞춰 구운 그림이 따로
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
