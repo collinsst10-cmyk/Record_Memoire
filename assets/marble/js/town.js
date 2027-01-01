@@ -9,9 +9,12 @@
     play: ["미니게임 성공 폭", "+"], claw: ["인형뽑기 성공 폭", "+"], gym: ["헬스 404 상금", "+"], bus: ["버스 요금", "−"], gold: ["황금 캡슐 확률", "+"], ward: ["빌런을 막을 확률", "+"],
   };
   const pct = (v) => Math.round(v * 1000) / 10 + "%", of = (id) => E.books[id] || ["책", "aim", "#2c64b8"], name = (id) => of(id)[0], up = (id) => { const u = of(id)[1]; return `${UP[u][0]} ${UP[u][1]}${pct(E.bookUp[u])}`; };
-  const cover = (id) => { const b = of(id), n = Math.max(...b[0].split(" ").map((x) => x.length)); return `<div class="tb__c" style="--b:${b[2]};--n:${Math.max(4, n)}${b[3] ? `;background-image:url(${b[3]})` : ""}"><b>${b[0].split(" ").map((x) => `<i>${esc(x)}</i>`).join(" ")}</b></div>`; };
+  // 실제 책의 표지와 정보(사용자 2027-01-01 「표지를 다운 받아오면 되잖아」): id: [지은이, 출판사, 표지 판번호]. 표지는 town/books/{id}.webp(세로 480 안팎, 비율은 책 그대로) 한 장씩. 그림을 바꾸면 판번호를 올림. 판번호가 없으면 색 표지에 제목
+  const REAL = {};
+  const info = (id) => { const b = REAL[id] || [], t = [b[0], b[1]].filter(Boolean); return t.length ? `<small class="bi">${t.map((x) => `<span>${esc(x)}</span>`).join("")}</small>` : ""; };
+  const cover = (id) => { const b = of(id), v = (REAL[id] || [])[2]; if (v) return `<div class="tb__c is-real" style="--b:${b[2]}"><img src="town/books/${id}.webp?v=${v}" alt="${esc(b[0])} 표지"></div>`; const n = Math.max(...b[0].split(" ").map((x) => x.length)); return `<div class="tb__c" style="--b:${b[2]};--n:${Math.max(4, n)}${b[3] ? `;background-image:url(${b[3]})` : ""}"><b>${b[0].split(" ").map((x) => `<i>${esc(x)}</i>`).join(" ")}</b></div>`; };
   // 책 두 권 가운데 하나 고르기: 오르는 만큼과 지금까지 쌓인 만큼
-  const shelf = (s, q) => `<article class="cs sf"><span class="clk"></span><header><small>동부도서관</small><h2>어떤 책을 읽을까요?</h2></header><div class="sf__c">${q.see.map((id, k) => { const u = of(id)[1], had = CM.engine.gain(s, s.turn, u), t = UP[u]; return `<button data-shelf="${k}" aria-label="${esc(name(id))}, ${up(id)}">${cover(id)}<span><small>${esc(name(id))}</small><b>${t[0]}</b><strong>${t[1]}${pct(E.bookUp[u])}</strong><em>${had ? `지금까지 ${t[1]}${pct(had)}` : "처음 읽어요"}</em></span></button>`; }).join("")}</div></article>`;
+  const shelf = (s, q) => `<article class="cs sf"><span class="clk"></span><header><small>동부도서관</small><h2>어떤 책을 읽을까요?</h2></header><div class="sf__c">${q.see.map((id, k) => { const u = of(id)[1], had = CM.engine.gain(s, s.turn, u), t = UP[u]; return `<button data-shelf="${k}" aria-label="${esc(name(id))}, ${up(id)}">${cover(id)}<span><small class="bn">${esc(name(id))}</small>${info(id)}<b>${t[0]}</b><strong>${t[1]}${pct(E.bookUp[u])}</strong><em>${had ? `지금까지 ${t[1]}${pct(had)}` : "처음 읽어요"}</em></span></button>`; }).join("")}</div></article>`;
   /* 학생자치회의 안건: [이름, 모두에게, 나만 빠지면, 그림] */
   const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, AGENDA = {
     half: ["통행료 절반", () => "모든 가게의 통행료가 절반이에요", "내 가게는 통행료를 다 받아요", ico('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/>')],
@@ -28,8 +31,8 @@
   // 책 한 권이 나오고 오른 능력치가 크게 뜸. 누르면 바로 넘어감
   async function book(o) { // o = { id, sum 지금까지 합, who, color, ms }
     const b = D.createElement("div"), [, u] = of(o.id), k = UP[u], v = E.bookUp[u], more = o.sum > v + 1e-6; b.className = "tb"; b.style.setProperty("--c", o.color); b.setAttribute("role", "status");
-    b.innerHTML = `<div>${cover(o.id)}<p><small>${esc(o.who)} · ${esc(name(o.id))}</small><b>${k[0]}<em>${k[1]}${pct(v)}!</em></b>${more ? `<span>모두 더해 ${k[1]}${pct(o.sum)}</span>` : "<span>경기가 끝날 때까지 남아요</span>"}</p></div>`; D.body.append(b);
+    b.innerHTML = `<div>${cover(o.id)}<p><small>${esc(o.who)} · ${esc(name(o.id))}</small>${info(o.id)}<b>${k[0]}<em>${k[1]}${pct(v)}!</em></b>${more ? `<span>모두 더해 ${k[1]}${pct(o.sum)}</span>` : "<span>경기가 끝날 때까지 남아요</span>"}</p></div>`; D.body.append(b);
     await Promise.race([new Promise((r) => setTimeout(r, o.ms)), new Promise((r) => b.addEventListener("click", r, { once: true }))]); b.classList.add("is-out"); setTimeout(() => b.remove(), 220);
   }
-  CM.town = { shelf, agenda, join, AGENDA, book, name, up, gains, cover };
+  CM.town = { REAL, shelf, agenda, join, AGENDA, book, name, up, gains, cover };
 })(globalThis);
