@@ -76,7 +76,7 @@
   function events(o) {
     const { E, M, snd, note, shout, stamp, cash, sleep, pname, name } = o, xy = (i) => o.scene().tileXY(i), me = (k) => o.own(k);
     const tap = (ms) => new Promise((ok) => { const t = setTimeout(end, ms); function end() { clearTimeout(t); o.layer.removeEventListener("click", end, true); ok(); } setTimeout(() => o.layer.addEventListener("click", end, true), 350); }); // 읽는 동안 기다리고, 누르면 넘어감
-    const jo = (w, a, b) => esc(w) + (/[가-힣]$/.test(w) && (w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b); // 받침에 맞춘 조사
+    const jo = (w, a, b) => esc(w) + (/[013678]$/.test(w) || (/[가-힣]$/.test(w) && (w.charCodeAt(w.length - 1) - 0xac00) % 28) ? a : b); // 받침에 맞춘 조사
     // 영화 칸의 장면 카드: 그림 · 「상상」 · 무슨 일 · 진짜는? 한 줄
     async function film(p, k, big, sub, amt = "") { o.open(`<article class="cs sp is-fact sfx" data-film="${k}"><div class="sp__i">${art(k)}</div><div class="sp__t">${TAG}<h2>${big}</h2><p class="sp__f">${sub}</p>${amt ? `<p class="sf__m">${amt}</p>` : ""}${real(k)}${me(p) ? `<button class="bt bt--go" type="button">좋아요</button>` : ""}</div></article>`, "is-odd is-fact"); await (me(p) ? tap(9000) : o.short() ? sleep(1300) : Promise.race([sleep(3600), tap(2600)])); o.shut(); }
     return {
