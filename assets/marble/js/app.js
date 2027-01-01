@@ -524,7 +524,7 @@
     }
     if (q.k === "resort") return open(U.resort(S, q, A.mini("resort").src));
     if (q.k === "invite") { const mc = q.t === CM.board.at.casino; scene.pick([q.t], { sel: [q.t], aim: aimAt }); snd("good", .5); return ask(asking(mc ? CM.maps.say("마카오") + " 초대장이 왔어요" : "점술가의 예언", mc ? "주사위 대신 옮겨 갈까요?" : "주사위 대신 찬스 칸으로 갈까요?", "바로 옮겨 가요 · 바퀴와 월급은 그대로"), `<button class="bt" data-m="pass">주사위 굴리기</button><button class="bt bt--go" data-m="invite">${CM.maps.say(mc ? "마카오 가기" : D.map ? "찬스 가기" : "찬스 칸 가기")}</button>`); }
-    if (q.k === "olympics" || q.k === "fly" || q.k === "develop" || q.k === "scope" || q.k === "meteor") return place();
+    if (q.k === "olympics" || q.k === "fly" || q.k === "develop" || q.k === "scope" || q.k === "meteor" || q.k === "rose" || q.k === "train") return place();
     if (q.k === "debt") return debt();
     if (q.k === "aid" || q.k === "cover") return open(TU[q.k](S, q));
     if (q.k === "parity") return open(parity(S, null, net.mine == null ? q.seat : net.mine), "is-odd");
@@ -600,7 +600,7 @@
   const wage = () => { const w = G.salaryOf(S, S.turn, G.lapOf(S, S.turn) + 1); return w.base + w.extra; }; // 이번에 START 를 지나면 받을 월급
   const aimAt = (i) => { if (choice === i || running || !mine()) return; choice = i; if (S.pend.k !== "fish") LV.tell("c" + i + (swapMine != null ? "." + swapMine : "")); snd("tick", .18); return S.pend.k === "target" || S.pend.k === "flea" ? aim() : place(); };
   function place() { // 비행기 행선지 · 올림픽 개최지 · START 에서 올릴 도시
-    if (S.pend.k === "develop") return grow(); if (S.pend.k === "fish") return lay(); if (S.pend.k === "robot") return robot(); if (S.pend.k === "scope") return look(); if (S.pend.k === "meteor") return rock();
+    if (S.pend.k === "develop") return grow(); if (S.pend.k === "fish") return lay(); if (S.pend.k === "robot") return robot(); if (S.pend.k === "scope") return look(); if (S.pend.k === "meteor") return rock(); if (S.pend.k === "rose") return plant(); if (S.pend.k === "train") return ride();
     const q = S.pend, fly = q.k === "fly", here = S.players[S.turn].pos, no = fly && q.stay ? `<button class="bt" data-m="pass">안 탈래요</button>` : q.skip ? `<button class="bt" data-m="pass">이번엔 안 열기</button>` : ""; const cost = (i) => (q.per ? q.per * ((i - here + G.N) % G.N) : q.fee), rich = S.players[S.turn].cash; scene.pick(fly ? G.TILES.map((t) => t.i).filter((i) => i !== here && cost(i) <= rich) : q.tiles, { sel: choice == null ? [] : [choice], from: fly ? here : null, jet: fly && !q.per, aim: aimAt });
     if (choice == null) return ask(q.bolt ? asking(`${SL.name("scooter")} 캡슐`, "어디로 갈까요?", "원하는 칸 어디든") : fly ? asking("가덕도 신공항", "어디로 떠날까요?", q.per ? `한 칸에 ${M(q.per)}` : q.fee ? `항공권 ${M(q.fee)}` : "") : asking("올림픽", "어느 도시에서 열까요?", S.opt.team && E.team.host ? "팀원 도시도 돼요" : ""), no);
     if (fly) return ask(spot(choice) + (choice < here ? `<small class="pk__s">${choice ? CM.maps.say("START 경유") : CM.maps.say("START 도착")} · 월급 <b>+${M(wage())}</b></small>` : ""), `${no}<button class="bt bt--go" data-m="fly">${q.fee ? `${M(cost(choice))} 내고 출발` : "출발"}</button>`);
@@ -609,6 +609,13 @@
   // 우주 망원경: 안개 낀 천체 하나
   function look() {
     const q = S.pend; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], aim: aimAt }); if (choice == null) return ask(asking("우주 망원경", "어느 천체를 볼까요?", `발견하고, 원하면 살 수도 있어요 · 남은 천체 ${q.tiles.length}곳`)); ask(spot(choice, `발견한 뒤 ${M(G.price(choice))}에 살 수 있어요`), `<button class="bt bt--go" data-m="scope">여기 보기</button>`);
+  }
+  // 장미 별(또는 보이저의 답장): 지킬 내 땅 하나 · 은하열차역: 갈 모서리 하나
+  function plant() {
+    const q = S.pend; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], aim: aimAt }); if (choice == null) return ask(asking(S.pre ? "보이저 1호의 답장" : "상상 · 장미 별", "어느 땅에 장미를 심을까요?", `${E.space.film.rose.rounds}라운드 동안 뺏기지도 무너지지도 않아요`)); ask(spot(choice, "장미가 지켜 줘요"), `<button class="bt bt--go" data-m="rose">여기에 심기</button>`);
+  }
+  function ride() {
+    const q = S.pend, here = S.players[S.turn].pos; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], from: here, aim: aimAt }); if (choice == null) return ask(asking("상상 · 은하열차역", "어느 역으로 갈까요?", "모서리 넷 가운데 하나를 눌러요")); ask(spot(choice) + (choice < here ? `<small class="pk__s">${choice ? "태양을 지나가요" : "태양 도착"} · 월급 <b>+${M(wage())}</b></small>` : ""), `<button class="bt bt--go" data-m="train">열차 타기</button>`);
   }
   // 운석: 줄을 고르고, 훑는 조준선을 누른 순간의 칸에 떨어짐
   function rock() {
@@ -671,7 +678,7 @@
     if (b.dataset.victim) return act({ k: "target", t: +b.dataset.victim });
     const m = b.dataset.m; if (!m || BUY.held || b.closest(".is-busy")) return; const lv = layer.querySelector("input:checked");
     if ((m === "buy" || m === "build") && P.get(G.idOf(S.pend.t)).type === "city") { if (!lv) return toast("단계를 골라 주세요."); return act({ k: m, lv: +lv.value }); }
-    const T = { scope: { k: "scope", t: choice }, throw: { k: "throw" }, lift: { k: "lift" }, odd: { k: "parity", pick: 0 }, even: { k: "parity", pick: 1 }, omen0: { k: "omen", pick: 0 }, omen1: { k: "omen", pick: 1 }, pass: { k: "pass" }, invite: { k: "invite" }, buy: { k: "buy", lv: 0 }, acquire: { k: "acquire" }, toll: { k: "toll" }, tollCard: { k: "toll", card: true }, tollUmb: { k: "toll", umb: true }, trap: { k: "fish", how: "trap", t: choice }, acquireCard: { k: "acquire", card: true }, restRoll: { k: "resort", how: "roll" }, restPay: { k: "resort", how: "pay" }, restCard: { k: "resort", how: "ticket" }, fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, develop: { k: "develop", t: choice }, robot: { k: "robot", t: choice }, debt: { k: "debt", tiles: [...sold] }, target: { k: S.pend && S.pend.k === "flea" ? "flea" : "target", t: choice, mine: swapMine }, guardYes: { k: "guard", use: true }, guardNo: { k: "guard", use: false }, keep: { k: "keep", swap: false }, swap: { k: "keep", swap: true }, helpAid: { k: "helpAid", lv: lv ? +lv.value : S.pend && S.pend.k === "debt" ? undefined : 0 }, helpGuard: { k: "helpGuard" }, aidYes: { k: "aid", ok: true }, aidNo: { k: "aid", ok: false }, coverYes: { k: "cover", use: true }, coverNo: { k: "cover", use: false } };
+    const T = { scope: { k: "scope", t: choice }, rose: { k: "rose", t: choice }, train: { k: "train", t: choice }, wreck: { k: "wreck" }, throw: { k: "throw" }, lift: { k: "lift" }, odd: { k: "parity", pick: 0 }, even: { k: "parity", pick: 1 }, omen0: { k: "omen", pick: 0 }, omen1: { k: "omen", pick: 1 }, pass: { k: "pass" }, invite: { k: "invite" }, buy: { k: "buy", lv: 0 }, acquire: { k: "acquire" }, toll: { k: "toll" }, tollCard: { k: "toll", card: true }, tollUmb: { k: "toll", umb: true }, trap: { k: "fish", how: "trap", t: choice }, acquireCard: { k: "acquire", card: true }, restRoll: { k: "resort", how: "roll" }, restPay: { k: "resort", how: "pay" }, restCard: { k: "resort", how: "ticket" }, fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, develop: { k: "develop", t: choice }, robot: { k: "robot", t: choice }, debt: { k: "debt", tiles: [...sold] }, target: { k: S.pend && S.pend.k === "flea" ? "flea" : "target", t: choice, mine: swapMine }, guardYes: { k: "guard", use: true }, guardNo: { k: "guard", use: false }, keep: { k: "keep", swap: false }, swap: { k: "keep", swap: true }, helpAid: { k: "helpAid", lv: lv ? +lv.value : S.pend && S.pend.k === "debt" ? undefined : 0 }, helpGuard: { k: "helpGuard" }, aidYes: { k: "aid", ok: true }, aidNo: { k: "aid", ok: false }, coverYes: { k: "cover", use: true }, coverNo: { k: "cover", use: false } };
     if (m === "unpick") { choice = swapMine = null; LV.tell("n"); scene.focus(null); return aim(); } act(T[m]);
   });
   addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !/INPUT|BUTTON/.test(document.activeElement.tagName)) { const b = $(".bt--go:not(:disabled)", layer); if (b) { e.preventDefault(); b.click(); } } if (e.key === "Escape" && layer.classList.contains("is-info")) { shut(); decide(); } });

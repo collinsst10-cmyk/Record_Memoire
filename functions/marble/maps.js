@@ -40,7 +40,7 @@
     ] },
   };
   // 우주맵의 영화 칸(사용자 2027-01-02 「이대로 넣기」): 모두 청록색, film 은 「상상」 표시
-  [["sp-worm1", "worm", "웜홀", "WORMHOLE", "반대쪽 웜홀로 나와요"], ["sp-worm2", "worm", "웜홀", "WORMHOLE", "반대쪽 웜홀로 나와요"], ["sp-dim", "dim", "태양 구하기", "SAVE THE SUN", "짝과 함께 태양을 밝혀요", "태양구하기"], ["sp-rose", "rose", "장미 별", "ROSE PLANET", "장미가 내 땅을 지켜요", "장미별"], ["sp-farm", "farm", "감자 농장", "POTATO FARM", "라운드마다 감자가 자라요", "감자농장"], ["sp-train", "train", "은하열차역", "GALAXY STATION", "모서리 어디든 가요"], ["sp-wreck", "wreck", "버려진 우주선", "LOST SHIP", "보물이 있을까, 뭔가 탔을까", "버려진우주선"]].forEach(([id, type, name, en, mark, short]) => { P.PLACES[id] = { type, name, en, mark, film: 1, as: id, ...(short && { short }) }; });
+  [["sp-worm1", "worm", "웜홀", "WORMHOLE", "반대쪽 웜홀로 나와요"], ["sp-worm2", "worm", "웜홀", "WORMHOLE", "반대쪽 웜홀로 나와요"], ["sp-dim", "dim", "태양 구하기", "SAVE THE SUN", "짝과 함께 태양을 밝혀요", "태양구하기"], ["sp-rose", "rose", "장미 별", "ROSE PLANET", "장미가 내 땅을 지켜요", "장미별"], ["sp-farm", "farm", "감자 농장", "POTATO FARM", "라운드마다 감자가 자라요", "감자농장"], ["sp-train", "train", "은하열차역", "GALAXY STATION", "모서리 어디든 가요"], ["sp-wreck", "wreck", "버려진 우주선", "LOST SHIP", "보물이 있을까, 뭔가 탔을까", "빈우주선"]].forEach(([id, type, name, en, mark, short]) => { P.PLACES[id] = { type, name, en, mark, film: 1, as: id, ...(short && { short }) }; });
   P.PLACES["sp-quiz"] = { type: "quiz", name: "태양계 퀴즈", en: "QUIZ", mark: "가장 먼저 맞혀요", short: "퀴즈", as: "sp-quiz" };
   P.PLACES["sp-meteor"] = { type: "meteor", name: "운석", en: "METEOR", mark: "어디에 떨어질까", as: "sp-meteor" };
   // 새 장소를 places.js 에 등록

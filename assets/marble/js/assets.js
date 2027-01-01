@@ -14,7 +14,7 @@
   // 용원: 큰돈은 천 원 묶음, 천 원이 못 된 나머지는 500원 · 100원 동전(cents = [천 원, 500원, 100원]을 만원 단위로). 동전 그림 coins 는 정면에서 본 둥근 앞면 [500, 100], 없으면 코드로 그림. btn · gauge · dice · clock = 그 맵의 주사위 버튼 · 세기 막대 · 주사위 · 시계(자리와 크기는 모두 같음), bus = 마을버스 네 방향(scene.js 의 drawCar)
   const PURSE = { yongwon: { one: 500, most: 12, cents: [20, 10, 2], stack: "effects/yw-note.webp?v=2", fly: "effects/yw-fly.webp?v=2", coins: ["effects/yw-coin-500.webp?v=1", "effects/yw-coin-100.webp?v=1"], icon: "ui/yw-coin.webp?v=1", btn: "ui/yw-dice-button.webp?v=1", gauge: "ui/yw-dice-gauge.webp?v=1", dice: "effects/yw-dice.webp?v=1", clock: "board/yw-clock.webp?v=1", bus: (k) => `effects/bus-${k}.webp?v=1` }, space: { one: 500, most: 12, stack: "effects/sp-stack.webp?v=1", fly: "effects/sp-fly.webp?v=1", icon: "ui/sp-coin.webp?v=1", plain: true } };
   const purse = () => ({ ...WON, ...(root.CM.maps && PURSE[root.CM.maps.now]) });
-  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play", "fish-market", "sp-box", "sp-quiz", "sp-meteor", "sp-trade"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 미니어처 그림이 없는 특별한 칸
+  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play", "fish-market", "sp-quiz", "sp-meteor", "sp-worm1", "sp-worm2", "sp-dim", "sp-rose", "sp-farm", "sp-train", "sp-wreck"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 미니어처 그림이 없는 특별한 칸
   // 그 칸에 세우는 미니어처(사용자 2027-01-01 「가능한 미니어처 느낌을 많이 활용하자」): cities/{id}/mini.webp 를 넣고 여기에 { id: [판번호, 크기, 바닥 너비(점)] } 를 적으면 섬. 640 정사각 · 투명 · 받침 없이 · 바닥 맨 아래 y = 560 · 가로 가운데 320
   const PROPS = {};
   const LENT = {}; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨

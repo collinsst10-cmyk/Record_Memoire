@@ -18,3 +18,10 @@
 @media (orientation: portrait) and (max-width: 600px) { .cs.sp.is-fact { grid-template-columns: 1fr; } .sp__i { min-height: 0; height: 46vw; } .sp__s { height: 60vw; } .sg__c { grid-template-columns: 1fr; } }
 /* 판 뒤: 낮 하늘 대신 밤하늘(판이 잠깐 비거나 구름이 걷힐 때 비치는 자리) */
 .is-space body { background: #0b0d33; } .is-space body::before { display: none; }
+
+/* 영화 칸(상상): 청록. 창마다 「상상」 표시와 「진짜는?」 한 줄 */
+.sfx { --tl: #0f6a70; } .sfx .sp__i { display: grid; place-items: center; background: radial-gradient(circle at 50% 42%, #17777d, #08333a 74%); } .sfx .sp__i img { width: min(86%, 230px); height: auto; object-fit: contain; }
+.sp .sf__g { justify-self: start; display: inline-block; padding: .2em .8em; border-radius: 99px; background: #0f6a70; color: #c9fff8; font-size: 14px; font-weight: 700; } .vt.sfx header { display: grid; justify-items: center; gap: .3em; } .vt.sfx header .sf__g { justify-self: center; color: #c9fff8; } .vt.sfx header p { margin: 0; font-size: 15px; word-break: keep-all; }
+.sf__q { margin: 0; padding: .5em .8em; border-radius: 12px; background: #d9f4f1; color: #0b4348; font-size: 15px; line-height: 1.35; word-break: keep-all; text-align: left; } .sf__q b { display: inline-block; margin-right: .5em; color: #0f6a70; } .sf__w { margin: 0; font-size: 14px; line-height: 1.35; word-break: keep-all; opacity: .85; } .sf__m { margin: 0; font-size: clamp(22px, 7vh, 30px); font-weight: 700; color: #0f6a70; }
+.sfx.is-fact .sp__t { gap: .45em; padding: .8em 1.2em; } .sfx .sp__f { font-size: clamp(16px, 4.8vh, 21px); } .sfx .two { width: 100%; }
+.hp__s .film { background: #0f6a70; color: #c9fff8; }

@@ -46,7 +46,7 @@
     const PLOT = (() => { const inset = .1, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
     const CW = DEEP - .035 * 2 - .062 * 2, PW = (t) => (t.corner ? CW : t.w - .07 - PLOT.inset * 2), CK = (t) => PW(t) / PLOT.w; // 모서리 칸의 땅 한 변 · 그 칸의 땅 너비 · 너비 1인 도시 칸에 견준 배율
-    const BARE = { quiz: 1, meteor: 1, chance: 1, capsule: 1, claw: 1, flea: 1, play: 1, market: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
+    const BARE = { worm: 1, dim: 1, rose: 1, farm: 1, train: 1, wreck: 1, quiz: 1, meteor: 1, chance: 1, capsule: 1, claw: 1, flea: 1, play: 1, market: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
     const lot = (t) => t.corner || P.buyable(t.id) || P.get(t.id).type === "market", lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half).
     const BESIDE = { "yw-school": [442, 430, 198, 96], sun: [442, 430, 198, 96] }; // 말이 서도 안 가리게 칸 바로 옆에 세운 간판(그림 안 x · y · 너비 · 높이): 땅 밖이라 잘리는 것을 그 자리만 되살림
@@ -134,9 +134,11 @@
        도시 = 묶음 색을 옅게 + 진한 이름 띠, 관광지 = 칸 전체가 묶음 색 한 가지(자연 민트 · 테마 보라)와 이름만, 찬스 · 마카오 · 국세청 = 그림(scripts/marble/tileset.py). 관광지 바닥에 풍경 그림 · 무늬를 다시 넣지 말 것 */
     const FW = (t) => (t.w - .07) * 100, FH = (DEEP - .07) * 100, FR0 = 6, DARK = { casino: "#5c0f1b", tax: "#36434f", market: "#123f63" };
     // 용원의 가게가 아닌 칸 [바탕, 이름 띠, 글자]: 캡슐뽑기 흰색 · 미니게임 검정에 단순한 그림 하나만(미니어처를 다시 세우지 말 것), 하나뿐인 인형뽑기 · 벼룩시장 · 어시장은 가게 여덟 색과도 서로도 다른 한 색씩(사용자 2027-01-01 「바닥만 단순하게」 「다른 구분되는 색으로」)
-    const INK = ["#23262d", "#0c0e12", "#ffffff"], DEAL = ["#8a3ffc", "#5b17c4", "#ffffff"], MONO = { capsule: ["#ffffff", "#e3e5ea", "#14161b"], play: INK, meteor: INK, quiz: DEAL, claw: DEAL, flea: DEAL, market: DEAL };
+    const INK = ["#23262d", "#0c0e12", "#ffffff"], DEAL = ["#8a3ffc", "#5b17c4", "#ffffff"], FILM = ["#0f4a50", "#08333a", "#8ffcf0"], MONO = { worm: FILM, dim: FILM, rose: FILM, farm: FILM, train: FILM, wreck: FILM, capsule: ["#ffffff", "#e3e5ea", "#14161b"], play: INK, meteor: INK, quiz: DEAL, claw: DEAL, flea: DEAL, market: DEAL };
     // 바닥 그림(가운데 = 이름 띠를 뺀 땅의 가운데, 칸 너비 ≒ 93)
+    const film = (k) => (q) => { q.save(); q.translate(0, 9); CM.spaceUI.ART[k](q); q.restore(); q.font = font(17, 700); q.textAlign = "center"; q.textBaseline = "middle"; const y = -47, w = 42; q.fillStyle = FILM[2]; q.beginPath(); q.roundRect(-w / 2, y - 11, w, 22, 11); q.fill(); q.fillStyle = FILM[1]; q.fillText("상상", 0, y + 1); }; // 우주맵의 영화 칸: 위에 늘 「상상」
     const ICON = {
+      worm: film("worm"), dim: film("dim"), rose: film("rose"), farm: film("farm"), train: film("train"), wreck: film("wreck"),
       capsule(q) { const r = 29, lw = 5; q.lineWidth = lw; q.strokeStyle = "#14161b"; q.beginPath(); q.arc(0, 0, r, Math.PI, 0); q.closePath(); q.fillStyle = "#e5383b"; q.fill(); q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.beginPath(); q.moveTo(-r, 0); q.lineTo(r, 0); q.stroke(); q.lineWidth = 5; q.lineCap = "round"; q.strokeStyle = "#ffffff"; q.beginPath(); q.arc(0, 0, r * .62, Math.PI * 1.12, Math.PI * 1.42); q.stroke(); },
       play(q) { q.fillStyle = "#ffffff"; q.beginPath(); q.moveTo(-20, -19); q.bezierCurveTo(-8, -19, -10, -15, 0, -15); q.bezierCurveTo(10, -15, 8, -19, 20, -19); q.bezierCurveTo(33, -19, 38, 4, 37, 14); q.bezierCurveTo(36, 25, 25, 24, 20, 15); q.bezierCurveTo(16, 9, 13, 8, 0, 8); q.bezierCurveTo(-13, 8, -16, 9, -20, 15); q.bezierCurveTo(-25, 24, -36, 25, -37, 14); q.bezierCurveTo(-38, 4, -33, -19, -20, -19); q.fill(); q.fillStyle = INK[0]; q.fillRect(-27, -7, 16, 5); q.fillRect(-21.5, -12.5, 5, 16); for (const [x, y] of [[15, -4.5], [24, -4.5]]) { q.beginPath(); q.arc(x, y, 3.6, 0, 7); q.fill(); } },
       claw(q) { q.strokeStyle = q.fillStyle = "#ffffff"; q.lineCap = q.lineJoin = "round"; q.lineWidth = 5; q.beginPath(); q.moveTo(0, -34); q.lineTo(0, -20); q.stroke(); q.beginPath(); q.roundRect(-13, -21, 26, 13, 5); q.fill(); q.lineWidth = 6; for (const m of [-1, 1]) { q.beginPath(); q.moveTo(8 * m, -6); q.lineTo(25 * m, 9); q.lineTo(11 * m, 29); q.stroke(); } q.beginPath(); q.moveTo(0, -6); q.lineTo(0, 14); q.stroke(); },
@@ -188,6 +190,7 @@
       const im = img.spOrbit; if (!im) return; q.save(); q.transform(U, 0, 0, SY * U, cx, cy); const R = [1, 1.42, 1.84, 2.26, 2.9, 3.42, 3.84, 4.2], Z = [.13, .19, .2, .16, .42, .44, .26, .25], A0 = [2.7, 5.15, 3.95, .6, 4.72, 1.72, 2.45, 5.3], V = [41, 16, 10, 5.3, .84, .34, .12, .06]; // V 진짜 공전 빠르기의 견줌(지구 10)
       const gl = q.createRadialGradient(0, 0, 0, 0, 0, 2.2); gl.addColorStop(0, "rgba(255,214,130,.34)"); gl.addColorStop(.4, "rgba(255,190,120,.1)"); gl.addColorStop(1, "rgba(255,190,120,0)"); q.fillStyle = gl; q.fillRect(-3, -3, 6, 6); q.strokeStyle = "rgba(240,214,150,.5)"; q.lineWidth = .021; R.forEach((r) => { q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); }); q.restore();
       const put = (k, x, y, z) => q.drawImage(im, k * 160, 0, 160, 160, x - z * U, y - z * U, z * 2 * U, z * 2 * U), all = R.map((r, k) => { const a = A0[k] - (calm() ? 0 : now / 6e5 * V[k]); return [k, Math.cos(a) * r, Math.sin(a) * r]; }); all.concat([[-1, 0, 0]]).sort((a, b) => a[2] - b[2]).forEach(([k, x, y]) => put(k + 1, cx + x * U, cy + y * U * SY, k < 0 ? .46 : Z[k]));
+      if (view && view.dim) { q.save(); q.globalCompositeOperation = "source-over"; const r = .5 * U, d = q.createRadialGradient(cx, cy, r * .3, cx, cy, r * 2.4); d.addColorStop(0, "rgba(8,6,34,.86)"); d.addColorStop(.42, "rgba(8,6,34,.8)"); d.addColorStop(1, "rgba(8,6,34,0)"); q.fillStyle = d; q.fillRect(cx - r * 2.4, cy - r * 2.4, r * 4.8, r * 4.8); q.restore(); } // 태양 구하기: 해가 어두워짐
     }
     const water = (q) => { const w = 26 * U, im = sky(), h = w * im.height / im.width; q.drawImage(im, cx - w / 2, cy - h * 7.45 / 14.625, w, h); };
     function drawGround(q) {
@@ -259,7 +262,7 @@
     // 배수: 이름보다 크게, 숫자가 먼저 읽히게
     function times(q, k, [dark, d, col]) { if (typeof k === "string") { q.font = font(36, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = dark; q.fillText(k, 0, d * 1.3 + 2); q.fillStyle = col; q.fillText(k, 0, 2); return; } /* 우주맵의 힘 이름 */ q.font = font(47, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const y = q.measureText("X" + k).actualBoundingBoxAscent / 2; [[dark, d * 1.3], [col, 0]].forEach(([c, dy]) => { q.fillStyle = c; q.fillText("X" + k, 0, y + dy); }); } // 대문자 X(곱하기 기호는 누우면 + 로 읽힘). 사용자 제작 「2배」 그림은 이 크기에서 뭉개져 통행료를 낼 때 크게 씀(pop.js mult)
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
-    const tone = (p) => { const n = MONO[p.type]; if (n) return [n[2] === "#ffffff" ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.6)", 1, n[2]]; const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.35)", .9, g.ink] : ["rgba(10,20,45,.45)", 1.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
+    const tone = (p) => { const n = MONO[p.type]; if (n) return [n[2] === "#ffffff" || n === FILM ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.6)", 1, n[2]]; const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.35)", .9, g.ink] : ["rgba(10,20,45,.45)", 1.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
       const p = P.get(t.id), e = DEEP / 2 - .035;
       if (p.type !== "chance") {
@@ -401,7 +404,8 @@
     }
     function drawMini(q, t, now) {
       if (P.get(t.id).type === "tax") { drawFlat(q, t, now); return heap(q, t); } const o = view && view.own[t.i]; const mark = (over) => { if (o && !(pulse[t.i] > now) && over === (t.id === FLAG.over)) flag(q, t, o.o, now); }; mark(false); // 건물보다 먼저 — 미니어처를 가리지 않고 뒤쪽 끝에서 솟음
-      dark = card ? card.dark(t.i, now) : 0; if (dark) card.ground(q, t.i, "#07122b", dark * .75); drawFlat(q, t, now); dark = 0; mark(true);
+      dark = card ? card.dark(t.i, now) : 0; if (dark) card.ground(q, t.i, "#07122b", dark * .75); if (t.id === "sun" && view && view.dim) dark = .62; drawFlat(q, t, now); dark = 0; mark(true);
+      if (view && view.facts && view.locks && view.locks.some((x) => x.t === t.i)) { const [x, y] = pt(...at(t, t.w * .3, -DEEP * .2)); q.save(); q.translate(x, y - U * .3); q.scale(U / 62, U / 62); q.shadowColor = "rgba(4,10,40,.7)"; q.shadowBlur = 6 * dpr; CM.spaceUI.ART.rose(q); q.restore(); } // 우주맵: 장미가 지키는 땅
     }
     function drawFlat(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art * CK(t) : span) * U;
