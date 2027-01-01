@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><title>art</title><style>body{margin:0;background:#333;display:flex;flex-wrap:wrap;gap:2px}iframe{border:0;width:844px;height:390px;display:block}</style><script>
+/* 미술팀 화면 확인용(병합하지 않음). ?a=장면|장면;누를곳;누를곳|... 누를 곳 = CSS 선택자 또는 글자, @1200 기다리기 · w h */
+const q=new URLSearchParams(location.search),w=q.get("w"),h=q.get("h");
+(q.get("a")||"full").split("|").forEach((x)=>{const [s,...todo]=x.split(";"),f=document.createElement("iframe");if(w)f.style.cssText=`width:${w}px;height:${h}px`;const [sc,extra]=s.split("&&");f.src="zz-space.html?sc="+sc+(extra?"&"+extra:"");document.body.append(f);let wait=Date.now()+6000;
+const fire=(W,e)=>{const r=e.getBoundingClientRect(),o={bubbles:true,cancelable:true,pointerId:1,pointerType:"touch",isPrimary:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};for(const k of["pointerdown","pointerup"])e.dispatchEvent(new W.PointerEvent(k,o));e.click()};
+setInterval(()=>{if(!todo.length||Date.now()<wait)return;const t=todo[0],W=f.contentWindow,d=W.document;if(t[0]==="@"){wait=Date.now()+ +t.slice(1);todo.shift();return}if(t[0]==="!"){todo.shift();W.eval(t.slice(1));wait=Date.now()+300;return}let e=null;try{e=d.querySelector(t)}catch(x){}if(!e)e=[...d.querySelectorAll("button,[role=button]")].find((b)=>(b.textContent+(b.getAttribute("aria-label")||"")).includes(t)&&b.getBoundingClientRect().width>3);if(e){todo.shift();wait=Date.now()+700;fire(W,e)}},150)});
+</script>
