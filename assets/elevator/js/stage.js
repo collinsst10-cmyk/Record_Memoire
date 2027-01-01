@@ -20,7 +20,7 @@ EV.stage = (function () {
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=147";
+  const V = "?v=148";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -184,6 +184,7 @@ EV.stage = (function () {
   need.push(...["nun-1", "nun-2", "nun-3", "nun-4", "nun-p", "nun-p-m1", "nun-p-m2"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 진짜 수녀가 가까이 오며 밝아지는 얼굴 · 척하는 수녀(캐릭터팀 6 nun5, scripts/elevator/nun5.py)
   need.push(["w:blink", "img/who/blink.webp"]);          // 등이 깜박이면 와 있는 사람(기획팀 3, 330-4). 그림체가 정해지면 파일만 바꿈
   need.push(...["gasp", "drag-drop", "drag", "drag-edge"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 소리 없이 비명 지르는 남자 · 끊기며 기는 주민(연구팀 19). 굽는 법은 공유 폴더 people/gasp/src/style.py
+  need.push(...["sliver", "nurse-b", "nurse-x", "park-b", "hood-b", "guard-b", "guard-x", "jogger-b", "jogger-x"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 등을 돌리고 선 주민들(js/haunt.js 의 crowd)
   need.push(["w:hood-x", "img/who/hood-x.webp"]);          // 두고 온 배달 기사가 돌아왔을 때의 얼굴(js/back.js)
   need.push(["w:dart", "img/who/dart.webp"]);          // 구석에 서 있다 뛰어오는 남자(361b-1, 처음부터 새 그림체)
   need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:mover-m1", "img/who/mover-m1.webp"], ["w:mover-m2", "img/who/mover-m2.webp"], ["w:jogger-z", "img/who/jogger-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
@@ -198,7 +199,7 @@ EV.stage = (function () {
       if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); };
   /** 나머지 그림. init 뒤에 부르고, 다 올 때까지 game.js 가 첫 층의 빈 복도에서 기다림 */
   async function rest(who) {
-    const had = new Set(imgs.map((x) => x[0])); await Promise.all(need.filter((x) => !had.has(x[0])).concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp?v=88`])).map(take));
+    const had = new Set(imgs.map((x) => x[0])); await Promise.all([...new Map(need.filter((x) => !had.has(x[0])).concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp?v=88`])).map((x) => [x[0], x])).values()].map(take));
     await Promise.all(EV.EASY.tense.card.pics.map(async (k) => { const i = await load(`img/near/${k}.webp` + V).catch(() => null); if (i) { imgs.push(["near:" + k, i]); up("near:" + k, i); } }));
   }
   async function init(canvas) {
@@ -295,7 +296,7 @@ EV.stage = (function () {
   }
   function man(f) {
     if (f.hang) return hanger(f);
-    if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.05, -.62); figure(f, EV.RIG[f.rig || f.who], f.h, f.lift ? -f.lift : 0);          // lift 위로 들린 높이(m)
+    if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.05, -.62); figure(f, EV.RIG[f.tale && EV.RIG[f.who] ? f.who : f.rig || f.who], f.h, f.lift ? -f.lift : 0);          // lift 위로 들린 높이(m)
   }
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */
   function beast(f) {

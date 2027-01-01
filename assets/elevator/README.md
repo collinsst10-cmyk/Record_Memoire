@@ -26,7 +26,7 @@
 - `js/gait.js`: 괴물마다의 걸음(`tall` 너무 큰 주민 · `grin` 웃는 경비원 · `hag` 뛰어오는 할머니 · `back` 등을 보인 할머니). `f.path` 에 넣음. 층에는 `M:big` · `M:smile` · `H:granny:turn` · `M:back:turn` · 태운 할머니 `M:dup:run` · 시민 바로 뒤에 붙어 오기 `H:cello M:smile:tail`(`game.js` 의 `follow` · `TAIL`) · 여럿이 함께 `H:이름:with`(1초 뒤) · `H:이름:late`(2.5초 더, `company` · `PARTY`). 고개가 꺾인 주민 `M:grin` 은 `game.js` 의 `snap`
 - **문이 닫힐 때 창으로 이어지기(화면팀 27, 콜린스 「가운데로 달려오다가 문 닫히면 왼쪽으로 순간이동 하는게 어색함」)**: `f.x` 에 창 자리를 바로 넣지 말 것. 모두 `game.js` 에 있음: `paneOf(f)` 갈 창(치우친 쪽, 한가운데면 층마다 왼쪽 · 오른쪽) · `veer(f)` 달려오는 자리를 새로 놓은 바로 뒤에 부르면 문이 닫히는 만큼 창 쪽으로 꺾음(`f.k` 걸음 수) · `dashTo(f, at, gone)` 문이 닫힌 뒤 남은 길을 마저 달려 유리에 닿음(그림은 bite-4 · 5) · `sidle(f, x, dt)` 발을 옮겨 옆으로 감. 보통 괴물(`easyMonster`)은 `lunge` 가 알아서 함
 - `js/turn.js`: 문 앞 변신. `easyMonster` 에서 `wear: true` 인 괴물(echo · dup · back)만 `EASY.wear.at` m 에서 등이 두 번 나간 사이에 바뀜. 그림을 늘리거나 접지 않음. 얼굴은 `img/who/이름-z.webp`(등을 보인 것 `이름-b-z`, 코앞 얼굴이 따로 있으면 `이름-zz`) — 파일만 바꾸면 됨
-- `js/tale.js`: 세계 귀신 셋 `M:dulla`(머리를 든 기사) · `M:bolong`(등이 빈 여자) · `M:chang`(호랑이가 물고 온 청년, 변한 뒤는 `chang-t0~7` 걸음 여덟 장, `tale.py tiger 493.png 494.png`). 주민인 척 오다가 약 4m 앞에서 불이 .3초 꺼진 사이 바뀜(문턱까지 2.2초 이상). 그림은 `python3 scripts/elevator/tale.py 이름 처음.png 변한것.png` 로 다시 구움
+- `js/tale.js`: 세계 귀신 셋 `M:dulla`(머리를 든 기사) · `M:bolong`(등이 빈 여자) · `M:chang`(호랑이가 물고 온 청년, 변한 뒤는 걸음 없이 등이 꺼질 때마다 가까워짐 `HOP`, 그림 `chang-t0~3`, `tale.py tiger 493.png 494.png`) · 서양 넷 `slim` · `vamp` · `medu` · `wolf`(그림이 있으면 켜짐). 주민인 척 오다가 약 4m 앞에서 불이 .3초 꺼진 사이 바뀜(문턱까지 2.2초 이상). 그림은 `python3 scripts/elevator/tale.py 이름 처음.png 변한것.png` 로 다시 구움
 - 휴대폰은 세로(`cab.js` 의 `tall`, 콜린스 결정 2026-12-31: 버튼판 오른쪽), PC 는 가로(`build`). 태블릿 세로는 안내만
 - 복도 그림은 한 장(세로용 · 가로용 따로, 소실점 위에서 42%)을 `scripts/elevator/hall.py` 로 여섯 장으로 나누고 `stage.js` 의 `HALLS` 에 벽선 · 옆문 자리를 적음. 사람은 프로젝트 폴더 `elevator/people/`(캡컷 AI로 만든 그림, 캐릭터팀 1 이 오림)
 - 걸어올 때는 검은 윤곽 → `stage.js` 의 `SHOW` 깊이에서 드러남(드러난 뒤 문턱까지 3.2초 이상)
@@ -46,6 +46,7 @@
 - `js/unlit.js`: 불 꺼진 층(화면팀 23, 헬). 층에 `dark: true` 를 붙이면 켜짐. `H:이름` 은 진짜, `M:무엇이든` 은 `dkhush`(발소리가 끊김) · `dktilt`(윤곽의 고개가 꺾임) · `dkpalm`(손바닥 짚는 소리) 가운데 하나. 4m 까지는 진짜와 똑같고, 걸음의 빠르기는 끝까지 같음. 값은 맨 위 `T`
 - `js/abyss.js`: 심연(헬 다음 난이도)의 1층 장면. 도착음 → 밝아짐 → 문이 걸림 → 등이 꺼짐 → 층 숫자가 꺼진 채(`st.blank`) 내려감. 진행은 `game.js` 의 `ground`. 따로 보기는 localhost 의 `EV.debug.ground()` 로 봄. 이어지는 지하 층 여섯은 `deep`: 유리를 두드리기만 하는 주민(`tap`, 절대 안 덮침, 도착 전부터 「톡, 톡」)과 걸어와 덮치는 주민(`take`, 두드리는 소리 없음). 지하만 보려면 `EV.debug.deep(몇 번째 층)`. 맨 아래와 결말 둘은 `bottom`(값은 `EV.abyss.END`): 문을 닫지 않고 참으면 모두 타고 위로(`g.finale = "up"`), 닫으면 계속 내려가 복도 끝의 기사가 됨(`"down"`, 끝 화면은 `end.js` 의 `last`). `EV.debug.bottom()` 으로 봄
 - 심연 한 판: 값은 `data.js` 의 `levels.abyss`(60층 · 18번 멈춤, 나머지는 헬과 같음). 30층(`odd.at`)부터 내려갈 때마다 골라내기, 2층 뒤에 `game.js` 의 `low` 가 `ground` → `deep` → `bottom`. 지하에서 죽으면 일반은 1층부터(`g.low`), 하드코어는 처음부터. 헬을 깨야 열림(`ev.hell`, `level.js` 의 `open`. 테스트판 · localhost 는 늘 열림, 잠긴 모습은 `?lock`). 중간부터 보기는 `EV.debug.at("abyss", 9, [태운 사람])`
+- `js/score.js`: 점수와 최고 기록. 값은 `data.js` 의 `score`. `game.js` 의 `scored`(층마다) · `closeDoor`(닫은 순간 귀신의 거리)에서 세고 결과 화면(`easyEnd`)에서만 보임. 센 것은 `g.pts`, 최고 기록은 `ev.top`(난이도 · 모드 · 혼자/함께마다)
 - `js/odd.js`: 심연의 이상해진 사람 골라내기. 내려가는 동안 옆으로 밀면 돌아봄, 사람을 잡아 쭉 밀면 문밖으로. 그림은 `img/who` 의 `-x` · `-b`, 안쪽 장면은 `inside.js` 의 `kit`. localhost 에서 `EV.debug.odd()`. 함께 하기에서는 둘이 같은 사람을 밀어야 나감
 - 1층은 `h40` 새벽 · `h41` 안개 로비(`scripts/elevator/lobby.py`, 끝 화면 `img/screen` 과 같은 그림). 세로만
 - `js/act.js`: 덮치는 몸짓(지금은 얼굴 없는 회사원). 그림을 키우지 않고 마디마다 거리를 달리한 원근으로 그림. 문틀을 붙듦 → 넘어옴 → 부딪힘 → 함께 넘어짐 → 암전. 쓰려면 `pounce.js` `LOOK` 의 줄에 `act: "그림 이름"`, 그림은 `scripts/elevator/clerk.py`
@@ -169,6 +170,7 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 함께 하기: 둘 다 눌러야 움직이고, 고개를 들었을 때 하나라도 누르고 있으면 들킴. 누름은 `EV.duo.send("sneak")`
 - 옆문이 양쪽에 있는 복도(`EASY.sneakHalls`)에만. 첫 판은 20층, 두 번째 판부터는 mixed() 가 밤 운동 주민이 혼자 오는 층에 둠
 
+- 승강기 안 이벤트는 다섯 가지: hatch 천장 뚜껑(두드리기) · box 택배 상자(누르기 · 두드리기 · 긋기) · rider 태운 사람이 변함(밀기, 누가 변하는지는 `TURN2`) · creep 천장에서 내려온 것(좌우로 흔들기) · wall 모두 벽을 봄(막을 것 없음). 한 판의 수는 난이도의 `inside`, wall 은 따로 40%. 지난 판의 종류는 뒤로 밀림(`ev.inside`). 절반 남짓은 멈추지 않고 내려가면서 일어남(game.js 의 `roll`, 뒤를 보는 동안만 창밖 시간을 미룸). 두 층 이상의 길은 `trip` · `passby` 가 빈 곳만. 상자는 화면에 늘 하나(`carton` 을 발치에서 이어 키움)
 - `js/inside.js` 승강기 안 이벤트(천장 뚜껑 끌어내려 닫기 · 변한 사람 밀쳐 내기). 층 사이에서만, 자리는 data.js `EASY.inside.at`, 그림 `img/inside/`(천장은 `scripts/elevator/inside.py` 로 구움)가 없으면 안 나옴. 로컬 확인 `EV.debug.inside("hatch")`
 ## 생명력과 몰아내기(`js/fight.js`, 값 `data.js` 의 `EASY.fight` · `EASY.miss`)
 - 덮친 것은 두드려 밀어냄(`game.js` 의 `fight()`). 밀어내도 한 칸이 줄고, 못 밀어내거나 세 번째로 덮치면 끝. 떼는 바로 끝. 제때 닫으면 줄지 않고, 두고 온 주민은 결말에만 영향
@@ -217,11 +219,12 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 걸린 뒤 1초(함께 하기 1.7초) 동안 괴물은 문턱을 못 넘음. **늦게 닫았는지 따질 때는 `clock` 대신 `EV.stiff.when(g, clock)`**(첫 번째 누른 때)
 - 로컬 확인: `EV.debug.stiff(층 순서)` 뒤 그 층에서
 
-## 여러 층을 내려가는 동안 생기는 일 (js/ride.js)
-- `EV.EASY.ride.on` 이 true 인 난이도에서만. 세 층 이상(call 은 두 층 이상) 내려가는 길에 한 판 많아야 4번, 같은 것은 한 번씩. 값은 `EV.ride.T`.
-- `chase` 가까워지는 사람 · `back` 도로 올라감 · `roof` 지붕의 발소리 · `call` 부르지 않은 층(두 손이 문을 벌림, 두드려 닫음. 못 닫으면 생명력 한 칸).
-- 새 이벤트는 `make` 에 하나 더: `d`(초) · `path(u)`(내려온 층 수, 거꾸로 가도 됨) · `scene(P, u, q)`(매 장면) · `run`(소리 · 누르기). `plan` 의 kinds 에 이름.
-- 확인: localhost 에서 `EV.ride.force = "call"; EV.ride.opt = { none: false }; EV.debug.easy(1)`.
+## 여러 층을 내려가는 동안 생기는 일 (js/ride.js · 장면은 js/haunt.js)
+- 콜린스(2027-01-01) 「엘베 내려갈때 뜨는 귀신들 다시 만들어. 전혀 안 무섭고 연출이 별로다」 → 창밖에 가만히 보이기만 하던 것(chase · back · roof, passby 의 손 · 머리카락 · 기는 사람 · 외투)을 지우고 유리까지 오는 장면으로 바꿈. 다시 넣지 말 것.
+- `run` 복도 끝에서 달려와 유리에 부딪힘 · `fall` 떨어진 사람이 아래에서 기어 올라옴 · `cling` 층은 지나가는데 창 앞에 남아 있는 사람 · `crowd` 등 돌린 주민들(세 층 이상) · `spider` 유리를 거꾸로 기어 내려옴 · `call` 부르지 않은 층(나이트메어부터, 두드려 막음).
+- 모두 두 층 이상 내려가는 길에만. 한 판에 노말 많아야 3번 · 그 위 4번, 같은 것은 한 번씩. 한 층 길은 승강기 안의 일(기획팀 4)이 씀. 지나가는 층에 그냥 보이는 것은 머리 없는 몸 · 거꾸로 뜬 몸 · 붉은 등(`passby.js`)만.
+- 새 장면은 `haunt.js` 의 `make` 에: `path(u)`(내려온 층 수) · `scene(P, u, q)`(매 장면) · `run`(소리). 이름은 `KINDS`. 유리에 붙는 그림은 `glass(이름, x, 위 끝 m, 높이 m, 밝기)`, 창 자리는 `pane()`. 가운데 문틀 뒤에 얼굴을 두지 말 것(안 보임).
+- 확인: localhost 에서 `EV.ride.force = "run"; EV.ride.opt = { none: false }; EV.debug.at("night", 3)`.
 - 아무 일 없는 길은 3초를 넘지 않음(노말도).
 
 ## 똑같은 두 사람(기획팀 12, 2026-12-31, 나이트메어 · 헬)
@@ -238,7 +241,8 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 값은 `data.js` 의 `EASY.levels.hell`(50층 · 20번 멈춤 · 생명력 둘 · 닫을 시간 `quick` .84 → .71 = 1.8 → 1.5초). 주민은 22명이 목표지만 그림이 있는 17명까지만 나옴. 저주는 다른 난이도와 같은 5명째, 풀리지 않음
 - `js/hell.js`(`EV.hell`): 한 사람짜리 층을 먼저 떼어 두고(`deal.js` 의 `roles`) 층에 표시함. `f.dark` 불 꺼진 층 둘 · `f.lie` 거짓 단서 셋 · `f.both` 문을 연 채 등 뒤에서 상자나 천장 뚜껑이 같이 나는 층 둘(진짜 하나 · 귀신 하나). 표시한 층(`f.hell`)에는 다른 연출을 겹치지 않음
 - 등 뒤의 일(game.js `amid`): 안 보이는 동안 걸어오던 사람은 문에서 두어 걸음 남긴 자리까지만 오고, 다시 돌아서는 순간부터 제 걸음. 그동안 CLOSE 는 안 눌림
-- 무리 속의 귀신(난이도의 `mix`, 한 판에 노말 2 · 나이트메어 3 · 헬 3): 맨 뒤는 `H:a H:b:with M:c:tail`, 가운데는 `H:a H:b:late M:c:ahead`(귀신을 늘 맨 끝에 적음. 마지막 `:late` 부터가 귀신 뒤에서 걷는 주민). 가운데 귀신이 변하면 뒤의 주민이 뛰어서 앞질러 탐(`twin.js` 의 `among`). 보통 주민으로 오다 변하는 `mask` · `nunas` · `dup` 을 먼저 씀
+- 무리 속의 귀신(난이도의 `mix`, 한 판에 노말 3 · 나이트메어 4 · 헬 4 · 심연 4. 셋 넘게 오는 층의 일곱 가운데 다섯쯤이고, 나머지는 다 진짜): 맨 뒤는 `H:a H:b:with M:c:tail`, 가운데는 `H:a H:b:late M:c:ahead`(귀신을 늘 맨 끝에 적음. 마지막 `:late` 부터가 귀신 뒤에서 걷는 주민). 가운데 귀신이 변하면 뒤의 주민이 뛰어서 앞질러 탐(`twin.js` 의 `among`). 보통 주민으로 오다 변하는 `mask` · `nunas` · `dup` 을 먼저 씀. 무리와 함께 걷는 `TAILS` 만 섞음(`hand` · `feign` 은 다 탄 뒤 따로 나옴)
+- 난이도의 `more`: `foes` 에 더해 나오는 주민인 척하는 귀신(`deal.js` 의 `AGAIN`, 같은 것은 두 번까지, 네 층 넘게 떨어져서). `dup` 은 두 번째에 다른 얼굴로 옴(`game.js` 의 `g.dupe`)
 - 변하는 자리는 `turn.js` 의 `AT`(문에서 2.9~3.5m). 얼굴이 다 드러나는 자리(`stage.js` 의 `NEAR`, 난이도의 `show`)보다 늘 가까워야 보통 얼굴이 먼저 보임. 변하는 동안 걸음이 늦춰져 닫을 시간은 그대로
 - 구하는 사람은 노말 18 · 나이트메어 24 · 헬 30명, 멈추는 횟수는 16 · 18 · 20 그대로. 그림이 17종이라 `deal.js` 의 `TWICE` 에 적힌 주민이 한 판에 두세 번 나옴(사이에 두 층 넘게). 귀신이 쓰는 얼굴 넷(`twin.js` 의 `WHO`)은 넣지 말 것. 넷이 함께 타는 층은 `H:a H:b:with H:c:late H:d:with`
 - 귀신 둘이 겹쳐 옴: 층 글자 `["M:a", "M:b:with"]` 또는 `["H:x", "M:a:late", "M:b:with"]`. 변신 그림 자리(turn.js)가 한 층에 하나라 뒤의 것은 `noface` · `grin` 만. 닫으면 둘 다 창까지 달려들고, 문을 잡는 것은 앞의 하나
