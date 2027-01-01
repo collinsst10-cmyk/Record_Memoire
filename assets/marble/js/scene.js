@@ -95,8 +95,9 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
-    const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PW(t) / 2; return at(t, 0, long); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
+    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) * (LOW(t) ? .85 : 1) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
+    const LOW = (t) => t.i === 28 && CM.maps.now === "yongwon"; // 오른쪽 모서리 앞 칸: 지붕 · 깃발 · 가벽이 바로 뒤 도미노피자의 이름을 가려 이 칸만 낮고 작게(사용자 2027-01-01 「미니어처때문에 글자 안보이면 안됨」)
+    const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PW(t) / 2; return at(t, 0, long - (LOW(t) ? .13 : 0)); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["₩", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"], claw: ["", "", "#ff9fc0"], flea: ["", "", "#f3cf7a"], play: ["", "", "#8fd0ff"] }, MARKET = "#1d5f8f", rise = {};
@@ -110,9 +111,9 @@
     /* 누구 땅인지 = 칸마다 꽂힌 주인 깃발(사용자 2026-12-29 「그냥 저번처럼 깃발로 누구 땅인지 표현하자. 지금은 잘 모르겠다. 대신 깃발 더 눈에 띄게 해줘」). 주인 색 테두리는 없앰 — 빛나는 테두리는 인기 여행지 · 올림픽 · 배수만 쓰므로 다시 두르지 말 것. 바닥 · 이름 띠는 땅의 색 그대로.
        흰 테의 주인 색 천(크기는 user 2026-12-29 「깃발이 너무 큰데」 로 약 30% 줄인 값 — 다시 키우지 말 것), 내 땅은 조금 크고 「나」라고 적힘. 산 순간(pulse)에는 위에서 떨어져 박힘 */
     let me = -1; const FLAG = { gap: .24, aw: .66, left: "uyuni", over: "lofoten" }; VIVID = ["#2468dc", "#e0322a", "#169a55", "#f0980c"]; // over: 오로라에 묻히지 않게 풍경 위에 그리는 칸. left: 뒤 칸(도쿄)의 이름을 가리지 않게 왼쪽 앞에서 왼쪽으로 날리는 칸. me = 이 화면의 내 자리(-1 = 관전 · 한 기기에서 여럿)
-    function flag(q, t, seat, now) { // 28번은 바로 뒤 도미노피자의 이름을 가리지 않게 깃대를 짧게. out(용원): 가게 간판이 가려지지 않게 뒤쪽 바깥 모서리에 꽂고 건물 반대쪽(바다 · 탁자)으로 날림. 첫 줄은 예전 자리도 바다라 그대로(옮기면 가진 캡슐 · 다이소 깃발과 겹침)
+    function flag(q, t, seat, now) { // out(용원): 가게 간판이 가려지지 않게 뒤쪽 바깥 모서리에 꽂고 건물 반대쪽(바다 · 탁자)으로 날림. 첫 줄은 예전 자리도 바다라 그대로(옮기면 가진 캡슐 · 다이소 깃발과 겹침)
       const my = seat === me, out = CM.maps.now === "yongwon" && t.i > 9 && Math.sign(pt(...at(t, 0, 1))[0] - pt(...at(t, 0, -1))[0]), left = CM.maps.key(t.id) === FLAG.left, c = A.SEATS[seat].color, u = pulse[t.i] && !still ? Math.min(1, Math.max(0, (now - pulse[t.i]) / 420)) : 1, z = u < 1 ? (1 - u * u) * 1.5 : 0, al = (pt(...at(t, 1, 0))[0] > pt(...at(t, -1, 0))[0] ? -1 : 1) * (out > 0 ? -1 : 1) * (t.w / 2 - FLAG.gap);
-      const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (out || (left ? -1 : 1)) * U * (my ? .5 : .42), h = U * (my ? .35 : .29), H0 = U * ((my ? .98 : .9) - (out && t.i === 28 ? .36 : 0)), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
+      const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (out || (left ? -1 : 1)) * U * (my ? .5 : .42), h = U * (my ? .35 : .29), H0 = U * ((my ? .98 : .9) - (LOW(t) ? .36 : 0)), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
       q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(8,18,44,.4)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .11, U * .055, 0, 0, 7); q.fill();
       [["#0b1a36", .09], ["#c9952f", .052], ["#fff0bd", .02]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
       const cloth = () => { q.beginPath(); q.moveTo(x, top); q.bezierCurveTo(x + w * .35, top - U * .05 - s, x + w * .65, top + U * .05 + s, x + w, top + s); q.lineTo(x + w * .84, top + h * .5 + s); q.lineTo(x + w, top + h + s); q.bezierCurveTo(x + w * .65, top + h + U * .05 + s, x + w * .35, top + h - U * .05 - s, x, top + h); q.closePath(); };
@@ -214,10 +215,10 @@
     // 눕힌 글자 한 줄(? · ×2): 가운데 정렬, 흰 글자 + 옅은 그늘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); }
     // 칸 이름: 글자가 실제로 칠해지는 자리를 재어 띠의 한가운데(사용자 2026-12-26 「부동산들 글자가 가운대 정렬이 아님」). 글자 높이는 모두 같고 긴 이름만 가로를 좁힘
-    const NAME_PX = 33, NAME_W = 82;
+    const NAME_PX = 33, NAME_W = 82, TIGHT = { px: 30, w: 90, max: .84, gap: -1.6 }; // TIGHT(용원): 다섯 글자 이름도 줄이지 않고 다 씀(사용자 2027-01-01 「5글자까지 어떻게 안되겠나」). 모든 칸의 글자 높이를 똑같이 조금 낮추고 띠의 옆 여백과 글자 사이를 줄여, 긴 이름의 획이 덜 눌리게
     function title(q, s, [dark, d, col], w = NAME_W) {
-      q.font = font(NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, h = q.measureText("한글"), x = (l - r) / 2, y = (h.actualBoundingBoxAscent - h.actualBoundingBoxDescent) / 2; // 높이는 같은 글자로 재어 이름마다 오르내리지 않게
-      q.save(); q.scale(Math.min(.92, w / (l + r)), 1); q.fillStyle = dark; q.fillText(s, x, y + d); q.fillStyle = col; q.fillText(s, x, y); q.restore();
+      const k = CM.maps.now === "yongwon" ? TIGHT : null; if (k) { w += k.w - NAME_W; try { q.letterSpacing = k.gap + "px"; } catch (e) {} } q.font = font(k ? k.px : NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, h = q.measureText("한글"), x = (l - r) / 2, y = (h.actualBoundingBoxAscent - h.actualBoundingBoxDescent) / 2; // 높이는 같은 글자로 재어 이름마다 오르내리지 않게
+      q.save(); q.scale(Math.min(k ? k.max : .92, w / (l + r)), 1); q.fillStyle = dark; q.fillText(s, x, y + d); q.fillStyle = col; q.fillText(s, x, y); q.restore(); if (k) q.letterSpacing = "0px";
     }
     // 배수: 이름보다 크게, 숫자가 먼저 읽히게
     function times(q, k, [dark, d, col]) { q.font = font(47, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const y = q.measureText("X" + k).actualBoundingBoxAscent / 2; [[dark, d * 1.3], [col, 0]].forEach(([c, dy]) => { q.fillStyle = c; q.fillText("X" + k, 0, y + dy); }); } // 대문자 X(곱하기 기호는 누우면 + 로 읽힘). 사용자 제작 「2배」 그림은 이 크기에서 뭉개져 통행료를 낼 때 크게 씀(pop.js mult)
@@ -395,7 +396,7 @@
     };
     const axis = (t) => (Math.abs(t.d[0]) > .5 ? ["-x", SY] : ["-y", -SY]);
     const risen = (i) => { if (rose[i] == null) rose[i] = performance.now(); const u = calm() ? 1 : Math.min(1, (performance.now() - rose[i]) / 520); if (u < 1) ask(); return 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); };
-    function fence(q, t) { const j = jobOf(t.i); if (!j) { delete rose[t.i]; return; } const e = risen(t.i), [v, m] = axis(t); if (!hotAt(t.i) && !olyAt(t.i)) work(q, j.dig ? "fence" : "board", v, ...at(t, 0, DEEP / 2 - .05), { m, e: e * (t.i === 28 && CM.maps.now === "yongwon" ? .55 : 1) }); } // 28번은 뒤 칸의 이름을 가리지 않게 낮게
+    function fence(q, t) { const j = jobOf(t.i); if (!j) { delete rose[t.i]; return; } const e = risen(t.i), [v, m] = axis(t); if (!hotAt(t.i) && !olyAt(t.i)) work(q, j.dig ? "fence" : "board", v, ...at(t, 0, DEEP / 2 - .05), { m, e: e * (LOW(t) ? .55 : 1) }); }
     function works(q, now) {
       T.forEach((t) => { const j = jobOf(t.i); if (!j) return; const e = risen(t.i), [v, m] = axis(t);
         const row = (n, aw, { all, on }) => { const s = all > 3 ? 1.05 : 1.3, gap = Math.min(.28, .76 / (all - 1 || 1)); work(q, n, v, ...at(t, 0, aw), { m, e });
