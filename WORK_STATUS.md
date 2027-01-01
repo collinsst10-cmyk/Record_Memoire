@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기(「배포」 뒤 병합) | claude/project-thread-phkxvk | **v9.9.0** CREW MARBLE 컴퓨터 난이도 셋(보통 · 어려움 · 매우 어려움): `js/com.js`(숫자) · `js/bot.js`(판단) · `js/games.js` 의 `bot` · `rules-ui.js` · `lobby.js` · `hud.js`. 온라인 함수도 함께 배포 | 3825264 | 인형뽑기 난이도 작업과 `economy.js` 의 claw(여기서는 읽기만) · 버전 · 소식 줄 | `handoff/HANDOFF_FROM_CLAUDE_20270101_marble-com-levels.md` |
 | Claude | 병합 · 배포 (PR #413) | claude/project-thread-ueir72 | **v9.7.3** CREW MARBLE 팀전 총자산 막대를 판에 고정(`index.html` 의 `#sea`, `stage.js` 가 판과 함께 옮김) · 막대 · 설정 버튼 · 설정 창 디자인(`team.css` · `menu.css`) · 현황판 이름표(`table.css`) · 팀 역전 연출(새 `js/flip.js` · `css/flip.css`, `app.js` 의 `upset`) · 버튼 글자 가운데: 글꼴 파일의 위아래 기준을 고침(`scripts/marble/fontcenter.py`, 버튼마다 여백을 더하지 말 것) | cfb1923 | #411 · #412 와 버전 · 소식 · `stage.js` · `index.html` | 서버 변경 없음. 실제 휴대폰 확인은 사용자 |
 | Claude | 병합 · 배포 (PR #412) | claude/project-thread-7yy1a5 | **v9.7.2** CREW MARBLE 구름 멈춤 두 번째: `assets/marble/css/stage.css`(skyend) · `js/stage.js`(NOTE · settled) · `js/scene.js`(load) · `js/app.js`(fit · cm:slow) | cfb1923 | PR #411 과 `app.js` · `scene.js` 가 겹칠 수 있음 | `handoff/HANDOFF_FROM_CLAUDE_20270101_marble-cloud-stuck.md` 아래쪽 |
 | Claude | 병합 · 배포 (PR #404, 왕관은 v9.5.2 에서 뺌) | claude/project-thread-q5663k | **v9.5.1** CREW MARBLE 팀전 총자산 비교 막대 · 이기는 팀: `team-ui.js` 의 `score` · `team.css` 의 `.sco`. 규칙 · 서버 변경 없음 | da90cf8 | #402 와 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20270101_marble-team-score.md |
