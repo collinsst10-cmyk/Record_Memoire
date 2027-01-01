@@ -4,7 +4,8 @@
  * 사람이 없는 곳(천장 · 바닥 쪽)을 옆으로 밀거나 층에 닿으면 다시 문 쪽. 아무도 알려 주지 않음. 멀쩡한 사람을 밀면 두고 온 사람으로 셈
  * 못 찾고 한 번 더 내려가면(age 1) 가운데 앞까지 와 있고, 그다음(age 2)에는 불이 나갔다 켜지면 코앞 → 생명력 한 칸
  * 그림은 이미 있는 것만(img/who 의 -x 변한 모습 · -b 뒷모습). 안쪽 벽 · 주민 · 도는 움직임은 inside.js 의 kit 을 같이 씀. 글 없음
- * 켜는 법: g.odds = EV.odd.plan(...)(심연이 난이도로 들어가면 game.js 가). 지금은 localhost 의 EV.debug.odd()
+ * 켜는 법: g.odds = EV.odd.plan(...)(심연의 30층부터 game.js 가, 값은 data.js 의 levels.abyss.odd). 따로 보기는 localhost 의 EV.debug.odd()
+ * 함께 하기: 손짓은 G.send 로 보내 act 에서 일어남. 둘이 같은 사람을 밀어야 나감
  */
 window.EV = window.EV || {};
 EV.odd = (function () {
@@ -19,6 +20,11 @@ EV.odd = (function () {
   const live = (me) => G.g === me && !me.over, play = (n, v, r = 1) => G.A.play(n, { vol: v * (G.soft ? .5 : 1), rate: r });
   /** at: 몇 번째로 내려갈 때 이상해지는지(0부터). who 를 주면 그 사람 · 그 모습으로(확인용) */
   const plan = (at, who = []) => ({ at, who, n: -1, now: null, used: [], crowd: [], out: 0, wrong: 0 });
+  /** 내려가는 rides 번 가운데 n 번의 때. 셋째까지 다 겪고 1층에 닿게, 앞사람의 일이 끝난 뒤에 다음 */
+  function when(rides, n) { const free = Math.max(0, rides - 3 * n), off = Array.from({ length: n }, () => Math.floor(G.rand() * (free + 1))).sort((a, b) => a - b); return off.map((v, i) => v + 3 * i); }
+  /* 함께 하기에서 그 층부터 다시 할 때 */
+  const save = (o) => JSON.parse(JSON.stringify(Object.assign({}, o, { crowd: o.crowd.map(({ n, i, x, row, s, odd }) => ({ n, i, x, row, s, odd })), now: o.now && { i: o.now.p.i, age: o.now.age }, want: null })));
+  const load = (d) => { const o = JSON.parse(JSON.stringify(d)), p = o.now && o.crowd.find((q) => q.i === o.now.i); o.now = p ? { p, age: o.now.age } : null; return o; };
   /** 서 있는 자리를 그대로 지킴: 내린 사람만 빠지고 새로 탄 사람은 빈자리에 */
   function crowd(me) {
     const o = me.odds, left = me.aboard.slice(), keep = o.crowd.filter((p) => { const i = left.indexOf(p.n); if (i < 0) return false; left.splice(i, 1); return true; });
@@ -28,7 +34,7 @@ EV.odd = (function () {
   const art = (p) => p.n + (p.odd ? "-" + p.odd : "");
   async function turnBad(me) {
     const o = me.odds, w = o.who[o.used.length], c = crowd(me).filter((p) => p.row >= 0 && LOOK[p.n] && (w ? p.n === w[0] : !o.used.includes(p.n))), p = c[Math.floor(G.rand() * c.length)]; if (!p) return; const k = w ? w[1] : LOOK[p.n][Math.floor(G.rand() * LOOK[p.n].length)];
-    if (!await K.who(p.n + "-" + k) || !live(me)) return; p.odd = k; o.used.push(p.n); o.now = { p, age: 0 };
+    let ok = null; await G.both(K.who(p.n + "-" + k).then((v) => { ok = v; })); if (!ok && !G.duo || !live(me)) return; p.odd = k; o.used.push(p.n); o.now = { p, age: 0 };
   }
   const run = (me) => K.start({ kind: "odd", crowd: crowd(me), dust: [], fear: 0 });
   async function look(me, dir) { if (busy || K.turned) return; busy = true; seen = true; EV.cue.off(); run(me); K.way = dir < 0 ? 1 : -1; await K.face(me, 1, .3); busy = false; }
@@ -60,14 +66,21 @@ EV.odd = (function () {
   function stop() { open = busy = false; hold = first = null; document.body.classList.remove("is-odd"); }
   /* ---------- 손 ---------- */
   const at = (e) => (K.turned ? K.hit(e.clientX, e.clientY) : null);
+  /** 손짓 하나가 일어남(함께 하기에서는 두 휴대폰에서 같은 순간에). 한 사람이 돌아보면 둘 다 돌아봄. 미는 것은 둘이 같은 사람을 밀어야 나가고, 혼자 밀면 비틀거리기만 */
+  function act(w, k, v) {
+    const me = G.g, o = me && me.odds; if (!o || me.over) return; const W = o.want = o.want || []; if (k === "ofree") { if (W[w]) W[w].held = false; return; } if (!open || busy) return;
+    if (k === "olook") { if (!K.turned) look(me, v); return; } if (k === "oback") { back(me); return; } if (!K.turned) return;
+    const p = o.crowd.find((q) => q.i === v[0]), q = W[1 - w]; if (!p || p.gone || p.flung) return; W[w] = { i: v[0], t: G.clock, held: true };
+    if (!G.duo || q && q.i === v[0] && (q.held || G.clock - q.t < EV.EASY.duo.wait)) { o.want = null; push(me, p, v[1]); return; } p.dx = v[1] * .16; p.to = 0; G.jolt(.4); play("body2", .7);
+  }
   function down(e) { if (!open || busy || G.paused || hold || e.target.closest("button:not(#close), a, #modal")) return; hold = { id: e.pointerId, x: e.clientX, y: e.clientY, p: at(e), me: G.g }; if (hold.p) { hold.p.to = null; first = null; } }
   function move(e) {
     const h = hold; if (!h || h.id !== e.pointerId || busy || !open || h.me !== G.g) return; const dx = e.clientX - h.x, dy = e.clientY - h.y;
-    if (h.p) { h.p.dx = (SAFE.includes(h.p.n) ? .12 : 1) * dx / innerWidth; if (Math.abs(h.p.dx) > T.push) push(h.me, h.p, Math.sign(dx)); return; }
-    if (Math.abs(dx) > T.swipe && Math.abs(dx) > Math.abs(dy) * 1.2) { hold = null; K.turned ? back(h.me) : look(h.me, Math.sign(dx)); }
+    if (h.p) { h.p.dx = (SAFE.includes(h.p.n) ? .12 : 1) * dx / innerWidth; if (Math.abs(h.p.dx) > T.push && !(h.sent > e.timeStamp - 500)) { h.sent = e.timeStamp; G.send("opush", [h.p.i, Math.sign(dx)]); } return; }
+    if (Math.abs(dx) > T.swipe && Math.abs(dx) > Math.abs(dy) * 1.2) { hold = null; K.turned ? G.send("oback") : G.send("olook", Math.sign(dx)); }
   }
   /** 밀다 말고 놓으면 제자리로. 누르기만 하면 그 사람이 살짝 밀려 미는 것임을 알림 */
-  function up(e) { const h = hold; if (!h || h.id !== e.pointerId) return; hold = null; if (h.p && !busy) { if (Math.abs(h.p.dx || 0) < .01) { h.p.dx = .035; play("body2", .35); } h.p.to = 0; } }
+  function up(e) { const h = hold; if (!h || h.id !== e.pointerId) return; hold = null; if (h.sent && G.duo) G.send("ofree"); if (h.p && !busy) { if (Math.abs(h.p.dx || 0) < .01) { h.p.dx = .035; play("body2", .35); } h.p.to = 0; } }
   function bind(g, kit) { G = g; K = kit; addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); }
-  return { T, LOOK, plan, ride, bind, stop, get open() { return open; }, get busy() { return busy; } };
+  return { T, LOOK, plan, when, save, load, act, ride, bind, stop, get open() { return open; }, get busy() { return busy; } };
 })();
