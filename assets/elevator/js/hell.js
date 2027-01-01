@@ -13,7 +13,7 @@ EV.hell = (function () {
   const roles = (L) => [...["M", "H"].slice(0, L.both).map((k) => ["both", k]), ...["H", "M"].slice(0, L.dark).map((k) => ["dark", k]), ...["M", "H", "P"].slice(0, L.lie).map((k) => ["lie", k])];
   const may = (kind, what, x) => (kind === "M" ? (what === "dark" ? !AS.test(x) && !/^(arm|bend|hand|back)$/.test(x) && EV.deal.GHOST[x].kind === "as" && !EV.deal.GHOST[x].tail : (what === "lie" ? /^(arm|bend)$/ : AS).test(x)) : !(what === "dark" ? /^(hat|carry|walker)$/ : ODD).test(x));
   /** 이 층들과 겹쳐 오는 둘에 필요한 귀신을 앞으로: AS 넷, 단서가 거짓일 귀신 하나, 주민 뒤에 올 하나. 나머지는 뽑힌 순서 그대로 */
-  function front(keys) { const a = keys.filter((k) => AS.test(k)).slice(0, 4), b = keys.filter((k) => /^(arm|bend)$/.test(k)).slice(0, 1), c = keys.filter((k) => !a.includes(k) && (EV.deal.GHOST[k] || {}).duo).slice(0, 2), top = [...a, ...b, ...c]; return top.concat(keys.filter((k) => !top.includes(k))); }
+  function front(keys) { const a = keys.filter((k) => AS.test(k)).slice(0, 4), b = keys.filter((k) => /^(arm|bend)$/.test(k)).slice(0, 1), c = keys.filter((k) => !a.includes(k) && (EV.deal.GHOST[k] || {}).duo).slice(0, 1), top = [...a, ...b, ...c]; return top.concat(keys.filter((k) => !top.includes(k))); }
   /** 뽑힌 자리(r.roles)를 층 표에 적음. 천장이 뚫리는 판에는 뚜껑을 넣지 않음 */
   function plan(list, at = []) {
     const kinds = Math.random() < .5 ? ["hatch", "box"] : ["box", "hatch"]; if (list.flat().some((x) => /:breakceil$/.test(x))) kinds.fill("box"); let n = 0;
