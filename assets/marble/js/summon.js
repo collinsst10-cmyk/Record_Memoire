@@ -1,6 +1,6 @@
 /**
- * CREW MARBLE — 캡슐 연출(용원): 뽑을 때(캡슐이 흔들리며 빛이 새고 → 쪼개지고 → 속성 효과가 화면을 가르고 → 이름이 붓글씨로) 와 쓸 때(속성 효과 + 이름). 모양은 css/summon.css
- *   CM.summon({ id, hue 캡슐 색, who 누구, sub 쓴 결과, use 쓸 때, cut 캡슐 장면 건너뛰기, snd, rate }) → 끝나거나 누르면 풀리는 약속
+ * CREW MARBLE — 캡슐 연출(용원): 뽑을 때(캡슐이 흔들리며 빛이 새고 → 쪼개지고 → 속성 효과가 화면을 가르고 → 이름이 붓글씨로) . 모양은 css/summon.css
+ *   CM.summon({ id, hue 캡슐 색, who 누구, cut 캡슐 장면 건너뛰기, snd, rate }) → 끝나거나 누르면 풀리는 약속
  *   인물은 그리지 않음(사용자 2027-01-01 「캐릭터를 따라 그리지 못하잖아」). 효과는 모두 코드로 그리고 원작의 무기 모양 · 무늬 · 기술 이름은 쓰지 않음. 효과를 바꾸려면 FX 표만 고치면 됨
  *   휴대폰 발열: 캔버스 한 장 · 해상도 1.5배까지 · 흐림과 그림자 없음 · 끝나면 그리기를 멈춤
  */
@@ -43,9 +43,9 @@
   let quit = null;
   function summon(o) {
     if (quit) quit(); const SL = CM.stall, id = o.id, bad = SL.evil(id), gold = SL.gold(id), dark = SL.dark(id), big = gold || dark, pic = SL.ART.includes(id), [kind, c, d, cue] = FX[id], it = SL.ITEMS[id], [name, say] = SL.HERO[id], rate = o.rate || 1, still = root.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const A = o.use || o.cut || still ? 0 : big ? 1050 : 640, B = A + (o.use ? 800 : big ? 1300 : 1000), T = A + (o.use ? 1250 : o.cut ? 1500 : 1950) + (big ? (o.use ? 250 : 500) : 0), snd = o.snd || (() => {}), esc = CM.cards.esc, el = document.createElement("div"); // A 쪼개짐 · B 효과 끝 · T 끝
-    el.className = `sm${bad ? " is-bad" : ""}${gold ? " is-gold" : ""}${dark ? " is-dark" : ""}${o.use ? " is-use" : ""}${still ? " is-still" : ""}${pic ? " is-pic" : ""}`; el.style.cssText = `--c:${c};--d:${d};--r:${rate};--at:${(o.use || pic ? 120 : 230) / rate}ms`; el.setAttribute("role", "status");
-    el.innerHTML = `<canvas></canvas>${pic ? `<img class="sm__i" src="${SL.art(id)}" alt="">` : ""}<div class="sm__t"><small>${o.use ? (bad ? "빌런의 공격" : "") : dark ? "검은 캡슐! 빌런 등장" : bad ? "빌런 등장" : gold ? "황금 캡슐!" : "캡슐 등장"}${o.who ? `${bad || !o.use ? " · " : ""}${esc(o.who)}` : ""}</small><strong style="--n:${name.length}">${name}</strong><em>${say}</em><p>${o.use ? o.sub || it[0] : it[1]}</p></div>`; document.body.append(el);
+    const A = o.cut || still ? 0 : big ? 1050 : 640, B = A + (big ? 1300 : 1000), T = A + (o.cut ? 1500 : 1950) + (big ? 500 : 0), snd = o.snd || (() => {}), esc = CM.cards.esc, el = document.createElement("div"); // A 쪼개짐 · B 효과 끝 · T 끝
+    el.className = `sm${bad ? " is-bad" : ""}${gold ? " is-gold" : ""}${dark ? " is-dark" : ""}${still ? " is-still" : ""}${pic ? " is-pic" : ""}`; el.style.cssText = `--c:${c};--d:${d};--r:${rate};--at:${(pic ? 120 : 230) / rate}ms`; el.setAttribute("role", "status");
+    el.innerHTML = `<canvas></canvas>${pic ? `<img class="sm__i" src="${SL.art(id)}" alt="">` : ""}<div class="sm__t"><small>${dark ? "검은 캡슐! 빌런 등장" : bad ? "빌런 등장" : gold ? "황금 캡슐!" : "캡슐 등장"}${o.who ? ` · ${esc(o.who)}` : ""}</small><strong style="--n:${name.length}">${name}</strong><em>${say}</em><p>${it[1]}</p></div>`; document.body.append(el);
     const cv = el.firstChild, q = cv.getContext("2d"), k = Math.min(1.5, root.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight, g = h / 100, r = Array.from({ length: 60 }, (_, i) => { const v = Math.sin((i + 1) * 127.1 + id.length * 31.7) * 43758.5453; return v - Math.floor(v); }); cv.width = w * k; cv.height = h * k;
     return new Promise((done) => {
       const t0 = performance.now(), heard = {}, cueAt = (t, n, v, p) => { if (now >= t && !heard[t + n]) { heard[t + n] = 1; snd(n, v, p); } }; let now = 0, over = false;
