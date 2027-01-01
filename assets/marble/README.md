@@ -12,6 +12,7 @@
 | `gym.js` · `css/gym.css` | 헬스 404 연타: 화면 전체가 헬스장, 역기는 캔버스에 그림. 배경 그림 자리 = `gym.js` 의 `BACK`(가로 2048 × 1152, 아래 23% 가 바닥) |
 | `yongwon.js` | 용원만의 규칙(순수 함수): 어시장 통발 · 갈매기, 인형뽑기, 문방구 아이템, 벼룩시장 |
 | `stall.js` · `css/stall.css` | 용원 새 칸의 창과 아이템 단추 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py`, 그림이 없는 칸은 `assets.js` 의 `BARE` |
+| `lingo.js` | 용원에서 통행료 → 이용료, 땅값 → 가게 사는 값(사용자 2027-01-01 「이용료로 하자」). 낱말은 `maps.js` 의 money, 코드에는 그대로 「통행료」로 씀 |
 | `gacha.js` | 용원 문방구 뽑기 기계: 손잡이 돌리기 · 캡슐 떨어지기. 캡슐 이름과 설명은 `stall.js` 의 HERO · ITEMS, 숫자는 `economy.js` 의 items, 하는 일은 `yongwon.js`. 그림: 기계 `town/gacha*.webp`, 캡슐 `items/orbs/{아이디}.webp`(원본에서 `scripts/marble/orbart.py` 로 오림) |
 | `cast.js` | 캡슐을 쓸 때 가운데 뜨는 이름표와 말이 움직일 때의 꼬리 |
 | `strike.js` · `blow.js` | 캡슐을 쓰는 순간 판 위의 연출 27가지: 틀과 젠이츠 · 아카자 · 도우마 / 나머지 23가지(코드로 그림) |

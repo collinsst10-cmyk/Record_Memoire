@@ -25,7 +25,7 @@
 
   // 글자 하나 + 짧은 설명 한 줄만(둥근 아이콘 · 빛살을 다시 넣지 말 것 — 사용자 2026-12-26 「조잡해」). 색은 모두 금색.
   // { word: 낱말 그림(assets.js 의 WORDS)이 위, 글은 그 아래, sub, small: 자주 뜨는 말은 작게, ms }. 진행을 ms 만큼 기다림
-  async function shout(t, o = {}) {
+  async function shout(t, o = {}) { t = CM.maps.money(t); // 글자 그림이 없는 말(용원 「이용료 폭탄!」)은 글자로
     D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout${t.length > 5 ? " is-long" : ""}${o.word ? " is-word" : ""}${o.small ? " is-small" : ""}${o.cls ? " " + o.cls : ""}`;
     e.setAttribute("role", "status"); e.innerHTML = `${o.sub ? `<small>${o.sub}</small>` : ""}<div>${o.word ? CM.assets.word(o.word, "") : ""}${pic(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
   }

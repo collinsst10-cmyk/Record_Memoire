@@ -159,9 +159,12 @@ ok("새 창에서 시간이 지나도, 고르는 중 상대가 나가도 판이 
 ok("용원은 돈을 원 단위로 보여 줌(1만 = 50원), 세계 여행은 그대로", () => {
   MP.use("yongwon"); A.equal(MP.won(), 50); A.equal(MP.cash("한 번 더 굴릴 때마다 +150만"), "한 번 더 굴릴 때마다 +7,500원"); A.equal(MP.cash("1,000만원을 받아요"), "50,000원을 받아요"); MP.use("world"); A.equal(MP.won(), 0); A.equal(MP.cash("+150만"), "+150만");
 });
+ok("용원에서는 통행료를 이용료로, 세계 여행은 그대로", () => {
+  MP.use("yongwon"); A.equal(MP.money("통행료를 절반만 내요 · 땅 통행료 · 땅값과"), "이용료를 절반만 내요 · 빈 가게 이용료 · 가게 사는 값과"); A.equal(MP.money("빈 땅은 사고, 빈 땅 5,000원"), "빈 가게는 사고, 빈 가게 5,000원"); MP.use("world"); A.equal(MP.money("통행료 2배 · 땅값"), "통행료 2배 · 땅값");
+});
 ok("용원 건물은 1호점 · 2호점 · 랜드마크", () => {
   const E = require("../assets/marble/js/economy.js"); let s = game(); MP.use("yongwon"); const t = B.at.daiso, lv = (laps, from) => { s.players[0].laps = laps; return G.levels(s, t, 0, from).map((x) => x.lv); };
-  A.deepEqual(E.steps().map((x) => E.step("levels")[x]), ["토지", "1호점", "2호점", "랜드마크"]); A.deepEqual([lv(0, -1), lv(1, -1), lv(2, -1), lv(2, 1), lv(2, 2), lv(1, 2)], [[0, 1], [0, 1, 2], [0, 1, 2], [2], [4], []]);
+  A.deepEqual(E.steps().map((x) => E.step("levels")[x]), ["빈 가게", "1호점", "2호점", "랜드마크"]); A.deepEqual([lv(0, -1), lv(1, -1), lv(2, -1), lv(2, 1), lv(2, 2), lv(1, 2)], [[0, 1], [0, 1, 2], [0, 1, 2], [2], [4], []]);
   A.deepEqual([0, 1, 2].map(E.up), [1, 2, 4]); A.deepEqual([4, 2, 1].map(E.down), [2, 1, 0]);
   const top = (m) => { MP.use(m); return [E.step("build")[4], E.step("toll")[4]]; }; A.deepEqual(top("yongwon"), top("world")); A.equal(E.steps().length, 5); A.equal(E.step("levels")[1], "에어비앤비");
 });
