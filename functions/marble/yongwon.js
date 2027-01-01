@@ -185,7 +185,7 @@
     }
     // 무한성(사용자 2027-01-02 「캡슐 중에 무한성도 넣자. 쓰면 모두다 랜덤으로 위치 이동되는걸로」): 쓴 사람까지 모두 서로 다른 칸으로. 월급 없음, 버스를 기다리던 것은 취소. 그 뒤 쓴 사람부터 차례로 touch
     function castle(s, k) {
-      const n = s.players.length, who = s.players.map((_, i) => (k + i) % n).filter((i) => s.players[i].alive), used = [], moves = who.map((i) => { const p = s.players[i], from = p.pos; to = one(s, h.TILES.map((x) => x.i).filter((x) => x !== from && !used.includes(x))); used.push(to); p.pos = to; delete p.fly; return [i, from, to]; });
+      const n = s.players.length, who = s.players.map((_, i) => (k + i) % n).filter((i) => s.players[i].alive), used = [], moves = who.map((i) => { const p = s.players[i], from = p.pos, to = one(s, h.TILES.map((x) => x.i).filter((x) => x !== from && !used.includes(x))); used.push(to); p.pos = to; delete p.fly; return [i, from, to]; });
       log(s, "castle", { p: k, moves }); who.forEach((i) => touch(s, i));
     }
     // 빌런: 겐야는 막고 그 빌런 캡슐을 가짐, 기유는 한 번 막기만(둘 다 있으면 겐야 먼저). 저절로 씀. 여럿을 때린 공격을 여럿이 겐야로 막으면 캡슐은 차례가 먼저 오는 한 사람만(u.got). 겐야를 쓴 자리에 들어가므로 가방은 넘치지 않음
@@ -238,7 +238,7 @@
       if (q.k === "claw" || q.k === "flea") return { k: "pass" }; if (q.k === "capsule") return { k: "capsule", pick: 0 }; if (q.k === "usenow") return { k: "usenow", skip: 1 }; if (q.k === "twice") return { k: "twice", pick: 0 }; if (q.k === "play") return { k: "play", game: q.list[s.seq % q.list.length] }; if (q.k === "match") return { k: "match", v: 0 }; return null;
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
-    function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
+    function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule" || k === "usenow" || k === "twice") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
     return { grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };

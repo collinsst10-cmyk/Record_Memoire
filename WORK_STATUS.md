@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기(「배포」 뒤 병합) | claude/project-thread-els0ro | **v9.10.5** CREW MARBLE 용원: 캡슐 연출 그림(`js/paint.js` · `effects/cast-*.webp`) · 말에 걸린 효과(`js/plight.js`) · 인형뽑기 벨트 · 미니게임 새 화면(`js/play.js`) · 무한성 · 바로 쓰기(`yongwon.js`) · 버스 표지판(`scene.js` 의 busStop) | 3340790 | `assets/marble/` · `functions/marble/` | 규칙은 `docs/marble/RULES.md`. 남은 것: 실제 아이폰 진동 · 두 기기 온라인 확인 |
 | Claude | 사용자 「배포」 승인 | claude/project-thread-4t8omq | **v9.10.2** CREW MARBLE 세계 여행 돈: 팔 때 땅값은 제값(`economy.js` 의 `sell`) · 비싼 도시 통행료(`tollBase`, 용원은 `stages.yongwon.tollBase` 로 예전 그대로) · `engine.js` · `guide.js`. 온라인 함수도 함께 배포 | 67a36f0 | 용원 돈 밸런스 스레드가 `economy.js` · `engine.js` 를 고침 | handoff/HANDOFF_FROM_CLAUDE_20270102_marble-world-money.md |
 | Claude | PR 대기(「배포」 뒤 병합) | claude/project-thread-els0ro | **v9.9.1** CREW MARBLE 용원: 핫플레이스(`maps.js` 의 `hot` = 화면 이름, 규칙은 세계 여행과 같은 `hot.js`) · 칸 순서 · 인형뽑기 · 벼룩시장 · 어시장은 바닥 그림만(`scene.js` 의 ICON) · 세 화면(`stall.js` · `stall.css`, 아이폰 진동용 투명 스위치 TAP) · 모서리 그림(`scripts/marble/cornerart.py`) · 가게 카드 21장 · 미니게임 배경 · 돈 자리. 온라인 함수도 함께 배포 | ac566c6 | 버전 · 소식 줄 | 우주 맵은 아직 시작 전 |
 | Claude | 병합 · 배포 (PR #416) | claude/project-thread-phkxvk | **v9.9.0** CREW MARBLE 컴퓨터 난이도 셋(보통 · 어려움 · 매우 어려움): `js/com.js`(숫자) · `js/bot.js`(판단) · `js/games.js` 의 `bot` · `rules-ui.js` · `lobby.js` · `hud.js`. 온라인 함수도 함께 배포 | 3825264 | 인형뽑기 난이도 작업과 `economy.js` 의 claw(여기서는 읽기만) · 버전 · 소식 줄 | `handoff/HANDOFF_FROM_CLAUDE_20270101_marble-com-levels.md` |
