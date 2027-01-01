@@ -40,17 +40,14 @@
     sc.querySelectorAll(`.sco__d.is-${t}`).forEach((x) => x.remove()); const d = document.createElement("i"), up = to > from; d.className = `sco__d is-${t} ${up ? "is-up" : "is-down"}`; d.textContent = `${up ? "+" : "−"}${M(Math.abs(to - from))}`; sc.append(d); setTimeout(() => d.remove(), 1700);
     sc.classList.remove("is-flow"); void sc.offsetWidth; sc.classList.add("is-flow");
   }
-  let sc = null, lead = null, of = null;
+  let sc = null, of = null;
   function score(s) {
     if (!s.opt.team || s.phase === "end") { if (sc) sc.remove(); sc = null; return; }
     const sum = [0, 0]; G.standing(s).forEach(([t, v]) => { sum[t] = v; }); const [a, b] = sum, top = a === b ? null : a > b ? 0 : 1, sea = document.querySelector("#sea");
-    if (!sc) { sc = document.createElement("div"); sc.className = "sco"; sc.setAttribute("role", "img"); sc.innerHTML = `<p><span></span></p><div class="sco__b"><b></b><b></b></div>`; sea.append(sc); }
-        sc.querySelectorAll("b").forEach((e, t) => tally(e, t, sum[t], of === s.id)); sc.classList.toggle("is-near", a + b > 0 && Math.abs(a - b) < (a + b) * NEAR);
-    if (of !== s.id) { of = s.id; lead = top; }
+    if (!sc) { sc = document.createElement("div"); sc.className = "sco"; sc.setAttribute("role", "img"); sc.innerHTML = `<div class="sco__b"><b></b><b></b></div>`; sea.append(sc); }
+    sc.querySelectorAll("b").forEach((e, t) => tally(e, t, sum[t], of === s.id)); sc.classList.toggle("is-near", a + b > 0 && Math.abs(a - b) < (a + b) * NEAR);
+    of = s.id;
     sc.style.setProperty("--at", (a + b > 0 ? Math.min(94, Math.max(6, a / (a + b) * 100)) : 50).toFixed(1) + "%"); // 파랑이 차지하는 폭 = 두 팀 총자산 가운데 BLUE 의 비율(사용자 2027-01-01 「색이 차지하는 비율로 하면되지」 — 줄다리기로 되돌리지 말 것)
-    const turn = top != null && lead != null && top !== lead; if (top != null) lead = top;
-    if (turn) { sc.classList.remove("is-turn"); void sc.offsetWidth; sc.classList.add("is-turn"); clearTimeout(sc.t); sc.t = setTimeout(() => { if (sc) { sc.classList.remove("is-turn"); } }, 2600); }
-    if (turn) sc.querySelector("span").textContent = `${name(top)} 역전!`; // 이름표는 역전한 순간에만 보임(team.css)
     sc.dataset.top = top == null ? "" : top; sc.setAttribute("aria-label", `팀 총자산 BLUE ${M(a)}, RED ${M(b)}`);
   }
   { const sea = document.querySelector("#sea"), cv = document.querySelector("#board"); cv.addEventListener("cm:zoom", (e) => { const sn = CM.stage && CM.stage.scene, on = sn && e.detail > 1.01, [x, y] = on ? sn.center() : [0, 0]; [["--u", on && sn.unit()], ["--mx", x], ["--my", y]].forEach(([k, v]) => (on ? sea.style.setProperty(k, v + "px") : sea.style.removeProperty(k))); }); } // 두 손가락으로 키우고 옮길 때도 판의 그 자리

@@ -1,23 +1,21 @@
 /**
- * CREW MARBLE — 팀전 역전 장면(사용자 2027-01-01 「극적인 연출 가능하나」 「효과나 연출도 넣어줘」). 영상 아님: 있는 그림(캐릭터 기쁨 · 좌절, 충격 빛, 빛살, 「역전!」 글자) + 움직임
- *   두 팀이 화면을 반씩 차지하고 맞섬(지던 팀이 좁음) → 뒤집은 팀이 경계를 밀어붙여 쾅, 밀린 팀은 빛을 잃고 주저앉음 → 「역전!」 → 두 팀 총자산
- * 자주 나오면 지루하므로 한 장면 뒤 GAP 라운드 동안은 작은 「역전!」 글자만. 규칙 · 상태는 모름. 부르는 것은 app.js 의 cm:rank, 모양은 css/flip.css, 길이는 tempo.js 의 cut.flip. 누르면 넘어감(stage.js)
+ * CREW MARBLE — 팀 역전 연출(사용자 2027-01-01 「극적인 연출」 → 「역전을 이런 컷신하지말고 그냥 연출해줘」: 화면을 덮는 장면으로 되돌리지 말 것)
+ *   게임판은 그대로. 총자산 명판이 움츠렸다가 → 이긴 색이 줄을 밀어붙이며 쾅(판이 한 번 흔들림 · 팀 색 빛과 불꽃) → 명판 위에 「역전!」. 앞선 팀 말도 같은 순간 빛남
+ * 규칙 · 상태는 모름. 부르는 것은 app.js 의 cm:rank(upset), 모양은 css/flip.css, 길이 · 부딪히는 순간은 tempo.js 의 flip
  */
 (function (root) {
-  const CM = root.CM, D = document, LEN = 2400, HIT = 720, GAP = 4; let last = null; // css/flip.css 가 LEN 에 맞춰 적혀 있음. HIT = 경계가 부딪히는 순간
-  /** 이 라운드에 큰 장면을 써도 되는지(쓴다고 보고 적어 둠) */
-  const due = (id, round) => { if (last && last.id === id && round >= last.round && round - last.round < GAP) return false; last = { id, round }; return true; };
-  /** o = { win: 0|1, teams: [{ name, worth, who: [{ joy, sad }] }] (왼쪽 BLUE · 오른쪽 RED), ms, snd } */
-  async function flip(o) {
-    const ST = CM.stage; if (D.hidden) return ST.wait(300); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return CM.pop.shout("역전!", { sub: `${o.teams[o.win].name} 팀 1위`, ms: 1200 });
-    const el = D.createElement("div"), rate = LEN / o.ms, blast = `<i class="flp__hit"><img src="effects/impact.webp" alt=""></i>`;
-    el.className = `flp is-${o.win ? "r" : "b"}`; el.setAttribute("role", "img"); el.setAttribute("aria-label", `${o.teams[o.win].name} 팀 역전`);
-    el.innerHTML = `<div class="flp__s">${o.teams.map((t, k) => `<section class="flp__t ${k ? "flp__t--r" : "flp__t--b"}${k === o.win ? " is-win" : " is-lose"}"><i class="flp__ray"></i><i class="flp__run"></i><div class="flp__w">${t.who.map((w) => `<span><img src="${w.joy}" alt="">${k === o.win ? "" : `<img class="is-sad" src="${w.sad}" alt="">`}</span>`).join("")}</div></section>`).join("")}<i class="flp__cut"></i>${blast}${Array.from({ length: 16 }, (_, i) => `<i class="flp__sp" style="--a:${i * 22.5 + (i * 37) % 17}deg;--r:${30 + (i * 29) % 34}vh;--z:${.5 + (i * 13) % 8 / 8}"></i>`).join("")}</div>`
-      + `<div class="flp__m"><img class="flp__word" src="${CM.assets.art("first")}" alt="역전!"><p>${o.teams.map((t, k) => `<span class="${k ? "is-r" : "is-b"}${k === o.win ? " is-win" : ""}"><small>${t.name}</small><b>${t.worth}</b></span>`).join("")}</p></div><i class="flp__flash"></i>`;
-    await Promise.race([Promise.all([...el.querySelectorAll("img")].map((m) => m.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 600))]);
-    D.querySelectorAll(".flp").forEach((x) => x.remove()); D.body.append(el); el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = rate; });
-    const at = (t, f) => setTimeout(f, t / rate), jobs = [at(60, () => o.snd("fly", .4, .8)), at(HIT, () => { o.snd("slam", .65); if (navigator.vibrate) try { navigator.vibrate([40, 30, 70]); } catch (e) { /* 진동 없는 기기 */ } }), at(HIT + 300, () => o.snd("stamp", .55)), at(HIT + 420, () => o.snd("firework", .4))];
-    await ST.wait(o.ms); jobs.forEach(clearTimeout); el.classList.add("is-out"); setTimeout(() => el.remove(), 340); await ST.wait(240);
-  }
-  CM.flip = Object.assign(flip, { due, LEN, HIT });
+  const CM = root.CM, D = document; let off = 0;
+  /** o = { win: 0 BLUE | 1 RED, snd, hit: 부딪히는 순간에 부를 것(판 위 말의 빛) }. 명판이 없으면 false */
+  CM.flip = (o) => {
+    const sc = D.querySelector("#sea .sco"), T = CM.tempo.flip; if (!sc) return false;
+    clearTimeout(off); sc.querySelectorAll(".flp").forEach((x) => x.remove()); sc.classList.remove("is-flip"); void sc.offsetWidth; sc.dataset.win = o.win; sc.style.setProperty("--hit", T.hit + "ms");
+    const back = D.createElement("i"), front = D.createElement("i"); back.className = "flp flp--back"; front.className = "flp flp--front";
+    back.innerHTML = `<i class="flp__ray"></i><i class="flp__glow"></i><i class="flp__hit"></i>`;
+    front.innerHTML = `${Array.from({ length: 22 }, (_, i) => `<i class="flp__sp${i % 3 ? "" : " is-gold"}" style="--a:${Math.round(i * 16.4 + (i * 37) % 13)}deg;--r:${(4.5 + (i * 29) % 40 / 8).toFixed(1)}em;--z:${(.6 + (i * 13) % 8 / 9).toFixed(2)}"></i>`).join("")}<img class="flp__word" src="${CM.assets.art("first")}" alt="역전!">`;
+    sc.prepend(back); sc.append(front); sc.classList.add("is-flip");
+    const at = parseFloat(sc.style.getPropertyValue("--at")) || 50, way = o.win ? -1 : 1, to = (d) => ({ "--at": Math.min(96, Math.max(4, at + way * d)) + "%" }), h = T.hit / T.ms; // 이긴 쪽이 밀렸다가 한 번에 밀어붙이고 제자리로
+    sc.animate([{ ...to(0), offset: 0 }, { ...to(-16), offset: h * .8, easing: "cubic-bezier(.7, 0, 1, .5)" }, { ...to(26), offset: h, easing: "ease-out" }, { ...to(-4), offset: h + .2 }, { ...to(0), offset: h + .36 }, { ...to(0), offset: 1 }], { duration: T.ms });
+    o.snd("fly", .3, 1.1); setTimeout(() => { o.snd("slam", .6); CM.stage.shake(9); if (navigator.vibrate) try { navigator.vibrate([40, 30, 60]); } catch (e) { /* 진동 없는 기기 */ } if (o.hit) o.hit(); }, T.hit);
+    off = setTimeout(() => { sc.classList.remove("is-flip"); back.remove(); front.remove(); }, T.ms); return true;
+  };
 })(globalThis);

@@ -29,7 +29,7 @@
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `golden.js` (`css/card3d.css` 맨 아래) | 황금찬스: 카드를 세 번 쳐서 깨고 여는 연출. 금 · 조각 · TAP · 손 그림은 사용자 제작(`scripts/marble/goldart.py`) |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
-| `flip.js` (`css/flip.css`) | 팀전 역전 장면(2.4초): 두 팀이 맞서다 뒤집은 팀이 경계를 밀어붙임. 3라운드부터, 한 번 나오면 4라운드 동안은 작은 글자만. 부르는 곳은 `app.js` 의 `upset` |
+| `flip.js` (`css/flip.css`) | 팀 역전 연출(1.3초): 총자산 명판에서 팀 색 빛 · 불꽃이 터지고 「역전!」. 게임판을 덮는 장면으로 만들지 말 것. 부르는 곳은 `app.js` 의 `upset` |
 | `menu.js` (`css/menu.css`) | 게임 중 사이드 메뉴와 손잡이: 앞면(둥근 단추 · 고르는 줄 · 끝내기)과 음량 면. 첫 화면의 설정 창은 `app.js` 의 `#gear` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
