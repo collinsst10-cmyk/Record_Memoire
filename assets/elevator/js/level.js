@@ -10,7 +10,7 @@ EV.level = (function () {
   function use(k = saved()) { now = k; const L = E.L = E.levels[k]; E.from = L.from; E.life = L.life; E.quick = 1; E.tense.grabs = L.grabs; if (E.ride && "on" in E.ride) E.ride.on = L.ride; }
   use();
   /** 심연은 헬을 한 번 깨야 열림(game.js 의 easyEnd 가 ev.hell 을 적음). 테스트판과 localhost 에서는 늘 열려 있음(localhost 에서 잠긴 모습은 ?lock) */
-  const free = /^(localhost|127\.)/.test(location.hostname) ? !/[?&]lock/.test(location.search) : !!window.claude, open = (k) => { if (k !== "abyss" || free) return true; try { return localStorage.getItem("ev.hell") === "1"; } catch (e) { return false; } };
+  const free = /^(localhost|127\.)/.test(location.hostname) ? !/[?&]lock/.test(location.search) : !!(window.claude || EV.lite), open = (k) => { if (k !== "abyss" || free) return true; try { return localStorage.getItem("ev.hell") === "1"; } catch (e) { return false; } };
   const api = { use, saved, open, on() {}, go() {}, get now() { return now; } };
   const box = document.querySelector("#level"); if (!box) return api;
   /* 난이도 화면(index.html #pick)의 단추: 누르면 그 난이도로 바로 시작. game.js 가 api.go 를 받음 */
