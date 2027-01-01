@@ -32,7 +32,9 @@
       // 용원만의 돈(사용자 2027-01-01 「부동산 구입, 건축비, 용돈 기타 등등 돈 부분 밸런스 … 재정비하자」): 용돈이 네 바퀴에 두 배가 되는 만큼 값 · 건축비 · 큰 건물 이용료를 올림. 1만 = 50원, 20 = 1,000원
       //   price 는 짝인 세계 여행 칸 이름으로 · unit 건축비와 이용료를 맞추는 단위 · sell 팔 때 받는 몫(land 가게 값 · build 건물) · tollBase 이용료의 기준. 없으면 공통 숫자
       price: { shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300, prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 500, lucerne: 540, santorini: 580, "new-york": 600 },
-      build: [0, .35, .7, 1.5, 2.8], toll: [.2, .5, 1, 2.2, 5], tollPair: [.2, .6, 1.3, 2.6, 5.5], unit: 20, sell: { land: 1, build: .5 }, tollBase: { flat: 176, slope: .715, unit: 10 } } },
+      build: [0, .35, .7, 1.5, 2.8], toll: [.2, .45, .9, 1.8, 3.5], tollPair: [.2, .6, 1.3, 2.5, 4.8], tollBase: { flat: 80, slope: .95, unit: 10 } /* 공통보다 비싼 가게 쪽으로: 싼 가게만 너무 빨리 본전을 뽑지 않게 */, unit: 20, sell: { land: 1, build: .5 },
+      // surge: 누군가 그 바퀴 수를 마치면 모두의 이용료에 곱함(뒤로 갈수록 무서워지게, 모두에게 똑같이) · hotAfter: 누군가 이만큼 바퀴를 마친 다음 라운드부터 핫플레이스가 생김(초반에 2배로 무너지지 않게). 사용자 2027-01-01 「개선해봐」 「완벽한 밸런스를 원해」
+      surge: [[5, 1.5], [7, 2]], hotAfter: 2 } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -156,7 +158,7 @@
     //   dig 새 단계마다 공사 라운드(1호점 1 · 3호점 2는 Claude 값)
     //   ad 홍보하는 가게의 통행료 배수와 라운드(한 바퀴 어림) · agenda 안건 목록 · fund 꼴찌에게 모아 주는 돈(한 사람). 능력의 방향 말고 크기는 모두 Claude 값
     clubs: {
-      grow: { architect: [.2, .25, .3, .35], investor: [.2, .25, .3, .35], traveler: [.1, .13, .16, .2], strategist: [.03, .06, .08, .1], negotiator: [3, 3, 4, 5], lawyer: [.25, .3, .35, .4], gambler: [.15, .2, .25, .3], fortuneteller: [.5, .7, .85, 1] },
+      grow: { architect: [.2, .25, .3, .35], investor: [.2, .25, .3, .35], traveler: [.1, .13, .16, .2], strategist: [.03, .06, .08, .1], negotiator: [3, 3, 4, 5], lawyer: [.25, .3, .35, .4], gambler: [.04, .06, .08, .1] /* 그 전 .15~.3: 4명 대전 200판에서 절반을 이겨 줄임 2027-01-01 */, fortuneteller: [.5, .7, .85, 1] },
       top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2, rounds: 5 }, dig: { 1: 1, 2: 1, 3: 2, 4: 3 }, agenda: ["half", "twofold", "nobuild", "nocap", "gift", "fund"], fund: 200,
     },
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면

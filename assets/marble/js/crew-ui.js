@@ -74,12 +74,12 @@
   const fxn = (x) => (x.k === "x2" && x.left > 0 ? CM.stall.name("horn") : x.k === "hot" ? CM.maps.info(CM.maps.now).hot : FXN[x.k]); // 끝나는 때가 있는 2배는 용원의 확성기
   // 통행료가 달라지는 까닭을 같은 모양의 칸으로: 까닭 · 값 · 남은 기간, 맨 끝은 모두 합친 배율(단계 표의 통행료에도 이미 들어 있음)
   function tolls(s, i) {
-    const a = G.effects(s, i), cuts = G.cutsOn(s, i), o = s.own[i], up = o && P.get(G.idOf(i)).type === "city" ? G.lift(s, i, o.o, o.lv) : 0; const dig = (s.digs || []).find((x) => x.t === i && o && x.o === o.o && x.lv === o.lv); if (!a.length && !cuts.length && !up && !dig) return "";
+    const a = G.effects(s, i), cuts = G.cutsOn(s, i), o = s.own[i], up = o && P.get(G.idOf(i)).type === "city" ? G.lift(s, i, o.o, o.lv) : 0; const dig = (s.digs || []).find((x) => x.t === i && o && x.o === o.o && x.lv === o.lv); const surge = o ? G.surge(s) : 1; if (!a.length && !cuts.length && !up && !dig && surge === 1) return "";
     const cell = (k, name, v, left) => `<span class="fx-${k}"><small>${name}</small><b>${v}</b>${left ? `<i>${left}</i>` : ""}</span>`;
-    const all = Math.min(E.tollCap, 1 + a.reduce((v, x) => v + x.rate - 1, 0)) * (1 + up) * cuts.reduce((v, c) => v * (1 - c.off), 1);
-    return `<div class="fx">${a.map((x) => cell(x.k, fxn(x), `+${x.rate - 1}배`, x.left > 0 && x.left < 1e6 ? `${x.left}라운드` : "")).join("")}${up ? cell("up", "도서관 책", `+${pct(up)}`) : ""}${cuts.map((c) => { const d = CM.chance.get(c.id) || { title: CM.stall.name(c.id), fx: { rounds: E.items.rounds } }; return cell("cut", d.title, c.off < 0 ? `×${1 - c.off}` : `−${c.off * 100}%`, c.once ? "한 번" : `${Math.min(d.fx.rounds, c.until - s.round)}라운드`); }).join("")}${dig ? cell("dig", "로봇 공사", E.step("levels")[dig.to], `${dig.until - s.round}라운드 뒤`) : ""}${cell("all", "통행료", all ? `×${+all.toFixed(2)}` : "무료")}</div>`;
+    const all = Math.min(E.tollCap, 1 + a.reduce((v, x) => v + x.rate - 1, 0)) * (1 + up) * cuts.reduce((v, c) => v * (1 - c.off), 1) * surge;
+    return `<div class="fx">${a.map((x) => cell(x.k, fxn(x), `+${x.rate - 1}배`, x.left > 0 && x.left < 1e6 ? `${x.left}라운드` : "")).join("")}${up ? cell("up", "도서관 책", `+${pct(up)}`) : ""}${surge > 1 ? cell("surge", "후반 이용료", `×${surge}`) : ""}${cuts.map((c) => { const d = CM.chance.get(c.id) || { title: CM.stall.name(c.id), fx: { rounds: E.items.rounds } }; return cell("cut", d.title, c.off < 0 ? `×${1 - c.off}` : `−${c.off * 100}%`, c.once ? "한 번" : `${Math.min(d.fx.rounds, c.until - s.round)}라운드`); }).join("")}${dig ? cell("dig", "로봇 공사", E.step("levels")[dig.to], `${dig.until - s.round}라운드 뒤`) : ""}${cell("all", "통행료", all ? `×${+all.toFixed(2)}` : "무료")}</div>`;
   }
-  const why = (s, i) => G.effects(s, i).map(fxn).join(" + ");
+  const why = (s, i) => G.effects(s, i).map(fxn).concat(G.surge(s) > 1 && P.get(G.idOf(i)).type === "city" ? [`후반 ${G.surge(s)}배`] : []).join(" + ");
 
   /* ---------- 연출 ---------- */
   const root2 = document.body;
