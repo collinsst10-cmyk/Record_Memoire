@@ -32,6 +32,7 @@
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `golden.js` (`css/card3d.css` 맨 아래) | 황금찬스: 카드를 세 번 쳐서 깨고 여는 연출. 금 · 조각 · TAP · 손 그림은 사용자 제작(`scripts/marble/goldart.py`) |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
+| `flip.js` (`css/flip.css`) | 팀 역전 연출(1.3초): 총자산 명판에서 팀 색 빛 · 불꽃이 터지고 「역전!」. 게임판을 덮는 장면으로 만들지 말 것. 부르는 곳은 `app.js` 의 `upset` |
 | `menu.js` (`css/menu.css`) | 게임 중 사이드 메뉴와 손잡이: 앞면(둥근 단추 · 고르는 줄 · 끝내기)과 음량 면. 첫 화면의 설정 창은 `app.js` 의 `#gear` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
@@ -60,6 +61,8 @@
 - **칸 고르기**(항공 · 올림픽 · 매각 · 전염병 · 도시 교환): `scene.pick(칸들, { sel, from, keep, jet, aim })` · `app.js` 의 `aim` · `css/pick.css`. 고를 수 없는 곳과 배경만 어둡게 하고 고를 수 있는 칸은 원래 색 그대로 — 칸마다 테두리 · 노란 막을 다시 넣지 말 것. 겨눈 칸만 떠오르고, 정보 카드가 뜨고, 한 번 누르면 고르고 같은 칸을 다시 누르거나 단추를 누르면 확정(마우스는 겨눈 칸을 바로 클릭).
 - **비행기**: `scene.fly` — 말이 선 칸에서 올라타고 이륙 → 비행 장면(`js/flight.js` · `css/flight.css`, 영상 없이 그림 + 움직임, 누르면 넘어감, 연출을 끄면 판 위로만) → 말을 태운 비행기가 판 둘레의 칸을 하나씩 밝히며 빠르게 지나(`lapWay`, 속도는 `tempo.js` 의 `flyStep`) 도착 칸에 착륙. 판을 가로질러 건너뛰게 되돌리지 말 것(사용자 2026-12-26). 칸을 지나는 동안과 카드로 달려가는 동안은 판을 눌러도 넘어가지 않음. START 를 지나는 비행은 고르는 길 · 장면 · 판 모두 START 를 거치고, 월급은 START 위에서 받음(`path` · `onStart`, app.js 의 `early` = 이미 보여 준 월급). 그림은 사용자가 만든 `effects/plane.webp`(앞모습, 오른쪽 아래로) · `plane-back.webp`(뒷모습, 오른쪽 위로) 두 장이고 왼쪽은 뒤집어 씀. 굽는 도구 `scripts/marble/planeart.py`, 몸통 가운데 자리는 `assets.js` 의 `PLANE_AT`.
 - **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. 볼 자리는 `scene.js` 의 `tokenCam`(네모난 길을 둥글게 깎아 모서리에서 휙 꺾이지 않음). `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
+- **판에 붙는 조각(`#sea`, 사용자 2027-01-01 「주사위 바처럼 고정시켜」)**: 판 위에 HTML 로 놓는 것(팀 총자산)은 `#hud` 가 아니라 `#sea` 에 넣음. `stage.js` 의 `put` 이 판과 똑같이 옮기고 키움.
+- **글자 가운데**: Do Hyeon · Bebas Neue 는 원본이 위로 치우쳐 글꼴 파일의 기준선을 고쳐 둠(`scripts/marble/fontcenter.py`). 글꼴을 새로 받으면 다시 돌리고, 버튼마다 여백으로 맞추지 말 것.
 - **탁상시계**: 라운드 · 남은 시간은 판 위의 시계 그림(`board/clock.webp`, 굽기 `scripts/marble/clock.py`)에 `scene.js` 의 `drawClock` 이 씀. 설정은 오른쪽 가장자리 손잡이(#gear)를 누르면 옆에서 나오는 메뉴 안에 있음(사용자 2026-12-28 「설정은 사이드 메뉴로 넣어둬」, 첫 화면의 설정 단추는 가운데 창 그대로. 팀전이면 손잡이 바로 아래에 팀 신호, 자리는 `app.js` 의 `fit`). 판 크기는 `scene.js` 의 `resize` — 납작한 화면에서는 판의 아래 옆면만 화면 끝에 걸침.
 - **경기의 박자(사용자 2026-12-26 「게임 진행이 너무 빨라 … 즐길 틈이 없다」)**: 말 한 칸 · 도착 뒤 쉼 · 건물 하나씩 · 돈 · 다음 차례까지의 시간은 모두 `js/tempo.js` 한 표. 다시 빠르게 붙이지 말 것. 크게 늘리면 온라인 시간(`economy.js` 의 `moveShowSeconds` · `comShowSeconds`)도 함께.
 - **나와 상관없는 컴퓨터 차례(2026-12-28)**: 셋 이상일 때만 `tempo.js` 의 `crowd` 배로 빠르게, 내가 파산한 뒤에는 `out` 배. 내 땅에 서거나 나와 돈 · 땅이 오가는 일은 원래 박자(`app.js` 의 `pace`).

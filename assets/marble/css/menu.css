@@ -1,18 +1,22 @@
-/* CREW MARBLE — 사이드 메뉴와 손잡이(js/menu.js). 재질은 enamel.css 의 값 그대로: 주사위 틀과 같은 황동 테 + 유리질 남색, 고른 것은 주사위 같은 상아 조각. 밝은 금은 쓰지 않음(차례 · 누를 단추 몫) */
+/* CREW MARBLE — 설정 판과 오른쪽 단추(js/menu.js). 재질은 enamel.css 의 값 그대로: 주사위 틀과 같은 황동 테 + 유리질 남색, 고른 것은 주사위 같은 상아 조각. 밝은 금은 쓰지 않음(차례 · 누를 단추 몫) */
 
-/* ---------- 손잡이: 가장자리에 선 작은 황동 테 판(노치가 있으면 그만큼 안쪽) ---------- */
-/* 메뉴 단추: 얇은 금테 유리 동그라미 + 가는 두 줄(사용자 2027-01-01 「사이드 메뉴 버튼 세련된걸로 바꿔」 — 두꺼운 금테 알약 · 굵은 세 줄로 되돌리지 말 것). 누르는 자리 48px, 보이는 원 38px */
-#hud #gear { right: calc(var(--side-x, 4px) - 2px); width: 48px; height: 48px; color: #f6e3b0; }
-#hud #gear::before { inset: 5px; border-radius: 50%; } #hud .vcd::before { inset: 3px 5px 3px 7px; border-radius: 21px; }
-#hud #gear::before, #hud .vcd::before, .sig .sig__b::before { border: 0; background: radial-gradient(circle at 32% 22%, #6f9be055, #0000 55%), linear-gradient(160deg, #23477fe6, #0b1d3cf2); box-shadow: inset 0 0 0 1px #e9c777b3, inset 0 1px 0 1px #fff3, 0 0 0 3px #0b1d3c40, 0 4px 12px #050f2280; transition: box-shadow .2s, filter .2s; }
-#hud .vcd svg { left: 18px; stroke-width: 1.8; } .sig .sig__b svg { stroke-width: 1.6; }
-#hud #gear svg { position: absolute; left: 50%; top: 50%; width: 22px; translate: -50% -50%; rotate: none !important; }
-@media (hover: hover) { #hud #gear:hover { transform: none; } #hud #gear:hover::before { filter: brightness(1.15); box-shadow: inset 0 0 0 1px #ffe08a, inset 0 1px 0 1px #fff3, 0 0 14px #ffd24d80; } } #hud #gear:active::before { filter: brightness(.85); }
+/* ---------- 오른쪽 가장자리 단추: 음성 · 설정 · 신호. 모두 같은 세로줄(가운데 = 화면 끝에서 --side-x + 22px) · 같은 재질 ---------- */
+/* 설정 단추 = 톱니(사용자 2027-01-01 「설정 버튼 UIUX 개선해」: 두 줄 그림은 무엇인지 알기 어려웠음). 주사위 단추와 같은 황동 테 + 남색 유리. 누르는 자리 48px, 보이는 원 44px. 그림은 늘 한가운데 */
+#hud #gear { right: calc(var(--side-x, 4px) - 2px); width: 48px; height: 48px; display: grid; place-items: center; color: #f8e6b4; }
+#hud #gear::before, #hud .vcd::before, .sig .sig__b::before { border: 2px solid #0000; background: radial-gradient(90% 60% at 50% 6%, #ffffff52, #fff0 70%) padding-box, radial-gradient(circle at 42% 26%, #3f74c0, #1c427f 60%, #10284f) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e, 0 0 0 1px #06122e99, 0 3px 8px #06122e80; transition: box-shadow .2s, filter .2s; }
+#hud #gear::before { inset: 2px; border-radius: 50%; } .sig .sig__b::before { inset: 0; }
+#hud #gear svg { grid-area: 1 / 1; position: relative; display: block; width: 25px; height: 25px; rotate: none; filter: drop-shadow(0 1px 1px #06122ecc); transition: rotate .35s cubic-bezier(.3, 1.3, .5, 1), scale .12s; }
+#hud #gear:active svg { rotate: 45deg; scale: .92; } .sig .sig__b { display: grid; place-items: center; } .sig .sig__b svg { stroke-width: 1.7; }
+@media (hover: hover) { #hud #gear:hover { transform: none; } #hud #gear:hover svg { rotate: 45deg; } #hud #gear:hover::before { filter: brightness(1.12); } } #hud #gear:active::before { filter: brightness(.85); }
+#hud #gear:focus-visible { outline: 3px solid #ffd04a; outline-offset: 0; border-radius: 50%; }
+/* 음성: 같은 너비의 세로 알약, 그림과 글자를 한 묶음으로 가운데에 */
+#hud .vcd { right: calc(var(--side-x, 4px) - 2px); width: 48px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; } #hud .vcd::before { inset: 2px; border-radius: 22px; }
+#hud .vcd :is(svg, b) { position: relative; inset: auto; } #hud .vcd svg { width: 22px; height: 22px; stroke-width: 1.9; } #hud .vcd b { line-height: 0; } #hud .vcd b::after { display: block; line-height: 1; }
 
 /* ---------- 판: 게임판을 가리지 않게 좁게 떠 있음 ---------- */
 #layer.is-side { place-items: center end; padding: calc(var(--st) + 8px) calc(var(--sr) + 8px) calc(var(--sb) * .5 + 8px) 8px; background: linear-gradient(90deg, #06122e00 30%, #06122e8c); }
 body.is-modal:has(#layer.is-side) #board { filter: none; }
-#layer.is-side > .sm { width: 20.2em; max-width: 100%; max-height: 100%; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden auto; scrollbar-width: none; text-align: left; border: 4px solid #0000; border-radius: 24px; background: var(--enamel) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1.5px #06122e, 0 0 0 1.5px #06122ea6, var(--sh-2); animation: sidein .28s cubic-bezier(.2, .9, .3, 1) both; }
+#layer.is-side > .sm { width: 22.6em; max-width: 100%; max-height: 100%; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden auto; scrollbar-width: none; text-align: left; border: 4px solid #0000; border-radius: 24px; background: var(--enamel) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1.5px #06122e, 0 0 0 1.5px #06122ea6, var(--sh-2); animation: sidein .28s cubic-bezier(.2, .9, .3, 1) both; }
 #layer.is-side.is-out > .sm { animation: sideout .19s ease-in both; } #layer.is-side.is-out .sm * { animation: none !important; } @keyframes sidein { from { transform: translateX(calc(100% + 24px)); } } @keyframes sideout { to { transform: translateX(calc(100% + 24px)); } }
 .sm::after { content: none !important; } .sm button { -webkit-tap-highlight-color: transparent; }
 .sm__p { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; padding: .35em .9em .3em; } .sm__p[inert] { visibility: hidden; } /* 두 면이 같은 자리 · 같은 크기 */
@@ -31,12 +35,12 @@ body.is-modal:has(#layer.is-side) #board { filter: none; }
 
 /* 고르는 줄: 파인 홈 안의 상아 조각 */
 .sm__l { display: grid; border-top: 1px solid #06122e99; box-shadow: inset 0 1px 0 #ffffff1a; padding: .35em 0; } .sm__r { min-height: 44px; display: flex; align-items: center; gap: .5em; } .sm__r > svg { flex: none; width: 1.3em; color: #d8b874; } .sm__r > span { flex: 1; white-space: nowrap; font-weight: 600; font-size: .95em; }
-.sm__g { flex: none; display: flex; padding: 2px; border-radius: 10px; background: #081838b3; box-shadow: inset 0 0 0 1px #c9a25a66, inset 0 2px 4px #06122e; } .sm__g button { position: relative; min-width: 44px; height: 32px; padding: 0 .5em; border-radius: 8px; color: var(--nv-sub); font-size: .92em; font-weight: 600; white-space: nowrap; } .sm__g button::before { content: ""; position: absolute; inset: -6px 0; }
+.sm__g { flex: none; width: 13.2em; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); /* 세 줄의 칸이 위아래로 나란히 */ padding: 2px; border-radius: 10px; background: #081838b3; box-shadow: inset 0 0 0 1px #c9a25a66, inset 0 2px 4px #06122e; } .sm__g button { position: relative; min-width: 0; height: 32px; padding: 0; border-radius: 8px; color: var(--nv-sub); font-size: .92em; font-weight: 600; white-space: nowrap; } .sm__g button::before { content: ""; position: absolute; inset: -6px 0; }
 .sm__g [aria-pressed="true"] { color: #17305c; background: linear-gradient(#fffdf4, #ece1c6); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 2px #b99f6a66, 0 1px 3px #06122e; }
 
 /* 끝내기: 작게, 떼어 두기. 한 번 누르면 붉게 바뀌며 다시 물음 */
-.sm__f { display: flex; justify-content: flex-end; gap: .4em; margin: auto -.9em 0; padding: 0 .5em; background: #06122e4d; border-top: 1px solid #06122e99; } .sm__f:empty { display: none; } .sm__p--main:has(.sm__f:not(:empty)) { padding-bottom: 0; }
-.sm__f button { min-height: 44px; padding: 0 .5em; display: flex; align-items: center; gap: .35em; color: var(--nv-sub); font-size: .92em; font-weight: 600; white-space: nowrap; } .sm__f svg { width: 1.2em; } .sm__f #oStop { margin-right: auto; } .sm__f:has(.is-sure) #oStop { display: none; }
+.sm__f { display: flex; gap: .4em; margin: auto -.9em 0; padding: 0 .5em; background: #06122e4d; border-top: 1px solid #06122e99; } .sm__f:empty { display: none; } .sm__p--main:has(.sm__f:not(:empty)) { padding-bottom: 0; }
+.sm__f button { flex: 1; min-height: 44px; padding: 0 .5em; display: flex; align-items: center; justify-content: center; gap: .35em; color: var(--nv-sub); font-size: .92em; font-weight: 600; white-space: nowrap; } .sm__f svg { width: 1.2em; } .sm__f #oStop { box-shadow: 1px 0 #ffffff1f; } .sm__f:has(.is-sure) #oStop { display: none; }
 .sm__f .is-sure { margin-block: 4px; min-height: 36px; position: relative; padding: 0 .8em; border-radius: 10px; color: #fff; background: linear-gradient(#c2463a, #8f2a22); box-shadow: inset 0 1px 0 #ffffff40, 0 2px 4px #06122e80; } .sm__f .is-sure::before { content: ""; position: absolute; inset: -4px 0; }
 
 /* 음량 면 */
