@@ -37,5 +37,16 @@ EV.abyss = (function () {
     f.tilt = .05 * (s ? 1 : -1); f.breath = .008 * Math.sin(t * 1.6); EV.fx.hands(f, up, { off: [off, off], k: .12 });
     if (f.palms) { delete f.palms[1 - s]; f.palms[s].on = false; f.noArm = s + 1; } const k = Math.floor(t / KNOCK.every) * KNOCK.at.length + n, hit = t >= 0 && k !== f.knocks; f.knocks = k; return hit && up >= 1;
   }
-  return { T, DEEP, ss, FLOORS, LAMP, GLOOM, KNOCK, cast, knock };
+  /* ---------- 맨 아래와 결말 둘(콜린스 2027-01-01 「좋아. 맨 아래와 결말 만들어」) ----------
+   * 두고 온 사람이 모두 문 앞에 서서 유리를 가볍게 두드림(지하에서 두 번 겪은, 안 덮치는 두드림). 문이 열리면 조용히 봄. 등이 꺼질 때마다 한 걸음씩 다가오고, 캄캄해졌다 켜지면 문턱까지 와 있음. 끝까지 덮치지 않음
+   *   문을 닫지 않음(진짜 결말): 한 사람씩 탐 → 먼 등부터 다시 켜지며 제복 입은 전임 기사도 걸어와 탐 → 문이 저절로 닫히고 위로 → 꺼졌던 숫자에 1이 켜지고 로비의 문이 열림
+   *   닫음: 두드리던 손이 모두 내려가고 조용해짐 → 계속 내려감 → 문이 저절로 열리고, 빈 복도 끝에 제복 입은 사람. 끝 화면은 첫 화면의 그 복도 */
+  const END = { hall: "h34", n: 4, d: 9.5, early: 5, still: 4.6, lamp: [.62, .5, .38, .26, .16, .1, .5], gloom: .5,
+    look: 3, beat: 2.7, step: .75, near: .36, dark: .9, stare: 3, gap: .95, walk: 1.25, boss: 9.4,          // 열린 뒤 첫 등까지 · 등 사이 · 한 걸음(초 · m) · 캄캄한 동안 · 문턱에서 마주 보는 동안 · 타는 간격 · 걷는 빠르기(m/s) · 전임 기사가 선 깊이
+    up: { n: 6, d: 11 }, down: { n: 7, d: 12 }, last: 3.4 };
+  /* 서는 자리 [가로(창 가운데의 배수), 깊이]. 앞의 둘만 유리에 손이 닿음 */
+  const ROW = [[-1, .15], [1, .15], [0, .95], [-1.25, 1.35], [1.25, 1.5], [-.45, 2.1], [.55, 2.4]];
+  /** 맨 아래에 서는 사람: 두고 온 사람 모두(일곱까지) + 예전에 버려진 사람으로 여섯까지. 전임 기사와 헷갈리지 않게 경비원은 두고 왔을 때만 */
+  function crowd(left, aboard) { const L = [...new Set(left)].slice(0, ROW.length); for (const h of ["nurse", "tall", "cello", "case", "mover", "jogger", "grandpa", "granny", "hood", "park"]) if (L.length < 6 && !L.includes(h) && !aboard.includes(h)) L.push(h); for (const h of ["nurse", "tall"]) if (L.length < 2 && !L.includes(h)) L.push(h); const a = L.filter((h) => !/^(hood|cello|case|mover|parcel|carry|hat|walker)$/.test(h)); return a.concat(L.filter((h) => !a.includes(h))); }          // 장갑 · 짐 때문에 손이 안 보이는 사람은 뒤에
+  return { T, END, ROW, crowd, DEEP, ss, FLOORS, LAMP, GLOOM, KNOCK, cast, knock };
 })();
