@@ -119,5 +119,7 @@ EV.end = (function () {
       if (!cv.isConnected) return; requestAnimationFrame(run); if (off >= 1 || ms - l0 < 40) return; const dt = l0 < 0 ? 0 : Math.min(.1, (ms - l0) / 1000); l0 = ms; T0 += dt; if (T0 >= last) end = true; if (end) { if (!off) done(); off = Math.min(1, off + dt * 2 + .01); } paint(T0, off * .96);
     }; requestAnimationFrame(run);
   }
-  return { draw, leave };
+  /** 1층에 닿기 전에 로비 그림을 미리 받아 둠 */
+  const warm = (kind) => { const C = document.querySelector("#cv"), n = (C.height > C.width ? TALL : WIDE).name; (kind === "bad" ? ["fog"] : ["dawn", "morning"]).forEach((k) => pic(k + n)); };
+  return { draw, leave, warm };
 })();
