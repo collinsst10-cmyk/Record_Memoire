@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE — 캡슐을 뽑는 장면(용원): 어둠 속 조명 아래 캡슐이 떨리며 틈으로 등급 색 빛이 새고 → 숨을 한 번 고르고 → 터지며 그림이 튀어나오고 → 이름이 붓이 지나가듯 써짐(사용자 2027-01-01 「세련되게 해보자」). 모양은 css/summon.css
- *   CM.summon({ id, hue 캡슐 색, who 누구, cut 캡슐 장면 건너뛰기, snd, rate }) → 끝나거나 누르면 풀리는 약속
+ *   CM.summon({ id, who 누구, cut 캡슐 장면 건너뛰기, snd, rate }) → 끝나거나 누르면 풀리는 약속
  *   인물은 그리지 않음(사용자 2027-01-01 「캐릭터를 따라 그리지 못하잖아」). 어둠 · 캡슐 · 빛은 셰이더(strike.js 의 glow)로 그리고 원작의 무늬 · 기술 이름은 쓰지 않음. WebGL 이 없으면 그림과 글자만
  *   휴대폰 발열: 캔버스 한 장 · 해상도 1.25배까지 · 끝나면 그리기를 멈춤
  */
@@ -48,8 +48,9 @@
     if (quit) quit(); const SL = CM.stall, id = o.id, bad = SL.evil(id), gold = SL.gold(id), dark = SL.dark(id), big = gold || dark, [kind, c, cue] = FX[id], it = SL.ITEMS[id], [name, say] = SL.HERO[id], rate = o.rate || 1, still = root.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const A = o.cut || still ? 0 : big ? 1050 : 700, T = A + (o.cut ? 1500 : 1900) + (big ? 500 : 0), snd = o.snd || (() => {}), esc = CM.cards.esc, el = document.createElement("div"), tier = gold ? "#ffc24a" : dark ? "#ff2438" : bad ? "#a65cff" : c; // A 터짐 · T 끝
     el.className = `sm${bad ? " is-bad" : ""}${gold ? " is-gold" : ""}${dark ? " is-dark" : ""}${big ? " is-big" : ""}${still ? " is-still" : ""}`; el.style.cssText = `--t:${tier};--k:${1 / rate}`; el.setAttribute("role", "status");
-    el.innerHTML = `<img class="sm__i" src="${SL.art(id)}" alt=""><div class="sm__t"><small>${dark ? "검은 캡슐 · 빌런" : bad ? "빌런" : gold ? "황금 캡슐" : "캡슐"}${o.who ? ` · ${esc(o.who)}` : ""}</small><strong style="--n:${name.length}" aria-label="${name}">${[...name].map((x, i) => `<i style="--i:${i}">${x}</i>`).join("")}</strong><em>${say}</em><p>${it[1]}</p></div>`;
+    el.innerHTML = `${A ? `<div class="sm__orb"><i></i><i></i></div>` : ""}<img class="sm__i" src="${SL.art(id)}" alt=""><div class="sm__t"><small>${dark ? "검은 캡슐 · 빌런" : bad ? "빌런" : gold ? "황금 캡슐" : "캡슐"}${o.who ? ` · ${esc(o.who)}` : ""}</small><strong style="--n:${name.length}" aria-label="${name}">${[...name].map((x, i) => `<i style="--i:${i}">${x}</i>`).join("")}</strong><em>${say}</em><p>${it[1]}</p></div>`;
     const g = still ? null : gpu(); if (g) { g.cv.className = "sm__c"; el.prepend(g.cv); } document.body.append(el);
+    const shell = el.querySelector(".sm__orb"); if (shell) shell.style.setProperty("--o", `url(${new URL(SL.orb(id), document.baseURI)})`); // 캐릭터마다 다른 캡슐 그림. 가운데 틈에서 빛이 새다가 위아래로 갈라짐
     const k = Math.min(1.25, root.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight, W = Math.min(h * .21, w * .3); if (g) { g.cv.width = w * k; g.cv.height = h * k; g.gl.viewport(0, 0, w * k, h * k); }
     return new Promise((done) => {
       const t0 = performance.now(), heard = {}, cueAt = (t, n, v, p) => { if (now >= t && !heard[t + n]) { heard[t + n] = 1; snd(n, v, p); } }; let now = 0, over = false;
@@ -57,14 +58,14 @@
       (function frame() {
         if (over) return; now = (performance.now() - t0) * rate; if (now >= T) return end(); if (now >= A && !heard.open) { heard.open = 1; el.classList.add("is-open"); }
         if (A) { cueAt(0, bad ? "omen" : "press", .5); cueAt(A * .4, big ? (dark ? "slam" : "gold") : "press", .5, big ? 1 : 1.2); cueAt(A - 20, "pop", .7); } if (now >= A) cueAt(A, cue, .6);
-        if (g) { const u = A ? clamp(now / (A * .84)) : 1, b = A ? clamp((now / A - .84) / .08) : 0, tr = clamp((now / A - .34) / .26), sh = u * u * (1 - b), X = g.gl, V = g.U, f = (n, v) => X.uniform1f(V[n], v), v3 = (n, s) => X.uniform3f(V[n], ...rgb(s)), dx = Math.sin(now / 17) * sh * W * .07 + Math.sin(now / 9.3) * sh * W * .03; // 떨림이 커지다가 숨을 한 번 고르고 터짐
-          X.clearColor(0, 0, 0, 0); X.clear(X.COLOR_BUFFER_BIT); X.uniform2f(V.R, w, h); X.uniform2f(V.C, w / 2 + dx, h * .47 - Math.abs(Math.sin(now / 130)) * sh * W * .05); X.uniform2f(V.P, w * .27, h * .5); f("K", k); f("W", W * (A ? 1 + .06 * u - .09 * b : 1)); f("T", now / 1000); f("U", out(u * .9) * u); f("B", b); f("V", tr); f("H", now >= A ? (now - A) / 1000 : -1); f("G", big ? 1 : .6); f("M", gold ? 1 : dark ? 2 : bad ? 3 : 0); f("Z", MODE[kind] || 0); f("Y", Math.sin(now / 47) * .16 * sh); v3("c", c); v3("t", tier); v3("e", o.hue || it[2]); X.drawArrays(X.TRIANGLES, 0, 3);
+        if (g) { const u = A ? clamp(now / (A * .84)) : 1, b = A ? clamp((now / A - .84) / .08) : 0, tr = clamp((now / A - .34) / .26), sh = u * u * (1 - b), X = g.gl, V = g.U, f = (n, v) => X.uniform1f(V[n], v), v3 = (n, s) => X.uniform3f(V[n], ...rgb(s)), dx = Math.sin(now / 17) * sh * W * .07 + Math.sin(now / 9.3) * sh * W * .03, size = W * (A ? 1 + .06 * u - .09 * b : 1); // 떨림이 커지다가 숨을 한 번 고르고 터짐
+          X.clearColor(0, 0, 0, 0); X.clear(X.COLOR_BUFFER_BIT); X.uniform2f(V.R, w, h); X.uniform2f(V.C, w / 2 + dx, h * .47 - Math.abs(Math.sin(now / 130)) * sh * W * .05); X.uniform2f(V.P, w * .27, h * .5); f("K", k); f("W", size); if (shell && now < A) { shell.style.cssText += `;width:${size * 2}px;left:${w / 2 + dx}px;top:${h * .47 - Math.abs(Math.sin(now / 130)) * sh * W * .05}px;rotate:${Math.sin(now / 47) * .16 * sh}rad;--u:${u * (1 - b)}`; } f("T", now / 1000); f("U", out(u * .9) * u); f("B", b); f("V", tr); f("H", now >= A ? (now - A) / 1000 : -1); f("G", big ? 1 : .6); f("M", gold ? 1 : dark ? 2 : bad ? 3 : 0); f("Z", MODE[kind] || 0); f("Y", Math.sin(now / 47) * .16 * sh); v3("c", c); v3("t", tier); v3("e", it[2]); X.drawArrays(X.TRIANGLES, 0, 3);
           if (big && now >= A && now < A + 420) { const z = 9 * Math.exp(-(now - A) / 90); el.style.translate = `${Math.sin(now / 11) * z}px ${Math.cos(now / 13) * z}px`; } else el.style.translate = ""; }
         requestAnimationFrame(frame);
       })();
     });
   }
   // 그림이 늦게 뜨지 않게: 뽑기 기계가 열릴 때 한 번 미리 받아 둠
-  let got = false; const warm = () => { if (got) return; got = true; CM.stall.ART.forEach((id) => { new Image().src = CM.stall.art(id); }); CM.strike.warm(); setTimeout(gpu, 300); };
+  let got = false; const warm = () => { if (got) return; got = true; CM.stall.ART.forEach((id) => { new Image().src = CM.stall.art(id); new Image().src = CM.stall.orb(id); }); CM.strike.warm(); setTimeout(gpu, 300); };
   CM.summon = summon; CM.summonWarm = warm; CM.summonFx = FX;
 })(globalThis);

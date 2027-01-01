@@ -500,7 +500,8 @@
   };
   ACT.gym = (s, m) => { // 헬스 404: taps 누른 횟수 → 성공량. 이어서 주사위를 던짐
     const Y = E.gym, taps = Math.max(0, Math.min(Y.max, Math.floor(+m.taps) || 0)), step = Y.steps.filter((x) => taps >= x[0]).length, per = Y.steps[step - 1][1];
-    log(s, "gym", { p: s.turn, taps, step, per }); ask(s, { k: "lift", per, taps });
+    const rec = taps > (s.gymTop ? s.gymTop.n : 0), was = !!s.gymTop; if (rec) s.gymTop = { p: s.turn, n: taps }; // 이 판의 최고 기록(보여 주기만 함)
+    log(s, "gym", { p: s.turn, taps, step, per }); ask(s, { k: "lift", per, taps, rec: rec && was });
   };
   ACT.lift = (s, m, rnd) => {
     const d = D.roll(rnd), amt = (d[0] + d[1]) * s.pend.per; s.pend = null; log(s, "cast", { p: s.turn, d });
