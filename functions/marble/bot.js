@@ -111,6 +111,7 @@
       return worth(i) - (from != null && s.own[from] && !foes.includes(s.own[from].o) ? worth(from) : 0);
     }
     const grow = (x) => bestLevel(x.t, [x], s.own[x.t].lv)[0]; // START 에서 그 도시를 한 단계 올리면
+    const site = (s.digs || []).find((x) => x.o === seat && s.own[x.t] && s.own[x.t].o === seat && s.own[x.t].lv === x.lv), sooner = site ? gain(withOwn(s, site.t, seat, site.to), site.t, null) * Math.min(1, Math.max(0, site.until - s.round) * .15) : 0; // 로봇 공사: 그 가게나 용원초에 서면 공짜로 바로 완성 → 앞당긴 라운드만큼의 값
     const memo = {};
     // 그 칸에 서면 얼마나 이로운가(주사위 목표 · 공항 · 리조트가 같이 씀)
     function landing(i) {
@@ -128,6 +129,7 @@
         const up = (k) => near(GOAL - balls(k) - 1) - near(GOAL - balls(k)), odd = 1 / s.players.filter((p) => p.alive).length; v = 40 + up(seat) * odd * L.win - foes.reduce((a, k) => a + up(k) * odd * L.deny, 0);
       } else if (deep && (t === "airport" || t === "bus")) { memo[i] = W.square[t]; const far = (x) => (G.place(x.i).type && me.cash > 0 ? landing(x.i) : 0); v = Math.max(W.square[t], .6 * Math.max(...BUY.map(far))); } // 다음 차례에 원하는 곳으로
       else v = W.square[t] || 0;
+      if (sooner && (i === site.t || t === "start")) v += sooner;
       return (memo[i] = v);
     }
     const bar = () => (keen ? Math.max(100, most * L.save) : 150); // 통행료를 막는 캡슐 · 카드를 쓸 만한 금액(더 큰 통행료가 판에 있으면 아껴 둠)

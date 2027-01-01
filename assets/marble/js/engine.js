@@ -29,16 +29,16 @@
 
   /* ---------- 계산(저장하지 않음) ---------- */
   const whole = (v) => Math[E.rounding](+v.toFixed(6)), won = (v) => { const c = MP.coin(); return whole(v / c) * c; }; // 소수점 처리는 여기 한 곳. 용원은 100원(= 2만) 단위까지만(사용자 2027-01-01 「돈은 100원 단위까지만 표현하자」): 화면이 아니라 계산에서 맞춰 어느 기기나 같음. 금액을 새로 계산하면 꼭 won 을 거칠 것
-  const price = (i) => E.price[keyOf(i)] || 0;
+  const price = (i) => E.step("price")[keyOf(i)] || 0;
   const tollBase = (i) => (E.tollBase ? E.tollBase.flat + price(i) * E.tollBase.slope : price(i)); // 도시 통행료의 기준: 싼 도시와 비싼 도시의 차이를 좁힘. 없으면 땅값 그대로(예전 규칙)
-  const tidy = (n) => { const u = (E.tollBase && E.tollBase.unit) || 1; return won(whole(n / u) * u); };
-  const buildCost = (i, lv) => won(price(i) * E.step("build")[lv]);                 // 그 단계까지의 누적 건설비
+  const tidy = (n) => { const u = E.step("unit") || (E.tollBase && E.tollBase.unit) || 1; return won(whole(n / u) * u); };
+  const buildCost = (i, lv) => { const u = E.step("unit") || 1; return won(whole(price(i) * E.step("build")[lv] / u) * u); };                 // 그 단계까지의 누적 건설비
   const invested = (i, lv) => price(i) + buildCost(i, lv);                  // 토지 + 건물에 들인 돈
   // 부동산의 값 셋: 기본 가치 invested(땅값 + 단계) · 취득원가 own[칸].paid(지금 주인이 사고 짓고 인수하며 낸 돈, 통행료는 넣지 않음) · 매각 기준가(둘 중 낮은 값). 어디에 무엇을 쓰는지는 E.basis
   //   저장하는 것은 paid 하나뿐, 나머지는 늘 계산
   const VALUE = { base: (b) => b, paid: (b, p) => p, min: (b, p) => Math.min(b, p) };
   const valueOf = (s, i, use) => { const o = s.own[i], b = invested(i, o.lv); return VALUE[E.basis[use]](b, o.paid == null ? b : o.paid); };
-  const sellValue = (s, i) => won(valueOf(s, i, "sell") * E.sellRate);
+  const sellValue = (s, i) => { const v = valueOf(s, i, "sell"), R = E.step("sell"), land = R ? Math.min(price(i), v) : 0; return won(R ? land * R.land + (v - land) * R.build : v * E.sellRate); }; // 용원: 가게 값은 제값, 건물은 반값
   const teamOf = (s, seat) => s.players[seat].team;
   const tilesOf = (s, seat) => Object.keys(s.own).map(Number).filter((i) => s.own[i].o === seat);
   const groupTiles = (g) => TILES.filter((t) => t.group === g);
@@ -105,7 +105,7 @@
   const levelOf = (s, seat) => CH.level(lapOf(s, seat));
   const control = (s, seat) => +(E.dice.control + perk(s, seat, "control") + gain(s, seat, "aim")).toFixed(4);
   // lap 바퀴차에 들어설 때의 월급: base 기본 · extra 투자자 추가분(기본 월급의 상한과 따로). 월급과 능력은 같은 바퀴의 값(첫 월급 300 + 10%)
-  const rule = (s, k) => (k === "toll" && ((s.players.length === 2 && E.step("tollPair")) || (E.step(k) !== E[k] && E.step(k)))) || purse(s.players.length)[k] || E[k];               // 1:1 · 4명에 따로 정한 숫자가 있으면 그것, 없으면 공통
+  const rule = (s, k) => (k === "salary" && MP.info(s.map).salary) || (k === "toll" && ((s.players.length === 2 && E.step("tollPair")) || (E.step(k) !== E[k] && E.step(k)))) || purse(s.players.length)[k] || E[k];               // 1:1 · 4명에 따로 정한 숫자가 있으면 그것, 없으면 공통
   const purse = (n) => (n === 2 && E.pair) || (n === 4 && E.quad) || E; // 시작한 사람 수로 정함(중간에 파산해 두 명이 남아도 그대로) · pair · quad 가 없는 예전 규칙 버전도 됨
   function salaryOf(s, seat, lap) { const row = E.salaryAt === "before" ? lap - 1 : lap, base = E.at(rule(s, "salary"), row); return { base, extra: won(base * (CH.rate(s.players[seat].char, row, "salary") + gain(s, seat, "salary"))) }; }
   // 사거나(from = -1) 지을 때 낼 돈: base 원래 가격 · off 할인. 건축가는 건설비에만(땅값 제외), 여행가는 관광지 구매에만. 인수 비용은 협상가만(takeCost)
@@ -291,7 +291,7 @@
   }
   function land(s, dice) { // dice: 주사위로 온 것(카드 · 비행기로 오면 따라잡기 없음)
     const seat = s.turn, p = me(s), i = p.pos, t = place(i).type;
-    log(s, "land", { p: seat, t: i }); if (dice) { meet(s); catchUp(s); } Y.snare(s); Y.gullMove(s);
+    log(s, "land", { p: seat, t: i }); if (dice) { meet(s); catchUp(s); } Y.snare(s); Y.gullMove(s); Y.hurry(s);
     if (P.buyable(idOf(i))) return landProperty(s, i);
     if (t === "resort") { p.rest = 1; s.again = false; log(s, "rest", { p: seat }); return done(s); }
     if (t === "olympics") {
@@ -384,7 +384,7 @@
   const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, ourTiles, hostTiles, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
-  const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, gain: (...a) => gain(...a), lapOf, worth, TILES });
+  const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, gain: (...a) => gain(...a), lapOf, worth, place, TILES });
 
   function judge(s) {
     if (s.phase === "end") return true;

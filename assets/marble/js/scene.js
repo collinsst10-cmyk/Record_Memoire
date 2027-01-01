@@ -46,9 +46,10 @@
     const PLOT = (() => { const inset = .1, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
     const CW = DEEP - .035 * 2 - .062 * 2, PW = (t) => (t.corner ? CW : t.w - .07 - PLOT.inset * 2), CK = (t) => PW(t) / PLOT.w; // 모서리 칸의 땅 한 변 · 그 칸의 땅 너비 · 너비 1인 도시 칸에 견준 배율
-    const BARE = { chance: 1, capsule: 1, claw: 1, flea: 1, play: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
+    const BARE = { chance: 1, capsule: 1, claw: 1, flea: 1, play: 1, market: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
     const lot = (t) => t.corner || P.buyable(t.id) || P.get(t.id).type === "market", lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half).
+    const BESIDE = { "yw-school": [442, 430, 198, 96] }; // 말이 서도 안 가리게 칸 바로 옆에 세운 간판(그림 안 x · y · 너비 · 높이): 땅 밖이라 잘리는 것을 그 자리만 되살림
     function plot(t, im = img["m:" + t.id], from = PLOT) {
       if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = t.corner ? 0 : (PLOT.d - PW(t)) / PW(t), m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
       const put = () => q.drawImage(im, bx - 320 * m, by - from.bot * fy * m, 640 * m, 640 * fy * m), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
@@ -60,7 +61,7 @@
       q.save(); poly([[0, 0], [size, 0], [size, by - (size - bx) * SY], [bx, by + .8], [0, by - bx * SY]]); q.clip(); put(); q.restore();
       // 땅의 모서리를 판의 칸처럼 둥글림(뒤쪽 가장자리 위로 솟은 건물은 그대로)
       const o = document.createElement("canvas"); o.width = o.height = size; const w = o.getContext("2d"), ty = by - 2 * hy, up = (x) => ty + Math.abs(x - bx) * SY; w.beginPath(); w.moveTo(0, 0); w.lineTo(size, 0); w.lineTo(size, up(size)); w.lineTo(bx, ty); w.lineTo(0, up(0)); w.fill();
-      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); return c;
+      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); const s = BESIDE[t.id]; if (s) { q.globalCompositeOperation = "source-over"; q.save(); q.beginPath(); q.rect(bx + (s[0] - 320) * m, by + (s[1] - from.bot) * fy * m, s[2] * m, s[3] * fy * m); q.clip(); put(); q.restore(); } return c;
     }
     // 다른 맵의 그림: 그 맵을 고르거나 그 맵의 경기에 들어올 때 받음(이미 있으면 그대로)
     function warm(id) { gears(); CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || flat(id)) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
@@ -102,9 +103,8 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) * (LOW(t) ? .85 : 1) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
-    const LOW = (t) => t.i === 28 && CM.maps.now === "yongwon"; // 오른쪽 모서리 앞 칸: 지붕 · 깃발 · 가벽이 바로 뒤 도미노피자의 이름을 가려 이 칸만 낮고 작게(사용자 2027-01-01 「미니어처때문에 글자 안보이면 안됨」).
-    const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PW(t) / 2; return at(t, 0, long - (LOW(t) ? .13 : 0)); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
+    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
+    const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PW(t) / 2; return at(t, 0, long); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["₩", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"], claw: ["", "", "#ff9fc0"], flea: ["", "", "#f3cf7a"], play: ["", "", "#8fd0ff"] }, MARKET = "#1d5f8f", rise = {};
@@ -120,7 +120,7 @@
     let me = -1; const FLAG = { gap: .24, aw: .66, left: "uyuni", over: "lofoten" }; VIVID = ["#2468dc", "#e0322a", "#169a55", "#f0980c"]; // over: 오로라에 묻히지 않게 풍경 위에 그리는 칸. left: 뒤 칸(도쿄)의 이름을 가리지 않게 왼쪽 앞에서 왼쪽으로 날리는 칸. me = 이 화면의 내 자리(-1 = 관전 · 한 기기에서 여럿)
     function flag(q, t, seat, now) { // out(용원): 가게 간판이 가려지지 않게 뒤쪽 바깥 모서리에 꽂고 건물 반대쪽(바다 · 탁자)으로 날림. 첫 줄은 예전 자리도 바다라 그대로(옮기면 가진 캡슐 · 다이소 깃발과 겹침)
       const my = seat === me, out = CM.maps.now === "yongwon" && t.i > 9 && Math.sign(pt(...at(t, 0, 1))[0] - pt(...at(t, 0, -1))[0]), left = CM.maps.key(t.id) === FLAG.left, c = A.SEATS[seat].color, u = pulse[t.i] && !still ? Math.min(1, Math.max(0, (now - pulse[t.i]) / 420)) : 1, z = u < 1 ? (1 - u * u) * 1.5 : 0, al = (pt(...at(t, 1, 0))[0] > pt(...at(t, -1, 0))[0] ? -1 : 1) * (out > 0 ? -1 : 1) * (t.w / 2 - FLAG.gap);
-      const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (out || (left ? -1 : 1)) * U * (my ? .5 : .42), h = U * (my ? .35 : .29), H0 = U * ((my ? .98 : .9) - (LOW(t) ? .36 : 0)), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
+      const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (out || (left ? -1 : 1)) * U * (my ? .5 : .42), h = U * (my ? .35 : .29), H0 = U * (my ? .98 : .9), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
       q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(8,18,44,.4)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .11, U * .055, 0, 0, 7); q.fill();
       [["#0b1a36", .09], ["#c9952f", .052], ["#fff0bd", .02]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
       const cloth = () => { q.beginPath(); q.moveTo(x, top); q.bezierCurveTo(x + w * .35, top - U * .05 - s, x + w * .65, top + U * .05 + s, x + w, top + s); q.lineTo(x + w * .84, top + h * .5 + s); q.lineTo(x + w, top + h + s); q.bezierCurveTo(x + w * .65, top + h + U * .05 + s, x + w * .35, top + h - U * .05 - s, x, top + h); q.closePath(); };
@@ -139,6 +139,9 @@
     const ICON = {
       capsule(q) { const r = 29, lw = 5; q.lineWidth = lw; q.strokeStyle = "#14161b"; q.beginPath(); q.arc(0, 0, r, Math.PI, 0); q.closePath(); q.fillStyle = "#e5383b"; q.fill(); q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.beginPath(); q.moveTo(-r, 0); q.lineTo(r, 0); q.stroke(); q.lineWidth = 5; q.lineCap = "round"; q.strokeStyle = "#ffffff"; q.beginPath(); q.arc(0, 0, r * .62, Math.PI * 1.12, Math.PI * 1.42); q.stroke(); },
       play(q) { q.fillStyle = "#ffffff"; q.beginPath(); q.moveTo(-20, -19); q.bezierCurveTo(-8, -19, -10, -15, 0, -15); q.bezierCurveTo(10, -15, 8, -19, 20, -19); q.bezierCurveTo(33, -19, 38, 4, 37, 14); q.bezierCurveTo(36, 25, 25, 24, 20, 15); q.bezierCurveTo(16, 9, 13, 8, 0, 8); q.bezierCurveTo(-13, 8, -16, 9, -20, 15); q.bezierCurveTo(-25, 24, -36, 25, -37, 14); q.bezierCurveTo(-38, 4, -33, -19, -20, -19); q.fill(); q.fillStyle = INK[0]; q.fillRect(-27, -7, 16, 5); q.fillRect(-21.5, -12.5, 5, 16); for (const [x, y] of [[15, -4.5], [24, -4.5]]) { q.beginPath(); q.arc(x, y, 3.6, 0, 7); q.fill(); } },
+      claw(q) { q.strokeStyle = q.fillStyle = "#ffffff"; q.lineCap = q.lineJoin = "round"; q.lineWidth = 5; q.beginPath(); q.moveTo(0, -34); q.lineTo(0, -20); q.stroke(); q.beginPath(); q.roundRect(-13, -21, 26, 13, 5); q.fill(); q.lineWidth = 6; for (const m of [-1, 1]) { q.beginPath(); q.moveTo(8 * m, -6); q.lineTo(25 * m, 9); q.lineTo(11 * m, 29); q.stroke(); } q.beginPath(); q.moveTo(0, -6); q.lineTo(0, 14); q.stroke(); },
+      market(q) { q.fillStyle = "#ffffff"; q.beginPath(); q.moveTo(-36, 0); q.bezierCurveTo(-26, -22, 2, -25, 17, -5); q.lineTo(35, -19); q.quadraticCurveTo(28, 0, 35, 19); q.lineTo(17, 5); q.bezierCurveTo(2, 25, -26, 22, -36, 0); q.closePath(); q.fill(); q.fillStyle = DEAL[0]; q.beginPath(); q.arc(-20, -4.5, 3.6, 0, 7); q.fill(); q.strokeStyle = DEAL[0]; q.lineWidth = 3.6; q.lineCap = "round"; q.beginPath(); q.arc(-16, 0, 11, -.85, .85); q.stroke(); },
+      flea(q) { q.fillStyle = "#ffffff"; for (const m of [1, -1]) { q.save(); q.scale(m, m); q.beginPath(); q.moveTo(-31, -18.5); q.lineTo(9, -18.5); q.lineTo(9, -29); q.lineTo(33, -13); q.lineTo(9, 3); q.lineTo(9, -7.5); q.lineTo(-31, -7.5); q.closePath(); q.fill(); q.restore(); } },
     };
     const lay = (q, t, dy, draw) => { q.save(); q.translate(0, dy); plane(q, t, 0, 0, draw); q.restore(); }, slab = (q, t, r = FR0) => { q.beginPath(); q.roundRect(-FW(t) / 2, -FH / 2, FW(t), FH, r); };
     function band(q, t, col) { const w = FW(t), b = BAND * 100; q.fillStyle = col; q.fillRect(-w / 2, FH / 2 - b, w, b); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, FH / 2 - b, w, 1.1); }
@@ -205,7 +208,7 @@
       }
       list.sort((a, b) => a.y - b.y); // 화면 뒤쪽부터
       list.forEach((v) => patch(q, t, v)); const fit = A.pieceFit(), an = fit.anchor;
-      list.forEach((v) => { const put = () => stand(q, bld(t.id, v.k + 1, o.o), ...at(t, v.al, v.aw), v.w * fit.span * (LOW(t) ? .66 : 1), { z: v.z, sx: v.sx, sy: v.sy, alpha: v.a, anchor: an }); if (!card || !card.pose(q, t.i, v.k, n, ...pt(...at(t, v.al, v.aw)), put)) put(); });
+      list.forEach((v) => { const put = () => stand(q, bld(t.id, v.k + 1, o.o), ...at(t, v.al, v.aw), v.w * fit.span, { z: v.z, sx: v.sx, sy: v.sy, alpha: v.a, anchor: an }); if (!card || !card.pose(q, t.i, v.k, n, ...pt(...at(t, v.al, v.aw)), put)) put(); });
       if (t0 && now - t0 > ((n - g0) * (TP.build + TP.buildGap) + 380) / speed) delete pulse[t.i]; if (!pulse[t.i] && !rz) had[t.i] = n;
     }
     // 건물 밑 그늘: 바닥 모양대로 붙어 있고, 떠 있으면 작고 옅음
@@ -408,7 +411,7 @@
        공사는 한 라운드마다 하나씩 켜지고 다 켜지면 완성, 홍보는 모두 켜진 채 시작해 하나씩 꺼짐. 모형 = scripts/marble/workart.py, [너비, 높이, 그림 가운데의 바닥 위 높이](칸 단위)도 거기 값 */
     const WORK = { fence: [1, .9, .2], board: [1, .9, .2], rail: [1, .7, .05], lamp: [.24, .24, .05], robot: [1, 1, .3] }, rose = {};
     function work(q, n, v, x, y, { z = 0, s = 1, m = 0, e = 1 } = {}) { // m = 바닥 선의 기울기, e = 솟은 정도
-      const k = "w:" + n + v; if (!(k in img)) { if (!wait[k]) { wait[k] = 1; load(`board/work/${n}${v}.webp?v=2`).then((im) => { img[k] = im; dirty = true; ask(); }); } return; } if (!img[k]) return;
+      const k = "w:" + n + v; if (!(k in img)) { if (!wait[k]) { wait[k] = 1; load(`board/work/${n}${v}.webp?v=3`).then((im) => { img[k] = im; dirty = true; ask(); }); } return; } if (!img[k]) return;
       const [w, h, up] = WORK[n].map((c) => c * U * s), [sx, sy0] = pt(x, y), sy = sy0 - z * SZ * U, c = pre(k, Math.max(w, h)); q.save(); q.transform(1, (1 - e) * m, 0, e, 0, (1 - e) * (sy0 - m * sx)); q.drawImage(c, sx - w / 2, sy - up - h / 2, w, h); q.restore();
     }
     const jobOf = (i) => { // 그 칸의 공사 { all, on } · 홍보
@@ -417,13 +420,27 @@
     };
     const axis = (t) => (Math.abs(t.d[0]) > .5 ? ["-x", SY] : ["-y", -SY]);
     const risen = (i) => { if (rose[i] == null) rose[i] = performance.now(); const u = calm() ? 1 : Math.min(1, (performance.now() - rose[i]) / 520); if (u < 1) ask(); return 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); };
-    function fence(q, t) { const j = jobOf(t.i); if (!j) { delete rose[t.i]; return; } const e = risen(t.i), [v, m] = axis(t); if (!hotAt(t.i) && !olyAt(t.i)) work(q, j.dig ? "fence" : "board", v, ...at(t, 0, DEEP / 2 - .05), { m, e: e * (LOW(t) ? .55 : 1) }); }
+    function fence(q, t) { const j = jobOf(t.i); if (!j) { delete rose[t.i]; delete lamps[t.i]; return; } const e = risen(t.i), [v, m] = axis(t); if (!hotAt(t.i) && !olyAt(t.i)) work(q, j.dig ? "fence" : "board", v, ...at(t, 0, DEEP / 2 - .05), { m, e }); }
+    // 켜진 불: 전구는 그대로 두고 빛만 번짐(사용자 2027-01-01 「불 들어왔을 때 눈에 잘 보이게 … 빛나는 것처럼」). 새로 켜지는 순간에는 한 번 번쩍. 여럿이 함께 켜지면 LAMP.gap 씩 차례로
+    const LAMP = { gap: 230, pop: 620 }, lamps = {}; let lampTop = []; // lampTop: 막 켜진 불은 그 칸에 선 말에 가리지 않게 말 위에 한 번 더
+    function litOf(i, k, lit, pop) { // 켜진 뒤 지난 시간(ms). 처음 그릴 때 이미 켜진 것은 번쩍이지 않음
+      const L = lamps[i] || (lamps[i] = { at: [], seen: 0 }), t = performance.now(); if (k === 0) L.wait = 0; if (!lit) { L.at[k] = null; L.seen |= 1 << k; return 0; }
+      if (L.at[k] == null) L.at[k] = pop && (L.seen >> k) & 1 ? t + LAMP.gap * L.wait++ : t - 9999; L.seen |= 1 << k; return t - L.at[k];
+    }
+    function lampGlow(q, x, y0, up, s, w, age, pw) {
+      if (age < 0) return ask(); const y = y0 - up, still = calm(), b = still ? .9 : .8 + .2 * Math.sin(w), p = still || age > LAMP.pop ? 0 : 1 - age / LAMP.pop, r = U * .27 * s * (1 + p * .9); q.save();
+      q.globalCompositeOperation = "source-over"; const ring = (rad, c, al) => { const g = q.createRadialGradient(x, y, 0, x, y, rad); c.forEach(([o, v]) => g.addColorStop(o, v)); q.globalAlpha = al; q.fillStyle = g; q.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+      ring(r, [[0, "#ffb52eee"], [.4, "#ff9416a8"], [1, "#ff860000"]], b * pw); q.globalCompositeOperation = "lighter"; ring(r * .7, [[0, "#ffd05acc"], [1, "#ff9a0000"]], b * pw); ring(U * .085 * s * (1 + p), [[0, "#ffffff"], [.5, "#fff3c0ee"], [1, "#ffd76000"]], b);
+      if (p) { q.globalAlpha = p; q.strokeStyle = "#fff6d2"; q.lineWidth = Math.max(1, U * .022); q.beginPath(); for (let a = 0; a < 8; a++) { const A = a * Math.PI / 4, r1 = U * (.14 + .2 * (1 - p)), r2 = r1 + U * (a % 2 ? .07 : .15) * p; q.moveTo(x + Math.cos(A) * r1, y + Math.sin(A) * r1); q.lineTo(x + Math.cos(A) * r2, y + Math.sin(A) * r2); } q.stroke(); ask(); }
+      q.restore();
+    }
     function works(q, now) {
+      lampTop = [];
       T.forEach((t) => { const j = jobOf(t.i); if (!j) return; const e = risen(t.i), [v, m] = axis(t);
         const row = (aw, z, { all, on }, n) => { const s = all > 3 ? 1.05 : 1.3, gap = Math.min(.28, .76 / (all - 1 || 1)); if (n) work(q, n, v, ...at(t, 0, aw), { m, e });
-          if (e > .9) for (let k = 0; k < all; k++) { const c = at(t, (k - (all - 1) / 2) * gap * (t.d[0] + t.d[1] < 0 ? -1 : 1), aw), lit = k < on; work(q, "lamp", lit ? "-on" : "-off", ...c, { z, s });
-            if (lit) { const [x, y] = pt(...c), r = U * .15 * s; beam(q, x, y - (z + .06) * SZ * U, r, calm() ? .35 : .3 + .25 * Math.sin(now / 420 + k), ["#ffc23acc", "#ffb00000"]); q.globalAlpha = 1; } } };
-        if (j.dig) { const s = LOW(t) ? .7 : .9, c = at(t, 0, .34), [x, y] = pt(...c); q.fillStyle = "#0a1c3a4d"; q.beginPath(); q.ellipse(x + U * .03, y, U * .26 * s * e, U * .12 * s * e, 0, 0, 7); q.fill(); work(q, "robot", calm() || Math.sin(now / 260) < 0 ? "-0" : "-1", ...c, { s, e }); row(-.09, .16, j.dig, "rail"); }
+          if (e > .9) for (let k = 0; k < all; k++) { const c = at(t, (k - (all - 1) / 2) * gap * (t.d[0] + t.d[1] < 0 ? -1 : 1), aw), lit = k < on, a = litOf(t.i, k, lit, n ? 1 : 0); work(q, "lamp", lit && a >= 0 ? "-on" : "-off", ...c, { z, s });
+            if (lit) { const on = () => lampGlow(q, ...pt(...c), (z + .07) * SZ * U, s, now / 520 - k * .9, a, n ? 1 : .6); on(); if (n && a < 1200) lampTop.push(() => { work(q, "lamp", a >= 0 ? "-on" : "-off", ...c, { z, s }); on(); }); } } };
+        if (j.dig) { const s = .9, c = at(t, 0, .34), [x, y] = pt(...c); q.fillStyle = "#0a1c3a4d"; q.beginPath(); q.ellipse(x + U * .03, y, U * .26 * s * e, U * .12 * s * e, 0, 0, 7); q.fill(); work(q, "robot", calm() || Math.sin(now / 260) < 0 ? "-0" : "-1", ...c, { s, e }); row(-.09, .16, j.dig, "rail"); }
         if (j.ad) row(-.05 - DEEP / 2, 0, j.ad); }); // 홍보의 등은 칸 앞 테두리 위: 건물 · 이름과 겹치지 않음
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
@@ -680,6 +697,7 @@
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g); if (jet && jet.ride) drawJet(g); // 말이 타고 있으면 비행기 위에 말을 그림
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)
+      if (lampTop.length) { lampTop.forEach((f) => f()); lampTop = []; ask(); }
       if (!on) clouds(g, amb);
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (jet && !jet.ride) drawJet(g);
@@ -874,6 +892,25 @@
       for (let i = 0; i < n; i++) { const ox = (Math.random() - .5) * U * .7, oy = (Math.random() - .5) * U * .4, r = Math.max(6, U * .13), hh = U * (1 + Math.random()); let hit = false; push(ms / speed, (q, u) => { if (u > .92 && !hit) { hit = true; if (i % 3 === 0) spark(x1, y1); } const e = ease(u), x = x0 + ox * (1 - e) + (x1 - x0) * e, y = y0 + oy * (1 - e) + (y1 - y0) * e - Math.sin(u * Math.PI) * hh, w = Math.abs(Math.cos(u * 9 + i)) * .75 + .25; q.fillStyle = "#c78a17"; q.beginPath(); q.ellipse(x, y + r * .14, r * w, r, 0, 0, 7); q.fill(); q.fillStyle = "#ffd04a"; q.beginPath(); q.ellipse(x, y, r * w, r, 0, 0, 7); q.fill(); q.strokeStyle = "#fff0b0"; q.lineWidth = 1.2; q.beginPath(); q.ellipse(x, y, r * w * .68, r * .68, 0, 0, 7); q.stroke(); }, i * 38 / speed); }
       return tween(ms, () => {});
     }
+    /* 용원 칸의 그림(통발 · 갈매기 · 인형)이 판 위에서 움직임. 그림을 아직 못 받았으면 아무것도 안 그림 */
+    const pics = {}, pict = (src) => { if (!(src in pics)) { pics[src] = null; load(src).then((im) => { pics[src] = im; }); } return pics[src]; };
+    // 물건이 그 자리에서 솟아올라 잠깐 떠 있다 사라짐. w · up = 너비 · 높이(칸 단위)
+    function lift(src, x, y, { w = 2, up = 1.4, ms = 1300 } = {}) { pict(src); push(ms / speed, (q, u) => { const im = pict(src); if (!im) return; const e = u < .3 ? 1 - (1 - u / .3) ** 3 : 1, k = .5 + .5 * e + (u < .45 ? .12 * Math.sin(u / .45 * Math.PI) : 0), W0 = w * U * k, h = W0 * im.naturalHeight / im.naturalWidth; q.save(); q.globalAlpha = Math.min(1, u * 9, (1 - u) * 6); q.translate(x, y - up * U * e - Math.sin(u * 9) * U * .05); q.rotate(Math.sin(u * 14) * .07 * (1 - u)); q.drawImage(im, -W0 / 2, -h, W0, h); q.restore(); }); return tween(ms, () => {}); }
+    // 갈매기가 (x0, y0) 에서 (x1, y1) 로. cash = 돈을 물고 활공. 그림은 왼쪽을 보는 네 칸(날개 위 · 활공 · 아래 · 돈)
+    function gull(src, x0, y0, x1, y1, cash, ms = 1150) {
+      pict(src); push(ms / speed, (q, u, now) => { const im = pict(src); if (!im) return; const e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2, cw = im.naturalWidth / 4, ch = im.naturalHeight, f = cash ? 3 : [0, 1, 2, 1][Math.floor(now / 95) % 4], W0 = U * 2.9 * (.75 + .25 * Math.sin(u * Math.PI)), h = W0 * ch / cw; q.save(); q.globalAlpha = Math.min(1, u * 8, (1 - u) * 8); q.translate(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - Math.sin(u * Math.PI) * U * 1.6); if (x1 > x0) q.scale(-1, 1); q.rotate((u - .5) * -.22); q.drawImage(im, f * cw, 0, cw, ch, -W0 / 2, -h / 2, W0, h); q.restore(); }); return tween(ms, () => {});
+    }
+    // 벼룩시장: 두 가게가 판 위로 떠올라 서로 돌며 깃발(주인)을 바꾸고 제자리로. turn = 깃발이 바뀌는 순간
+    async function trade(i, j, a, b, turn) {
+      const S0 = [i, j].map((n) => A.mini(T[n].id).src); await Promise.race([Promise.all(S0.map((s) => load(s).then((im) => { pics[s] = im; }))), new Promise((ok) => setTimeout(ok, 1200))]); let done = false; const ms = 2300, P0 = [tileXY(i), tileXY(j)].map(([x, y]) => [x, y + U * .2]), swap = P0[0][0] > P0[1][0] ? -1 : 1;
+      const pos = (n, u) => { const s = (n ? 1 : -1) * swap, up = Math.min(1, u / .28), dn = Math.max(0, (u - .74) / .26), e = (up * up * (3 - 2 * up)) * (1 - dn * dn * (3 - 2 * dn)), v = Math.min(1, Math.max(0, (u - .3) / .4)), w = v * v * (3 - 2 * v) * Math.PI * 2, mx = cx + s * Math.cos(w) * U * 2.3, my = cy + s * Math.sin(w) * U * .9 + U * .6; return { x: P0[n][0] + (mx - P0[n][0]) * e, y: P0[n][1] + (my - P0[n][1]) * e, k: .55 + .45 * e }; };
+      push(ms / speed, (q, u, now) => { const on = u > .5; [0, 1].map((n) => [n, pos(n, u)]).sort((p, r) => p[1].y - r[1].y).forEach(([n, p]) => {
+        const im = pics[S0[n]], z = U * 3.5 * p.k, c = A.SEATS[on ? (n ? a : b) : (n ? b : a)].color, W0 = U * .95 * p.k, top = p.y - z * .5, fl = Math.cos(Math.min(1, Math.max(0, (u - .42) / .16)) * Math.PI); q.save(); q.globalAlpha = Math.min(1, u * 9, (1 - u) * 9);
+        const g0 = q.createRadialGradient(p.x, p.y, 0, p.x, p.y, z * .42); g0.addColorStop(0, c); g0.addColorStop(1, c + "00"); q.fillStyle = g0; q.beginPath(); q.ellipse(p.x, p.y, z * .42, z * .22, 0, 0, 7); q.fill(); if (im) q.drawImage(im, p.x - z / 2, p.y - z * .78, z, z);
+        q.lineJoin = "round"; q.strokeStyle = "#0b1a36"; q.lineWidth = U * .1; q.beginPath(); q.moveTo(p.x, top + U * .55 * p.k); q.lineTo(p.x, top - U * .7 * p.k); q.stroke(); q.strokeStyle = "#ffd766"; q.lineWidth = U * .05; q.stroke();
+        const y = top - U * .68 * p.k, h = U * .58 * p.k, w = W0 * Math.abs(fl), s = Math.sin(now / 160) * U * .04; q.beginPath(); q.moveTo(p.x, y); q.lineTo(p.x + w, y + s); q.lineTo(p.x + w * .84, y + h / 2 + s); q.lineTo(p.x + w, y + h + s); q.lineTo(p.x, y + h); q.closePath(); q.strokeStyle = "#0b1a36"; q.lineWidth = U * .13; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .07; q.stroke(); q.fillStyle = c; q.fill(); q.restore(); }); });
+      await tween(ms, (u) => { if (!done && u >= .5) { done = true; turn && turn(); } });
+    }
     function spark(x, y) { if (FX && FX.has("light")) return push(340, (q, u) => FX.draw(q, "light", 2, x, y, U * 1.7 * Math.sin(Math.PI * Math.min(1, u * 1.1 + .12)), { a: 1 - u * u, r: u * .5 })); for (let i = 0; i < 5; i++) { const a = Math.random() * 7, r = U * (.4 + Math.random() * .5); push(300, (q, u) => { q.globalAlpha = 1 - u; q.fillStyle = "#fff3b0"; q.beginPath(); q.arc(x + Math.cos(a) * r * u, y + Math.sin(a) * r * u, U * .05 * (1 - u) + 1, 0, 7); q.fill(); q.globalAlpha = 1; }); } }
     function fireworks(i) { const [x, y] = tileXY(i);
       if (FX && FX.has("light")) return [6, 3, 4, 5, 6].forEach((k, j) => { const fx = x + (seeded(j, 1) - .5) * U * 3, fy = y - U * (1.5 + seeded(j, 2) * 1.6), z = U * (2.3 + seeded(j, 3)); push(230, (q, u) => FX.draw(q, "light", 2, fx, y + (fy - y) * (1 - (1 - u) ** 2), U * .7, { a: .9 }), j * 210); push(1150, (q, u) => { for (let n = 0; n < 2; n++) FX.draw(q, "light", k, fx, fy + u * u * U * .35, z * (.12 + .92 * (1 - (1 - u) ** 4)), { a: Math.min(1, (1 - u) * 2.2), r: j }); }, j * 210 + 220); /* 밝은 하늘에서도 보이게 두 번 겹침 */ });
@@ -924,7 +961,7 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { multAt: (i) => [multOf(T[i]), hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, bus, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+    return { multAt: (i) => [multOf(T[i]), hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, bus, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, lift, gull, trade, warmPic: (l) => l.forEach(pict), fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
       async grow(i, hit, first = 0) { // 새로 생긴 작은 건물이 하나씩 내려앉음. hit(몇 번째) = 땅에 닿는 순간, first = 첫 건물까지 기다림(그동안 안 보임)
         const h = had[i] || 0, n = Math.min(slots(T[i]).length, view && view.own[i] ? view.own[i].lv : 0), k = Math.max(1, n - h); this.pop(i); pulse[i] += first / speed; const t0 = pulse[i], to = (ms) => tween(Math.max(0, t0 + ms / speed - performance.now()) * speed, () => {}); // 그림이 닿는 순간과 먼지 · 소리가 어긋나지 않게 시작 시각을 기준으로 기다림
         for (let j = 0; j < k; j++) { const at0 = j * (TP.build + TP.buildGap) + TP.build; await to(at0 - 16); thud(i, j); hit(j); } await to((k - 1) * (TP.build + TP.buildGap) + TP.build + 120);

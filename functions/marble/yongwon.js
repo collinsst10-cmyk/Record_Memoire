@@ -61,6 +61,8 @@
     const digOf = (s, i) => (s.digs || []).find((x) => x.t === i && s.own[i] && s.own[i].o === x.o && s.own[i].lv === x.lv);
     function plan(s) { const k = s.turn, tiles = halted(s, k, "nobuild") || (s.digs || []).some((x) => x.o === k && digOf(s, x.t)) ? [] : h.tilesOf(s, k).filter((i) => h.isCity(i) && s.own[i].lv < 4 && !banned(s, i) && h.unlocked(s, k, E.up(s.own[i].lv))); if (!h.perk(s, k, "robot") || !tiles.length) return done(s); ask(s, { k: "robot", tiles }); }
     function finish(s) { const a = (s.digs || []).filter((x) => digOf(s, x.t)), end = a.filter((x) => x.until <= s.round); s.digs = a.filter((x) => !end.includes(x)); if (!s.digs.length) delete s.digs; end.forEach((x) => { s.own[x.t].lv = x.to; log(s, "rise", { p: x.o, t: x.t, lv: x.to, robot: 1 }); }); }
+    // 주인이 공사 중인 가게에 도착하거나 용원초에 멈추면 남은 라운드와 상관없이 공짜로 바로 완성(사용자 2027-01-01 「건설비 없이 공짜로 완성시키자」). 로봇은 다음에 용원초를 지날 때 다시 씀
+    function hurry(s) { const k = s.turn, i = s.players[k].pos, x = (s.digs || []).find((v) => v.o === k && digOf(s, v.t)), home = h.place(i).type === "start"; if (!x || (!home && x.t !== i)) return; x.until = s.round; finish(s); if (home) delete s.players[k].vote; }
     function adjourn(s) { if (s.rule && s.rule.by === s.turn) { const id = s.rule.id; delete s.rule; log(s, "adjourn", { p: s.turn, id }); } }
     // 안건이 통행료에 곱하는 수: 절반이면 빠진 사람의 가게는 제값을 받고, 2배면 빠진 사람은 제값만 냄
     const ruled = (s, i, seat) => { const r = s.rule; if (!r) return 1; if (r.id === "half") return r.out && s.own[i] && s.own[i].o === r.by ? 1 : .5; return r.id === "twofold" && !(r.out && seat === r.by) ? 2 : 1; };
@@ -213,7 +215,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { digOf, finish, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
+    return { digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;

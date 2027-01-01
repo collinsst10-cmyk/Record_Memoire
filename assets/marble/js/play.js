@@ -12,9 +12,11 @@
   /* ---------- 놀이를 그리는 자리 ---------- 높이 200 을 기준으로 그림(U). 맞는 순간 멈칫(stop) · 흔들림(shake) · 불꽃(boom) · 조각(bits) */
   const pics = {}, pic = (u) => { let i = pics[u]; if (!i) { i = pics[u] = new Image(); i.src = u; } return i.complete && i.naturalWidth ? i : null; }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out = (u) => 1 - Math.pow(1 - clamp(u), 3), rnd = (seed) => CM.engine.rng(seed);
   const HIT = "effects/impact.webp", DUST = "effects/impact-dust.webp";
-  function table(s, sky) {
+  function table(s, sky, bg) { // bg = 배경 그림(play/bg-*.webp). 아직 못 받았으면 sky 색
     const cv = document.createElement("canvas"), q = cv.getContext("2d"), w = s.stage.clientWidth, h = s.stage.clientHeight, U = h / 200, d = Math.min(2, devicePixelRatio || 1), W = w / U; cv.width = w * d; cv.height = h * d; s.stage.replaceChildren(cv);
     const X = { q, W, bits: [], booms: [], amp: 0, slow: 0, t: 0, flash: 0 }; let last = performance.now();
+    // 배경: 자리를 꽉 채움. wide = 옆으로 더 그려 둘 폭(흐르는 놀이), dx = 흐른 만큼
+    X.art = bg && pic(bg); X.back = (dx) => { X.art = bg && pic(bg); if (!X.art) return; const a = X.art.naturalWidth / X.art.naturalHeight, z = Math.max(212, (W * (1 + (X.wide || 0)) + 16) / a); q.drawImage(X.art, (X.wide ? -8 : (W - z * a) / 2) - dx, (200 - z) * .79, z * a, z); };
     X.stop = (ms) => { X.slow = ms; }; X.shake = (v) => { X.amp = Math.max(X.amp, v); }; X.boom = (x, y, k = 1) => X.booms.push({ x, y, k, t: 0 });
     X.spray = (x, y, n, cols, v = 1) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, p = (60 + Math.random() * 190) * v; X.bits.push({ x, y, vx: Math.cos(a) * p, vy: Math.sin(a) * p - 90 * v, r: 1.6 + Math.random() * 3.6, c: cols[i % cols.length], a: Math.random() * 6, t: 0, l: .5 + Math.random() * .5 }); } };
     X.box = (x, y, bw, bh, r, f) => { q.fillStyle = f; q.beginPath(); q.roundRect(x, y, bw, bh, r); q.fill(); };
@@ -24,19 +26,19 @@
     X.run = (draw) => live(s, () => {
       const n = performance.now(); let dt = Math.min(50, n - last); last = n; if (X.slow > 0) { X.slow -= dt; dt = 0; } X.t += dt; const e = dt / 1000;
       q.setTransform(d * U, 0, 0, d * U, 0, 0); const g = q.createLinearGradient(0, 0, 0, 200); sky.forEach((c, i) => g.addColorStop(i / (sky.length - 1), c)); q.fillStyle = g; q.fillRect(0, 0, W, 200); q.save(); if (X.amp > .3) { q.translate((Math.random() - .5) * X.amp, (Math.random() - .5) * X.amp * 1.4); X.amp *= Math.pow(.004, (dt || 12) / 1000); }
-      draw(dt);
+      X.back(0); draw(dt);
       X.booms = X.booms.filter((b) => { const im = pic(HIT); b.t += (dt || 8) / 330; if (b.t >= 1) return false; if (im) { const z = (70 + 190 * out(b.t)) * b.k; q.save(); q.globalAlpha = 1 - b.t * b.t; q.globalCompositeOperation = "lighter"; q.drawImage(im, b.x - z / 2, b.y - z * .3, z, z * .5625); q.restore(); } return true; });
       X.bits = X.bits.filter((b) => { b.t += e; if (b.t > b.l) return false; b.vy += 520 * e; b.x += b.vx * e; b.y += b.vy * e; q.save(); q.globalAlpha = 1 - b.t / b.l; q.translate(b.x, b.y); q.rotate(b.a + b.t * 9); q.fillStyle = b.c; q.fillRect(-b.r, -b.r * .7, b.r * 2, b.r * 1.4); q.restore(); return true; });
       q.restore(); if (X.flash > 0) { q.fillStyle = `rgba(255,255,255,${clamp(X.flash)})`; q.fillRect(0, 0, W, 200); X.flash -= (dt || 10) / 130; }
     });
     return X;
   }
-  const ground = (X, c1, c2) => { const g = X.q.createLinearGradient(0, 150, 0, 200); g.addColorStop(0, c1); g.addColorStop(1, c2); X.q.fillStyle = g; X.q.fillRect(-20, 158, X.W + 40, 60); };
+  const ground = (X, c1, c2) => { if (X.art) return; const g = X.q.createLinearGradient(0, 150, 0, 200); g.addColorStop(0, c1); g.addColorStop(1, c2); X.q.fillStyle = g; X.q.fillRect(-20, 158, X.W + 40, 60); };
 
   const RUN = {
     // 기와 격파: 막대가 오가고, 누르면 뛰어올라 내려침. 힘만큼 위에서부터 와르르
     kiwa(s, o) {
-      const X = table(s, ["#ffe9c4", "#f7c98a"]), { q, W } = X, cx = W * .5, TOP = 52, H = 10, SWEEP = 600; let x = 0, hit = null, v = 0, n = 0, broke = 0, landed = false;
+      const X = table(s, ["#ffe9c4", "#f7c98a"], "play/bg-kiwa.webp"), { q, W } = X, cx = W * .5, TOP = 52, H = 10, SWEEP = 600; let x = 0, hit = null, v = 0, n = 0, broke = 0, landed = false;
       const slab = (y, half, dx = 0, r = 0) => { q.save(); q.translate(cx + dx, y + H / 2); q.rotate(r); const a = half < 0 ? -58 : half > 0 ? 0 : -58, w = half ? 58 : 116, g = q.createLinearGradient(0, -H / 2, 0, H / 2); g.addColorStop(0, "#7d8fa8"); g.addColorStop(.35, "#53647d"); g.addColorStop(1, "#2f3d54"); X.box(a, -H / 2, w, H - 1.4, 3, g); q.fillStyle = "#ffffff38"; q.fillRect(a + 4, -H / 2 + 1.2, w - 8, 1.5); q.restore(); };
       const parts = [];
       X.run((dt) => {
@@ -56,9 +58,9 @@
     },
     // 순간 승부: 마주 보다가 느낌표가 뜨는 순간. 그 전에 누르면 실패
     duel(s, o) {
-      const X = table(s, ["#2b2354", "#a4486a", "#f3a35c"]), { q, W } = X, r = rnd(o.seed), WAIT = 1100 + r() * 2300; let shown = 0, hit = null, v = 0; const L = W * .27, R = W * .73, G = 172;
+      const X = table(s, ["#2b2354", "#a4486a", "#f3a35c"], "play/bg-duel.webp"), { q, W } = X, r = rnd(o.seed), WAIT = 1100 + r() * 2300; let shown = 0, hit = null, v = 0; const L = W * .27, R = W * .73, G = 172;
       X.run(() => {
-        q.fillStyle = "#ffd98a"; q.beginPath(); q.arc(W / 2, 128, 46, 0, 7); q.fill(); ground(X, "#4a2b45", "#2b1a30");
+        if (!X.art) { q.fillStyle = "#ffd98a"; q.beginPath(); q.arc(W / 2, 128, 46, 0, 7); q.fill(); } ground(X, "#4a2b45", "#2b1a30");
         const k = hit ? out((X.t - hit) / 110) : 0, win = v > 0 && v <= 450, calm = hit ? 0 : Math.sin(X.t / 240) * .012;
         const mx = v ? L + (R + 46 - L) * k : L; X.man(o.me, mx, G, 74, { sy: 1 + calm, r: v && k < 1 ? .3 : v ? .06 : hit ? -.22 : 0 });
         const fall = win ? out((X.t - hit - 260) / 260) : 0; X.man(o.foe, v ? R - 40 * k * (fall ? 1 : .4) : R, G, 74, { flip: 1, sy: 1 - calm, r: -fall * 1.35, dy: fall * 4 });
@@ -71,10 +73,10 @@
     },
     // 홈런 치기: 공이 방망이 앞에 오는 순간. 어긋난 만큼 덜 날아감
     homer(s, o) {
-      const X = table(s, ["#7cc6f5", "#dff3ff"]), { q, W } = X, r = rnd(o.seed), WIND = 700 + r() * 900, FLY = 470 + r() * 330, AT = WIND + FLY, bx = W * .27, by = 122, px = W * .88; let hit = null, v = 0, trail = [], over = false;
+      const X = table(s, ["#7cc6f5", "#dff3ff"], "play/bg-homer.webp"), { q, W } = X, r = rnd(o.seed), WIND = 700 + r() * 900, FLY = 470 + r() * 330, AT = WIND + FLY, bx = W * .27, by = 122, px = W * .88; X.wide = .2; let hit = null, v = 0, trail = [], over = false;
       const ball = (x, y, z) => { const g = q.createRadialGradient(x - z * .3, y - z * .35, z * .1, x, y, z); g.addColorStop(0, "#fff"); g.addColorStop(1, "#c9d3df"); q.fillStyle = g; q.beginPath(); q.arc(x, y, z, 0, 7); q.fill(); q.strokeStyle = "#5b6f8c"; q.lineWidth = 1.2; q.stroke(); q.save(); q.clip(); q.strokeStyle = "#e2574c"; q.lineWidth = z * .16; q.beginPath(); q.arc(x - z * .95, y, z * .85, -.7, .7); q.stroke(); q.beginPath(); q.arc(x + z * .95, y, z * .85, 2.45, 3.85); q.stroke(); q.restore(); };
       X.run(() => {
-        const far = v && hit ? out((X.t - hit) / 1000) : 0; q.save(); q.translate(-far * W * .25, 0); q.fillStyle = "#4f9a57"; q.fillRect(0, 128, W * 1.6, 40); q.fillStyle = "#2f6f3b"; for (let i = 0; i < 14; i++) q.fillRect(i * W * .12, 122, W * .1, 14); q.restore(); ground(X, "#d9a566", "#bd8748");
+        const far = v && hit ? out((X.t - hit) / 1000) : 0; if (X.art) { if (far) X.back(far * W * .2); } else { q.save(); q.translate(-far * W * .25, 0); q.fillStyle = "#4f9a57"; q.fillRect(0, 128, W * 1.6, 40); q.fillStyle = "#2f6f3b"; for (let i = 0; i < 14; i++) q.fillRect(i * W * .12, 122, W * .1, 14); q.restore(); } ground(X, "#d9a566", "#bd8748");
         const t = X.t, u = (t - WIND) / FLY, wind = clamp(1 - Math.abs(t - WIND + 120) / 260); X.man(o.foe, px, 164, 52, { flip: 1, r: -wind * .3, dy: -wind * 6 });
         const sw = hit ? out((t - hit) / 90) : 0; X.man(o.me, bx - 40, 172, 78, { r: sw * .16 }); q.save(); q.translate(bx - 22, 128); q.rotate(-2.2 + sw * 2.55 + (hit ? 0 : Math.sin(t / 150) * .05)); const g = q.createLinearGradient(0, -5, 0, 5); g.addColorStop(0, "#f6cf8f"); g.addColorStop(1, "#a96a2c"); q.fillStyle = g; q.beginPath(); q.moveTo(0, -2.2); q.lineTo(26, -3); q.quadraticCurveTo(58, -7, 62, 0); q.quadraticCurveTo(58, 7, 26, 3); q.lineTo(0, 2.2); q.fill(); q.restore();
         if (!hit || !v) { if (u >= 0) { const x = px - 20 - (px - 20 - bx) * u, y = 112 - Math.sin(Math.PI * clamp(u)) * 14 + (by - 112) * u; if (x > -30) ball(x, y, 8 + 4 * clamp(u)); } if (!hit) { q.strokeStyle = "#ffffffb8"; q.lineWidth = 2; q.setLineDash([5, 5]); q.beginPath(); q.arc(bx, by, 17, 0, 7); q.stroke(); q.setLineDash([]); } }
@@ -85,7 +87,7 @@
     },
     // 펀치 기계: 힘이 차올랐다가 끝에서 뚝 떨어짐. 갈수록 빨라짐
     punch(s, o) {
-      const X = table(s, ["#1b2c5e", "#4a3b8f"]), { q, W } = X, bx = W * .56, LAPS = [1150, 950, 800, 700, 640, 640]; let hit = null, v = 0, p = 0, done = false; const gx = W * .84;
+      const X = table(s, ["#1b2c5e", "#4a3b8f"], "play/bg-punch.webp"), { q, W } = X, bx = W * .56, LAPS = [1150, 950, 800, 700, 640, 640]; let hit = null, v = 0, p = 0, done = false; const gx = W * .82;
       const power = (t) => { for (const n of LAPS) { if (t < n) return Math.min(1, Math.pow(t / (n - 45), 1.7)); t -= n; } return -1; };
       X.run(() => {
         ground(X, "#2a2150", "#17123a"); if (hit == null) { p = power(X.t); if (p < 0) { p = 0; hit = -1; o.end(0); } }

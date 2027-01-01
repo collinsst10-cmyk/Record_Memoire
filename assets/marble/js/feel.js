@@ -3,17 +3,17 @@
  * 규칙 · 화면 코드(app.js)는 건드리지 않고 밖에서 지켜보며 얹음. 모양은 css/feel.css
  */
 (function (root) {
-  const D = document, calm = root.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, PRESS = ".bt, .roll, .ib, .row, .kd, button.nm";
+  const D = document, calm = root.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, PRESS = ".bt, .roll, .ib, .row, .kd, .ps, button.nm";
   const tick = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
   // 단추: 누르는 순간 눌림 + 물결 + 딸깍, 떼면 통 하고 돌아옴
   D.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest && e.target.closest(PRESS); if (!b || b.disabled) return;
+    const at = e.target.matches && e.target.matches("input.tap") ? e.target.previousElementSibling : e.target, b = at.closest && at.closest(PRESS); /* input.tap: 아이폰 진동용 투명 스위치(stall.js) */ if (!b || b.disabled) return;
     b.classList.add("is-down"); tick(8); if (root.CM && CM.sound) CM.sound.play("press", .5);
-    if (calm || !b.matches(".bt, .roll, .ib")) return;
+    if (calm || !b.matches(".bt, .roll, .ib, .fs__c .ps")) return;
     const r = b.getBoundingClientRect(), i = D.createElement("i"); i.className = "rip"; i.style.setProperty("--x", e.clientX - r.left + "px"); i.style.setProperty("--y", e.clientY - r.top + "px"); i.style.setProperty("--d", Math.max(r.width, r.height) * 2.2 + "px");
     b.append(i); setTimeout(() => i.remove(), 520);
   }, { passive: true });
-  const up = () => D.querySelectorAll(".is-down").forEach((b) => { b.classList.remove("is-down"); if (root.CM && CM.sound) CM.sound.play("release", .5); if (!calm && b.matches(".bt, .roll")) { b.classList.add("is-pop"); setTimeout(() => b.classList.remove("is-pop"), 330); } });
+  const up = () => D.querySelectorAll(".is-down").forEach((b) => { b.classList.remove("is-down"); if (root.CM && CM.sound) CM.sound.play("release", .5); if (!calm && b.matches(".bt, .roll, .ps")) { b.classList.add("is-pop"); setTimeout(() => b.classList.remove("is-pop"), 330); } });
   ["pointerup", "pointercancel", "blur"].forEach((k) => addEventListener(k, up, { passive: true }));
 
   // 창이 닫힐 때: 사라지기 직전 모습을 잠깐 남겨 작아지며 사라지게
