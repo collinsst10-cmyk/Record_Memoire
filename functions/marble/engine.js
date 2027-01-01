@@ -174,7 +174,7 @@
     s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : E.turnSeconds) * 1000 : 0; }
 
   function startTurn(s) {
-    const p = me(s); s.dbl = 0; s.again = false; delete s.extra; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn }); Y.gullBite(s);
+    const p = me(s); s.dbl = 0; s.again = false; delete s.extra; delete s.spin; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn }); Y.gullBite(s);
     if (p.rest > E.resort.maxTurns) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
     else if (p.rest) ask(s, { k: "resort", fee: resortFee(s, s.turn, p.rest), nth: p.rest, ticket: F.holds(s, s.turn, "resort") });
     else if (p.fly) { p.fly = false; const per = MP.info(s.map).busFare ? E.bus.per : 0, fee = per || airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, ...(per && { per }), stay: E.airport.allowStay }); /* per: 버스는 한 칸마다 */ else log(s, "nofare", { p: s.turn }); }
@@ -210,6 +210,7 @@
   function done(s) { // 도착한 칸의 일이 모두 끝남
     if (s.phase === "end" || s.pend || charge(s)) return;
     if (me(s).alive && s.again) { s.again = false; s.phase = "roll"; log(s, "again", { p: s.turn }); return; }
+    if (s.spin) { delete s.spin; if (me(s).alive && !me(s).rest && !me(s).fly) { s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, spin: 1 }); return; } } // 용원 아이템 팽이
     const p = me(s), more = p.alive && !s.extra && !p.rest && !p.fly ? perk(s, s.turn, "more") : 0; if (more && s.rnd() < more) { s.extra = 1; s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, extra: 1 }); bonus(s, s.turn, perk(s, s.turn, "fund"), "fund"); return; } // 여행가: 차례에 한 번까지
     nextTurn(s);
   }
@@ -382,7 +383,7 @@
   const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, ourTiles, hostTiles, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
-  const Y = YW.make({ log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, perk, TILES });
+  const Y = YW.make({ log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, TILES });
 
   function judge(s) {
     if (s.phase === "end") return true;

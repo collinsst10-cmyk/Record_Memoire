@@ -65,8 +65,8 @@
     bus: { per: 20 },
     // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값 · steps [가운데에서 어긋난 정도(0~100)까지, 상금] · sweep 집게가 한쪽 끝에서 다른 끝까지 가는 시간(ms)
     claw: { cost: 200, steps: [[5, 1500], [15, 600], [30, 300]], sweep: 700 },
-    // 문방구 뽑기: max 가질 수 있는 수 · full 가방이 찼을 때 받는 돈 · rounds 자물쇠와 확성기가 가는 라운드 · scooter 킥보드 최대 칸 · balloon 물풍선이 미는 칸
-    items: { list: ["scooter", "umbrella", "balloon", "lock", "horn"], max: 2, full: 300, rounds: 5, scooter: 6, balloon: 3 },
+    // 문방구 뽑기: max 가질 수 있는 수 · full 가방이 찼을 때 받는 돈 · rounds 자물쇠와 확성기가 가는 라운드 · scooter 킥보드 최대 칸 · balloon 물풍선이 미는 칸 · yoyo 요요로 물러나는 최대 칸 · hand 끈끈이 손이 가져오는 현금의 몫과 최대 · choco 동전 초콜릿(가방에 안 들어가고 바로 받는 돈)
+    items: { list: ["scooter", "umbrella", "balloon", "lock", "horn", "top", "yoyo", "ttakji", "hand", "block", "choco"], max: 2, full: 300, rounds: 5, scooter: 6, balloon: 3, yoyo: 3, hand: { rate: .1, max: 300 }, choco: 200 },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
     play: { list: ["kiwa", "duel", "homer", "punch"], goal: 4, sec: 20 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
