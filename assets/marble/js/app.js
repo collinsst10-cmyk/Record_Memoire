@@ -654,6 +654,7 @@
       if (k === "debt") { sold.has(i) ? sold.delete(i) : sold.add(i); tellSold(); return debt(); }
       if ((k === "target" || k === "flea") && S.pend.pick === "pair" && swapMine == null) { swapMine = i; choice = null; LV.tell("m" + i); return aim(); }
       if (choice !== i && !(k === "target" && S.pend.pick === "group" && choice != null && region(choice).includes(i))) return aimAt(i);
+      if (k === "meteor") { const b = $("#rockGo"); return b ? b.click() : rock(); } // 같은 줄을 한 번 더 누르면 조준하기
       return act({ fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, develop: { k: "develop", t: choice }, robot: { k: "robot", t: choice }, target: { k: "target", t: choice, mine: swapMine }, flea: { k: "flea", t: choice, mine: swapMine }, scope: { k: "scope", t: choice }, rose: { k: "rose", t: choice }, train: { k: "train", t: choice }, fish: { k: "fish", how: "trap", t: choice } }[k]);
     }
     if (S && S.pend && S.pend.k === "scope" && mine() && !running && CM.space.FACTS[G.idOf(i)] && !(D.facts && i in D.facts)) return toast(G.idOf(i) === "oort" ? "아직 아무도 못 봤어요" : "태양 쪽은 볼 수 없어요"); // 우주 망원경이 못 보는 천체
