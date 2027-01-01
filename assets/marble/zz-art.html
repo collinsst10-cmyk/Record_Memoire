@@ -1,4 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><title>art</title><style>body{margin:0;background:#333;display:flex;flex-wrap:wrap;gap:2px}iframe{border:0;width:844px;height:390px;display:block}</style><script>
+<!DOCTYPE html><meta charset="utf-8"><title>art</title><style>body{margin:0;background:#333;display:flex;flex-wrap:wrap;gap:2px}iframe{border:0;width:844px;height:390px;display:block}</style><body><script>
 /* 미술팀 화면 확인용(병합하지 않음). ?a=장면|장면;누를곳;누를곳|... 누를 곳 = CSS 선택자 또는 글자, @1200 기다리기 · w h */
 const q=new URLSearchParams(location.search),w=q.get("w"),h=q.get("h");
 (q.get("a")||"full").split("|").forEach((x)=>{const [s,...todo]=x.split(";"),f=document.createElement("iframe");if(w)f.style.cssText=`width:${w}px;height:${h}px`;const [sc,extra]=s.split("&&");f.src="zz-space.html?sc="+sc+(extra?"&"+extra:"");document.body.append(f);let wait=Date.now()+6000;
