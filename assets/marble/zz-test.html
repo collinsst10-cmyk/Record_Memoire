@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>lobby test</title><style>html,body{margin:0;background:#222;overflow:hidden}iframe{border:0;position:absolute;left:0;top:0;transform-origin:0 0;display:none}iframe.on{display:block}</style><body><script>
+const Q=new URLSearchParams(location.search),q=(k,d)=>Q.get(k)||d,W=+q("w",844),H=+q("h",390),Z=+q("z",2);
+// ---- 가짜 데이터베이스
+const tree={},subs=[];const seg=p=>p.split("/").filter(Boolean);
+const get=p=>{if(p===".info/connected")return true;if(p.startsWith(".info"))return 0;let v=tree;for(const s of seg(p)){if(v==null)return null;v=v[s]}return v===undefined?null:v};
+const put=(p,v)=>{const a=seg(p),l=a.pop();let o=tree;for(const s of a)o=o[s]=o[s]||{};if(v==null)delete o[l];else o[l]=JSON.parse(JSON.stringify(v,(k,x)=>x&&x[".sv"]?Date.now():x));fire(p)};
+const snap=(p,v=get(p))=>({key:seg(p).pop(),val:()=>v==null?null:JSON.parse(JSON.stringify(v)),exists:()=>v!=null&&!(typeof v==="object"&&!Object.keys(v).length),forEach(f){Object.keys(v||{}).forEach(k=>f(snap(p+"/"+k)))}});
+function tick(s,first){if(s.ev==="value"){const j=JSON.stringify(get(s.p));if(!first&&j===s.was)return;s.was=j;setTimeout(()=>s.live&&s.cb(snap(s.p)),15);return}const now=get(s.p)||{};Object.keys(now).forEach(k=>{const j=JSON.stringify(now[k]),o=s.kids[k];s.kids[k]=j;if((o===undefined&&s.ev==="child_added")||(o!==undefined&&o!==j&&s.ev==="child_changed"))setTimeout(()=>s.live&&s.cb(snap(s.p+"/"+k)),15)})}
+function fire(p){subs.filter(s=>s.live&&(s.p.startsWith(p)||p.startsWith(s.p))).forEach(s=>tick(s))}
+const ref=p=>({key:seg(p).pop(),child:k=>ref(p+"/"+k),on(ev,cb){const s={p,ev,cb,live:true,kids:{}};subs.push(s);tick(s,true);return cb},off(ev,cb){subs.forEach(s=>{if(s.p===p&&(!ev||s.ev===ev)&&(!cb||s.cb===cb))s.live=false})},get:async()=>snap(p),set:async v=>put(p,v),remove:async()=>put(p,null),update:async v=>Object.keys(v).forEach(k=>put(p+"/"+k,v[k])),onDisconnect:()=>({remove:async()=>{},cancel:async()=>{}}),orderByChild(){return this},limitToLast(){return this},startAt(){return this}});
+// ---- 진짜 판정 코드(functions/marble/room.js)
+const mods={};async function load(){for(const n of "board places economy maps victory chance chance-fx dice characters hot team order com games yongwon engine bot pack voice score room".split(" ")){const r=await fetch("../../functions/marble/"+n+".js");if(r.ok)mods[n]={t:await r.text()}}}
+const need=n=>{n=n.replace("./","").replace(".js","");const m=mods[n];if(!m)throw Error("no module "+n);if(!m.e){m.e={};const module={exports:m.e};new Function("module","exports","require","globalThis",m.t)(module,m.e,need,SB);m.e=module.exports}return m.e};const SB={};
+const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+const FREE=new Set(["host"]);
+async function call(uid,d){const R=need("room"),p={...d};delete p.free;delete p.guest;p.mint="key"+rnd().toString(36)+rnd().toString(36);if(FREE.has(uid))p.free=true;else p.guest=true;let code=p.code;if(p.op==="hello")return{ok:true};if(p.op==="create"){p.code=code="482915"}const at="marble/rooms/"+code;if(p.op==="claim")p.gone=true;
+ try{const o=R.handle(get(at),uid,p,Date.now(),rnd(),{mode:"all"});if(o.node!==undefined)put(at,o.node);await new Promise(r=>setTimeout(r,80));return{ok:true,code,rev:o.room?o.room.rev:0,...(o.wait?{wait:true}:{})}}catch(e){console.log("판정",e.message);throw Object.assign(new Error(e.message),{code:"x",details:{code:e.code||"server"}})}}
+window.SRV={ref,call,now:Date.now};
+window.room=()=>JSON.parse(get("marble/rooms/482915/j"));
+const C="482915",on=u=>put("marble/on/"+C+"/"+u,true),say=(u,d)=>call(u,{code:C,...d}),join=async(u,name)=>{await say(u,{op:"join",name,key:room().key});on(u)};
+const SC={
+ alone:async()=>{},
+ two:async()=>{await join("guest","조안");},
+ twochar:async()=>{await say("host",{op:"char",char:"architect"});await join("guest","조안");await say("guest",{op:"char",char:"traveler"})},
+ ready:async()=>{await SC.twochar();await say("guest",{op:"ready",on:true})},
+ full:async()=>{await SC.twochar();await join("p3","여름이아빠입니다정말");await say("p3",{op:"char",char:"random"});await say("host",{op:"com",seat:3,level:"hard"});await say("p3",{op:"ready",on:true})},
+ fullready:async()=>{await SC.full();await say("guest",{op:"ready",on:true})},
+ team:async()=>{await SC.full();await say("host",{op:"set",opt:{...room().opt,team:true}});},
+ teamready:async()=>{await SC.team();await say("p3",{op:"ready",on:true});await say("guest",{op:"ready",on:true})},
+ comonly:async()=>{await say("host",{op:"com",seat:1,level:"normal"})},
+ gone:async()=>{await SC.twochar();},
+};
+(async()=>{await load();const s=q("s","two"),map=q("map","yongwon");if(s!=="menu"){await call("host",{op:"create",name:q("hn","콜린스"),opt:{mode:q("mode","normal"),map}});on("host");await SC[s]();}
+ for(const v of ["host","guest"]){const f=document.createElement("iframe");f.id=v;f.style.cssText=`width:${W}px;height:${H}px;transform:scale(${Z})`;const isIn=s!=="menu"&&room().seats.some(x=>x&&x.uid===v);if(v===q("v","host")||q("both","")){f.className=v===q("v","host")?"on":"";f.src=`zz-client.html?as=${v}&nt=${q("nt","0")}&extra=${q("extra","")}`+(s==="menu"||!(isIn||q("link",""))?"":`&room=${C}`+(v==="guest"?"&key="+room().key:""))+(isIn?"&in=1":"");}document.body.append(f)}
+ if(s==="gone")setTimeout(()=>put("marble/on/"+C+"/host",null),3000);
+ window.see=v=>document.querySelectorAll("iframe").forEach(f=>f.classList.toggle("on",f.id===v));
+ addEventListener("keydown",e=>{if(e.key==="F8")see(document.querySelector("iframe.on").id==="host"?"guest":"host")});
+ console.log("준비",JSON.stringify(s==="menu"?{}:room().seats));
+})().catch(e=>{document.body.append("오류 "+e.stack)});
+</script>
