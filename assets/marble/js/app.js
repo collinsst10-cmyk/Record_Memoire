@@ -611,7 +611,7 @@
   }
   function robot() { // 로봇코딩부 만렙: 공사할 가게
     const q = S.pend, no = `<button class="bt" data-m="pass">이번엔 안 할래요</button>`; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], aim: aimAt });
-    if (choice == null) return ask(asking("로봇 공사", "어느 가게를 올릴까요?", "공짜예요. 2호점은 2라운드, 랜드마크는 3라운드 걸려요"), no);
+    if (choice == null) return ask(asking("로봇 공사", "어느 가게를 올릴까요?", "공짜예요. 2호점 · 3호점은 2라운드, 랜드마크는 3라운드 걸려요"), no);
     const to = E.up(S.own[choice].lv); ask(spot(choice, `${E.clubs.dig[to]}라운드 뒤 <b>${E.step("levels")[to]}</b>`), `${no}<button class="bt bt--go" data-m="robot">공사 시작</button>`);
   }
   function ask(t, btn) { bar.innerHTML = `<span>${t}</span>${btn ? `<div class="two">${btn}</div>` : ""}`; bar.hidden = false; tick(); }
