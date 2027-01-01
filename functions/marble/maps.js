@@ -12,17 +12,17 @@
   const L = (id, as, name, en, mark, more) => Object.assign({ id, as, name, en, mark }, more); // 장소 하나. as = 짝인 세계 여행 칸(종류 · 색 그룹 · 땅값 · 통행료를 그대로 씀) · short 판 위의 짧은 이름 · type 짝과 종류가 다를 때만
   const LIST = {
     world: { name: "세계 여행", note: "인기 여행지가 바뀌고 마카오에서 홀짝을 걸어요", hot: true, sides: B.SIDES.map((s) => ({ name: s.name, tiles: s.tiles.slice() })) },
-    // 용원: 용원초 둘레의 가게로 도는 36칸(사용자 2026-12-31 「애들이 알법한 곳 … 가게 중심으로」 「칸은 8칸 4줄로」 「더 빨리 도는 게 목적이야」 「하나로마트 넣어줘」 「학원들도 … 넣자」 「태권도 학원」)
+    // 용원: 용원초 둘레의 가게로 도는 36칸(사용자 2026-12-31 「애들이 알법한 곳 … 가게 중심으로」 「칸은 8칸 4줄로」 「더 빨리 도는 게 목적이야」 「학원들도 … 넣자」 「태권도 학원」, 2027-01-01 「첫번째는 예원문구」 「두번째는 용원 MTB」, 하늘색은 편의점 셋)
     //   모서리는 기본 맵과 다른 규칙(「기존 맵과는 모서리가 다른 규칙을 넣자」): 용원초 · 동부도서관(쉬지 않고 이득) · 버스 정류장 · 헬스 404. 다른 칸의 규칙(어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장)은 yongwon.js. 올림픽 · 공항 · 리조트 · 마카오가 없음
     //   free 출발 칸에 멈추면 공짜로 한 단계 · skip 덱에서 빼는 찬스카드
     yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, busFare: true, won: 50, money: { "땅 통행료": "빈 가게 이용료", "통행료": "이용료", "땅값": "가게 사는 값", "빈 땅": "빈 가게" }, words: { "세계여행": "버스 여행", "도시": "가게", "찬스": "문방구 뽑기" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
-      { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("emart24", "shanghai", "이마트24", "EMART24", "노란 간판 편의점"), L("seven-eleven", "taipei", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥", { short: "세븐" }), "yw-gacha",
-        "yw-play", L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("hanaro", "singapore", "하나로마트", "HANARO MART", "과일이 많은 큰 마트", { short: "하나로" }), "yw-gacha"] },
+      { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("yewon", "shanghai", "예원문구", "YEWON", "없는 게 없는 동네 문구점"), L("yw-mtb", "taipei", "용원 MTB", "YONGWON MTB", "씽씽 달리는 자전거", { short: "MTB" }), "yw-gacha",
+        "yw-play", L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("seven-eleven", "singapore", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥", { short: "세븐" }), "yw-gacha"] },
       { name: "문구점 골목", tiles: [L("yw-library", "resort", "동부도서관", "LIBRARY", "만화책도 있는 도서관", { type: "library" }), L("yw-books", "tokyo", "용원서점", "BOOK STORE", "새 학기 문제집", { short: "서점" }), L("alpha", "istanbul", "알파문구", "ALPHA", "준비물은 모두 여기", { short: "알파" }), L("yw-flea", "tax", "벼룩시장", "FLEA MARKET", "가게를 맞바꿔요", { type: "flea", short: "벼룩시장" }),
         "yw-play", L("subway", "athens", "서브웨이", "SUBWAY", "내 맘대로 샌드위치"), L("hotdog", "dubai", "명랑핫도그", "HOT DOG", "쭉 늘어나는 치즈", { short: "핫도그" }), L("bbq", "sydney", "BBQ", "BBQ", "황금빛 치킨"), "yw-gacha"] },
       { name: "학원 거리", tiles: [L("yw-bus", "airport", "버스 정류장", "BUS STOP", "어디든 데려다줘요", { type: "bus" }), L("taekwondo", "prague", "극동태권도", "TAEKWONDO", "우렁찬 기합 소리", { short: "태권도" }), L("artclass", "vienna", "아트앤하트 미술학원", "ART CLASS", "알록달록 물감", { short: "미술" }), L("noonnoppi", "berlin", "눈높이", "NOONNOPPI", "매일 조금씩 쑥쑥"), "yw-gacha",
-        L("yw-claw", "casino", "인형뽑기", "CLAW MACHINE", "한 번만 더!", { type: "claw" }), L("gongcha", "rome", "공차", "GONG CHA", "쫀득한 펄"), L("paris-baguette", "barcelona", "파리바게뜨", "PARIS BAGUETTE", "생일 케이크", { short: "파바" }), L("dominos", "amsterdam", "도미노피자", "DOMINO'S", "따끈한 피자 한 판", { short: "도미노" })] },
-      { name: "신나는 거리", tiles: [L("yw-gym", "olympics", "헬스 404", "GYM 404", "힘이 불끈", { type: "gym" }), L("mcdonalds", "paris", "맥도날드", "McDONALD'S", "해피밀 장난감"), L("kfc", "london", "KFC", "KFC", "바삭한 치킨"), "yw-gacha", L("fish-market", null, "용원어시장", "FISH MARKET", "통발과 갈매기", { type: "market", short: "어시장" }),
+        L("yw-claw", "casino", "인형뽑기", "CLAW MACHINE", "한 번만 더!", { type: "claw" }), L("mcdonalds", "rome", "맥도날드", "McDONALD'S", "해피밀 장난감"), L("kfc", "barcelona", "KFC", "KFC", "바삭한 치킨"), L("dominos", "amsterdam", "도미노피자", "DOMINO'S", "따끈한 피자 한 판", { short: "도미노" })] },
+      { name: "신나는 거리", tiles: [L("yw-gym", "olympics", "헬스 404", "GYM 404", "힘이 불끈", { type: "gym" }), L("gongcha", "paris", "공차", "GONG CHA", "쫀득한 펄"), L("paris-baguette", "london", "파리바게뜨", "PARIS BAGUETTE", "생일 케이크", { short: "파바" }), "yw-gacha", L("fish-market", null, "용원어시장", "FISH MARKET", "통발과 갈매기", { type: "market", short: "어시장" }),
         "yw-play", L("kidspang", "lucerne", "키즈팡팡", "KIDS CAFE", "볼풀과 미끄럼틀"), L("bowling", "santorini", "그랜드볼링장", "BOWLING", "스트라이크!", { short: "볼링장" }), L("daiso", "new-york", "다이소", "DAISO", "없는 게 없는 가게")] },
     ] },
   };

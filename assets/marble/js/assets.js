@@ -14,7 +14,7 @@
   const PURSE = { yongwon: { one: 200, most: 30, coin: 40 /*, stack: "effects/yw-note.webp?v=1", fly: "effects/yw-fly.webp?v=1", coins: "effects/yw-coins.webp?v=1", icon: "ui/yw-coin.webp?v=1" */ } };
   const purse = () => ({ ...WON, ...(root.CM.maps && PURSE[root.CM.maps.now]) });
   const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 아직 그림이 없는 칸(그림은 사용자가 나중에)
-  const LENT = { subway: "buildings/boutique-hotel-0", noonnoppi: "buildings/boutique-hotel-0" }; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
+  const LENT = { subway: "buildings/boutique-hotel-0", noonnoppi: "buildings/boutique-hotel-0", yewon: "buildings/boutique-hotel-0", "yw-mtb": "buildings/boutique-hotel-0" }; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
   const shops = () => root.CM.economy.steps().length < 5; // 1호점 · 2호점이 있는 맵(용원): 건물 그림 대신 그 가게 그림을 작게 세움. 1호점 · 2호점 그림이 오면 piece · building 에서 바꿀 것
   const dir = (id) => FOLDER[P[id].type] + "/" + (TWIN[id] || id);
 
