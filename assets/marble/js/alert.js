@@ -44,8 +44,8 @@
     s.players.forEach((p, k) => {
       const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return;
       const l = p.alive ? list.filter((a) => a.side === p.team) : [], old = el.querySelector(".hp__v"), on = l.length > 0;
-      el.classList.toggle("is-near", on); el.classList.toggle("is-mynear", on && p.team === mine); if (!on) { if (old) old.remove(); return; }
-      const v = old || D.createElement("div"), h = `${CUP}<b>${kindsOf(l)} 승리 직전</b><span class="hp__q">${"<i></i>".repeat(most(l).set.length)}<i class="is-last"></i></span>`; if (!old) { v.className = "hp__v"; el.append(v); } if (v.dataset.v !== h) { v.dataset.v = h; v.innerHTML = h; }
+      el.classList.toggle("is-near", on); el.classList.toggle("is-slim", on && CM.maps.now === "yongwon"); el.classList.toggle("is-mynear", on && p.team === mine); if (!on) { if (old) old.remove(); return; }
+      const v = old || D.createElement("div"), h = `${CUP}<b><u>${kindsOf(l)} </u>승리 직전</b><span class="hp__q">${"<i></i>".repeat(most(l).set.length)}<i class="is-last"></i></span>`; if (!old) { v.className = "hp__v"; el.append(v); } if (v.dataset.v !== h) { v.dataset.v = h; v.innerHTML = h; }
       if (fresh.some((a) => a.side === p.team)) { v.classList.remove("is-new"); void v.offsetWidth; v.classList.add("is-new"); }
     });
     edge(s, list); if (!list.length && marked.length && CM.sound && CM.sound.mood) CM.sound.mood(null); marked = list;
