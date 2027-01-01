@@ -27,14 +27,14 @@ em.tm { padding: .1em .5em; border-radius: 99px; background: var(--t); color: #f
 .nm > em.tm { position: absolute; top: -11px; right: 12px; } .nm > .tmb { position: absolute; top: -21px; right: 4px; min-height: 0; padding: 10px 8px 12px; } .nm > .tmb em::after { content: " ⇄"; } .nm:has(> em.tm, > .tmb) { position: relative; }
 #bar:has(.two > :nth-child(3)) { max-width: min(94vw, 560px); width: max-content; } #bar .two:has(> :nth-child(3)) { display: flex; gap: 8px; } #bar .two:has(> :nth-child(3)) .bt { flex: 1 1 auto; padding-inline: 14px; white-space: nowrap; }
 
-/* 팀 총자산 비교: 게임판 가운데 바다에 놓인 점수판(사용자 2027-01-01 「위치가 어정쩡하네」 — 판 바깥 빈자리로 되돌리지 말 것, 「주사위 바처럼 고정시켜. 디자인 다시 더 세련되게」).
-   아래 세기 막대와 같은 너비(12.6em) · 같은 황동 테. 한 덩어리: 막대 안에 두 팀 금액, 위에 걸친 이름표에 이기는 팀과 차이. 크기는 판(--u)을 따름 */
+/* 팀 총자산 비교: 게임판 가운데 바다에 놓인 작은 명판(사용자 2027-01-01 「위치가 어정쩡하네」 — 판 바깥 빈자리로 되돌리지 말 것, 「주사위 바처럼 고정시켜」, 「좀 더 작게 … 다른거랑 안어울리잖아」 — 이름표를 얹거나 밝은 원색 · 유리 광택으로 되돌리지 말 것).
+   현황판과 같은 남색 판 · 황동 테에 두 팀 금액, 그 아래 가는 줄에 팀 색이 총자산 비율만큼. 이기는 팀 금액은 금색. 이름표는 역전한 순간에만. 크기는 판(--u)을 따름 */
 @property --at { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
-.sco { position: absolute; left: var(--mx); bottom: calc(100% - var(--my) + var(--u) * 1.74); translate: -50% 0; width: 12.6em; display: grid; justify-items: center; color: #fff; font-size: clamp(11px, calc(var(--u) * .3), 24px); line-height: 1; white-space: nowrap; font-weight: 700; transition: opacity .2s, --at .8s cubic-bezier(.22, .8, .3, 1); }
-.sco__b { width: 100%; height: 1.9em; padding: 0 .85em; display: flex; align-items: center; justify-content: space-between; border: .16em solid #0000; border-radius: 99px; text-shadow: 0 .07em .12em #06122ecc;
-  background: linear-gradient(#ffffff59 0, #ffffff14 46%, #fff0 47%, #0000 70%, #06122e40) padding-box, linear-gradient(105deg, #2c6be0 calc(var(--at) - .09em), #fff6d8 0 calc(var(--at) + .09em), #d52f48 0) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e99, 0 0 0 1px #06122eb3, 0 .25em .5em #06122e80; }
-.sco p { z-index: 1; margin: 0 0 -.3em; padding: 0 .8em; height: 1.6em; display: flex; align-items: center; border: 1px solid #0000; border-radius: 99px; font-size: max(11px, .92em); background: linear-gradient(#ffffff38, #fff0 55%) padding-box, linear-gradient(var(--k, #1b3d78), var(--k, #1b3d78)) padding-box, var(--rim) border-box; box-shadow: 0 0 0 1px #06122eb3, 0 .15em .3em #06122e66; }
-.sco[data-top="0"] { --k: #1f55b8; } .sco[data-top="1"] { --k: #b02339; }
+.sco { position: absolute; left: var(--mx); bottom: calc(100% - var(--my) + var(--u) * 1.8); translate: -50% 0; width: 9.2em; color: #e3eaf6; font-size: clamp(11px, calc(var(--u) * .25), 18px); line-height: 1; white-space: nowrap; transition: opacity .2s, --at .8s cubic-bezier(.22, .8, .3, 1); }
+.sco__b { position: relative; height: 2.15em; padding: .22em .7em 0; display: flex; align-items: flex-start; justify-content: space-between; border: 1.5px solid #0000; border-radius: .72em; text-shadow: 0 1px 1px #06122e; background: linear-gradient(#ffffff1c, #fff0 55%) padding-box, linear-gradient(#24508f, #0f2856) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e73, 0 .15em .3em #06122e66; }
+.sco__b::after { content: ""; position: absolute; left: .7em; right: .7em; bottom: .3em; height: .26em; border-radius: 9px; background: linear-gradient(90deg, #4b8df0 calc(var(--at) - .06em), #0c2047 0 calc(var(--at) + .06em), #e0495d 0); } /* 비율 줄: 금액과 겹치지 않게 아래에 따로 */
+.sco b { font-weight: 400; } .sco[data-top="0"] b:first-child, .sco[data-top="1"] b:last-child { color: #ffe39a; }
+.sco p { position: absolute; left: 50%; bottom: calc(100% + .3em); translate: -50% 0; margin: 0; color: #ffe39a; font-size: 1.15em; text-shadow: 0 0 2px #06122e, 0 1px 3px #06122e, 0 0 6px #06122e; opacity: 0; transition: opacity .25s; }
 body:has(#say.is-on) .sco { opacity: 0; } /* 안내 글과 같은 자리 */
-.sco.is-turn p { color: #ffe08a; } .sco.is-turn .sco__b { animation: sco .5s ease-out 2; } @keyframes sco { 40% { box-shadow: inset 0 0 0 1px #06122e99, 0 0 0 1px #ffd24d, 0 0 1.4em .35em #ffd24dcc; } }
+.sco.is-turn p { opacity: 1; } .sco.is-turn .sco__b { animation: sco .5s ease-out 2; } @keyframes sco { 40% { box-shadow: inset 0 0 0 1px #06122e99, 0 0 0 1px #ffd24d, 0 0 1.4em .35em #ffd24dcc; } }
 @media (prefers-reduced-motion: reduce) { .sco.is-turn .sco__b { animation: none; } .sco { transition: none; } }
