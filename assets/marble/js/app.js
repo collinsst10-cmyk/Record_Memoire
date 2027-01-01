@@ -21,9 +21,17 @@
   const shown = (k) => sees(k) || (net.mine == null && meSeat() < 0 && D.players[k].kind !== "com"), hidden = (e) => CM.chance.get(e.id).fx.k === "hold" && !shown(e.p);
   const meSeat = () => { if (net && net.mine != null) return net.mine; const h = D.players.flatMap((p, k) => (p.kind === "com" ? [] : [k])); return h.length === 1 ? h[0] : -1; }; // 이 화면의 「나」. 한 기기에서 여럿이 하면 없음
   function drawPlates() { // 현황판은 hud.js. 여기서는 온라인 · 연출 설정만 넘김
-    scene.me(meSeat()); HUD.draw(D, { corners: corners(D.players.length), me: meSeat(), mine: net ? net.mine : null, calm: pref.cine === "off", rate: rate(), voice: CM.voice.badge, off: (k) => !!(room && room.seats[k] && (!room.seats[k].uid || !here[room.seats[k].uid])) });
-    CM.talk.at(meSeat(), (id) => { if (net && net.talk) net.talk(id).catch(() => toast("말풍선을 보내지 못했어요.")); }); roundText(net ? net.now() : Date.now()); U.pot(scene, D); H.refresh(D); drawTide(); drawRule();
+    scene.me(meSeat()); HUD.draw(D, { corners: corners(D.players.length), me: meSeat(), bag: bagSeat(), mine: net ? net.mine : null, calm: pref.cine === "off", rate: rate(), voice: CM.voice.badge, off: (k) => !!(room && room.seats[k] && (!room.seats[k].uid || !here[room.seats[k].uid])) });
+    CM.talk.at(meSeat(), (id) => { if (net && net.talk) net.talk(id).catch(() => toast("말풍선을 보내지 못했어요.")); }); roundText(net ? net.now() : Date.now()); U.pot(scene, D); H.refresh(D); drawTide(); drawRule(); drawBag();
   }
+  // 가진 캡슐: 내 현황판 바로 옆에 늘 놓여 있고, 내가 굴릴 차례에만 밝아지며 쓸 수 있음(사용자 2027-01-01 「캡슐 위치 더 좋은데 없나」 — 주사위 옆 판 위로 되돌리지 말 것). 한 기기에서 여럿이 하면 차례인 사람 것
+  const bagSeat = () => { const m = meSeat(); return m >= 0 ? m : D.players[D.turn].kind === "com" ? -1 : D.turn; }, canBag = () => !!(S && mine() && S.phase === "roll" && !running && S.turn === bagSeat());
+  function drawBag() {
+    let e = $("#bag"); const k = D && D.map && D.phase !== "end" ? bagSeat() : -1, list = k < 0 ? [] : D.players[k].items || [], h = list.length && $(`#plates [data-k="${k}"]`); if (!h) { if (e) e.hidden = true; return; } if (!e) { e = document.createElement("div"); e.id = "bag"; hud.append(e); }
+    const on = canBag(), html = SL.bag(list, on && G.items.canTrick(S, S.turn).length), right = h.classList.contains("is-r"), low = /hp--b/.test(h.className); if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; } e.hidden = false; e.classList.toggle("is-on", on);
+    const gap = 10, a = h.offsetLeft, b = h.offsetTop; e.style.left = right ? "" : a + h.offsetWidth + gap + "px"; e.style.right = right ? innerWidth - a + gap + "px" : ""; e.style.top = low ? "" : b + "px"; e.style.bottom = low ? innerHeight - b - h.offsetHeight + "px" : "";
+  }
+  addEventListener("resize", () => setTimeout(() => D && !hud.hidden && drawBag(), 60));
   // 학생자치회가 정한 안건: 지켜야 하는 동안 늘 위에 보임
   function drawRule() {
     let e = $("#rule"); const r = D && D.phase !== "end" && D.rule; if (!r) { if (e) e.hidden = true; return; } if (!e) { e = document.createElement("div"); e.id = "rule"; hud.append(e); }
@@ -48,7 +56,7 @@
   function open(html, cls = "") { if (cls.includes("is-end") || (cls !== "is-card" && mine())) H.close(); /* 내가 고를 창이 뜨면 부동산 보기는 비킴 */ document.querySelectorAll(".lvup").forEach((x) => x.remove()); if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
   function shut() { if (!layer.hidden) snd("close", .3); layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
   const setting = () => !layer.hidden && !!$(".set", layer); // 설정 창은 다른 사람이 두어도 닫히지 않음. 닫으면 decide
-  function clearUI() { if (ungauge) { ungauge(); ungauge = null; } if (!setting() && !BUY.held && !MC.keep(S, mine() || seeing())) shut(); LV.stop(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = swapMine = null; }
+  function clearUI() { if (ungauge) { ungauge(); ungauge = null; } if (!setting() && !BUY.held && !MC.keep(S, mine() || seeing())) shut(); LV.stop(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = swapMine = null; const g = $("#bag"); if (g) g.classList.remove("is-on"); }
   const short = () => pref.cine === "off";
   // 산 땅의 카드를 보여 주고 그 사람 현황판으로. 연출 끄기면 잠깐 쉬기만
   const deal = (e) => short() ? sleep(400) : H.got(D, e, { to: cardXY(e.p), ms: (pref.cine === "short" ? .6 : 1) * TP.got / rate() });
@@ -482,7 +490,7 @@
     if (q && q.wait && (!mine() || (q.k === "match" && played === q.id && net.mine != null))) return wait(`${q.wait.filter((k) => k !== net.mine).map((k) => esc(S.players[k].name)).join(" · ") || nm} ${q.k === "match" ? PG.GAMES[q.game].name + " 하는 중" : "홀짝 고르는 중"}`, q.seat);
     if (seeing() && peer()) return;
     if (!mine()) { if (q && q.seat != null) { if (TU.waiting(S)) return wait(TU.waiting(S)); return wait(`${esc(S.players[q.seat].name)} 방어 고민 중`, q.seat); } return wait(S.phase === "roll" ? `${nm} 차례` : `${nm} ${{ shelf: "책 고르는 중", agenda: "안건 고르는 중", robot: "공사할 가게 고르는 중" }[q.k] || "고민 중"}`); }
-    if (S.phase === "roll") { mid.className = ""; mid.innerHTML = `<div class="tn" style="--c:${color(S.turn)}">${nm} 차례</div>${U.gaugeHtml(color(S.turn))}<span class="clk"></span>`; ungauge = U.gauge($(".gg", mid), (aim) => act(aim == null ? { k: "roll" } : { k: "roll", aim }), LV.tell); if (me.items) $(".gg", mid).insertAdjacentHTML("beforeend", SL.bag(me.items, D.map && G.items.canTrick(S, S.turn).length)); return; }
+    if (S.phase === "roll") { mid.className = ""; mid.innerHTML = `<div class="tn" style="--c:${color(S.turn)}">${nm} 차례</div>${U.gaugeHtml(color(S.turn))}<span class="clk"></span>`; ungauge = U.gauge($(".gg", mid), (aim) => act(aim == null ? { k: "roll" } : { k: "roll", aim }), LV.tell); drawBag(); return; }
     if (q.k === "buy" || q.k === "build") { open(C.deed(S, q.t, q.k, q, S.turn), "is-deed"); return; }
     if (q.k === "acquire") { if (!q.can && !q.canLess) { toast(`${pname(q.t)} 인수는 ${M(q.cost)}, 돈이 모자라요`); return act({ k: "pass" }); } return open(C.deed(S, q.t, "acquire", q, S.turn), "is-deed"); }
     if (q.k === "toll") return open(C.deed(S, q.t, "toll", q, S.turn), "is-deed");
@@ -631,7 +639,7 @@
     if (b.dataset.shelf) return TW.pick(b).then((ok) => { if (ok) act({ k: "shelf", pick: +b.dataset.shelf }); });
     if (b.dataset.agenda) { const id = b.dataset.agenda; if (S.pend.out && id !== "gift") { snd("tap", .4); return open(TW.join(id), "is-odd"); } return act({ k: "agenda", id }); } if (b.dataset.join) return act({ k: "agenda", id: b.dataset.join, ...(b.dataset.out && { out: 1 }) }); if ("agendas" in b.dataset) return decide();
     if ("trick" in b.dataset) { snd("tap", .4); return open(SL.trick(S, S.turn, b.dataset.trick || S.players[S.turn].items[0]), "is-odd"); } if (b.dataset.trickto) return act({ k: "trick", id: b.closest("[data-id]").dataset.id, to: +b.dataset.trickto });
-    if (b.dataset.item) { if (S && mine() && S.phase === "roll" && !running) { snd("tap", .4); open(SL.use(S, S.turn, b.dataset.item), "is-odd"); } return; } if (b.dataset.use) return act(SL.make(b.closest("[data-id]").dataset.id, +b.dataset.use));
+    if (b.dataset.item) { if (S && mine() && S.phase === "roll" && !running) { snd("tap", .4); open(SL.use(S, S.turn, b.dataset.item), "is-odd"); const x = $(".us > [data-x]", layer); if (x && G.items.canTrick(S, S.turn).length) { const w = document.createElement("div"); w.className = "two"; x.replaceWith(w); w.append(x); x.insertAdjacentHTML("beforebegin", `<button class="bt" data-trick="${b.dataset.item}">바꿔치기</button>`); } } else if (S && !layer.contains(b)) toast("내가 주사위를 굴릴 차례에 쓸 수 있어요"); return; } if (b.dataset.use) return act(SL.make(b.closest("[data-id]").dataset.id, +b.dataset.use));
     if (b.dataset.victim) return act({ k: "target", t: +b.dataset.victim });
     const m = b.dataset.m; if (!m || BUY.held || b.closest(".is-busy")) return; const lv = layer.querySelector("input:checked");
     if ((m === "buy" || m === "build") && P.get(G.idOf(S.pend.t)).type === "city") { if (!lv) return toast("단계를 골라 주세요."); return act({ k: m, lv: +lv.value }); }

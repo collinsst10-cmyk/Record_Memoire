@@ -76,7 +76,7 @@
   /* 캡슐뽑기: 기계는 gacha.js. 이 창은 점술가에게 속이 보이는 캡슐 셋이 나왔을 때만 */
   const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "캡슐뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
   /* 아이템 가방: 주사위 옆 단추 → 쓰는 창 */
-  const bag = (list, trick) => `<div class="bag">${trick ? `<button data-trick="" aria-label="바꿔치기"><i class="im is-trick">${svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>')}</i><b>바꿔치기</b></button>` : ""}${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기">${icon(id)}<b>${name(id)}</b></button>`).join("")}</div>`;
+  const SWAP = svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>'), bag = (list, trick) => `<div class="bag">${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기${trick ? " · 바꿔치기" : ""}">${icon(id)}${trick ? `<i class="bag__s">${SWAP}</i>` : ""}<b>${name(id)}</b></button>`).join("")}</div>`; // trick = 마술공연부 만렙: 누르면 뜨는 창에 「바꿔치기」가 함께 나옴(app.js)
   // 판 네 줄 가운데 어디인지: 마름모 판에서 그 변만 굵게(0 = 출발점 다음 줄)
   const side = (x) => `<svg viewBox="0 0 44 26" aria-hidden="true"><path d="M22 2L42 13 22 24 2 13z"/><path class="on" d="${SIDES[x]}"/></svg>`, SIDES = ["M22 24L2 13", "M2 13L22 2", "M22 2L42 13", "M42 13L22 24"];
   function use(s, k, id) {
