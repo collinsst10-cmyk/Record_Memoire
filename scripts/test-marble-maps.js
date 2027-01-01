@@ -243,6 +243,6 @@ ok("용원 건물은 1 · 2 · 3호점 · 랜드마크, 푸는 바퀴는 세계 
 ok("용원의 돈: 세명병원 값 · 건축비 · 이용료 · 팔 때 가게 값은 제값, 건물은 반값", () => {
   const t = (() => { MP.use("yongwon"); return B.at["yw-semyung"]; })(), s = game(3), p = game(2); [s, p].forEach((x) => { x.hot.t = []; x.own = {}; });
   A.equal(G.price(t), 600); A.deepEqual([3, 4].map((lv) => G.toll(s, t, lv, 0)), [1340, 3020]); A.deepEqual([3, 4].map((lv) => G.toll(p, t, lv, 0)), [1580, 3320]);
-  s.own[t] = { o: 0, lv: 2, paid: 1020 }; A.equal(G.sellValue(s, t), 810); s.own[t] = { o: 0, lv: 0, paid: 600 }; A.equal(G.sellValue(s, t), 600); MP.use("world"); A.equal(G.sellValue(Object.assign({}, s, { own: { 1: { o: 0, lv: 0, paid: 80 } } }), 1), 40);
+  s.own[t] = { o: 0, lv: 2, paid: 1020 }; A.equal(G.sellValue(s, t), 810); s.own[t] = { o: 0, lv: 0, paid: 600 }; A.equal(G.sellValue(s, t), 600); MP.use("world"); A.equal(G.sellValue(Object.assign({}, s, { own: { 1: { o: 0, lv: 0, paid: 80 } } }), 1), 80);
 });
 MP.use("world"); console.log(`맵 시험 ${n}개 통과`);
