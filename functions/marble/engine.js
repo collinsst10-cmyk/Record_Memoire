@@ -389,7 +389,7 @@
   const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, ourTiles, hostTiles, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
-  const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, gain: (...a) => gain(...a), lapOf, worth, place, TILES });
+  const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), fare: (s, i, k) => fare(s, i, k), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, gain: (...a) => gain(...a), lapOf, worth, place, TILES });
 
   function judge(s) {
     if (s.phase === "end") return true;

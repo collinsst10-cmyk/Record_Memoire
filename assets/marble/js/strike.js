@@ -131,7 +131,7 @@
   let flashC = "#fff"; const go = (o, c) => { start(); late(); flashC = c || flashC; o.t = 0; list.push(o); return CM.cast.wait((o.at || 0) * 1000); };
 
   /* ---------- 효과 ---------- */
-  const X = { KIND, play, ready(k) { if (build()) ready(k); }, tool: { art, pic, part, lump, clamp, mix, out, io, rnd, poly, debris, spark, stone, make, TAU, SY }, ok, aim, end, warm() { ["scooter", "vbreak", "vcool", "block"].forEach(art); }, get on() { return on; } };
+  const X = { KIND, play, ready(k) { if (build()) ready(k); }, tool: { art, pic, part, lump, clamp, mix, out, io, rnd, poly, debris, spark, stone, make, TAU, SY }, ok, aim, end, warm() { ["scooter", "vbreak", "vcool", "block", "dash", "top", "home", "hand", "mirror", "toxin", "vrain", "vleech", "vweb", "vban", "vswap"].forEach(art); }, get on() { return on; } };
   X.charge = (b) => go({ n: 1, b, end: .5 });
   const BX = .5036, BY = .834, SX = .497, SYY = .607; // 번개가 땅에 닿는 점 · 충격파가 터지는 점
   X.bolt = (a, b) => { list = list.filter((o) => o.n !== 1); return go({ n: 2, a, b, at: .13, end: 1.4, power: 14, bits: make(40, 5, spark(["#ffe45c", "#fff7c4", "#ffb01f"], 8)), solid(o, S, A, B) { // 조용히 멈췄다가 한 줄로 내달림 → 바닥의 불길만 남음

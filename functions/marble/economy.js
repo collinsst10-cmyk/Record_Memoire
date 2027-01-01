@@ -99,12 +99,13 @@
     bus: { per: 20 },
     // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값
     //   2027-01-02 「추천대로 가자」: 집게를 직접 좌우로 움직여 고른 인형 위에서 내림. 아래 셋은 [대왕, 중간, 작은] 인형: prize 상금 · odds 한가운데를 잡았을 때 뽑힐 확률 · half 잡히는 폭(기계 폭 100 에서 가운데부터) · list 기계에 놓이는 인형들 · sec 움직이기 시작한 뒤의 시간
-    claw: { cost: 200, prize: [1500, 600, 300], odds: [.45, .8, 1], half: [9, 6.5, 6.5], list: [0, 1, 1, 2, 2], sec: 10 },
+    //   2027-01-02 「게임성을 더 높여보자」(아래 값은 Claude): 인형이 벨트(belt: 1초에 가는 폭 speed · 한 바퀴 long)를 타고 지나가고, 집게는 누른 뒤 fall(ms) 만에 닿음. 종류 3 = 캡슐(뽑으면 그 캡슐을 가짐. 가방이 가득하면 작은 인형으로)
+    claw: { cost: 200, prize: [1500, 600, 300, 0], odds: [.75, .95, 1, .85], half: [9, 6.5, 6.5, 6], list: [0, 1, 1, 2, 3], sec: 12, belt: { speed: 13, long: 150 }, fall: 480 },
     // 캡슐뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(사용자 2027-01-01 「5라운드 동안은 너무 긴 시간 아니가?」) · gold 황금 캡슐 · dark 검은 캡슐(센 빌런) · odds 뽑힐 무게(없으면 10)
     //   take 탄지로 인수 값의 몫 · push 이노스케가 미는 칸 · hand 미츠리에게 끌려온 사람이 내는 통행료의 몫 · dash 렌고쿠가 지나친 가게 통행료에서 받는 몫과 모두 더한 최대 · toxin 시노부 통행료 배수
     //   빌런: leech 규타로 차례마다 잃는 현금의 몫 · 적어도 · 몇 차례 · rain 한텐구 [분신 하나가 받는 돈, 분신 수]
-    items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],
-      gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5 }, max: 2, full: 300, rounds: 3,
+    items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe", "castle"],
+      gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak", "castle"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5, castle: 5 }, max: 2, full: 300, rounds: 3,
       take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [200, 4] /* 「한텐구 그래도 나름 상현인데, 상향하자」 2027-01-02(그 전 100 = 5,000원) */ },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 나올 수 있는 놀이(js/games.js, 저절로 뽑힘) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
     play: { list: ["kiwa", "duel", "homer", "punch"], goals: { QUICK: 5, HALF: 6, STANDARD: 7, LONG: 7, UNLIMITED: 7 } /* 게임 시간마다 모을 구슬(modes 의 이름). 「구슬 모으는건 게임 시간에 따라 모으는 갯수가 달라야할듯」 「게임해보고 게임시간에 맞는 최적의 수를 찾아봐」 2027-01-02, 컴퓨터 대전 200판씩 */, goal: 7 /* 시간을 모를 때. 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01 */, sec: 28 },

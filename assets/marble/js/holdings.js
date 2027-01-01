@@ -59,7 +59,7 @@
     const p = s.players[seat], own = G.tilesOf(s, seat), gs = Object.keys(P.GROUPS).map((g) => [g, count(s, g, seat)]).filter(([, c]) => c.mine.length);
     gs.sort((a, b) => b[1].full - a[1].full || b[1].mine.length / b[1].all.length - a[1].mine.length / a[1].all.length); // 완성 · 완성에 가까운 순
     const full = gs.filter(([, c]) => c.full).length;
-    return `<article class="bk" style="--c:${color(seat)}"><header><i>${A.face(seat, p.char)}</i><h2>${esc(p.name)}</h2><p>${own.length}곳${full ? ` · 완성 ${full}` : ""}</p>${CM.crewUI.plate(s, seat)}${p.card ? `<p class="bk__c">${CM.sees(seat) ? esc(CM.chance.get(p.card).title) : "덮어 둔 카드 1장"}</p>` : ""}${(p.items || []).map((id) => `<p class="bk__c">${CM.stall.name(id)}</p>`).join("")}<button class="bt" data-x>닫기</button></header>${((a) => (a.length ? `<ul class="bk__up" aria-label="책으로 오른 능력치">${a.map(([n, v]) => `<li>${n}<b>${v}</b></li>`).join("")}</ul>` : ""))(CM.town.gains(s, seat))}${gs.length
+    return `<article class="bk" style="--c:${color(seat)}"><header><i>${A.face(seat, p.char)}</i><h2>${esc(p.name)}</h2><p>${own.length}곳${full ? ` · 완성 ${full}` : ""}</p>${CM.crewUI.plate(s, seat)}${p.card ? `<p class="bk__c">${CM.sees(seat) ? esc(CM.chance.get(p.card).title) : "덮어 둔 카드 1장"}</p>` : ""}${(p.items || []).map((id) => `<button class="bk__c" data-cap="${id}">${CM.stall.icon(id)}${CM.stall.name(id)}</button>`).join("")}<button class="bt" data-x>닫기</button></header>${((a) => (a.length ? `<ul class="bk__up" aria-label="책으로 오른 능력치">${a.map(([n, v]) => `<li>${n}<b>${v}</b></li>`).join("")}</ul>` : ""))(CM.town.gains(s, seat))}${gs.length
       ? `<div class="bk__g">${gs.map(([g, c]) => `<section class="${c.full ? "is-full" : ""}" style="--g:${P.GROUPS[g].color}"><h3>${esc(P.GROUPS[g].name)}${dots(s, c.all)}<b>${c.full ? "완성!" : `${c.mine.length}/${c.all.length}`}</b></h3><div>${c.mine.map((i) => item(s, i, seat)).join("")}</div></section>`).join("")}</div>`
       : `<p class="bk__e">아직 가진 부동산이 없어요</p>`}</article>`;
   }
@@ -84,17 +84,21 @@
   /* 바로 보기: 현황판을 누르면 뜨는 창. 안의 땅 · 캐릭터를 누르면 자세히, 닫으면 목록으로, 한 번 더 닫으면 끝 */
   let box = null, who = null, state = null, last = "";
   const render = (html, cls) => { box.className = `peek ${cls}`; box.innerHTML = last = html; fit(); };
-  function peek(s, seat) {
+  function make() {
     if (!box) {
       box = D.createElement("div"); D.body.append(box);
       box.addEventListener("click", (e) => { // 게임의 단추 처리(app.js)로 넘기지 않음
-        e.stopPropagation(); const list = box.classList.contains("is-list"), t = e.target.closest("[data-tile]"), c = e.target.closest("[data-crew]");
+        e.stopPropagation(); const list = box.classList.contains("is-list"), lone = list || box.classList.contains("is-cap"), cap = e.target.closest("[data-cap]"), t = e.target.closest("[data-tile]"), c = e.target.closest("[data-crew]");
         if (t && list) { CM.sound.play("card", .35); return render(CM.cards.deed(state, +t.dataset.tile, "info", null, who), "is-more"); }
+        if (cap && list) { CM.sound.play("card", .35); return render(CM.stall.info(cap.dataset.cap), "is-more"); }
         if (c && list) return render(CM.crewUI.info(state, who), "is-more");
-        if (e.target === box || e.target.closest("[data-x]")) return list ? close() : render(book(state, who), "is-list");
+        if (e.target === box || e.target.closest("[data-x]")) return lone ? close() : render(book(state, who), "is-list");
       });
     }
-    state = s; who = seat; box.hidden = false; render(book(s, seat), "is-list");
+  }
+  function capsule(id) { make(); box.hidden = false; render(CM.stall.info(id), "is-cap"); } // 가진 캡슐이 무엇인지. 아무 때나 열림
+  function peek(s, seat) {
+    make(); state = s; who = seat; box.hidden = false; render(book(s, seat), "is-list");
   }
   function close() { dim(); if (box) { box.hidden = true; box.innerHTML = last = ""; } }
   // 보고 있는 동안 땅 주인이 바뀌면 다시 그림
@@ -105,5 +109,5 @@
   const plates = D.getElementById("plates");
   if (plates) plates.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); e.target.click(); } });
 
-  CM.holdings = { got, toll, book, fit, peek, spot, dim, close, refresh };
+  CM.holdings = { capsule, got, toll, book, fit, peek, spot, dim, close, refresh };
 })(typeof self !== "undefined" ? self : this);
