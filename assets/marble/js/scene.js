@@ -174,7 +174,7 @@
       ground = sheet(ground, "ground", land, drawGround);
       base = sheet(base, "base", land + "|" + T.map((t) => { const o = own[t.i]; return o ? (o.lv < 4 ? "a" : "b") : "-"; }).join("") + "|" + (view && view.facts ? Object.keys(view.facts).join() : "") + "|" + casts.map((t) => t.i + (img[lotKey(t)] ? "" : "?")).join() + "|" + multKey, (q) => {
         q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(ground, 0, 0); q.restore();
-        T.forEach((t) => { const p = place(t.i), o = own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner) return; if (multOf(t)) strip(q, t); if (!o) return; if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); if (o.lv === 4 && CM.maps.now !== "world") yard(q, t); }); if (CM.maps.info(CM.maps.now).facts) T.forEach((t) => { if (!view || !view.facts || G.sky.foggy(view, t.i)) mist(q, t); });
+        T.forEach((t) => { const p = place(t.i), o = own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner) return; if (multOf(t)) strip(q, t); if (!o) return; if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); if (o.lv === 4 && CM.maps.now !== "world") yard(q, t); }); if (CM.maps.info(CM.maps.now).facts) T.forEach((t) => { if (CM.space.FACTS[t.id] && (!view || !view.facts || G.sky.foggy(view, t.i))) mist(q, t); });
         casts.forEach((t) => shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)));
       });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
