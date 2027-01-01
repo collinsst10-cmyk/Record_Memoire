@@ -1,11 +1,12 @@
-// CREW MARBLE 맵(용원: 36칸 · 모서리 규칙 · 어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장) 시험 — node scripts/test-marble-maps.js
+// CREW MARBLE 맵(용원: 36칸 · 모서리 규칙 · 어시장 · 인형뽑기 · 캡슐뽑기 · 벼룩시장) 시험 — node scripts/test-marble-maps.js
 const A = require("assert"), D = "../assets/marble/js/";
-const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), MP = require(D + "maps.js"), G = require(D + "engine.js"), BOT = require(D + "bot.js");
+const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), MP = require(D + "maps.js"), G = require(D + "engine.js"), BOT = require(D + "bot.js"), CH = require(D + "characters.js");
 const city = (i) => P.get(B.TILES[i].id).type === "city";
 let n = 0; const ok = (name, f) => { try { f(); n++; } catch (e) { console.error("실패: " + name); throw e; } };
 const seq = (...v) => () => (v.length ? v.shift() : .01), dice = (...v) => seq(...v.map((x) => (x - .5) / 6)), copy = (s) => JSON.parse(JSON.stringify(s));
 const game = (k = 3, o = {}) => { const s = G.create({ map: "yongwon", players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED", ...o }, G.rng(7), 1000); s.turn = s.first = 0; s.players.forEach((p) => { p.cash = 5000; }); return s; };
-const go = (s, m, rnd = G.rng(1), now = 1000) => G.apply(s, G.actor(s), m, { rnd, now }), last = (s, k) => s.log.filter((e) => e.k === k).pop();
+const R2 = (v) => Math.round(+(v / 2).toFixed(6)) * 2; // 용원의 돈은 100원(= 2만) 단위
+const go = (s, m, rnd = G.rng(1), now = 1000) => { const o = G.apply(s, G.actor(s), m, { rnd, now }); if (s.map === "yongwon" && s.players.every((p) => p.cash % 2 === 0)) o.players.forEach((p) => A.equal(p.cash % 2, 0, "100원보다 작은 돈")); return o; }, last = (s, k) => s.log.filter((e) => e.k === k).pop();
 const at = (s, id, ...r) => { s = copy(s); s.phase = "roll"; s.pend = null; s.players[s.turn].pos = (B.at[id] + B.SIZE - 3) % B.SIZE; return go(s, { k: "roll" }, seq(.1, .3, ...r)); }; // 1 · 2 가 나와 세 칸 앞의 id 에 도착
 const own = (s, id, o, lv = 0) => { s.own[B.at[id]] = { o, lv, paid: 100 }; return s; };
 
@@ -29,24 +30,78 @@ ok("버스 정류장: 다음 차례에 어디든, 한 칸에 요금, 모자라�
   A.deepEqual([s.pend.k, s.pend.per], ["fly", E.bus.per]); const c = s.players[0].cash, here = B.at["yw-bus"]; A.throws(() => go(s, { k: "fly", t: (here + Math.floor(c / E.bus.per) + 1) % 36 })); const f = go(s, { k: "fly", t: here + 3 }); A.equal(f.players[0].pos, here + 3); A.equal(last(f, "pay").amt, 3 * E.bus.per);
 });
 ok("더블 세 번이어도 끌려가지 않고 차례만 끝남", () => { const g = game(); g.dbl = 2; g.phase = "roll"; g.players[0].pos = B.at["kfc"] - 2; g.players[0].cash = 0; const s = go(g, { k: "roll" }, seq(0, 0)); A.equal(s.players[0].pos, B.at["kfc"]); A.equal(s.turn, 1); });
-const pick = (id, has = []) => { const a = Object.keys(E.books).filter((x) => !has.includes(x)); return (a.indexOf(id) + .5) / a.length; };
-ok("도서관: 쉬지 않고 책 한 권, 가진 책은 안 나옴, 만화책은 한 번 더", () => {
-  let s = at(game(), "yw-library", pick("econ")); A.deepEqual(s.players[0].books, ["econ"]); A.equal(s.turn, 1); s = at(game(), "yw-library", pick("comic")); A.equal(s.turn, 0); A.equal(s.phase, "roll"); A.ok(!s.players[0].books);
-  const g = game(); g.players[0].books = ["econ", "sci", "math", "hero"]; for (const r of [0, .5, .99]) A.equal(last(at(g, "yw-library", r), "book").id, "comic");
+const shelf = (g) => at(g, "yw-library"), full = (...but) => Object.keys(E.books).filter((id) => !but.includes(id)).flatMap((id) => Array(5).fill(id)); // 그 책들만 남긴 상태
+ok("도서관: 서로 다른 두 권 가운데 하나, 읽을 때마다 쌓임(다섯 번까지)", () => {
+  let s = shelf(game()); A.equal(s.pend.k, "shelf"); A.equal(new Set(s.pend.see).size, 2); A.throws(() => go(s, { k: "shelf", pick: 2 })); const id = s.pend.see[1]; s = go(s, { k: "shelf", pick: 1 }); A.deepEqual(s.players[0].books, [id]); A.equal(s.turn, 1);
+  const g = game(); g.players[0].books = full("jsj", "night").concat("jsj"); s = shelf(g); A.deepEqual(s.pend.see.slice().sort(), ["jsj", "night"]); s = go(s, { k: "shelf", pick: s.pend.see.indexOf("jsj") }); A.equal(G.gain(s, 0, "aim"), .06); A.equal(last(s, "book").sum, .06); A.equal(G.control(s, 0), +(G.control(game(), 0) + .06).toFixed(4));
+  g.players[0].books = full("jsj"); s = shelf(g); A.ok(!s.pend || s.pend.k !== "shelf"); A.equal(last(s, "book").id, "jsj"); g.players[0].books = full(); A.ok(last(shelf(g), "nobook")); // 한 권만 남으면 바로, 다 읽었으면 없음
+  g.players[0].books = ["econ", "hero", "sci"]; Object.keys(E.bookUp).forEach((u) => A.equal(G.gain(g, 0, u), 0)); // 예전 경기의 책
+  A.equal(Object.keys(E.books).length, 15); A.equal(new Set(Object.values(E.books).map((b) => b[1])).size, 15); Object.values(E.books).forEach(([name, up]) => A.ok(name && E.bookUp[up]));
+  E.books.extra = ["다른 책", "aim"]; g.players[0].books = ["jsj", "extra"]; A.equal(G.gain(g, 0, "aim"), .06); delete E.books.extra; // 여러 책이 같은 능력치
 });
-ok("책: 경제책 땅 반값 · 과학책 건물 반값, 한 번 쓰면 사라짐", () => {
-  const g = game(); g.players[0].books = ["econ", "sci"]; const i = (at(game(), "hanaro"), B.at.hanaro), p = G.price(i); let s = at(g, "hanaro"); A.equal(s.pend.lv[0].cost, Math.round(p / 2)); s = go(s, { k: "buy", lv: 0 }); A.deepEqual(s.players[0].books, ["sci"]); A.equal(last(s, "read").id, "econ");
-  const h = own(game(), "hanaro", 0); h.players[0].laps = 2; h.players[0].books = ["sci"]; s = at(h, "hanaro"); const o = s.pend.lv[0]; A.equal(o.cost, Math.round(G.buildCost(i, o.lv) / 2)); s = go(s, { k: "build", lv: o.lv }); A.ok(!s.players[0].books);
+ok("책: 가게 살 때 −5% · 건축비 −5%, 캐릭터 할인에 더하고 계속 남음", () => {
+  const g = game(); g.players[0].books = ["nolja", "hanja", "hanja"]; let s = at(g, "seven-eleven"); const i = B.at["seven-eleven"], p = G.price(i), one = s.pend.lv.find((x) => x.lv === 1);
+  A.equal(s.pend.lv[0].cost, p - R2(p * .05)); A.equal(one.cost, G.invested(i, 1) - R2(p * .05) - R2((G.invested(i, 1) - p) * .1)); s = go(s, { k: "buy", lv: 0 }); A.equal(s.players[0].books.length, 3);
+  g.players[0].char = "architect"; s = at(g, "seven-eleven"); const o = s.pend.lv.find((x) => x.lv === 1), b = G.invested(i, 1) - p; A.equal(o.cost, p + b - R2(p * .05) - R2(b * (G.perk(s, 0, "build") + .1)));
 });
-ok("책: 위인전은 통행료 면제, 수학책은 받는 통행료 두 배. 둘이 만나면 면제만 쓰임", () => {
-  const g = own(game(), "daiso", 1, 2), i = B.at.daiso, amt = G.fare(g, i, 0); g.players[1].books = ["math"]; const s = at(g, "daiso"); A.equal(last(s, "pay").amt, amt * 2); A.ok(!s.players[1].books);
-  g.players[0].books = ["hero"]; const f = at(g, "daiso"); A.ok(!last(f, "pay")); A.ok(!f.players[0].books); A.deepEqual(f.players[1].books, ["math"]);
+ok("책: 받는 통행료 +5% · 내는 통행료 −5%", () => {
+  const g = own(game(), "yw-semyung", 1, 2), i = B.at["yw-semyung"]; const base = G.toll(g, i); g.players[1].books = ["kkam", "kkam"]; const up = G.toll(g, i); A.equal(up, R2(base * 1.1));
+  g.players[0].books = ["avengers"]; const s = at(g, "yw-semyung"), e = last(s, "pay"); A.equal(e.amt, R2(up * .95)); A.ok(!e.off); A.equal(s.players[0].books.length, 1);
+});
+ok("책: 월급 · 인수 · 헬스 · 랜드마크 · 놀이 · 캡슐 능력치", () => {
+  const g = game(), b = (...a) => { g.players[0].books = a; }; b("ttong", "ttong"); const w = G.salaryOf(g, 0, 2); A.equal(w.extra, R2(w.base * .1)); b("myth"); g.players[0].cash = 1000; let s = go(go(at(g, "yw-gym"), { k: "gym", taps: 26 }), { k: "lift" }, dice(3, 4)); A.equal(s.players[0].cash, 1000 + 616);
+  b("heun"); A.equal(at(g, "yw-claw").pend.wide, .05); b("egg"); s = go(at(g, "yw-play"), { k: "play", game: E.play.list[0] }); A.deepEqual(s.pend.wide, [[0, .05]]); b(); { const h = game(), t = B.at.kfc, of = (lv, ...x) => { h.own[t] = { o: 0, lv, paid: 100 }; h.players[0].books = x; return G.toll(h, t); }, top = of(4), low = of(3); A.equal(of(3, "history"), low); A.equal(of(4, "history", "history"), R2(top * 1.2)); A.equal(of(4, "history", "kkam"), R2(top * 1.15)); A.equal(of(4, ...Array(7).fill("history")), R2(top * 1.5)); }
+  const o = own(game(), "yw-semyung", 1, 1), i = B.at["yw-semyung"], c0 = G.takeCost(o, i, 0); o.players[0].books = ["detect"]; A.equal(G.takeCost(o, i, 0), R2(c0 * .95)); o.players[1].books = ["wanini"]; let q = at(o, "yw-semyung"); while (q.pend.k === "toll") q = go(q, { k: "toll" }); const cost = q.pend.cost, had = q.players[1].cash; q = go(q, { k: "acquire" }); A.equal(q.players[1].cash, had + cost + R2(cost * .05)); A.equal(last(q, "bonus").why, "sold");
+  const gold = (bk) => { const x = game(); if (bk) x.players[0].books = bk; let n = 0; for (let r = 0; r < 1000; r++) if (E.items.gold.includes(last(go(at(x, "yw-gacha"), { k: "capsule", pick: 0 }, seq((r + .5) / 1000)), "item").id)) n++; return n / 10; }; const z = gold(); A.ok(Math.abs(gold(["dokkaebi", "dokkaebi"]) - z - 6) < .3);
+  const m = game(); m.players[0].items = ["vsleep"]; m.players[1].books = Array(5).fill("night"); A.ok(last(go(m, { k: "item", id: "vsleep", to: 1 }, seq(.49)), "ward")); A.ok(go(m, { k: "item", id: "vsleep", to: 1 }, seq(.51)).players[1].nap);
+});
+const club = (c, laps, n) => { const g = game(n); g.players[0].char = c; g.players[0].laps = laps || 0; return g; };
+ok("동아리: 용원에서만 바뀌고 세계 여행 직업은 그대로", () => {
+  MP.use("yongwon"); A.equal(CH.of("architect").name, "로봇코딩부"); A.equal(CH.rate("architect", 1, "build"), .2); A.equal(CH.rate("investor", 4, "interest"), 0); A.equal(CH.show("negotiator", 4), "5개"); A.equal(Object.keys(CH.CLUBS).join(), Object.keys(CH.CHARS).join());
+  MP.use("world"); A.equal(CH.of("architect").name, "건축가"); A.equal(CH.rate("architect", 1, "build"), .15); MP.use("yongwon"); const keep = E.clubs; delete E.clubs; A.equal(CH.of("lawyer").name, "변호사"); E.clubs = keep; // 이 묶음이 없는 예전 경기
+});
+ok("로봇코딩부 · 음악줄넘기부 · 창의수학부", () => {
+  const i = B.at["seven-eleven"], s = at(club("architect", 3), "seven-eleven"), x = s.pend.lv.find((v) => v.lv === 1), b = G.invested(i, 1) - G.price(i); A.equal(x.off, R2(b * .35)); let r = at(club("traveler", 3), "yw-gym"); r = go(go(r, { k: "gym", taps: 26 }), { k: "lift" }, dice(3, 4)); A.equal(last(r, "gain").amt, 1120);
+  const m = shelf(club("strategist", 3)); A.equal(m.players[0].books.length, 2); A.equal(shelf(club("strategist", 1)).pend.k, "shelf"); A.equal(G.control(club("strategist", 3), 0), +(E.dice.control + .1).toFixed(4));
+});
+ok("로봇코딩부 만렙: 용원초를 지나면 공사, 2호점 · 3호점 2라운드 · 랜드마크 3라운드 뒤 완성", () => {
+  const up = E.up(1), c = B.at.cu, d = B.at["yw-semyung"], start = (v = 3) => { const g = own(own(club("architect", 3), "cu", 0, 1), "yw-semyung", 0, v); g.players[0].vote = 1; g.players[0].books = full(); return at(g, "yw-library"); }; const turn = (s) => { s.players[s.turn].books = full(); s = at(s, "yw-library"); while (s.pend) s = go(s, { k: "pass" }); return s; }, rounds = (s, n) => { const r = s.round + n; while (s.round < r) s = turn(s); return s; };
+  let s = start(); A.equal(s.pend.k, "robot"); A.deepEqual(s.pend.tiles.slice().sort((a, b) => a - b), [c, d]); const t0 = G.toll(s, c); s = go(s, { k: "robot", t: c }); A.equal(s.turn, 1); s = rounds(s, 1); A.equal(s.own[c].lv, 1); A.equal(G.toll(s, c), t0); s = rounds(s, 1); A.equal(s.own[c].lv, up); A.ok(last(s, "rise").robot); A.ok(!s.digs);
+  s = go(start(), { k: "robot", t: d }); s = rounds(s, 2); A.equal(s.own[d].lv, 3); s.players[0].vote = 1; const two = at(copy(s), "yw-library"); A.ok(!two.pend); s = rounds(s, 1); A.equal(s.own[d].lv, 4); A.equal(rounds(go(start(2), { k: "robot", t: d }), 2).own[d].lv, 3); // 공사 중에는 새로 시작하지 않음
+  s = go(start(), { k: "robot", t: c }); s.own[c].o = 1; s = rounds(s, 2); A.equal(s.own[c].lv, 1); s = go(start(), { k: "robot", t: d }); s.own[d].lv = 1; s = rounds(s, 3); A.equal(s.own[d].lv, 1); A.equal(go(start(), { k: "pass" }).turn, 1); // 주인 · 단계가 바뀌면 취소
+});
+ok("에코드림부: 쓴 캡슐이 돌아오고, 만렙은 벼룩시장 차액 없음", () => {
+  const g = club("investor"); g.players[0].items = ["dash"]; let s = go(g, { k: "item", id: "dash" }, seq(.19)); A.deepEqual(s.players[0].items, ["dash"]); A.ok(last(s, "recycle")); s = go(g, { k: "item", id: "dash" }, seq(.21)); A.ok(!s.players[0].items);
+  const f = own(own(club("investor", 3), "yewon", 0), "yw-semyung", 1, 2); f.players[0].cash = 0; s = at(f, "yw-flea"); A.equal(s.pend.k, "flea"); s = go(s, { k: "flea", mine: B.at.yewon, t: B.at["yw-semyung"] }); A.equal(s.own[B.at["yw-semyung"]].o, 0); A.equal(s.players[0].cash, 0); f.players[0].laps = 1; A.ok(last(at(f, "yw-flea"), "noflea"));
+});
+ok("용원방송부: 차례가 시작될 때 홍보, 만렙은 두 곳", () => {
+  const g = own(own(club("lawyer", 0, 2), "yw-semyung", 0, 1), "cu", 0, 1), i = B.at["yw-semyung"]; g.turn = 1; g.players[1].pos = 0; const next = (x, r) => at(x, "yw-library", r, r, r, r); let s = copy(g); s.players[1].books = full(); const t0 = G.toll(s, i); s = next(s, .2); A.equal(s.turn, 0); A.equal(s.ads.length, 1); const t = s.ads[0].t; A.equal(G.toll(s, t), t === i ? t0 * 2 : G.toll(g, t) * 2); A.equal(G.effects(s, t).find((x) => x.k === "ad").left, E.clubs.ad.rounds);
+  const no = copy(g); no.players[1].books = full(); A.ok(!next(no, .3).ads); no.players[0].laps = 3; A.equal(next(no, .3).ads.length, 2); s.own[t].o = 1; A.ok(!G.effects(s, t).some((x) => x.k === "ad")); // 주인이 바뀌면 끝
+});
+ok("학생자치회: 용원초를 지나면 안건, 다음 내 차례까지, 만렙은 빠지기", () => {
+  const pass = (g) => { g.players[0].pos = B.at["yw-hani"]; g.players[0].books = full(); return go(g, { k: "roll" }, seq(.99, .99, .2, .2, .99, .3, .3, .3)); }, vote = (g, list) => { g.phase = "ask"; g.pend = { k: "agenda", list, ...(g.players[0].laps >= 3 && { out: 1 }) }; return g; };
+  const g = own(own(club("negotiator", 1, 3), "yw-semyung", 0, 1), "cu", 1, 1); let s = copy(g); s.players[0].vote = 1; s.players[0].books = full(); s = at(s, "yw-library"); A.equal(s.pend.k, "agenda"); A.equal(s.pend.list.length, 3); A.ok(!s.pend.out); A.throws(() => go(s, { k: "agenda", id: s.pend.list[0], out: 1 })); A.deepEqual(G.fallback(s), { k: "agenda", id: s.pend.list[0] });
+  const walk = copy(g); walk.players[0].pos = B.SIZE - 2; let w = go(walk, { k: "roll" }, seq(.1, .3)); if (w.pend && w.pend.k !== "agenda") w = go(w, { k: "pass" }); A.equal(w.pend.k, "agenda"); A.equal(w.turn, 0); // 지나가며 실제로
+  const i = B.at["yw-semyung"], c = B.at.cu, f = (x, t, k) => G.fare(x, t, k), a = f(g, i, 1), b = f(g, c, 0), full2 = copy(g); full2.players[0].laps = 3;
+  s = go(vote(copy(g), ["half"]), { k: "agenda", id: "half" }); A.equal(f(s, i, 1), R2(a / 2)); s = go(vote(copy(full2), ["half"]), { k: "agenda", id: "half", out: 1 }); A.equal(f(s, i, 1), a); A.equal(f(s, c, 0), R2(b / 2)); s = go(vote(copy(full2), ["twofold"]), { k: "agenda", id: "twofold", out: 1 }); A.equal(f(s, c, 0), b); A.equal(f(s, i, 1), a * 2);
+  for (let n = 0; n < 9 && s.turn !== 0; n++) { A.ok(s.rule); s.players[s.turn].books = full(); s = at(s, "yw-library"); } A.equal(s.turn, 0); A.ok(!s.rule); A.ok(last(s, "adjourn"));
+  s = go(vote(copy(full2), ["nobuild"]), { k: "agenda", id: "nobuild", out: 1 }); A.equal(at(copy(s), "seven-eleven").pend.lv.length, 1); s.turn = 0; A.ok(at(s, "seven-eleven").pend.lv.length > 1);
+  s = go(vote(copy(g), ["nocap"]), { k: "agenda", id: "nocap" }); s.players[1].items = ["dash"]; A.throws(() => go(s, { k: "item", id: "dash" }));
+  s = copy(full2); s.players[1].items = ["dash", "top"]; s = go(vote(s, ["gift"]), { k: "agenda", id: "gift", out: 1 }); A.ok(!s.players[0].items); A.equal(s.players[2].items.length, 1); A.equal(s.log.filter((e) => e.k === "gift").length, 2);
+  s = copy(g); s.players.forEach((p, k) => { p.cash = [1000, 50, 20][k]; }); s = go(vote(s, ["fund"]), { k: "agenda", id: "fund" }); A.equal(last(s, "fund").to, 2); A.deepEqual(s.players.map((p) => p.cash), [850, 0, 220]);
+});
+ok("교실놀이부: 놀이 폭이 넓어지고, 만렙은 이기면 캡슐 하나", () => {
+  const PG = require(D + "games.js"); A.equal(PG.ease("kiwa", 74, .3), 80); A.equal(PG.ease("duel", 260, .3), 200); A.equal(PG.ease("homer", 0, .3), 0); A.equal(PG.ease("punch", 50, 0), 50); const c = at(club("gambler", 3), "yw-claw"), lim = E.claw.steps[0][0]; A.equal(c.pend.wide, .3); A.equal(last(go(c, { k: "claw", off: Math.floor(lim * 1.3) }), "claw").amt, E.claw.steps[0][1]);
+  const g = club("gambler", 3, 2); g.players[1].items = ["top"]; let s = go(at(g, "yw-play"), { k: "play", game: "kiwa" }); s = go(s, { k: "match", v: 90 }); s = go(s, { k: "match", v: 10 }); A.equal(last(s, "snatch").id, "top"); A.deepEqual(s.players[0].items, ["top"]);
+});
+ok("마술공연부: 속을 보고 고르고, 만렙은 한 바퀴에 한 번 바꿔치기", () => {
+  A.equal(at(club("fortuneteller", 3), "yw-gacha", .5).pend.see.length, 3); const g = club("fortuneteller", 3, 2); g.players[0].items = ["yoyo"]; A.throws(() => go(g, { k: "trick", id: "yoyo", to: 1 })); g.players[1].items = ["lock"]; const s = go(g, { k: "trick", id: "yoyo", to: 1 }); A.deepEqual([s.players[0].items, s.players[1].items], [["lock"], ["yoyo"]]); A.equal(s.turn, 0); A.equal(s.phase, "roll"); A.throws(() => go(s, { k: "trick", id: "lock", to: 1 })); s.players[0].laps = 4; A.ok(go(s, { k: "trick", id: "lock", to: 1 })); g.players[0].laps = 2; A.throws(() => go(g, { k: "trick", id: "yoyo", to: 1 }));
 });
 ok("헬스 404: 누른 횟수로 성공량, 이어서 주사위 합만큼", () => {
   const g = game(); let s = at(g, "yw-gym"); A.deepEqual(G.fallback(s), { k: "gym", taps: 0 }); A.throws(() => go(s, { k: "lift" }));
   [[0, 20], [14, 20], [15, 50], [25, 80], [35, 120], [9999, 120], ["x", 20], [-3, 20]].forEach(([t, per]) => A.equal(go(s, { k: "gym", taps: t }).pend.per, per)); s = go(s, { k: "gym", taps: 26 }); s = go(s, { k: "lift" }, dice(3, 4)); A.equal(s.players[0].cash, 5000 + 560); A.equal(s.turn, 1);
 });
-ok("컴퓨터: 새 칸에서도 둘 수 있는 수를 고름", () => { BOT.strict = true; for (const id of ["yw-library", "yw-gym", "yw-bus", "yw-school", "cu", "fish-market", "yw-claw", "yw-flea", "yw-gacha"]) for (const r0 of [.1, .6]) { let s = own(own(game(), "hanaro", 0), "daiso", 1); s.players[0].laps = 2; s.players[0].items = ["horn"]; s = at(s, id, .3); if (s.pend) go(s, BOT.choose(s, G.actor(s), "smart", null, seq(r0, .4, .5))); } BOT.strict = false; });
+ok("컴퓨터: 새 칸에서도 둘 수 있는 수를 고름", () => { BOT.strict = true; for (const id of ["yw-library", "yw-gym", "yw-bus", "yw-school", "cu", "fish-market", "yw-claw", "yw-flea", "yw-gacha"]) for (const r0 of [.1, .6]) { let s = own(own(game(), "seven-eleven", 0), "yw-semyung", 1); s.players[0].laps = 2; s.players[0].items = ["horn"]; s = at(s, id, .3); if (s.pend) go(s, BOT.choose(s, G.actor(s), "smart", null, seq(r0, .4, .5))); } BOT.strict = false; });
 const cash = (s) => s.players.map((p) => p.cash);
 ok("어시장 통발: 상대가 멈추면 가진 만큼만 내고 사라짐, 내가 밟으면 그대로", () => {
   let s = at(game(), "fish-market"); A.equal(s.pend.k, "fish"); A.throws(() => go(s, { k: "fish", how: "trap", t: 0 })); const t = B.at["kfc"]; s = go(s, { k: "fish", how: "trap", t }); A.deepEqual(s.traps, [{ o: 0, t }]); A.ok(!("t" in last(s, "trap"))); // 기록에는 자리를 남기지 않음
@@ -65,40 +120,46 @@ ok("인형뽑기: 가운데에 가까울수록 큰 상금, 이상한 값은 놓�
   A.equal(go(s, { k: "pass" }).players[0].cash, 5000); const p = game(); p.players[0].cash = 100; A.ok(last(at(p, "yw-claw"), "nobet"));
 });
 const arm = (id, f) => { const s = game(); s.players[0].items = [id]; if (f) f(s); return s; };
-ok("문방구 뽑기: 가진 것 말고 하나, 두 개면 돈", () => {
+ok("캡슐뽑기: 가진 것 말고 하나, 두 개면 돈", () => {
   const g = arm("scooter"); let s = at(g, "yw-gacha"); A.equal(s.pend.k, "capsule"); s = go(s, { k: "capsule", pick: 1 }, () => 0); A.deepEqual(s.players[0].items, ["scooter", "balloon"]); s = copy(s); s.turn = 0; s = at(s, "yw-gacha"); A.equal(s.players[0].cash, 5000 + E.items.full);
 });
 ok("황금 캡슐: 젠이츠 어디든 · 탄지로 반값 인수 · 네즈코 모두 지키기 · 이노스케 뺏고 밀기", () => {
   let s = go(arm("scooter", (x) => { x.players[0].pos = 12; }), { k: "item", id: "scooter" }); A.deepEqual([s.pend.k, s.pend.fee, s.pend.bolt], ["fly", 0, 1]); A.throws(() => go(s, { k: "pass" })); const v = go(s, { k: "fly", t: 5 }); A.ok(v.players[0].pos === 5 && v.players[0].cash > 5000); A.equal(go(s, { k: "fly", t: 20 }).players[0].cash, 5000);
-  const b = arm("balloon", (x) => own(own(x, "daiso", 1, 2), "cu", 2, 4)), t = B.at.daiso, full = G.takeCost(b, t, 0); s = go(b, { k: "item", id: "balloon", t }); A.deepEqual([s.own[t].o, s.own[t].lv, s.phase, s.turn], [0, 2, "roll", 0]); A.ok(Math.abs(5000 - s.players[0].cash - full / 2) <= 1 && s.players[1].cash === 10000 - s.players[0].cash); A.throws(() => go(b, { k: "item", id: "balloon", t: B.at.cu }));
+  const b = arm("balloon", (x) => own(own(x, "yw-semyung", 1, 2), "cu", 2, 4)), t = B.at["yw-semyung"], full = G.takeCost(b, t, 0); s = go(b, { k: "item", id: "balloon", t }); A.deepEqual([s.own[t].o, s.own[t].lv, s.phase, s.turn], [0, 2, "roll", 0]); A.ok(Math.abs(5000 - s.players[0].cash - full / 2) <= 1 && s.players[1].cash === 10000 - s.players[0].cash); A.throws(() => go(b, { k: "item", id: "balloon", t: B.at.cu }));
   b.players[0].cash = 1; A.equal(G.items.choices(b, 0, "balloon"), null); b.players[0].cash = 5000; b.locks = [{ t, o: 1, until: 9 }]; A.equal(G.items.choices(b, 0, "balloon"), null);
-  s = go(arm("lock", (x) => own(own(x, "daiso", 0, 1), "gs25", 0, 2)), { k: "item", id: "lock" }); A.equal(s.locks.length, 2); s = copy(s); s.turn = 1; for (const id of ["vbreak", "vwipe", "vban"]) A.equal(G.items.choices(s, 1, id), null); A.equal(G.items.choices(arm("lock"), 0, "lock"), null);
+  s = go(arm("lock", (x) => own(own(x, "yw-semyung", 0, 1), "gs25", 0, 2)), { k: "item", id: "lock" }); A.equal(s.locks.length, 2); s = copy(s); s.turn = 1; for (const id of ["vbreak", "vwipe", "vban"]) A.equal(G.items.choices(s, 1, id), null); A.equal(G.items.choices(arm("lock"), 0, "lock"), null);
   s = go(arm("ttakji", (x) => { x.players[1].items = ["horn"]; x.players[1].pos = 10; }), { k: "item", id: "ttakji", to: 1 }); A.deepEqual([s.players[0].items, s.players[1].items, s.players[1].pos, s.phase], [["horn"], undefined, 7, "roll"]); s = go(arm("ttakji", (x) => { x.players[1].pos = 2; }), { k: "item", id: "ttakji", to: 1 }); A.deepEqual([s.players[0].items, s.players[1].pos], [undefined, 0]); A.equal(G.items.choices(arm("ttakji"), 0, "ttakji"), null);
 });
+ok("타마요: 걸린 것을 모두 없앰, 잠들면 차례가 올 때 저절로, 걸린 것이 없으면 못 씀", () => {
+  A.equal(G.items.choices(arm("cure"), 0, "cure"), null); const ill = (x) => { Object.assign(x.players[0], { web: 1, toxin: 1, nopay: 1, leech: { by: 1, left: 2 } }); own(x, "cu", 0, 1); own(x, "yw-semyung", 1, 1); x.bans = [{ t: B.at.cu, o: 0, until: 9 }, { t: B.at["yw-semyung"], o: 1, until: 9 }]; };
+  let s = go(arm("cure", ill), { k: "item", id: "cure" }); A.deepEqual(last(s, "purge").off, ["leech", "toxin", "web", "nopay", "bans"]); A.deepEqual([s.phase, s.players[0].items, s.players[0].leech, s.players[0].nopay, s.bans.length], ["roll", undefined, undefined, undefined, 1]);
+  const wake = (items) => { let x = game(2); Object.assign(x.players[1], { nap: 1, ice: 1, leech: { by: 0, left: 3 }, ...(items && { items }) }); x = at(x, "yw-gacha"); while (x.pend && x.turn === 0) x = go(x, { k: "capsule", pick: 0 }); return x; }; s = wake(["cure"]); A.deepEqual([s.turn, s.phase, s.players[1].cash, s.players[1].items, s.players[1].ice], [1, "roll", 5000, undefined, undefined]); A.ok(last(s, "useitem").auto && !last(s, "nap") && !last(s, "bitten"));
+  s = wake(); A.ok(last(s, "nap") && last(s, "bitten"));
+});
 ok("오바나이 · 렌고쿠 · 시노부 · 카나오 · 우로코다키", () => {
-  const i = B.at.daiso, f = (g) => at(g, "daiso"); let s = f(arm("slip", (x) => own(x, "daiso", 1, 2))); A.equal(s.pend.slip, 2); let r = go(s, { k: "toll", slip: -1 }); A.deepEqual([r.players[0].pos, last(r, "land").t, r.players[0].cash, r.players[0].items], [i - 1, i - 1, 5000, undefined]); r = go(s, { k: "toll", slip: 1 }); A.equal(last(r, "land").t, (i + 1) % 36); A.throws(() => go(s, { k: "toll", slip: 2 })); A.ok(go(s, { k: "toll" }).players[0].items); A.throws(() => go(arm("slip"), { k: "item", id: "slip" }));
-  const way = B.TILES.map((t) => t.i).filter((t) => t > 1 && city(t)).slice(0, 3); s = arm("dash", (x) => { way.forEach((t, n) => { const p = [1, 1, 2][n]; x.own[t] = { o: p, lv: 0, paid: 1 }; }); x.players[0].pos = 1; }); s = go(s, { k: "item", id: "dash" }); A.equal(s.players[0].dash, 1); s = go(s, { k: "roll" }, seq(.1, .9, .9, .9, .9)); const n = last(s, "move").steps, d = s.log.filter((e) => e.k === "dash"); A.ok(d.length && !s.players[0].dash); A.equal(d.reduce((a, e) => a + e.count, 0), way.filter((t) => t < 1 + n).length); { const base = arm("dash", (x) => { way.forEach((t, n) => { x.own[t] = { o: [1, 1, 2][n], lv: 0, paid: 1 }; }); }), pay = (o) => way.filter((t) => t < 1 + n && base.own[t].o === o).reduce((v, t) => v + Math.round(G.due(base, t) * E.items.dash.rate), 0); d.forEach((e) => A.ok(Math.abs(e.amt - pay(e.to)) <= 2)); }
+  const i = B.at["yw-semyung"], f = (g) => at(g, "yw-semyung"); let s = f(arm("slip", (x) => own(x, "yw-semyung", 1, 2))); A.equal(s.pend.slip, 2); let r = go(s, { k: "toll", slip: -1 }); A.deepEqual([r.players[0].pos, last(r, "land").t, r.players[0].cash, r.players[0].items], [i - 1, i - 1, 5000, undefined]); r = go(s, { k: "toll", slip: 1 }); A.equal(last(r, "land").t, (i + 1) % 36); A.throws(() => go(s, { k: "toll", slip: 2 })); A.ok(go(s, { k: "toll" }).players[0].items); A.throws(() => go(arm("slip"), { k: "item", id: "slip" }));
+  const way = B.TILES.map((t) => t.i).filter((t) => t > 1 && city(t)).slice(0, 3); s = arm("dash", (x) => { way.forEach((t, n) => { const p = [1, 1, 2][n]; x.own[t] = { o: p, lv: 0, paid: 1 }; }); x.players[0].pos = 1; }); s = go(s, { k: "item", id: "dash" }); A.equal(s.players[0].dash, 1); s = go(s, { k: "roll" }, seq(.1, .9, .9, .9, .9)); const n = last(s, "move").steps, d = s.log.filter((e) => e.k === "dash"); A.ok(d.length && !s.players[0].dash); A.equal(d.reduce((a, e) => a + e.count, 0), way.filter((t) => t < 1 + n).length); { const base = arm("dash", (x) => { way.forEach((t, n) => { x.own[t] = { o: [1, 1, 2][n], lv: 0, paid: 1 }; }); }), pay = (o) => way.filter((t) => t < 1 + n && base.own[t].o === o).reduce((v, t) => v + R2(G.due(base, t) * E.items.dash.rate), 0); d.forEach((e) => A.ok(Math.abs(e.amt - pay(e.to)) <= 2)); }
   const st = B.TILES.map((t) => t.i).filter((t) => t < 33 && [1, 2, 3].every((d) => city(t + d))).pop(); s = arm("dash", (x) => { [1, 2, 3].forEach((d) => { x.own[st + d] = { o: 1, lv: 4, paid: 1 }; }); x.players[0].pos = st; }); s = go(s, { k: "item", id: "dash" }); s = go(s, { k: "roll" }, seq(.1, .3)); A.ok(last(s, "blaze") && !last(s, "pay")); A.ok(last(s, "dash").amt === E.items.dash.max && !s.players[0].blaze); // 최대까지 · 멈춘 곳은 공짜
-  s = go(arm("toxin", (x) => own(x, "daiso", 0, 2)), { k: "item", id: "toxin", to: 1 }); A.equal(s.players[1].toxin, 1); s = copy(s); s.turn = 1; const base = G.due(s, i); s = at(s, "daiso"); while (s.pend && s.pend.k === "toll") s = go(s, { k: "toll" }); A.deepEqual([last(s, "pay").amt, s.players[1].toxin], [base * 2, undefined]);
+  s = go(arm("toxin", (x) => own(x, "yw-semyung", 0, 2)), { k: "item", id: "toxin", to: 1 }); A.equal(s.players[1].toxin, 1); s = copy(s); s.turn = 1; const base = G.due(s, i); s = at(s, "yw-semyung"); while (s.pend && s.pend.k === "toll") s = go(s, { k: "toll" }); A.deepEqual([last(s, "pay").amt, s.players[1].toxin], [base * 2, undefined]);
   s = go(arm("twice", (x) => { x.players[0].pos = 1; }), { k: "item", id: "twice" }, seq(.1, .3, .6, .9, .2, .5, .7, .4)); A.deepEqual([s.pend.k, s.pend.see.length], ["twice", 2]); const w = s.pend.see[1]; s = go(s, { k: "twice", pick: 1 }); A.deepEqual(last(s, "dice").d, w); A.equal(last(s, "move").steps, w[0] + w[1]);
   s = go(arm("home", (x) => { x.players[0].pos = 12; }), { k: "item", id: "home" }); A.ok(s.players[0].pos === 0 && s.players[0].cash > 5000); A.equal(G.items.choices(arm("home"), 0, "home"), null);
 });
 ok("캡슐: 기유는 통행료 한 번, 텐겐은 세 라운드 두 배, 네즈코는 인수 막기", () => {
-  let s = at(arm("umbrella", (x) => own(x, "daiso", 1, 2)), "daiso"); A.ok(s.pend.umb); s = go(s, { k: "toll", umb: true }); A.equal(s.players[0].cash, 5000); A.ok(!s.players[0].items);
-  s = arm("horn", (x) => own(x, "daiso", 0, 1)); const i = B.at.daiso, was = G.due(s, i); s = go(s, { k: "item", id: "horn", t: i }); A.equal(G.due(s, i), was * 2); A.equal(s.x2[i], s.round + E.items.rounds);
-  const lock = (yes) => { let g = arm("lock", (x) => own(x, "daiso", 0, 1)); if (yes) g = go(g, { k: "item", id: "lock" }); g = copy(g); g.turn = 1; g = at(g, "daiso"); return !!(g.pend && g.pend.k === "acquire"); }; A.deepEqual([lock(false), lock(true)], [true, false]);
+  let s = at(arm("umbrella", (x) => own(x, "yw-semyung", 1, 2)), "yw-semyung"); A.ok(s.pend.umb); s = go(s, { k: "toll", umb: true }); A.equal(s.players[0].cash, 5000); A.ok(!s.players[0].items);
+  s = arm("horn", (x) => own(x, "yw-semyung", 0, 1)); const i = B.at["yw-semyung"], was = G.due(s, i); s = go(s, { k: "item", id: "horn", t: i }); A.equal(G.due(s, i), was * 2); A.equal(s.x2[i], s.round + E.items.rounds);
+  const lock = (yes) => { let g = arm("lock", (x) => own(x, "yw-semyung", 0, 1)); if (yes) g = go(g, { k: "item", id: "lock" }); g = copy(g); g.turn = 1; g = at(g, "yw-semyung"); return !!(g.pend && g.pend.k === "acquire"); }; A.deepEqual([lock(false), lock(true)], [true, false]);
 });
 ok("기록 번호는 어떤 캡슐을 써도 차례대로(화면이 이 번호로 연출을 이어 감)", () => { for (const [id, m] of [["scooter", {}], ["dash", {}], ["yoyo", {}], ["top", {}]]) { const s = go(arm(id, (x) => { x.players[0].pos = 12; }), { k: "item", id, ...m }), a = s.log.map((e) => e.n); A.ok(a.every((v, i) => !i || v === a[i - 1] + 1), id); } });
 ok("캡슐: 사네미 · 무이치로 · 미츠리 · 교메이", () => {
   let s = go(arm("top"), { k: "item", id: "top" }); A.equal(s.phase, "roll"); s.players[0].pos = 1; s = go(s, { k: "roll" }, seq(.1, .3)); while (s.pend) s = go(s, G.fallback(s)); A.deepEqual([s.turn, s.phase, last(s, "again").spin, s.spin], [0, "roll", 1, undefined]); // 한 번만
   s = copy(s); s.players[0].pos = 1; s = go(s, { k: "roll" }, seq(.1, .3)); while (s.pend) s = go(s, G.fallback(s)); A.equal(s.turn, 1);
   const y = arm("yoyo", (x) => { x.players[0].pos = 12; }), seen = new Set(), R = G.rng(5); for (let i = 0; i < 400; i++) { const e = G.apply(y, 0, { k: "item", id: "yoyo" }, { rnd: R, now: 1000 }); seen.add(e.log.find((x) => x.k === "land").t); } A.ok(seen.size === 35 && !seen.has(12)); // 지금 칸만 빼고 어디든
-  const H = (f) => arm("hand", (x) => { own(own(x, "daiso", 0, 2), "cu", 0, 0); x.players[1].pos = B.at.daiso - 2; f && f(x); }), half = Math.round(G.due(H(), B.at.daiso) * E.items.hand); // 가까운 내 가게로 끌려와 통행료의 절반
-  s = go(H(), { k: "item", id: "hand", to: 1 }); A.equal(s.players[1].pos, B.at.daiso); A.ok(Math.abs(cash(s)[0] - 5000 - half) <= 1 && cash(s)[0] + cash(s)[1] === 10000 && s.phase === "roll"); s = go(H((x) => { x.players[1].cash = 7; }), { k: "item", id: "hand", to: 1 }); A.deepEqual(cash(s).slice(0, 2), [5007, 0]); A.ok(s.players[1].alive); A.equal(go(H((x) => { x.players[1].pos = B.at.cu + 1; }), { k: "item", id: "hand", to: 1 }).players[1].pos, B.at.cu); A.equal(G.items.choices(arm("hand"), 0, "hand"), null);
-  const b = arm("block", (x) => own(own(x, "daiso", 0, 1), "cu", 0, 3)); s = go(b, { k: "item", id: "block", t: B.at.daiso }); A.deepEqual([s.own[B.at.daiso].lv, s.players[0].cash, s.phase], [2, 5000, "roll"]); A.throws(() => go(b, { k: "item", id: "block", t: B.at.cu })); b.players[0].laps = 3; s = go(b, { k: "item", id: "block", t: B.at.cu }); A.deepEqual([s.own[B.at.cu].lv, s.players[0].cash], [4, 5000]); // 랜드마크까지
-  BOT.strict = true; for (const id of E.items.list) for (const r of [.1, .9]) { const g = arm(id, (x) => { own(x, "daiso", 0, 1); x.players[0].pos = 12; x.players[1].items = ["lock"]; }); go(g, BOT.choose(g, 0, "smart", null, seq(r, .4, .5, .2)), G.rng(2)); } BOT.strict = false;
+  const H = (f) => arm("hand", (x) => { own(own(x, "yw-semyung", 0, 2), "cu", 0, 0); x.players[1].pos = B.at["yw-semyung"] - 2; f && f(x); }), half = R2(G.due(H(), B.at["yw-semyung"]) * E.items.hand); // 가까운 내 가게로 끌려와 통행료의 절반
+  s = go(H(), { k: "item", id: "hand", to: 1 }); A.equal(s.players[1].pos, B.at["yw-semyung"]); A.ok(Math.abs(cash(s)[0] - 5000 - half) <= 1 && cash(s)[0] + cash(s)[1] === 10000 && s.phase === "roll"); s = go(H((x) => { x.players[1].cash = 7; }), { k: "item", id: "hand", to: 1 }); A.deepEqual(cash(s).slice(0, 2), [5007, 0]); A.ok(s.players[1].alive); A.equal(go(H((x) => { x.players[1].pos = B.at.cu + 1; }), { k: "item", id: "hand", to: 1 }).players[1].pos, B.at.cu); A.equal(G.items.choices(arm("hand"), 0, "hand"), null);
+  const b = arm("block", (x) => own(own(x, "yw-semyung", 0, 0), "cu", 0, 3)); s = go(b, { k: "item", id: "block", t: B.at["yw-semyung"] }); A.deepEqual([s.own[B.at["yw-semyung"]].lv, s.players[0].cash, s.phase], [1, 5000, "roll"]); A.throws(() => go(b, { k: "item", id: "block", t: B.at.cu })); b.players[0].laps = 3; s = go(b, { k: "item", id: "block", t: B.at.cu }); A.deepEqual([s.own[B.at.cu].lv, s.players[0].cash], [4, 5000]); // 랜드마크까지
+  BOT.strict = true; for (const id of E.items.list) for (const r of [.1, .9]) { const g = arm(id, (x) => { own(x, "yw-semyung", 0, 1); x.players[0].pos = 12; x.players[1].items = ["lock"]; }); go(g, BOT.choose(g, 0, "smart", null, seq(r, .4, .5, .2)), G.rng(2)); } BOT.strict = false;
 });
-const foeArm = (id, f) => arm(id, (x) => { own(own(x, "daiso", 1, 2), "cu", 2, 4); x.players[0].pos = 12; f && f(x); }), T = B.at.daiso, hit = (id, m = {}, f) => go(foeArm(id, f), { k: "item", id, ...m });
+const foeArm = (id, f) => arm(id, (x) => { own(own(x, "yw-semyung", 1, 2), "cu", 2, 4); x.players[0].pos = 12; f && f(x); }), T = B.at["yw-semyung"], hit = (id, m = {}, f) => go(foeArm(id, f), { k: "item", id, ...m });
 ok("빌런: 저마다 한 일만 하고 내 편 · 내 것은 못 건드림", () => {
   let s = hit("vbreak", { t: T }, (x) => { x.x2[T] = 9; }); A.deepEqual([s.own[T].o, s.own[T].lv, s.x2[T], s.phase, s.players[0].items], [0, 0, undefined, "roll", undefined]); // 부수고 땅까지
   s = hit("vbreak", { t: B.at.cu }, (x) => { x.x2[B.at.cu] = 0; }); A.deepEqual([s.own[B.at.cu].o, s.own[B.at.cu].lv, s.x2[B.at.cu]], [2, 0, undefined]); A.throws(() => hit("vbreak", { t: T }, (x) => { x.locks = [{ t: T, o: 1, until: 9 }]; })); // 랜드마크면 땅은 주인에게
@@ -106,7 +167,7 @@ ok("빌런: 저마다 한 일만 하고 내 편 · 내 것은 못 건드림", ()
   const stand = (a, b, f) => (x) => { x.players[1].pos = a; x.players[2].pos = b; f && f(x); }, naps = (z) => z.players.map((p) => p.nap); // 줄에 서 있는 상대만(쓴 사람은 빠짐) · 모서리는 양쪽 줄
   A.deepEqual(naps(hit("vcool", { side: 1 }, stand(12, 18))), [undefined, 1, 1]); A.deepEqual(naps(hit("vcool", { side: 2 }, stand(12, 18))), [undefined, undefined, 1]); A.deepEqual(naps(hit("vcool", { side: 3 }, stand(0, 20))), [undefined, 1, undefined]); A.deepEqual(G.items.choices(foeArm("vcool", stand(4, 9)), 0, "vcool").sides, [0, 1]); A.throws(() => hit("vcool", { side: 1 }, stand(4, 20)));
   A.deepEqual(naps(hit("vcool", { side: 1 }, stand(12, 13, (x) => { x.players[1].items = ["umbrella"]; }))), [undefined, undefined, 1]); { const z = hit("vcool", { side: 1 }, stand(12, 13, (x) => { x.players[1].items = ["mirror", "horn"]; x.players[2].items = ["mirror"]; })); A.deepEqual(naps(z), [undefined, undefined, undefined]); A.deepEqual(z.players.map((p) => p.items), [undefined, ["horn", "vcool"], undefined]); } // 여럿이 겐야로 막으면 캡슐은 먼저 오는 한 사람만
-  { let z = hit("vcool", { side: 1 }, stand(12, 18, (x) => { x.turn = 0; })); A.deepEqual(z.players.map((p) => p.ice), [undefined, 1, 1]); z = at(z, "daiso"); A.deepEqual([last(z, "frozen").to, cash(z)[0], last(z, "pay")], [1, 5000, undefined]); while (z.pend) z = go(z, G.fallback(z)); A.deepEqual([z.players[1].ice, z.players[1].nap, z.players[2].ice, last(z, "nap").ice], [undefined, undefined, undefined, 1]); } // 얼어 있는 동안 통행료 없음, 쉬고 나면 풀림
+  { let z = hit("vcool", { side: 1 }, stand(12, 18, (x) => { x.turn = 0; })); A.deepEqual(z.players.map((p) => p.ice), [undefined, 1, 1]); z = at(z, "yw-semyung"); A.deepEqual([last(z, "frozen").to, cash(z)[0], last(z, "pay")], [1, 5000, undefined]); while (z.pend) z = go(z, G.fallback(z)); A.deepEqual([z.players[1].ice, z.players[1].nap, z.players[2].ice, last(z, "nap").ice], [undefined, undefined, undefined, 1]); } // 얼어 있는 동안 통행료 없음, 쉬고 나면 풀림
   s = hit("vwipe", { side: row }, put); A.deepEqual([T, near[0], near[1], near[2], far].map((t) => s.own[t].lv), [1, 4, 0, 3, 3]); A.throws(() => hit("vwipe", { side: [0, 1, 2, 3].find((x) => x !== row && x !== Math.floor(far / 9)) }, put));
   s = hit("vwipe", { side: row }, (x) => { put(x); x.players[1].items = ["mirror"]; }); A.deepEqual([s.own[T].lv, s.own[near[2]].lv, s.players[1].items], [2, 3, ["vwipe"]]); s = hit("vwipe", { side: row }, (x) => { put(x); x.locks = [{ t: T, o: 1, until: 9 }]; x.own[near[1]].lv = 1; }); A.deepEqual([s.own[T].lv, s.own[near[1]].lv], [2, 0]); // 한 줄 공격도 사람마다 막고 되돌림 · 네즈코가 지킨 가게만 빠짐
   s = hit("vswap", { to: 1 }, (x) => { x.players[1].pos = 20; }); A.deepEqual(s.players.slice(0, 2).map((p) => p.pos), [20, 12]);
@@ -123,9 +184,9 @@ ok("막기: 기유는 한 번 막고, 겐야는 되돌리고, 둘 다 있으면 
   s = hit("vbreak", { t: T }, (x) => { has("mirror")(x); own(x, "gs25", 0, 3); }); A.deepEqual([s.own[T].lv, s.own[B.at.gs25].o, s.own[B.at.gs25].lv, s.players[1].items], [2, 0, 3, ["vbreak"]]);
   for (const id of E.items.list.filter((x) => x[0] === "v")) { const c = G.items.choices(foeArm(id, has("mirror")), 0, id), r = hit(id, c.who ? { to: c.who[0] } : c.tiles ? { t: c.tiles[0] } : c.sides ? { side: c.sides[0] } : {}, has("mirror")), a = r.log.map((e) => e.n); A.ok(a.every((v, i) => !i || v === a[i - 1] + 1), id); }
 });
-ok("황금 캡슐과 검은 캡슐은 절반만큼 드물게", () => { const n = {}, R = G.rng(7), g = at(game(), "yw-gacha"); for (let i = 0; i < 4400; i++) { const id = last(go(g, { k: "capsule", pick: 0 }, R), "item").id; n[id] = (n[id] || 0) + 1; } A.equal(Object.keys(n).length, 26); A.ok(n.vbreak > 60 && n.vbreak < 145 && n.vsleep > 150 && n.scooter > 60 && n.scooter < 145 && n.top > 150 && n.top < 255, JSON.stringify(n)); });
+ok("황금 캡슐과 검은 캡슐은 절반만큼 드물게", () => { const n = {}, R = G.rng(7), g = at(game(), "yw-gacha"); for (let i = 0; i < 4600; i++) { const id = last(go(g, { k: "capsule", pick: 0 }, R), "item").id; n[id] = (n[id] || 0) + 1; } A.equal(Object.keys(n).length, 27); A.ok(n.vbreak > 60 && n.vbreak < 145 && n.vsleep > 150 && n.scooter > 60 && n.scooter < 145 && n.top > 150 && n.top < 255, JSON.stringify(n)); });
 ok("벼룩시장: 가게를 맞바꾸고 차액을 냄, 바꿀 것이 없으면 지나감", () => {
-  const g = own(own(game(), "emart24", 0), "daiso", 1, 1); let s = at(g, "yw-flea"); A.equal(s.pend.k, "flea"); const [a, b] = [B.at.emart24, B.at.daiso], d = G.invested(b, 1) - G.invested(a, 0); s = go(s, { k: "flea", mine: a, t: b }); A.deepEqual([s.own[a].o, s.own[b].o, s.own[b].lv], [1, 0, 1]); A.deepEqual(cash(s).slice(0, 2), [5000 - d, 5000 + d]);
+  const g = own(own(game(), "yewon", 0), "yw-semyung", 1, 1); let s = at(g, "yw-flea"); A.equal(s.pend.k, "flea"); const [a, b] = [B.at.yewon, B.at["yw-semyung"]], d = G.invested(b, 1) - G.invested(a, 0); s = go(s, { k: "flea", mine: a, t: b }); A.deepEqual([s.own[a].o, s.own[b].o, s.own[b].lv], [1, 0, 1]); A.deepEqual(cash(s).slice(0, 2), [5000 - d, 5000 + d]);
   A.ok(last(at(game(), "yw-flea"), "noflea")); const p = copy(g); p.players[0].cash = d - 1; A.ok(last(at(p, "yw-flea"), "noflea"));
 });
 const PG = require(D + "games.js"), V = require(D + "victory.js"), me = (s, k, m, now = 1000) => G.apply(s, k, m, { rnd: G.rng(1), now }), duelOf = (s, game = "kiwa") => go(at(s, "yw-play"), { k: "play", game });
@@ -148,9 +209,27 @@ ok("구슬 넷이면 바로 승리, 팀전은 둘의 구슬을 더함", () => {
   A.equal(win({}, [2]).phase === "end", false); let s = win({}, [3]); A.deepEqual([s.phase, s.players[0].marbles], ["end", 4]); s = win({ k: 4, o: { team: true } }, [1, 0, 2]); A.equal(s.phase, "end");
 });
 ok("새 창에서 시간이 지나도, 고르는 중 상대가 나가도 판이 이어짐", () => {
-  for (const id of ["fish-market", "yw-claw", "yw-gacha", "yw-flea"]) { const g = own(own(game(), "emart24", 0), "daiso", 1); const s = at(g, id); go(s, G.fallback(s)); const q = G.apply(s, 1, { k: "quit" }, { rnd: G.rng(1), now: 0 }); if (q.pend) go(q, G.fallback(q)); }
+  for (const id of ["fish-market", "yw-claw", "yw-gacha", "yw-flea"]) { const g = own(own(game(), "yewon", 0), "yw-semyung", 1); const s = at(g, id); go(s, G.fallback(s)); const q = G.apply(s, 1, { k: "quit" }, { rnd: G.rng(1), now: 0 }); if (q.pend) go(q, G.fallback(q)); }
 });
 ok("용원은 돈을 원 단위로 보여 줌(1만 = 50원), 세계 여행은 그대로", () => {
   MP.use("yongwon"); A.equal(MP.won(), 50); A.equal(MP.cash("한 번 더 굴릴 때마다 +150만"), "한 번 더 굴릴 때마다 +7,500원"); A.equal(MP.cash("1,000만원을 받아요"), "50,000원을 받아요"); MP.use("world"); A.equal(MP.won(), 0); A.equal(MP.cash("+150만"), "+150만");
+});
+ok("용원은 어떤 금액이나 100원 단위이고 책 한 권의 효과가 사라지지 않음", () => {
+  MP.use("yongwon");
+  const shops = B.TILES.filter((t) => city(t.i)).map((t) => t.i), book = (k) => Object.keys(E.books).find((id) => E.books[id][1] === k), g0 = () => { const s = game(); s.players[0].laps = 3; return s; };
+  const same = (k, who, set, f) => shops.forEach((i) => [0, 1, 2, 3, 4].forEach((lv) => { const v = [0, 1].map((n) => { const s = g0(); set(s, i, lv); s.players[who].books = Array(n).fill(book(k)); return f(s, i, lv); }); if (v[0] == null) return; v.forEach((x) => A.equal(x % 2, 0, k)); A.notEqual(v[0], v[1], `${k} ${G.place(i).name} ${lv}`); }));
+  const his = (o) => (s, i, lv) => { s.own[i] = { o, lv, paid: 100 }; }; same("take", 1, his(1), (s, i) => G.toll(s, i)); same("give", 0, his(1), (s, i) => G.fare(s, i, 0)); same("deal", 0, his(1), (s, i, lv) => (lv < 4 ? G.takeCost(s, i, 0) : null));
+  same("land", 0, () => 0, (s, i, lv) => (lv ? null : G.levels(s, i, 0, -1)[0].cost)); same("build", 0, his(0), (s, i, lv) => (lv < 4 ? G.levels(s, i, 0, lv)[0].cost : null));
+  const odd = []; JSON.stringify([E.salary, E.pair.salary, E.quad.salary, E.startCash, E.fish, E.items.full, E.items.leech.min, E.items.rain[0], E.clubs.fund, E.claw.cost, E.claw.steps.map((x) => x[1]), E.gym.steps.map((x) => x[1]), E.team.aidMax, E.team.meet, E.catch.max], (k, v) => { if (typeof v === "number" && v % 2) odd.push(v); return v; }); A.deepEqual(odd, []);
+  MP.use("world"); A.equal(MP.coin(), 1); MP.use("yongwon");
+});
+ok("용원에서는 통행료를 이용료로, 세계 여행은 그대로", () => {
+  MP.use("yongwon"); A.equal(MP.money("통행료를 절반만 내요 · 땅 통행료 · 땅값과"), "이용료를 절반만 내요 · 빈 가게 이용료 · 가게 사는 값과"); A.equal(MP.money("빈 땅은 사고, 빈 땅 5,000원"), "빈 가게는 사고, 빈 가게 5,000원"); MP.use("world"); A.equal(MP.money("통행료 2배 · 땅값"), "통행료 2배 · 땅값");
+});
+ok("용원 건물은 1 · 2 · 3호점 · 랜드마크, 숫자는 세계 여행과 같음", () => {
+  const E = require("../assets/marble/js/economy.js"); let s = game(); MP.use("yongwon"); const t = B.at["yw-semyung"], lv = (laps, from) => { s.players[0].laps = laps; return G.levels(s, t, 0, from).map((x) => x.lv); };
+  A.deepEqual(E.steps().map((x) => E.step("levels")[x]), ["빈 가게", "1호점", "2호점", "3호점", "랜드마크"]); A.deepEqual([lv(0, -1), lv(1, -1), lv(2, -1), lv(2, 1), lv(2, 2), lv(2, 3), lv(1, 3)], [[0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 3], [2, 3], [3], [4], []]);
+  A.deepEqual([0, 1, 2, 3].map(E.up), [1, 2, 3, 4]); A.deepEqual([4, 3, 2, 1].map(E.down), [3, 2, 1, 0]);
+  const top = (m) => { MP.use(m); return ["build", "toll", "unlockLap", "landmarkAfter", "tollPair"].map(E.step); }; A.deepEqual(top("yongwon"), top("world")); A.equal(E.steps().length, 5); A.equal(E.step("levels")[1], "에어비앤비");
 });
 MP.use("world"); console.log(`맵 시험 ${n}개 통과`);

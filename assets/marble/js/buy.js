@@ -27,7 +27,7 @@
     d.classList.add("is-paid"); if (hit) { hit.classList.add("is-ok"); hit.textContent = { buy: "구매 완료", build: "건설 완료", acquire: "인수 완료" }[e.k]; }
     const g = d.querySelector(".dg"); if (g) g.outerHTML = C.group(s, e.t); const n = d.querySelector(".dn"); if (n) n.outerHTML = C.progress(s, e.t, "info", e.p); // 이 창의 그룹 현황도 산 뒤의 모습으로
     await new Promise((ok) => { (function f() { const v = Math.min(1, (performance.now() - t0) / T); if (purse) purse.textContent = M(Math.round(now + e.amt * (1 - v) * (1 - v))); if (v < 1 && d.isConnected && !fast) requestAnimationFrame(f); else ok(); })(); setTimeout(ok, T + 200); skip.then(() => { if (purse) purse.textContent = M(now); ok(); }); });
-    const st = document.createElement("b"); st.className = "sold"; st.style.setProperty("--c", A.SEATS[e.p].color); st.textContent = e.k === "build" ? E.levels[e.lv] : s.players[e.p].name + " 소유"; po.append(st); o.snd("buy", .7);
+    const st = document.createElement("b"); st.className = "sold"; st.style.setProperty("--c", A.SEATS[e.p].color); st.textContent = e.k === "build" ? E.step("levels")[e.lv] : s.players[e.p].name + " 소유"; po.append(st); o.snd("buy", .7);
     st.animate([{ transform: "translate(-50%, -50%) rotate(-10deg) scale(2.3)", opacity: 0 }, { transform: "translate(-50%, -50%) rotate(-10deg)", opacity: 1 }], { duration: 160 * o.k, easing: "ease-in", fill: "both" });
     await Promise.race([wait(420 * o.k), skip]); if (!d.isConnected) return true;
     // 창은 닫히고 카드만 남아 현황판으로 날아감

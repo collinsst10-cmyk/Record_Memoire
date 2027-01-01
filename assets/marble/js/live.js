@@ -35,7 +35,7 @@
   /* 살지 · 지을지 · 인수할지: 도시 카드와 고를 것들(컴퓨터가 고민하는 카드와 같은 모양). 지금 고른 단계가 밝음 */
   function card(s, q, mid, o) {
     const k = s.turn, p = s.players[k], id = G.idOf(q.t), city = G.place(q.t).type === "city", can = q.lv ? q.lv.filter((x) => p.cash >= x.cost) : [], pick = q.k === "build" ? can[can.length - 1] : can[0];
-    const list = q.k === "acquire" ? [["pass", "지나가기"], q.can && ["yes", `인수 ${M(q.cost)}`], q.canLess && ["yes", `쿠폰 ${M(q.less)}`]].filter(Boolean) : [["pass", q.k === "build" ? "그대로 두기" : "지나가기"], ...(can.length ? can : q.lv.slice(0, 1)).map((x) => [x.lv, city ? E.levels[x.lv] : "사기"])];
+    const list = q.k === "acquire" ? [["pass", "지나가기"], q.can && ["yes", `인수 ${M(q.cost)}`], q.canLess && ["yes", `쿠폰 ${M(q.less)}`]].filter(Boolean) : [["pass", q.k === "build" ? "그대로 두기" : "지나가기"], ...(can.length ? can : q.lv.slice(0, 1)).map((x) => [x.lv, city ? E.step("levels")[x.lv] : "사기"])];
     mid.className = "is-com"; mid.innerHTML = `<div class="cm">${CS.who(p, k, CS.DOTS)}<div class="ct"><img src="${A.card(id) || A.mini(id).src}" alt=""><div><small>${esc(G.place(q.t).name)}</small><h3>${{ buy: "살까?", build: q.mate == null ? "더 지을까?" : "팀원 도시에 지어 줄까?", acquire: "인수할까?" }[q.k]}</h3><p>${list.map(([v, t]) => `<span data-v="${v}">${esc(t)}</span>`).join("")}</p></div></div><span class="clk"></span></div>`;
     const el = mid.firstElementChild, all = [...el.querySelectorAll(".ct span")], look = (v) => all.forEach((x) => x.classList.toggle("is-look", x.dataset.v === String(v))), [dx, dy] = o.side(q.t); el.style.translate = `calc(var(--u) * ${dx}) calc(var(--u) * ${dy})`; if (pick && can.length > 1) look(pick.lv);
     return { put: (v) => { if (v[0] === "l") { look(v.slice(1)); o.snd("tick", .3); } }, end: async (e) => {

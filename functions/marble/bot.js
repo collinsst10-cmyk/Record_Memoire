@@ -136,10 +136,11 @@
   const CARD = ["angel", "shield", "discount-coupon", "takeover-coupon", "resort-escape"]; // 두 장 가운데 남길 카드
   // 주사위를 던지기 전에 쓸 아이템(용원). 쓸 만한 때가 아니면 아껴 둠
   function item(s, seat, A, rnd) {
+    const sly = G.items.canTrick(s, seat), low = ["vswap", "yoyo", "vweb", "vban", "vleech", "twice", "top", "dash"], poor = (s.players[seat].items || []).find((id) => low.includes(id)); if (sly.length && poor && rnd() < .6) return { k: "trick", id: poor, to: sly[Math.floor(rnd() * sly.length)] };
     for (const id of s.players[seat].items || []) {
       const c = G.items.choices(s, seat, id); if (!c) continue; const best = c.tiles && c.tiles.slice().sort((a, b) => G.due(s, b) - G.due(s, a))[0];
       if (id === "horn" && G.due(s, best) >= 150) return { k: "item", id, t: best }; if (id === "lock" && G.tilesOf(s, seat).length >= 3) return { k: "item", id }; if (id === "balloon" && G.items.half(s, best, seat) <= s.players[seat].cash * .7) return { k: "item", id, t: best }; if (id === "twice" || ((id === "dash" || id === "scooter") && rnd() < .6)) return { k: "item", id };
-      if (id === "block") return { k: "item", id, t: best }; if (id === "top") return { k: "item", id }; if (id === "hand" && c.who.some((x) => G.items.pull(s, seat, x).amt >= 60)) return { k: "item", id, to: c.who.slice().sort((a, b) => G.items.pull(s, seat, b).amt - G.items.pull(s, seat, a).amt)[0] };
+      if (id === "cure" && (G.items.ill(s, seat).some((x) => x !== "bans") || rnd() < .4)) return { k: "item", id }; if (id === "block") return { k: "item", id, t: best }; if (id === "top") return { k: "item", id }; if (id === "hand" && c.who.some((x) => G.items.pull(s, seat, x).amt >= 60)) return { k: "item", id, to: c.who.slice().sort((a, b) => G.items.pull(s, seat, b).amt - G.items.pull(s, seat, a).amt)[0] };
       if (id === "vcool") { const n = (x) => G.items.rowWho(s, seat, x).length, side = c.sides.slice().sort((a, b) => n(b) - n(a))[0]; if (n(side) > 1 || rnd() < .5) return { k: "item", id, side }; continue; }
       if (c.sides) { const sum = (x) => G.items.lines(s, seat, id, x).reduce((v, i) => v + G.due(s, i), 0), side = c.sides.slice().sort((a, b) => sum(b) - sum(a))[0]; if (sum(side) >= 150) return { k: "item", id, side }; }
       if (id === "vbreak") return { k: "item", id, t: best }; if (id === "vhalf" && rnd() < .7) return { k: "item", id }; if (id === "vweb" && rnd() < .6) return { k: "item", id, to: c.who.slice().sort((a, b) => G.worth(s, b) - G.worth(s, a))[0] };
@@ -167,6 +168,13 @@
       if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
     }
+    if (q.k === "shelf") { const w = ["take", "build", "mark", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
+    if (q.k === "robot") return { k: "robot", t: top(q.tiles, (t) => A.grow({ t, lv: E.up(s.own[t].lv), cost: 0, toll: G.toll(s, t, E.up(s.own[t].lv), seat) }))[1] };
+    if (q.k === "agenda") { // 내 가게가 벌어 줄 돈과 내가 낼 돈을 견줌
+      const mineT = G.tilesOf(s, seat).reduce((a, i) => a + G.due(s, i), 0), foeT = A.foes.reduce((a, k) => a + G.tilesOf(s, k).reduce((v, i) => v + G.due(s, i), 0) / A.foes.length, 0), up = (mineT - foeT) * W.visit, last = A.foes.every((k) => G.worth(s, k) >= G.worth(s, seat));
+      const v = { half: -up / 2 + (q.out ? mineT * W.visit / 2 : 0), twofold: up + (q.out ? foeT * W.visit : 0), nobuild: q.out ? 120 : 10, nocap: q.out && (me.items || []).length ? 90 : 20, gift: 60, fund: last ? E.clubs.fund * A.foes.length : q.out ? 0 : -E.clubs.fund }, id = top(q.list, (x) => v[x])[1];
+      return { k: "agenda", id, ...(q.out && id !== "gift" && { out: 1 }) };
+    }
     if (q.k === "gym") return { k: "gym", taps: 12 + Math.floor(rnd() * 26) }; // 사람 아이가 누르는 만큼(12~37번)
     if (q.k === "lift") return { k: "lift" };
     if (q.k === "fish") { // 통발은 상대들이 곧 지나갈 칸에, 갈매기는 현금이 가장 많은 사람에게
@@ -175,7 +183,7 @@
     }
     if (q.k === "claw") return me.cash < W.claw.rich ? { k: "pass" } : { k: "claw", off: Math.min(100, Math.abs(W.claw.miss * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()))) };
     if (q.k === "twice") { const v = q.see.map((x) => A.go(x[0] + x[1])); return { k: "twice", pick: v[1] > v[0] ? 1 : 0 }; }
-    if (q.k === "capsule") return { k: "capsule", pick: q.see ? q.see.map((id, k) => [["balloon", "scooter", "lock", "ttakji", "block", "vhalf", "vwipe", "vbreak", "vcool", "vsleep", "home", "horn", "mirror", "slip", "umbrella", "vrain", "hand", "toxin", "dash", "top", "twice", "vleech", "vban", "vweb", "yoyo", "vswap"].indexOf(id), k]).sort((a, b) => a[0] - b[0])[0][1] : Math.floor(rnd() * 3) };
+    if (q.k === "capsule") return { k: "capsule", pick: q.see ? q.see.map((id, k) => [["balloon", "scooter", "lock", "ttakji", "block", "vhalf", "vwipe", "vbreak", "vcool", "vsleep", "home", "horn", "cure", "mirror", "slip", "umbrella", "vrain", "hand", "toxin", "dash", "top", "twice", "vleech", "vban", "vweb", "yoyo", "vswap"].indexOf(id), k]).sort((a, b) => a[0] - b[0])[0][1] : Math.floor(rnd() * 3) };
     if (q.k === "flea") { // 바꾼 뒤 판이 확실히 나아질 때만
       const all = q.mine.flatMap((m) => q.tiles.filter((t) => G.items.fair(s, m, t)).map((t) => [m, t])); const b = top(all, ([m, t]) => { const v = withOwn(withOwn(s, m, s.own[t].o, s.own[m].lv), t, seat, s.own[t].lv), d = G.items.gap(s, m, t); return A.gain(v, t, s.own[t].o) - (d > 0 ? A.pain(d) : d * .4); });
       return b && b[0] > 60 ? { k: "flea", mine: b[1][0], t: b[1][1] } : { k: "pass" };
@@ -203,10 +211,10 @@
       const can = q.step ? [] : (q.bets || [q.bet]).filter((b) => me.cash >= b * W.macau.rich), more = q.step ? rnd() < W.macau.on[q.step - 1] : can.length && rnd() < W.macau.join; if (!more) return { k: "pass" };
       const pick = rnd() < .5 ? 0 : 1; return q.step ? { k: "casino", pick } : { k: "casino", pick, bet: can[Math.floor(rnd() * can.length)] };
     }
-    if (q.k === "guard") return { k: "guard", use: q.for === seat || (q.card === "cash-grab" ? G.chanceFx.rob.amount(s, q.x.t, CM_CARD(q.card).fx) >= W.team.cover[level] : G.toll(s, q.x.t) >= W.team.cover[level] || s.own[q.x.t].lv >= 3) }; // 팀원 대신은 지킬 만한 도시일 때만
+    if (q.k === "guard") return { k: "guard", use: q.for === seat || (q.card === "cash-grab" ? G.chanceFx.rob.amount(s, q.x.t, CM_CARD(q.card).fx) >= W.team.cover[level] : G.toll(s, q.x.t) >= W.team.cover[level] || E.up(s.own[q.x.t].lv) >= 4) }; // 팀원 대신은 지킬 만한 도시일 때만
     if (q.k === "omen") { // 점술가: 두 장 가운데 더 이로운 카드
       const sure = { angel: 600, shield: 180, "discount-coupon": 250, "takeover-coupon": 200, "resort-escape": 60 }, hit = { drop: 200, dropGroup: 500, tollOnce: 120, tollGroup: 160, swap: 500, sell: 500, seize: 600, grab: 900 };
-      const lift = (i) => A.grow({ t: i, lv: s.own[i].lv + 1, cost: 0, toll: G.toll(s, i, s.own[i].lv + 1, seat) });
+      const lift = (i) => A.grow({ t: i, lv: E.up(s.own[i].lv), cost: 0, toll: G.toll(s, i, E.up(s.own[i].lv), seat) });
       const val = (id) => { const f = CM_CARD(id).fx; if (f.k === "gain") return f.n; if (f.k === "throw") return f.per * 7; if (f.k === "parity") return -f.n * .2; /* 모두 반반이라 나만 손해가 아님 */ if (f.k === "hold") return me.card ? Math.max(0, (sure[id] || 0) - (sure[me.card] || 0)) : sure[id] || 0;
         if (f.k === "go") return A.landing(B.at[f.to]) + (B.at[f.to] <= me.pos ? A.pay : 0); if (f.k === "olympicTour") { const t = s.oly.length ? s.oly[0].t : B.at.olympics; return A.landing(t) + (t <= me.pos ? A.pay : 0); }
         const a = G.chanceFx[f.k].aim(s, seat); if (!a.tiles.length) return 0; if (f.k === "landmark") return A.landing(a.tiles[0]) + (a.tiles[0] <= me.pos ? A.pay : 0); if (f.k === "party") return a.tiles.reduce((v, k) => v + G.chanceFx.party.amount(s, k, f), 0); if (f.k === "rise") return Math.max(...a.tiles.map(lift)); if (f.k === "boost") return Math.max(...a.tiles.map((i) => G.due(s, i))) * -f.off * .4; if (f.k === "rob") return Math.max(...a.tiles.map((k) => G.chanceFx.rob.amount(s, k, f))); return f.k === "olympicHost" ? Math.max(...a.tiles.map(A.hostGain)) : hit[f.k] || 0; };
@@ -216,7 +224,7 @@
     if (q.k === "parity") return { k: "parity", pick: rnd() < .5 ? 0 : 1 };
     if (q.k === "keep") { const r = (id) => (CARD.indexOf(id) + 1 || 9); return { k: "keep", swap: r(q.card) < r(q.have) }; }
     if (q.k === "target" && q.pick === "player") return top(G.chanceMoves(s), (m) => s.players[m.t].cash)[1];
-    if (q.k === "target" && q.card === "free-build") return top(G.chanceMoves(s), (m) => A.grow({ t: m.t, lv: s.own[m.t].lv + 1, cost: 0, toll: G.toll(s, m.t, s.own[m.t].lv + 1, seat) }))[1];
+    if (q.k === "target" && q.card === "free-build") return top(G.chanceMoves(s), (m) => A.grow({ t: m.t, lv: E.up(s.own[m.t].lv), cost: 0, toll: G.toll(s, m.t, E.up(s.own[m.t].lv), seat) }))[1];
     if (q.k === "target") { // 통행료가 크고 주인이 이기는 데 필요한 도시부터
       const area = (t) => (q.pick === "group" ? q.tiles.filter((i) => G.place(i).group === G.place(t).group) : [t]), late = q.card !== "earthquake" && q.card !== "alien-invasion"; // 통행료를 줄이거나 빼앗는 카드는 이미 줄어든 도시의 값을 낮게 봄
       const hurt = (m) => area(m.t).reduce((a, i) => a + (late ? G.due(s, i) : G.toll(s, i)) * (1 + (L.smart ? A.goals(s, s.own[i].o) / W.hurt : 0)), 0) - (m.mine == null ? 0 : G.due(s, m.mine)) + (q.card === "forced-takeover" ? A.takeOver(m.t, G.due(s, m.t)) : q.card === "land-grab" ? A.takeOver(m.t, 0) : 0); return top(G.chanceMoves(s), hurt)[1];

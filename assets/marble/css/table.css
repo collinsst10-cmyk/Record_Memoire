@@ -7,7 +7,7 @@ body.is-play #board { background: none; }
 .hp__m { font-size: 1.62em; } .hp:has(.hp__g:not([hidden])) .hp__p { height: 5.6em; padding-bottom: .8em; }
 /* 차례 이름표: 돈더미를 가리지 않게 현황판 안쪽 끝에 걸침 */
 .hp .hp__s, .hp.is-near .hp__s { top: calc(100% - .6em) !important; bottom: auto !important; z-index: 3; } .is-l .hp__s { left: auto; right: .9em; flex-direction: row-reverse; } .is-r .hp__s { right: auto; left: .9em; flex-direction: row; }
-.hp--bl .hp__v, .hp--br .hp__v { bottom: 5.9em; }
+.hp--bl .hp__v, .hp--br .hp__v { bottom: 6.8em; }
 .hp--bl .hp__u, .hp--br .hp__u { bottom: calc(5.3em / 1.75 + .25em); }
 
 /* 진행 글: 왼쪽 위 현황판과 게임판 사이(오른쪽 아래는 돈더미 자리) */

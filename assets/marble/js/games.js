@@ -14,7 +14,9 @@
     punch: { name: "펀치 기계", how: "힘이 가장 찼을 때 눌러요!", max: 100, score: (v) => v, fmt: (v) => (v ? `${Math.round(v * 9.99)}점` : "못 침"), bot: (rnd) => (rnd() < .15 ? r1(3 + rnd() * 20) : Math.max(1, r1(100 - Math.abs(norm(rnd)) * 18))) },
   };
   const has = (id) => Object.prototype.hasOwnProperty.call(GAMES, id), clean = (id, v) => (Number.isFinite(+v) && v != null ? Math.max(0, Math.min(GAMES[id].max, r1(+v))) : 0);
-  const X = { GAMES, has, clean, tiles, fly };
+  // 성공 폭이 w 만큼 넓어짐(교실놀이부 · 에그박사): 가장 좋은 값에서 어긋난 만큼을 줄임. 실패(0)는 그대로
+  const ease = (id, v, w) => (!v || !w ? v : id === "duel" ? Math.max(1, Math.round(v / (1 + w))) : r1(GAMES[id].max - (GAMES[id].max - v) / (1 + w)));
+  const X = { ease, GAMES, has, clean, tiles, fly };
   if (typeof module === "object" && module.exports) module.exports = X;
   (root.CM = root.CM || {}).games = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

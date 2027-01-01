@@ -59,10 +59,10 @@
     const at0 = gain ? then(s, i, view, Math.max(0, lvNow)) : s, why = G.cutsOn(at0, i).length || G.effects(at0, i).some((x) => x.k !== "mono") ? CM.crewUI.tolls(at0, i) : ""; // 독점뿐이면 이름 아래 표시로 충분
     let rows = "";
     if (city) {
-      rows = `<div class="bs">${E.levels.map((n, lv) => {
-        const r = make && q && q.lv.find((x) => x.lv === lv), cur = lv === lvNow, done = lv < lvNow, late = G.lapOf(s, view) < E.unlockLap[lv], lock = !cur && !done && !r && (make || mode === "acquire") && (late || !G.ready(lvNow, lv)), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid;
+      rows = `<div class="bs" style="--n:${E.steps().length}">${E.steps().map((lv) => { const n = E.step("levels")[lv];
+        const r = make && q && q.lv.find((x) => x.lv === lv), cur = lv === lvNow, done = lv < lvNow, late = G.lapOf(s, view) < E.step("unlockLap")[lv], lock = !cur && !done && !r && (make || mode === "acquire") && (late || !G.ready(lvNow, lv)), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid;
         const c = r || (cur || done ? null : make || mode === "acquire" ? G.quote(s, view, i, lvNow, lv) : { cost: G.invested(i, lv) - (o ? G.invested(i, lvNow) : 0) }), t = seen(lv);
-        const tag = cur ? `<em class="bs__k">지금</em>` : lock ? `<em class="bs__k">${LOCK}${G.ready(lvNow, lv) ? E.unlockLap[lv] + "바퀴" : "그랜드 먼저"}</em>` : aid ? `<em class="bs__k is-aid">지원 ${M(aid.amt)}</em>` : dim ? `<em class="bs__k is-no">${M(r.cost - me.cash)} 부족</em>` : "";
+        const tag = cur ? `<em class="bs__k">지금</em>` : lock ? `<em class="bs__k">${LOCK}${G.ready(lvNow, lv) ? E.step("unlockLap")[lv] + "바퀴" : E.step("levels")[E.step("landmarkAfter")].split(" ")[0] + " 먼저"}</em>` : aid ? `<em class="bs__k is-aid">지원 ${M(aid.amt)}</em>` : dim ? `<em class="bs__k is-no">${M(r.cost - me.cash)} 부족</em>` : "";
         const inner = `${tag}<span class="bs__p" data-lv="${lv}"><img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, own && !gain ? o.o : view)}" alt=""></span><b class="bs__n">${esc(n)}</b><span class="bs__c${c && c.off ? " is-off" : ""}">${c ? `${o ? "+" : ""}${M(c.cost)}` : ""}</span><span class="bs__t"><small>통행료</small>${M(t)}</span>`;
         return r ? `<label class="bs__i${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" aria-label="${esc(n)}" data-cost="${r.cost}" data-toll="${t}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="bs__i${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
       }).join("")}</div>`;
@@ -96,7 +96,7 @@
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
     start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 도착하면 ${s.opt && s.opt.team && E.team.share ? "우리 팀" : "내"} 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
-    library: "도착하면 책 한 권이 나와요. 만화책은 한 번 더, 경제책은 다음 땅 반값, 과학책은 다음 건물 반값, 수학책은 다음에 받는 통행료 2배, 위인전은 다음에 낼 통행료 면제예요. 가지고 있다가 저절로 한 번 쓰여요.",
+    library: "도착하면 책 한 권을 읽고 능력치가 올라요. 경기가 끝날 때까지 남고, 같은 책을 또 읽으면 더 올라요. 현황판을 누르면 지금 능력치를 볼 수 있어요.",
     gym: () => `${E.gym.seconds}초 동안 버튼을 빨리 눌러 운동 성공량을 정하고, 주사위 두 개를 던져 나온 합만큼 곱해 돈을 받아요. ${E.gym.steps.slice(1).map(([n, v]) => `${n}번이면 ${M(v)}`).join(", ")}이에요.`,
     bus: `다음 차례에 버스를 타고 원하는 칸 어디든 가요. 요금은 한 칸에 ${M(E.bus.per)}이고, 출발점을 지나면 월급도 받아요.`,
     market: `둘 중 하나를 골라요. 통발은 아무 칸에나 몰래 놓고, 상대가 멈추면 ${M(E.fish.trap)}을 받아요. 갈매기는 상대 한 명을 따라다니며 차례마다 ${E.fish.gull.map((v) => M(v)).join(", ")}을 물어 오고 떠나요. 다른 사람과 같은 칸에 서면 갈매기가 그 사람에게 옮겨 가요.`,

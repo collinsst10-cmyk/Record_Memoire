@@ -24,6 +24,10 @@
     unlockLap: [1, 1, 1, 2, 3],        // [확정 2026-12-26] 시작부터 부티크 호텔까지, 한 바퀴 뒤 그랜드 호텔, 두 바퀴 뒤 랜드마크. 단계마다 풀리는 바퀴차(사람마다 따로 · 시작 = 1바퀴차) · 아래 단계를 건너뛰어도 됨 · 올릴 때는 차액만
 
     landmarkAfter: 3,                  // [확정 2026-12-27] 「랜드마크 바로 안되게」 「그랜드호텔 짓고 나서」 「그 다음 기회 있을때」: 이 단계가 이미 서 있는 도시만 랜드마크로. 없으면 예전처럼 건너뛰어 지음
+    // 맵마다 다른 건물 단계(없는 맵 · 없는 항목은 위아래의 공통 숫자). 읽을 때는 꼭 아래의 step(이름) 으로, 이름은 이 한 곳에서만 고칠 것
+    //   용원 「에어비앤비, 호텔은 안어울리니깐 다른 컨셉으로」 → 「1호점 2호점 3호점까지 하고 세계여행 같은 레이아웃으로 하자」 2027-01-01(그 전 2호점까지). 이름만 다르고 건설비 · 통행료 · 풀리는 바퀴는 모두 공통 숫자
+    //   한 단계를 비우는 맵은 hole 에 그 단계를, 1:1 의 통행료 배율은 tollPair 에
+    stages: { yongwon: { levels: ["빈 가게", "1호점", "2호점", "3호점", "랜드마크"], levelsEn: ["LAND", "FIRST SHOP", "SECOND SHOP", "THIRD SHOP", "LANDMARK"] } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -55,20 +59,41 @@
     hot: { count: 3, every: 5, rate: 2, repeat: true },   // [확정] 인기 여행지(hot.js): 도시 수 · 다시 뽑는 라운드 간격([초기값]) · 배율 · repeat 직전 도시도 다시 뽑힐 수 있음
     // 용원 맵만(maps.js) [구성 확정 2026-12-31 · 숫자는 초기값]: 네 라운드마다 밀물 · 썰물이 바뀌고 그때의 네 색 통행료가 오름. sea 밀물(바다 쪽) · land 썰물(뭍 쪽)
     tide: { every: 4, rate: 2, sea: ["a1", "b1", "c2", "d2"], land: ["a2", "b2", "c1", "d1"] },
-    // 용원 맵 동부도서관(사용자 2026-12-31 「책이 랜덤으로 나오는데, 그게 특정한 능력치로 하자」): 책마다 정해진 능력, 한 번 쓰면 사라짐. comic 한 번 더 · econ 다음 땅 · sci 다음 건설 · math 다음에 받는 통행료 · hero 다음에 낼 통행료
-    books: { comic: 1, econ: .5, sci: .5, math: 2, hero: 0 },
+    // 용원 맵 동부도서관(사용자 2027-01-01 「능력치라했잖아」 「주사위 성공률 +3퍼 이런식으로」 「할인율 5퍼 이런식으로 능력치가 느는거야」): 읽을 때마다 이만큼 늘고 경기 끝까지 남음, 같은 책도 쌓임.
+    //   사용자 「능력치 종류는 다양하게 해야할듯」 「두 권 중 하나 고르게 하자」 2027-01-01: 서로 다른 책 두 권이 나오고 하나를 고름. 경기 끝까지 쌓임. 숫자는 제안값
+    //   bookUp 능력치마다 한 권에 오르는 값(글은 town.js 의 UP): aim 노린 숫자 · more 한 번 더 굴릴 확률 · land 가게 살 때 · build 건축비 · take 받는 통행료 · give 내는 통행료 · salary 월급 · deal 인수 비용 · sold 내 가게가 인수될 때 받는 돈(은행이 더 줌)
+    //     play 미니게임 · claw 인형뽑기 성공 폭 · gym 헬스 404 상금 · mark 내 랜드마크의 통행료(take 와 퍼센트끼리 더함) · gold 황금 캡슐 확률 · ward 빌런 캡슐을 막을 확률. bookMax 한 능력치가 오르는 번수(Claude 값)
+    //   books = { 아이디: [제목, 올려 주는 능력치, 표지 색, 표지 그림(있으면)] }. 책을 바꾸거나 늘릴 때 여기만 고치면 됨(여러 책이 같은 능력치여도 됨). 아이디는 경기 상태에 남으니 그대로 둘 것. 제목은 사용자 확인 전
+    bookUp: { aim: .03, more: .03, land: .05, build: .05, take: .05, give: .05, salary: .05, deal: .05, sold: .05, play: .05, claw: .05, gym: .1, mark: .1, gold: .03, ward: .1 }, bookMax: 5,
+    books: {
+      jsj: ["정승제의 수학 대모험", "aim", "#2f7fd0"],
+      timecat: ["시간 고양이", "more", "#6a4bb5"],
+      nolja: ["놓지 마 과학!", "land", "#2f8f57"],
+      hanja: ["마법천자문", "build", "#d2483c"],
+      kkam: ["고양이 해결사 깜냥", "take", "#d98a1e"],
+      avengers: ["변호사 어벤저스", "give", "#2c4f9e"],
+      ttong: ["똥볶이 할멈", "salary", "#c8562f"],
+      detect: ["우리들의 수사를 시작하겠습니다", "deal", "#3c4a5e"],
+      wanini: ["푸른 사자 와니니", "sold", "#1f7f95"],
+      egg: ["에그박사", "play", "#4f9a3a"],
+      heun: ["흔한남매", "claw", "#d9607f"],
+      myth: ["처음 읽는 그리스 로마 신화", "gym", "#b0892c"],
+      history: ["설민석의 한국사 대모험", "mark", "#8a4a2b"],
+      dokkaebi: ["신기한 맛 도깨비 식당", "gold", "#8e3f9c"],
+      night: ["긴긴밤", "ward", "#1e2f5c"],
+    },
     // 용원 맵 헬스 404(사용자 2026-12-31 「404 헬스장은 빨리 연타하게 하고」 「횟수에 따라 운동 성공량을 정하고, 거기에 주사위를 던져서 돈을 얻게 하자」): seconds 초 동안 누른 횟수 → [횟수, 성공량], 받는 돈 = 성공량 × 주사위 합
     gym: { seconds: 5, steps: [[0, 20], [15, 50], [25, 80], [35, 120]], max: 99 }, // 「지금은 금액이 너무 작다」 2026-12-31 (그 전 5 · 10 · 20 · 30)
-    // 용원어시장(「두개를 고르게 하자. 4,5번」 2026-12-31): trap 통발에 걸린 사람이 주는 돈 · gull 갈매기가 차례마다 물어 오는 돈(다 쓰면 사라짐, 「통발 750만원」 「100에서 150으로 증가하고 없어지는걸로」). 갈매기는 거의 확실히 받으므로 모두 더해 통발의 절반(「같으면 되나 근데」)
-    fish: { trap: 750, gull: [100, 125, 150] },
+    // 용원어시장(「두개를 고르게 하자. 4,5번」 2026-12-31): trap 통발에 걸린 사람이 주는 돈 · gull 갈매기가 차례마다 물어 오는 돈(다 쓰면 사라짐, 「통발 750만원」 「100에서 150으로 증가하고 없어지는걸로」). 갈매기는 거의 확실히 받으므로 모두 더해 통발의 절반(「같으면 되나 근데」). 모두 짝수 = 100원 단위로(125 는 6,250원이라 130)
+    fish: { trap: 750, gull: [100, 130, 150] },
     // 버스 정류장(「그냥 비행기처럼 버스타자」 「거리 요금 넣자」): per 한 칸의 요금
     bus: { per: 20 },
     // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값 · steps [가운데에서 어긋난 정도(0~100)까지, 상금] · sweep 집게가 한쪽 끝에서 다른 끝까지 가는 시간(ms)
     claw: { cost: 200, steps: [[5, 1500], [15, 600], [30, 300]], sweep: 700 },
-    // 문방구 뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(사용자 2027-01-01 「5라운드 동안은 너무 긴 시간 아니가?」) · gold 황금 캡슐 · dark 검은 캡슐(센 빌런) · odds 뽑힐 무게(없으면 10)
+    // 캡슐뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(사용자 2027-01-01 「5라운드 동안은 너무 긴 시간 아니가?」) · gold 황금 캡슐 · dark 검은 캡슐(센 빌런) · odds 뽑힐 무게(없으면 10)
     //   take 탄지로 인수 값의 몫 · push 이노스케가 미는 칸 · hand 미츠리에게 끌려온 사람이 내는 통행료의 몫 · dash 렌고쿠가 지나친 가게 통행료에서 받는 몫과 모두 더한 최대 · toxin 시노부 통행료 배수
     //   빌런: leech 규타로 차례마다 잃는 현금의 몫 · 적어도 · 몇 차례 · rain 한텐구 [분신 하나가 받는 돈, 분신 수]
-    items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],
+    items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],
       gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5 }, max: 2, full: 300, rounds: 3,
       take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [60, 4] },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
@@ -117,11 +142,29 @@
     // 만렙(Lv.4)에 얻는 능력 「만렙 찍으면 새로운 능력 다 하나씩 주자」 2026-12-31 [초기값]: extend 월급날 내 도시 하나가 공짜로 한 단계(무작위, 「대신 랜드마크로 올라가진 않아」) | interest 월급날 현금의 이자(interestMax 상한) | fund 한 번 더 굴릴 때마다 받는 돈
     //   bull 노린 숫자가 나오면 받는 돈 | markup 상대가 내 도시를 인수할 때 더 내는 비율(「협상가 만렙능력은 너무 사기」 로 인수 불가에서 바꿈) | free 통행료 전액 면제 확률 | invite 차례를 시작할 때 마카오로 갈지 물어보는 확률(「일정확률로 마카오로 가는거지. 대신 선택하는거야」 「30프로면 너무 자주」, 15%는 「거의 발현이 안됨」 2026-12-31 → 만렙이 된 다음 차례에 꼭 한 번 + 그 뒤 20%, vision 도 같음) | vision 차례를 시작할 때 찬스 칸으로 갈지 물어보는 확률(「점술가도 돈 주는거 말고 일정확률로 찬스칸에 가는걸로 하자」)
     top: { extend: 1, interest: .1, fund: 150, bull: 100, markup: .3, free: .2, invite: .2, vision: .2 }, interestMax: 300,
+    // 용원의 동아리(characters.js 의 CLUBS): 세계 여행 직업의 능력을 쓰지 않음(사용자 2027-01-01 「기존 컨셉 유지하려고 하지말고 이 맵에 맞게 정하자」). 이 묶음이 없는 예전 경기는 예전 직업 그대로
+    //   grow 레벨마다의 값: architect 로봇코딩부 건축비 할인(랜드마크까지) | investor 에코드림부 쓴 캡슐이 돌아올 확률 | traveler 음악줄넘기부 한 번 더 굴릴 확률 | strategist 창의수학부 노린 숫자(%p) | lawyer 용원방송부 차례가 시작될 때 내 가게를 홍보할 확률(홍보 중에는 쉼)
+    //     negotiator 학생자치회 나오는 안건 수 | gambler 교실놀이부 미니게임 · 인형뽑기 성공 폭 | fortuneteller 마술공연부 캡슐 속이 보일 확률
+    //   top 만렙: even 벼룩시장 차액 없음 | double 헬스 404 상금 배수 | both 도서관의 두 권을 모두 읽음 | spots 한꺼번에 홍보하는 가게 수 | optout 안건에서 빠지기를 고를 수 있음(「만렙에서는 선택하자 빠질지 선택할지」) | steal 미니게임에서 이기면 상대 캡슐 하나 | trick 한 바퀴에 한 번 캡슐 바꿔치기. robot 용원초를 지나면 내 가게 하나를 골라 공사(「한단계 올려주는거 하자 대신 시간이 걸리게 2호점 가는건 2개 라운드, 랜드마크는 3개 라운드」. 도착 칸 옮기기는 「너무 사긴데」로 뺌)
+    //   dig 새 단계마다 공사 라운드(1호점 1 · 3호점 2는 Claude 값)
+    //   ad 홍보하는 가게의 통행료 배수와 라운드(한 바퀴 어림) · agenda 안건 목록 · fund 꼴찌에게 모아 주는 돈(한 사람). 능력의 방향 말고 크기는 모두 Claude 값
+    clubs: {
+      grow: { architect: [.2, .25, .3, .35], investor: [.2, .25, .3, .35], traveler: [.1, .13, .16, .2], strategist: [.03, .06, .08, .1], negotiator: [3, 3, 4, 5], lawyer: [.25, .3, .35, .4], gambler: [.15, .2, .25, .3], fortuneteller: [.5, .7, .85, 1] },
+      top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2, rounds: 5 }, dig: { 1: 1, 2: 2, 3: 2, 4: 3 }, agenda: ["half", "twofold", "nobuild", "nocap", "gift", "fund"], fund: 150,
+    },
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, HALF: 30, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음. 30분은 사용자 2026-12-28 「30분 짜리 게임도 추가하자」
     mode: "STANDARD",
     players: { min: 2, max: 4 },
   };
+  // 지금 맵의 건물 단계(maps.js 가 on 으로 알려 줌). 배열을 바꾸지 않고 골라 읽으므로 규칙 버전(pack.js)과 섞이지 않음
+  let map = "world"; const own = (k) => { const S = (X.stages || {})[map]; return S && S[k]; };
+  X.on = (id) => { map = id; };
+  X.map = () => map;
+  X.step = (k) => (own(k) != null ? own(k) : X[k]);
+  X.up = (lv) => (lv + 1 === own("hole") ? lv + 2 : lv + 1);                            // 한 단계 위
+  X.down = (lv) => (lv === own("hole") || lv - 1 === own("hole") ? lv - 2 : lv - 1);    // 한 단계 아래
+  X.steps = () => X.step("levels").map((_, i) => i).filter((i) => !i || i !== own("hole")); // 지금 맵에 있는 단계들
   if (typeof module === "object" && module.exports) module.exports = X;
   (root.CM = root.CM || {}).economy = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
