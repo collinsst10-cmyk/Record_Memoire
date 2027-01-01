@@ -12,7 +12,7 @@
 <link rel="icon" href="../img/brand/favicon.svg">
 <link rel="stylesheet" href="../css/fonts.css">
 <link rel="stylesheet" href="css/tokens.css?v=1"><!-- 판 · 단추 · 창의 공통 재질 값 -->
-<link rel="stylesheet" href="css/marble.css?v=20261231-v911">
+<link rel="stylesheet" href="css/marble.css?v=20270101-v973">
 <link rel="preload" as="image" href="board/title.webp" media="(min-aspect-ratio: 8/5)"><link rel="preload" as="image" href="board/title-tall.webp" media="(max-aspect-ratio: 8/5)"><!-- 대표 그림부터 받음 -->
 </head>
 <body>
@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="css/sound.css?v=1">
 <link rel="stylesheet" href="css/holdings.css?v=4"><!-- 가진 부동산 카드 -->
 <link rel="stylesheet" href="css/crew.css?v=24">
-<link rel="stylesheet" href="css/team.css?v=20270101-v952"><!-- 2대2 팀전 -->
+<link rel="stylesheet" href="css/team.css?v=20270101-v973"><!-- 2대2 팀전 -->
 <link rel="stylesheet" href="css/feel.css?v=34"><!-- 손맛 층: 단추 누르는 느낌 · 창 전환 · 효과(js/feel.js) -->
 <link rel="stylesheet" href="css/voice.css?v=5">
 <link rel="stylesheet" href="css/lobby.css?v=4"><!-- 대기실 · 경기 기록 -->
@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="css/clean.css?v=5"><!-- 라운드 · 설정 -->
 <link rel="stylesheet" href="css/plate.css?v=9"><!-- 플레이어 현황판(js/hud.js): 맨 마지막에 읽힘 -->
 <link rel="stylesheet" href="css/victory.css?v=11"><!-- 승리 화면: 시상대 + 순위표 -->
-<link rel="stylesheet" href="css/stage.css?v=10"><!-- 구름 전환 · 큰 순간 · 첫 로딩(js/stage.js) -->
+<link rel="stylesheet" href="css/stage.css?v=20270101-v973"><!-- 구름 전환 · 큰 순간 · 첫 로딩(js/stage.js) -->
 <link rel="stylesheet" href="css/slam.css?v=10"><!-- 미니어처가 판에 쾅 떨어지는 장면(js/slam.js) -->
 <link rel="stylesheet" href="css/moment.css?v=1"><!-- 컬러 독점 · 파산 · 승리 등장(js/moment.js) -->
 <link rel="stylesheet" href="css/text.css?v=16"><!-- 글자 크기 · 칸 넘침: 맨 마지막에 읽힘 -->
@@ -50,18 +50,19 @@
 <link rel="stylesheet" href="css/news.css?v=1"><!-- 업데이트 소식(js/news.js) -->
 <link rel="stylesheet" href="css/enamel.css?v=6"><!-- 황동과 에나멜 마감 -->
 <link rel="stylesheet" href="css/cut.css?v=3"><!-- 짧은 컷신(js/cut.js) · 추격전 1등 표시: enamel.css 뒤에 -->
-<link rel="stylesheet" href="css/menu.css?v=20270101-v951"><!-- 사이드 메뉴 · 손잡이(js/menu.js) -->
+<link rel="stylesheet" href="css/menu.css?v=20270101-v973"><!-- 사이드 메뉴 · 손잡이(js/menu.js) -->
 <link rel="stylesheet" href="css/fx.css?v=1"><!-- 새 효과 그림: 주사위 숫자 · 색종이 · 관광지를 산 순간 -->
 <link rel="stylesheet" href="css/match.css?v=2"><!-- 승리 직전(js/alert.js): enamel.css 뒤에 -->
 <link rel="stylesheet" href="css/fit.css?v=3"><!-- 누르는 자리 44 · 글자 11 이상 · 낮은 화면: 맨 마지막에 읽힘 -->
 <link rel="stylesheet" href="css/ease.css?v=1"><!-- 남은 시간 · 진행 글 · 지난 일 · 게임 방법 · PC 글자: 맨 마지막에 읽힘 -->
-<link rel="stylesheet" href="css/table.css?v=2"><!-- 게임판 받침 · 쌓인 돈과 땅 카드(js/piles.js) · 작은 현황판: 맨 마지막에 읽힘 -->
+<link rel="stylesheet" href="css/table.css?v=20270101-v973"><!-- 게임판 받침 · 쌓인 돈과 땅 카드(js/piles.js) · 작은 현황판: 맨 마지막에 읽힘 -->
 <link rel="stylesheet" href="css/talk.css?v=2"><!-- 말풍선(js/talk.js) -->
 <canvas id="board" aria-label="CREW MARBLE 게임판"></canvas>
 <div id="hud" hidden>
+  <div id="sea"></div><!-- 판에 붙어 있는 조각(팀 총자산): js/stage.js 가 판과 똑같이 옮기고 키움 -->
   <div id="plates"></div>
   <div id="mid" aria-live="polite"></div>
-  <div id="top"><span id="round"></span><button class="ib" id="gear" aria-label="메뉴"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 13.500h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.200" cy="13.500" r="1.300" fill="currentColor"/></svg></button><span class="vcd-at" data-vdock></span></div>
+  <div id="top"><span id="round"></span><button class="ib" id="gear" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.05 4.96L10.17 2.47L13.83 2.47L13.95 4.96L15.60 5.65L17.44 3.97L20.03 6.56L18.35 8.40L19.04 10.05L21.53 10.17L21.53 13.83L19.04 13.95L18.35 15.60L20.03 17.44L17.44 20.03L15.60 18.35L13.95 19.04L13.83 21.53L10.17 21.53L10.05 19.04L8.40 18.35L6.56 20.03L3.97 17.44L5.65 15.60L4.96 13.95L2.47 13.83L2.47 10.17L4.96 10.05L5.65 8.40L3.97 6.56L6.56 3.97L8.40 5.65ZM12 8.7a3.3 3.3 0 1 0 0 6.6a3.3 3.3 0 1 0 0-6.6Z" fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg></button><span class="vcd-at" data-vdock></span></div>
   <div id="log" aria-live="polite"></div>
   <div id="bar" hidden></div>
 </div>
@@ -101,7 +102,7 @@
 <script src="js/sound-ui.js?v=7"></script>
 <script src="js/cards.js?v=20270101-v950"></script>
 <script src="js/crew-ui.js?v=20270101-v950"></script>
-<script src="js/team-ui.js?v=20270101-v952"></script>
+<script src="js/team-ui.js?v=20270101-v973"></script>
 <script src="js/rules-ui.js?v=20261231-v930"></script>
 <script src="js/hud.js?v=20270101-v950"></script>
 <script src="js/piles.js?v=2"></script>
@@ -110,14 +111,14 @@
 <script src="js/voice.js?v=6"></script>
 <script src="js/lobby.js?v=20270101-v950"></script>
 <script src="js/draw.js?v=5"></script>
-<script src="js/menu.js?v=2"></script>
+<script src="js/menu.js?v=20270101-v973"></script>
 <script src="js/records.js?v=3"></script>
 <script src="js/buy.js?v=20261229-v870b"></script>
 <script src="js/macau-fx.js?v=2"></script>
 <script src="js/macau.js?v=20261231-v934"></script>
 <script src="js/stall.js?v=20270101-v950"></script>
 <script src="js/town.js?v=20270101-v950"></script>
-<script src="js/stage.js?v=20"></script>
+<script src="js/stage.js?v=20270101-v973"></script>
 <script src="js/slam.js?v=6"></script>
 <script src="js/moment.js?v=2"></script>
 <script src="js/cut.js?v=8"></script>
@@ -129,7 +130,7 @@
 <script src="js/wage.js?v=4"></script>
 <script src="js/comshow.js?v=20261231-v936"></script>
 <script src="js/live.js?v=20270101-v950"></script>
-<script src="js/news.js?v=20270101-v951"></script>
+<script src="js/news.js?v=20270101-v973"></script>
 <script src="js/guide.js?v=20270101-v950"></script>
 <script src="js/app.js?v=20270101-v950"></script>
 <script src="js/feel.js?v=11"></script>
