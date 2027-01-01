@@ -71,12 +71,12 @@
     const boom = (c, t, list) => { c.save(); c.globalCompositeOperation = "lighter"; list.forEach(([x, y, d, i, z]) => { const v = at(t, d, 950); if (v <= 0 || v >= 1) return; const [px, py] = on(x, y); fx(c, "light", i, px, py + v * v * PH * .06, PH * z * (.15 + .9 * out(v) ** 1.3), { a: Math.min(1, (1 - v) * 2) }); }); c.restore(); };
     const scenes = {
       hot() { // 불 밝힌 축제 거리에 인기 여행지 세 곳이 차례로 쿵쿵쿵
-        const n = im.minis.length, x0 = tall ? W * .02 : W * .43, w = (W - x0 - (tall ? W * .02 : pad[1] * .5 + W * .015)) / n, z = Math.min(w * 1.42, DZ), tags = o.cards.map((v) => tag(v.name, w)), y = (i) => PH * (i % 2 ? .73 : .66);
+        const n = im.minis.length, x0 = tall ? W * .02 : W * .43, w = (W - x0 - (tall ? W * .02 : pad[1] * .5 + W * .015)) / n, z = Math.min(w * 1.42, DZ), tags = o.cards.map((v) => tag(v.name, w)), y = (i) => PH * (i % 2 ? .69 : .63);
         return (c, t) => {
           boom(c, t, [[1040, 100, 700, 6, .62], [1330, 120, 900, 3, .6], [820, 170, 1150, 6, .5], [1480, 200, 1350, 3, .55]]);
           c.save(); c.globalCompositeOperation = "lighter"; const h = out(at(t, 300, 600)), f = .85 + .15 * Math.sin(t / 70) * Math.sin(t / 113), gx = tall ? W * .5 : W * .73, gr = tall ? W * .6 : W * .36, g = c.createRadialGradient(gx, PH * 1.05, 0, gx, PH * 1.05, gr); g.addColorStop(0, "#ff7a1a"); g.addColorStop(.5, "#c23c0a60"); g.addColorStop(1, "#ff7a1a00"); c.globalAlpha = .46 * h * f; c.fillStyle = g; c.fillRect(gx - gr, 0, gr * 2, PH); c.restore();
           [0, 2, 1].filter((i) => i < n).forEach((i) => { const x = x0 + (i + .5) * w; drop(c, im.minis[i], x, y(i), z, t, HIT.hot[i]); });
-          tags.forEach((g2, i) => { const u = at(t, HIT.hot[i] + 90, 220); if (u > 0) { c.globalAlpha = lim(u * 2); put(c, g2, x0 + (i + .5) * w - g2.w / 2, Math.min(PH - g2.h - 5, y(i) + z * .215) + (1 - back(u)) * 14); c.globalAlpha = 1; } });
+          tags.forEach((g2, i) => { const u = at(t, HIT.hot[i] + 90, 220); if (u > 0) { c.globalAlpha = lim(u * 2); put(c, g2, x0 + (i + .5) * w - g2.w / 2, Math.min(PH * .95 - g2.h, y(i) + z * .215) + (1 - back(u)) * 14); c.globalAlpha = 1; } });
           c.save(); c.globalCompositeOperation = "lighter"; spark(c, 46, "#ffc46b", (i) => { const life = 700 + rnd(i) * 700, v = ((t - 420 + rnd(i + 50) * life) % life) / life; if (t < 420 + rnd(i + 9) * 300) return null; return [(tall ? 0 : W * .38) + rnd(i + 20) * W * .64 + Math.sin(v * 5 + i) * 7, PH * (1.02 - v * (.45 + rnd(i + 3) * .5)), (1 - v) * PH * (.004 + rnd(i + 7) * .009), (1 - v) * 1.3]; }); c.restore();
         };
       },
@@ -107,8 +107,8 @@
       },
     };
     const play = scenes[kind]();
-    return function draw(c, t, shut = 0) {
-      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); const open = back(at(t, 0, 260), .9) * (1 - out(shut)), al = at(t, 0, 180) * (1 - shut), h = B * open / 2; if (al <= 0) return; c.globalAlpha = al * .62; c.fillStyle = "#050f22"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; if (h < 1) return;
+    return function draw(c, t, shut = 0) { // 닫힐 때는 높이를 줄이지 않고 옅어지기만 함: 줄이면 아래 이름이 잘려 보임(사용자 2027-01-01 「짤리잖아」)
+      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); if (c.canvas.style) c.canvas.style.opacity = 1 - shut; const open = back(at(t, 0, 260), .9) , al = at(t, 0, 180) * (1 - shut), h = B * open / 2; if (al <= 0) return; c.globalAlpha = al * .62; c.fillStyle = "#050f22"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; if (h < 1) return;
       const z = { hot: 0, oly: 0, chase: HIT.chase[2] }[kind], q = z ? at(t, z, 240) : 1, sh = q > 0 && q < 1 ? Math.sin(q * Math.PI * 5) * (1 - q) * 5 : 0, cy = top + B / 2;
       c.save(); c.beginPath(); c.rect(0, cy - h, W, h * 2); c.clip(); c.translate(0, top + sh); put(c, band, 0, 0); play(c, t); text(c, t); c.restore();
       c.save(); c.globalCompositeOperation = "lighter"; [cy - h, cy + h].forEach((y) => { const g = c.createLinearGradient(0, y - 14, 0, y + 14); g.addColorStop(0, warm + "00"); g.addColorStop(.5, warm + "88"); g.addColorStop(1, warm + "00"); c.fillStyle = g; c.fillRect(0, y - 14, W, 28); }); c.restore(); put(c, rail, 0, cy - h - 2.5); put(c, rail, 0, cy + h - 2.5);
@@ -119,7 +119,7 @@
   async function cut(o) { const say = CM.maps.money; o = { ...o, small: say(o.small || ""), title: o.title.map(say), pills: (o.pills || []).map(say) };
     const D = document, ST = CM.stage; if (D.hidden) return ST.wait(500); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return CM.pop.shout(o.title.join(" "), { sub: [o.small, ...o.pills].map(CM.cards.esc).join(" · "), ms: 1300 });
     const get = (src) => { const m = new Image(); m.src = src; return m.decode().then(() => m, () => null); }, all = (a) => Promise.all((a || []).map(get)), late = new Promise((r) => setTimeout(r, 1200));
-    const [minis, stage, badge, who, hero, foes] = await Promise.race([Promise.all([all((o.cards || []).map((c) => c.src)), get(STAGE[o.kind]), o.badge && get(o.badge), all(o.who), all(o.hero), all((o.foes || []).map((f) => f.src)), CM.fxart && CM.fxart.ready(), D.fonts ? Promise.all([`40px ${SHOW}`, `40px ${FACE}`, `40px ${NAME}`].map((f) => D.fonts.load(f, o.title.join("") + o.small + "현상금×1.5"))).catch(() => {}) : 0]), late.then(() => [])]);
+    const [minis, stage, badge, who, hero, foes] = await Promise.race([Promise.all([all((o.cards || []).map((c) => c.src)), get(o.stage || STAGE[o.kind]), o.badge && get(o.badge), all(o.who), all(o.hero), all((o.foes || []).map((f) => f.src)), CM.fxart && CM.fxart.ready(), D.fonts ? Promise.all([`40px ${SHOW}`, `40px ${FACE}`, `40px ${NAME}`].map((f) => D.fonts.load(f, o.title.join("") + o.small + "현상금×1.5"))).catch(() => {}) : 0]), late.then(() => [])]);
     if (!minis || [...minis, ...who, ...hero, ...foes].includes(null)) return CM.pop.shout(o.title.join(" "), { sub: [o.small, ...o.pills].map(CM.cards.esc).join(" · "), ms: 1300 }); // 그림이 늦으면 글자만
     D.querySelectorAll(".cut").forEach((x) => x.remove()); const el = D.createElement("canvas"), css = getComputedStyle(D.documentElement), px = (n) => parseFloat(css.getPropertyValue(n)) || 0, W = innerWidth, H = innerHeight; let low = false; try { low = localStorage.getItem("cm.gfx") === "low"; } catch (e) { /* 저장소를 못 쓰는 브라우저 */ }
     const k = Math.min(low ? 1.5 : 2, root.devicePixelRatio || 1); el.className = "cut"; el.width = Math.round(W * k); el.height = Math.round(H * k); el.setAttribute("role", "img"); el.setAttribute("aria-label", [o.title.join(" "), o.small, ...o.pills].join(", "));

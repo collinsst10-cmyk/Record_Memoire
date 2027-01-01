@@ -10,11 +10,11 @@ from scipy import ndimage
 SRC, FONT = sys.argv[1:3]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/marble/'); N = 640
 # 아이디: 나갈 곳 · 뒤집기 · 크기 · 옮기기(px) · 간판 [글자, 가운데 x, 아래 y, 다리 길이] · 뒤집은 뒤 바로 읽히게 되돌릴 글자 자리(원본의 네 꼭짓점: 왼위 · 오위 · 오아래 · 왼아래)
 SET = {
-    'yw-school': dict(out='corners', flip=0, k=1, by=(0, 0), sign=['START', 430, 374, 14]),
+    'yw-school': dict(out='corners', fit=1, front=1, sign=['START', 540, 513, 10]),
     # 아래 셋은 2027-01-01 새 그림(사용자 「게임판이랑 안어울리는데 … 새로 만들어올래?」): 받침까지 그려진 2048 원본 png 를 세계 여행 모서리와 같은 받침 자리에 맞춤
-    'yw-library': dict(out='corners', fit=1, sign=['동부도서관', 172, 314, 0]),
-    'yw-bus': dict(out='specials', fit=1, sign=['버스 정류장', 450, 306, 0]),
-    'yw-gym': dict(out='corners', fit=1, sign=['헬스 404', 456, 288, 0]),
+    'yw-library': dict(out='corners', fit=1, sign=['동부도서관', 134, 300, 0]),
+    'yw-bus': dict(out='specials', fit=1, sign=['버스 정류장', 500, 318, 0]),
+    'yw-gym': dict(out='corners', fit=1, sign=['헬스 404', 520, 306, 0]),
 }
 def signs():  # 간판 그림을 4배로
     d = tempfile.mkdtemp(); js = os.path.join(d, 's.cjs')
@@ -33,6 +33,7 @@ def fit(f):  # 받침 가로 92~550 · 맨 아래 578 에 맞춤. 옅은 안개�
     m = al > 128; xs = np.where(m.sum(0) > 12)[0]; bot = np.where(m.sum(1) > 12)[0].max(); k = 458 * S / (xs[-1] - xs[0]); a = Image.fromarray(p)
     rgb = ImageEnhance.Color(ImageEnhance.Brightness(a.convert('RGB')).enhance(1.06)).enhance(1.1); rgb.putalpha(a.getchannel('A')); a = rgb.convert('RGBa').resize((round(a.width * k), round(a.height * k)), Image.LANCZOS).convert('RGBA')
     c = Image.new('RGBA', (N * S, N * S)); c.paste(a, (round(92 * S - xs[0] * k), round(578 * S - bot * k))); return c
+BIG = 1.6  # 간판 크기: 글자 높이를 세계 여행 모서리(올림픽)와 같게. 사용자 2027-01-01 「모서리 있는 애들은 글자가 좀더 커야지」
 S = 4; S4 = signs()
 for id, o in SET.items():
     if o.get('fit'): c = fit(f'{SRC}/{id}.png')
@@ -50,8 +51,9 @@ for id, o in SET.items():
     if c is None:
         k = o['k']; w = round(N * S * k); c = Image.new('RGBA', a.size); cx, cy = 320 * S, 460 * S  # 칸 한가운데(가로 320, 세로 460)를 두고 줄임
         c.alpha_composite(a.resize((w, w), Image.LANCZOS), (max(0, round(cx - cx * k + o['by'][0] * S)), round(cy - cy * k + o['by'][1] * S)), (max(0, -round(cx - cx * k + o['by'][0] * S)), 0))
-    t, x, y, leg = o['sign']; s = S4[id]; s = s.resize((round(s.width * 1.16), round(s.height * 1.16)), Image.LANCZOS) if o.get('fit') else s; W, H = s.size; d = ImageDraw.Draw(c)
-    if o.get('fit'): art = c; c = Image.new('RGBA', art.size); d = ImageDraw.Draw(c)  # 기둥은 그림 뒤에서 받침 뒤쪽 모서리에 꽂힘
-    for dx in (-.28, .28): X = (x + dx * W / S) * S; leg = 322 + abs(X / S - 321) * .56 - y if o.get('fit') else leg; d.rectangle([X - 2.4 * S, (y - 4) * S, X + 2.4 * S, (y + leg) * S], fill=(122, 86, 36, 255)); d.rectangle([X - 2.4 * S, (y - 4) * S, X - .4 * S, (y + leg) * S], fill=(214, 172, 96, 255))
-    if o.get('fit'): c.alpha_composite(art)
+    t, x, y, leg = o['sign']; s = S4[id]; s = s.resize((round(s.width * BIG), round(s.height * BIG)), Image.LANCZOS) if o.get('fit') else s; W, H = s.size; d = ImageDraw.Draw(c)
+    back = o.get('fit') and not o.get('front')
+    if back: art = c; c = Image.new('RGBA', art.size); d = ImageDraw.Draw(c)  # 기둥은 그림 뒤에서 받침 뒤쪽 모서리에 꽂힘
+    for dx in (-.28, .28): X = (x + dx * W / S) * S; leg = 322 + abs(X / S - 321) * .56 - y if back else leg; d.rectangle([X - 2.4 * S, (y - 4) * S, X + 2.4 * S, (y + leg) * S], fill=(122, 86, 36, 255)); d.rectangle([X - 2.4 * S, (y - 4) * S, X - .4 * S, (y + leg) * S], fill=(214, 172, 96, 255))
+    if back: c.alpha_composite(art)
     c.alpha_composite(s, (round(x * S - W / 2), round(y * S - H))); c = c.resize((N, N), Image.LANCZOS); c.save(f'{ROOT}{o["out"]}/{id}/mini.webp', quality=90, method=6); print(id, c.getbbox())

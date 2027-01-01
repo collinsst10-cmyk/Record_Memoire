@@ -339,7 +339,7 @@
   function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.of(D.players[e.p].char); if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${(D.players[e.p].books || []).length ? "" : c.name + " "}할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.off)} 할인받아 ${M(e.amt)}`); }
   async function trend(from, to, first) { // 인기 여행지가 바뀜: 옛 불꽃이 꺼지고 가운데에서 새 도시로 날아감
     const place = CM.maps.info(D.map), town = place.hot !== "HOT CITY"; scene.hotHold(from); note(null, `${place.hot}: ${to.map(pname).join(", ")}`); snd("mono", .4, 1.15); scene.redraw(D); const say = [town ? (first ? "지금 가장 붐비는 가게" : "붐비는 가게가 바뀌었어요") : first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요", `${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배`];
-    if (short()) await shout(place.hot, { sub: to.map((i) => esc(pname(i))).join(" · "), ms: 900 }); else await CM.cut({ kind: "hot", small: say[0], title: ["HOT", town ? "PLACE" : "CITY"], pills: [say[1]], badge: A.hot.emblem, cards: to.map((i) => ({ src: A.mini(G.idOf(i)).src, name: pname(i) })), ms: cutMs("hot"), beats: to.map((_, i) => [CM.cut.HIT.hot[i], () => snd("card", .5, 1 + i * .1)]) });
+    if (short()) await shout(place.hot, { sub: to.map((i) => esc(pname(i))).join(" · "), ms: 900 }); else await CM.cut({ kind: "hot", small: say[0], title: ["HOT", town ? "PLACE" : "CITY"], pills: [say[1]], badge: A.hot.emblem, ...A.hot.town, cards: to.map((i) => ({ src: A.mini(G.idOf(i)).src, name: pname(i) })), ms: cutMs("hot"), beats: to.map((_, i) => [CM.cut.HIT.hot[i], () => snd("card", .5, 1 + i * .1)]) });
     await scene.hot(from, to); // 컷신이 걷히면 주황빛이 세 칸으로 날아가 테두리가 켜짐
   }
   // 물때가 바뀜(용원). 바닥의 X2 와 알림표는 라운드에서 저절로 따라감
@@ -450,7 +450,7 @@
   function onState(s) {
     CM.maps.use(s.map); G.clean(s); // 칸 이름 · 그림을 이 경기의 맵으로(그리기 전에)
     const fresh = !S || S.id !== s.id; if (!fresh && others(s)) return; S = s; A.team(s.opt.team); if (!fresh) return entering ? undefined : pump(); // 구름을 지나는 동안 온 것은 도착한 뒤에
-    CM.cut.warm([A.hot.emblem, ...Object.values(CM.cut.STAGE), ...(s.hot ? s.hot.t.map((i) => A.mini(G.idOf(i)).src) : [])]);
+    CM.cut.warm([A.hot.emblem, ...Object.values(A.hot.town), ...Object.values(CM.cut.STAGE), ...(s.hot ? s.hot.t.map((i) => A.mini(G.idOf(i)).src) : [])]);
     LV.start(net); const g = gen, first = s.log.find((e) => e.k === "begin"), show = DR.reveal(veil(clone(s)), first, (ms) => new Promise((k) => setTimeout(k, ms / (pref.speed * (short() ? 1.8 : 1))))); entering = true; drawn = show ? first.n : 0; // 고르던 카드를 뒤집은 뒤에 구름을 지나 판으로
     Promise.resolve(show).then(() => g === gen && ST.through(() => {
       if (g !== gen) return; home.hidden = true; hud.hidden = false; document.body.classList.add("is-play"); logs = []; logEl.innerHTML = ""; shut();
