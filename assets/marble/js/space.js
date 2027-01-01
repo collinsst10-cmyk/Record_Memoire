@@ -35,6 +35,11 @@
     storm: ["거센 폭풍", "이용료 1.5배", "거센 폭풍을 막는 값까지"], heat: ["뜨거운 열", "이용료 1.5배", "뜨거운 열을 막는 값까지"],
     pull: ["센 중력", "앞뒤 칸에 선 상대를 끌어와요", "센 중력에 끌려왔어요"], ice: ["꽁꽁 얼음", "멈춘 상대는 다음에 주사위 하나만", "꽁꽁 얼음길"], find: ["새 발견", "발견한 사람에게 상금", ""],
   };
+  // 영화 칸(사용자 2027-01-02 「영화요소는 … 게임판에 있으면 좋겠는데」 「이대로 넣기」): 칸 종류마다 「진짜는?」 한 줄. 작품의 제목 · 이름 · 대사는 쓰지 않음. 출처는 기획안.md 12장
+  const REAL = {
+    worm: "이론에는 있지만, 저절로 생긴 것은 지나갈 만큼 오래 버티지 못한대요", dim: "진짜 태양은 앞으로 50억 년쯤 더 빛나요", rose: "작은 장미가 우주왕복선을 타고 가서 새로운 향기를 냈어요",
+    farm: "우주정거장에서 기른 상추를 2015년에 정말 먹었어요", train: "우리 은하는 빛으로 건너도 10만 년쯤 걸려요", wreck: "사람 몸에 사는 미생물도 우주정거장까지 몰래 따라가 살아요",
+  };
   const X2 = { storm: 1, heat: 1 }; // 이용료에 곱하는 힘
 
   /* ---------- 퀴즈 문제 ---------- 표에서 만듦. 이 판에서 이미 발견한 천체만 나오고, 둘이 안 되면 「행성일까 아닐까」만
@@ -68,7 +73,7 @@
     const found = (s) => Object.keys(s.facts || {}).map((i) => [id(+i), s.facts[i]]);
     // 안개를 걷음. by = 발견한 사람(null 이면 운석이 걷음: 상금 없음), far = 망원경으로 멀리서
     function reveal(s, i, by, far) {
-      const c = s.rnd() < .5 ? 0 : 1, k = FACTS[id(i)][c][1], amt = k === "find" && by != null ? E.space.find : 0; s.facts[i] = c; if (amt) give(s, by, amt); log(s, "find", { p: by == null ? s.turn : by, t: i, c, pw: k, ...(amt && { amt }), ...(far && { far: 1 }), ...(by == null && { rock: 1 }) });
+      const two = FACTS[id(i)], eye = by != null ? h.perk(s, by, "omen") : 0, c = eye && s.rnd() < eye && (two[0][1] === "find") !== (two[1][1] === "find") ? (two[0][1] === "find" ? 1 : 0) : s.rnd() < .5 ? 0 : 1, k = two[c][1], amt = k === "find" && by != null ? E.space.find : 0; s.facts[i] = c; if (amt) give(s, by, amt); log(s, "find", { p: by == null ? s.turn : by, t: i, c, pw: k, ...(amt && { amt }), ...(far && { far: 1 }), ...(by == null && { rock: 1 }) });
     }
     // 센 중력: 칸 i 에 선 사람이 끌려갈 칸(없으면 null). 모서리에 선 사람은 안 끌림
     function drag(s, i, seat) {
@@ -82,18 +87,45 @@
       meteor(s) { ask(s, { k: "meteor" }); },
       quiz(s) { const q = E.space.quiz, sd = Math.floor(s.rnd() * 1e6); log(s, "play", { p: s.turn, game: "quiz" }); h.match(s, "quiz", { sec: q.sec, prize: q.win, quiz: quiz(h.rng(sd), found(s)) }); },
     };
+    /* ---------- 영화 칸 ---------- 땅이 아니고, 이용료를 막거나 깎지 않음 */
+    const F = () => E.space.film, kin = (t) => h.TILES.filter((x) => x.type === t).map((x) => x.i), crop = (s) => Math.min(F().farm.max, F().farm.grow * (s.round - (s.farm || 0)));
+    const wild = (s, k) => h.tilesOf(s, k).filter((i) => s.own[i].lv < 4 && !h.locked(s, i)); // 장미를 심을 수 있는 내 땅(랜드마크는 이미 안전)
+    LAND.worm = (s) => { const k = s.turn, p = s.players[k], from = p.pos, to = kin("worm").find((i) => i !== from); if (to != null) p.pos = to; log(s, "worm", { p: k, from, t: p.pos }); done(s); }; // 반대쪽으로 나오고 차례가 끝남. 태양을 지난 것이 아님
+    LAND.dim = (s) => { const to = s.players.map((_, i) => i).filter((i) => i !== s.turn && s.players[i].alive); if (to.length < 2) return dusk(s, to[0]); ask(s, { k: "dim", to }); };
+    LAND.rose = (s) => { const tiles = wild(s, s.turn); if (!tiles.length) { give(s, s.turn, F().rose.empty); log(s, "norose", { p: s.turn, amt: F().rose.empty }); return done(s); } ask(s, { k: "rose", tiles }); };
+    LAND.farm = (s) => { const amt = crop(s); s.farm = s.round; if (amt) give(s, s.turn, amt); log(s, "farm", { p: s.turn, amt }); done(s); };
+    LAND.train = (s) => ask(s, { k: "train", tiles: h.TILES.filter((t) => t.corner).map((t) => t.i) });
+    LAND.wreck = (s) => ask(s, { k: "wreck" });
+    // 태양 구하기: s.dim = [{ p 고른 사람, to 짝, until 이 라운드까지 }](사람마다 하나)
+    function dusk(s, to) { const k = s.turn, left = F().dim.rounds; s.dim = (s.dim || []).filter((x) => x.p !== k).concat({ p: k, to, until: s.round + left }); log(s, "dim", { p: k, to, left }); done(s); }
+    function dawn(s) { // 태양을 지나거나 도착함(웜홀은 아님)
+      const k = s.turn, hit = (s.dim || []).filter((x) => x.p === k || x.to === k); if (!hit.length) return; s.dim = s.dim.filter((x) => !hit.includes(x)); if (!s.dim.length) delete s.dim;
+      hit.forEach((x) => { const pal = x.to != null && s.players[x.to].alive ? x.to : null, { win, pal: half } = F().dim; give(s, x.p, win); if (pal != null) give(s, pal, half); log(s, "dawn", { p: x.p, by: k, amt: win, ...(pal != null && { to: pal, half }) }); });
+    }
+    function expire(s) { if (!s.dim) return; const out = s.dim.filter((x) => x.until < s.round); s.dim = s.dim.filter((x) => x.until >= s.round); if (!s.dim.length) delete s.dim; out.forEach((x) => log(s, "dimend", { p: x.p, to: x.to })); }
+    function gone(s, k) { ["stow", "alien", "mail"].forEach((x) => delete s.players[k][x]); if (s.dim) { s.dim = s.dim.filter((x) => x.p !== k); s.dim.forEach((x) => { if (x.to === k) x.to = null; }); if (!s.dim.length) delete s.dim; } }
+    // 버려진 우주선: stow = 탔을지도 모름. 정말 탔는지는 다음 차례가 시작될 때 뽑으므로 숨겨 둔 값이 어디에도 없음. alien = 지금까지 먹은 횟수
+    function critter(s) {
+      const k = s.turn, p = s.players[k], eat = F().wreck.eat; if (p.stow) { delete p.stow; if (s.rnd() < F().wreck.odds) p.alien = 0; log(s, "stow", { p: k, on: p.alien != null ? 1 : 0 }); } if (p.alien == null) return;
+      const amt = Math.min(p.cash, eat[p.alien]); give(s, k, -amt); p.alien++; const full = p.alien >= eat.length; log(s, "munch", { p: k, amt, n: p.alien, ...(full && { full: 1 }) }); if (full) delete p.alien; // 가진 만큼만. 외계 생물 때문에 파산하지 않음
+    }
+    function dock(s, i) { const p = s.players[s.turn]; if (p.alien == null || !h.TILES[i].corner) return; delete p.alien; log(s, "eject", { p: s.turn, t: i }); } // 모서리에 딱 멈추면 우주 밖으로
     // 태양: 내 땅마다 햇빛 에너지. 태양에서 멀수록 적음
     function sun(s) { const a = h.tilesOf(s, s.turn), amt = a.reduce((n, i) => n + (E.space.sun[h.TILES[i].side] || 0), 0); if (amt) give(s, s.turn, amt); log(s, "sun", { p: s.turn, amt, n: a.length }); done(s); }
     LAND.swing = (s) => ask(s, { k: "swing" });
-    LAND.voyager = (s) => ask(s, { k: "signal", see: ["cash", "build", "box"] });
+    LAND.voyager = (s) => ask(s, { k: "signal", see: ["cash", "build", "rose"] });
     // 보이저의 답장: p.mail = [{ k, left }]. 자기 차례가 올 때마다 하나씩 줄고, 0 이 되면 주사위 전에 도착
-    function tick(s) { (s.players[s.turn].mail || []).forEach((m) => { m.left--; }); }
+    function tick(s) { critter(s); (s.players[s.turn].mail || []).forEach((m) => { m.left--; }); }
     function post(s) {
       const k = s.turn, p = s.players[k], i = (p.mail || []).findIndex((m) => m.left <= 0); if (i < 0) return false; const [m] = p.mail.splice(i, 1); if (!p.mail.length) delete p.mail;
-      const list = m.k === "build" ? h.growable(s, k) : [], cash = m.k === "cash" || (m.k === "build" && !list.length); log(s, "reply", { p: k, what: m.k, ...(cash && { amt: E.space.mail.cash }) });
-      if (cash) { give(s, k, E.space.mail.cash); return post(s); } s.pre = 1; if (list.length) ask(s, { k: "develop", tiles: list.map((x) => x.t), list }); else h.capsule(s); return true;
+      const list = m.k === "build" ? h.growable(s, k) : [], tiles = m.k === "rose" ? wild(s, k) : [], cash = m.k === "cash" || !(list.length || tiles.length); log(s, "reply", { p: k, what: m.k, ...(cash && { amt: E.space.mail.cash }) });
+      if (cash) { give(s, k, E.space.mail.cash); return post(s); } s.pre = 1; if (list.length) ask(s, { k: "develop", tiles: list.map((x) => x.t), list }); else ask(s, { k: "rose", tiles }); return true;
     }
     const ACT = {
+      dim(s, m) { if (!s.pend.to.includes(m.to)) bad("함께할 사람을 골라 주세요."); s.pend = null; dusk(s, m.to); },
+      rose(s, m) { if (!s.pend.tiles.includes(m.t)) bad("내 땅 하나를 골라 주세요."); s.pend = null; const until = s.round + F().rose.rounds; s.locks = (s.locks || []).concat({ t: m.t, o: s.turn, until }); log(s, "rose", { p: s.turn, t: m.t, until }); done(s); },
+      train(s, m) { const at = s.players[s.turn].pos; if (!s.pend.tiles.includes(m.t) || m.t === at) bad("갈 역을 골라 주세요."); s.pend = null; log(s, "train", { p: s.turn, t: m.t }); h.walk(s, (m.t - at + N()) % N(), "jump"); },
+      wreck(s) { s.pend = null; const p = s.players[s.turn]; give(s, s.turn, F().wreck.win); if (p.alien == null) p.stow = 1; log(s, "wreck", { p: s.turn, amt: F().wreck.win }); done(s); },
       swing(s, m) { const [lo, hi] = E.space.swing, n = m.n; if (!Number.isInteger(n) || n < lo || n > hi) bad("날아갈 수 없는 칸 수예요."); s.pend = null; log(s, "swing", { p: s.turn, n }); h.walk(s, n, "jump"); },
       signal(s, m) { const p = s.players[s.turn]; if (!s.pend.see.includes(m.what)) bad("보낼 수 없는 신호예요."); s.pend = null; (p.mail = p.mail || []).push({ k: m.what, left: E.space.mail.wait }); log(s, "signal", { p: s.turn, what: m.what, left: E.space.mail.wait }); done(s); },
       find(s) { const i = s.pend.t; s.pend = null; reveal(s, i, s.turn); h.property(s, i); },
@@ -103,14 +135,14 @@
       },
       meteor(s, m) {
         const t = m.t, k = s.turn; if (!Number.isInteger(t) || t < 0 || t >= N() || h.TILES[t].corner) bad("운석이 떨어질 수 없는 칸이에요."); s.pend = null; const o = s.own[t], city = o && h.isCity(t), hit = city && o.lv > 0 && o.lv < 4 && !h.locked(s, t);
-        if (hit) o.lv = E.down(o.lv); log(s, "meteor", { p: k, t, ...(hit && { hit: 1, to: o.o, lv: o.lv }), ...(city && !hit && { safe: o.lv === 4 || h.locked(s, t) ? 1 : 0 }), ...(foggy(s, t) && { fog: 1 }) }); if (foggy(s, t)) reveal(s, t, null); done(s);
+        if (hit) o.lv = E.down(o.lv); log(s, "meteor", { p: k, t, ...(hit && { hit: 1, to: o.o, lv: o.lv }), ...(city && !hit && { safe: o.lv === 4 ? 1 : h.locked(s, t) ? 2 : 0 }), ...(foggy(s, t) && { fog: 1 }) }); if (foggy(s, t)) reveal(s, t, null); done(s);
       },
     };
     const planets = (s) => h.TILES.filter((t) => P.PLACES[t.id].planet).map((t) => t.i);
-    function fallback(s) { const q = s.pend; return q.k === "find" ? { k: "find" } : q.k === "scope" ? { k: "scope", t: q.tiles[s.seq % q.tiles.length] } : q.k === "meteor" ? { k: "pass" } : q.k === "swing" ? { k: "swing", n: E.space.swing[0] + (s.seq % (E.space.swing[1] - E.space.swing[0] + 1)) } : q.k === "signal" ? { k: "signal", what: "cash" } : null; }
-    return { card, foggy, power, rate, found, drag, chill, planets, sun, tick, post, LAND, ACT, fallback };
+    function fallback(s) { const q = s.pend; return q.k === "find" ? { k: "find" } : q.k === "scope" ? { k: "scope", t: q.tiles[s.seq % q.tiles.length] } : q.k === "meteor" ? { k: "pass" } : q.k === "swing" ? { k: "swing", n: E.space.swing[0] + (s.seq % (E.space.swing[1] - E.space.swing[0] + 1)) } : q.k === "signal" ? { k: "signal", what: "cash" } : q.k === "dim" ? { k: "dim", to: q.to[s.seq % q.to.length] } : q.k === "rose" ? { k: "rose", t: q.tiles[0] } : q.k === "train" ? { k: "train", t: q.tiles[0] } : q.k === "wreck" ? { k: "pass" } : null; }
+    return { crop, wild, dawn, dock, expire, gone, card, foggy, power, rate, found, drag, chill, planets, sun, tick, post, LAND, ACT, fallback };
   }
-  const X = { FACTS, POWERS, BODY, FOIL, quiz, make };
+  const X = { FACTS, POWERS, REAL, BODY, FOIL, quiz, make };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).space = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

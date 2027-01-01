@@ -134,6 +134,8 @@
       if (s.facts) { // 우주맵: 발견 상금의 어림, 햇빛 에너지, 가까이서 날아갈 곳
         if (G.sky.foggy(s, i)) v += E.space.find * .6; else if (t === "start") v = G.tilesOf(s, seat).reduce((a, k) => a + E.space.sun[G.TILES[k].side], 0);
         else if (t === "swing") { const [lo, hi] = E.space.swing; memo[i] = 0; let sum = 0; for (let n = lo; n <= hi; n++) sum += type((i + n) % N) === "swing" ? 0 : landing((i + n) % N); v = sum / (hi - lo + 1); } else if (t === "voyager") v = E.space.mail.cash * .9; else if (t === "scope") v = 200; else if (t === "quiz") v = E.space.quiz.win / s.players.length;
+        else if (t === "dim") v = E.space.film.dim.win * .9; else if (t === "rose") v = G.sky.wild(s, seat).length ? 120 : E.space.film.rose.empty; else if (t === "farm") v = G.sky.crop(s); else if (t === "wreck") v = 110; else if (t === "train") { memo[i] = 0; v = Math.max(...G.TILES.filter((x) => x.corner).map((x) => landing(x.i))); }
+        if (me.alien != null && G.TILES[i].corner) v += E.space.film.wreck.eat.slice(me.alien).reduce((a, x) => a + x, 0); // 외계 생물을 내보낼 모서리
       }
       if (sooner && (i === site.t || t === "start")) v += sooner;
       return (memo[i] = v);
@@ -231,7 +233,10 @@
     }
     if (q.k === "find") return { k: "find" }; if (q.k === "swing") { const [lo, hi] = E.space.swing; return { k: "swing", n: lo + Math.min(hi - lo, Math.floor(rnd() * (hi - lo + 1))) }; }
     if (q.k === "scope") { const star = (i) => (G.place(i).planet ? 60 : 0); return { k: "scope", t: top(q.tiles, (i) => (G.price(i) <= me.cash ? Math.max(0, A.buyAt(i, 0, G.price(i))) : 0) + star(i) + 1)[1] }; }
-    if (q.k === "signal") { const up = G.growable(s, seat).map(A.grow), v = { cash: E.space.mail.cash, build: up.length ? Math.max(...up) * .8 : 0, box: (me.items || []).length < 2 ? 170 : 0 }; return { k: "signal", what: top(q.see, (x) => v[x])[1] }; }
+    if (q.k === "signal") { const up = G.growable(s, seat).map(A.grow), v = { cash: E.space.mail.cash, build: up.length ? Math.max(...up) * .8 : 0, rose: G.sky.wild(s, seat).length ? 120 : 0 }; return { k: "signal", what: top(q.see, (x) => v[x])[1] }; }
+    if (q.k === "dim") return { k: "dim", to: top(q.to, (k) => 40 + s.players[k].pos - (A.foes.includes(k) ? G.worth(s, k) / 400 : -20))[1] }; // 태양이 가까운 사람, 그 가운데 덜 앞선 사람
+    if (q.k === "rose") return { k: "rose", t: top(q.tiles, (i) => (G.place(i).planet ? 400 : 0) + G.toll(s, i) * (isCity(i) ? 1 : .5) + 1)[1] };
+    if (q.k === "train") return { k: "train", t: top(q.tiles, (i) => A.landing(i) + (i === 0 ? 900 : 0) + 1)[1] }; if (q.k === "wreck") return me.cash < 300 || wob(110) > 0 && rnd() < .8 ? { k: "wreck" } : { k: "pass" };
     if (q.k === "meteor") { // 상대의 높은 건물을 겨누지만 손이 어긋나 옆 칸에 떨어지기도 함
       const t = top(BUY.map((x) => x.i), (i) => { const o = s.own[i]; return !o || !A.foes.includes(o.o) || o.lv < 1 || o.lv > 3 ? 0 : (G.toll(s, i) - G.toll(withOwn(s, i, o.o, E.down(o.lv)), i)) * A.threat(o.o); }), side = G.TILES[t[1]].side, row = G.TILES.filter((x) => x.side === side && !x.corner).map((x) => x.i); if (t[0] <= 0) return { k: "pass" };
       const at = row.indexOf(t[1]) + Math.round(norm(rnd) * L.hand.aim * .7); return { k: "meteor", t: row[Math.max(0, Math.min(row.length - 1, at))] };

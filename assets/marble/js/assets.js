@@ -95,6 +95,6 @@
   };
   X.purse = purse;
   // 현황판의 돈 아이콘 · 날아가는 돈(css 의 --coin · --fly)도 지금 맵의 그림으로
-  const CM0 = root.CM; let worn = ""; const dress = () => { document.documentElement.classList.toggle("is-sea", CM0.maps.now !== "world"); const w = purse(), key = ["icon", "fly", "btn", "gauge"], k = key.map((x) => w[x]).join(); if (k === worn) return; worn = k; const c = document.documentElement.style; ["--coin", "--fly", "--dice-btn", "--dice-gauge"].forEach((n, i) => { const u = w[key[i]]; u === WON[key[i]] ? c.removeProperty(n) : c.setProperty(n, `url("${new URL(u, location.href).href}")`); }); }; document.addEventListener("cm:plates", dress);
+  const CM0 = root.CM; let worn = ""; const dress = () => { document.documentElement.classList.toggle("is-sea", CM0.maps.now !== "world"); document.documentElement.classList.toggle("is-space", CM0.maps.now === "space"); const w = purse(), key = ["icon", "fly", "btn", "gauge"], k = key.map((x) => w[x]).join(); if (k === worn) return; worn = k; const c = document.documentElement.style; ["--coin", "--fly", "--dice-btn", "--dice-gauge"].forEach((n, i) => { const u = w[key[i]]; u === WON[key[i]] ? c.removeProperty(n) : c.setProperty(n, `url("${new URL(u, location.href).href}")`); }); }; document.addEventListener("cm:plates", dress);
   root.CM.assets = X;
 })(globalThis);

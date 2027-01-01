@@ -110,8 +110,8 @@
       take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [100, 4] },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
     play: { list: ["kiwa", "duel", "homer", "punch"], goal: 7 /* 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01(그 전 4) */, sec: 20 },
-    // 우주맵(js/space.js) [모두 제안값, 시험 전]: goal 모으면 이기는 행성 수(여덟 가운데) · rate 폭풍 · 뜨거움의 이용료 배수 · find 새 발견 상금 · empty 망원경으로 볼 곳이 남지 않았을 때 · sun 태양에 딱 멈추면 내 땅 하나마다(면 차례) · swing 중력 도움으로 날아가는 칸 수 · mail 보이저 답장 { cash, wait 몇 차례 뒤 } · quiz { win 가장 먼저 맞힌 사람의 상금, sec 온라인에서 기다리는 시간 }
-    space: { goal: 5, rate: 1.5, find: 200, empty: 200, sun: [100, 50, 20, 10], swing: [2, 12], mail: { cash: 300, wait: 2 }, quiz: { win: 300, sec: 20 } },
+    // 우주맵(js/space.js) [모두 제안값, 시험 전]: goal 모으면 이기는 행성 수(여덟 가운데) · rate 폭풍 · 뜨거움의 이용료 배수 · find 새 발견 상금 · empty 망원경으로 볼 곳이 남지 않았을 때 · sun 태양에 딱 멈추면 내 땅 하나마다(면 차례) · swing 중력 도움으로 날아가는 칸 수 · mail 보이저 답장 { cash, wait 몇 차례 뒤 } · quiz { win 가장 먼저 맞힌 사람의 상금, sec 온라인에서 기다리는 시간 } · film 영화 칸 { dim 태양 구하기(고른 사람 · 짝의 상금, 몇 라운드 안에) · rose 장미(지키는 라운드, 심을 땅이 없을 때) · farm 감자(라운드마다, 한도) · wreck 버려진 우주선(찾는 돈, 외계 생물이 탈 가능성, 차례마다 먹는 돈) }
+    space: { goal: 5, rate: 1.5, find: 200, empty: 200, sun: [100, 50, 20, 10], swing: [2, 12], mail: { cash: 300, wait: 2 }, quiz: { win: 300, sec: 20 }, film: { dim: { win: 600, pal: 300, rounds: 3 }, rose: { rounds: 3, empty: 200 }, farm: { grow: 100, max: 1000 }, wreck: { win: 400, odds: .5, eat: [100, 200, 400] } } },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,

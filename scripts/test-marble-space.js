@@ -31,11 +31,11 @@ t("태양에 딱 멈추면 월급과 햇빛 에너지(줄마다 100 · 50 · 20 
   let s = game(); [at("earth"), at("jupiter"), at("titan"), at("eris")].forEach((i) => { s.own[i] = { o: 0, lv: 0, paid: 0 }; }); s.players[0].pos = G.N - 3; const c = s.players[0].cash; s = roll(s, 1, 2); const e = last(s, "sun"); A.equal(e.amt, 180); A.equal(s.players[0].cash, c + 180 + logs(s, "salary").pop().amt);
 });
 t("중력 도움: 2~12칸만큼 바로 날아감", () => { let s = game(); s.players[0].pos = at("sp-swing") - 3; s = roll(s, 1, 2); A.equal(s.pend.k, "swing"); A.throws(() => go(s, { k: "swing", n: 13 })); A.throws(() => go(s, { k: "swing", n: 1 })); s = go(s, { k: "swing", n: 2 }); A.equal(s.players[0].pos, at("saturn")); A.equal(s.pend.k, "find"); });
-t("보이저 1호: 내 차례가 두 번 오면 답장(돈 · 건설 · 상자)", () => {
-  for (const what of ["cash", "build", "box"]) {
+t("보이저 1호: 내 차례가 두 번 오면 답장(돈 · 건설 · 장미)", () => {
+  for (const what of ["cash", "build", "rose"]) {
     let s = game(); s.players[0].pos = at("sp-voyager") - 3; s.players[0].laps = 3; s.own[at("earth")] = { o: 0, lv: 0, paid: 0 }; s = roll(s, 1, 2); A.equal(s.pend.k, "signal"); s = go(s, { k: "signal", what }); A.equal(s.turn, 1); let c = s.players[0].cash, turns = 0;
     while (!last(s, "reply")) { const m = G.fallback(s), was = s.turn; if (was === 0 && s.phase === "roll") turns++; s.players[0].pos = s.players[0].pos; s = go(s, m.k === "roll" ? m : s.pend && ["buy", "build", "acquire", "flea", "meteor"].includes(s.pend.k) ? { k: "pass" } : m, G.rng(turns + 11), G.actor(s)); A(turns < 5); }
-    A.equal(last(s, "reply").what, what); if (what === "cash") A.equal(last(s, "reply").amt, 300); if (what === "build") { A.equal(s.pend.k, "develop"); s = go(s, { k: "develop", t: at("earth") }); A(s.own[at("earth")].lv > 0); A.equal(s.turn, 0); A.equal(s.phase, "roll"); } if (what === "box") { A.equal(s.pend.k, "capsule"); s = go(s, { k: "capsule", pick: 0 }); A.equal(s.turn, 0); A.equal(s.phase, "roll"); }
+    A.equal(last(s, "reply").what, what); if (what === "cash") A.equal(last(s, "reply").amt, 300); if (what === "build") { A.equal(s.pend.k, "develop"); s = go(s, { k: "develop", t: at("earth") }); A(s.own[at("earth")].lv > 0); A.equal(s.turn, 0); A.equal(s.phase, "roll"); } if (what === "rose") { A.equal(s.pend.k, "rose"); s = go(s, { k: "rose", t: at("earth") }); A(G.items.locked(s, at("earth"))); A.equal(s.turn, 0); A.equal(s.phase, "roll"); }
     A(!s.pre);
   }
 });
@@ -55,6 +55,33 @@ t("퀴즈: 가장 먼저 맞힌 사람에게 300만, 다 틀리면 없음", () =
 t("퀴즈 문제: 2,000개 모두 보기가 둘이고 발견한 천체가 답. 크기 문제는 5% 넘게 다른 것만", () => {
   const r = G.rng(3), ids = Object.keys(S.FACTS); for (let k = 0; k < 2000; k++) { const a = ids.slice().sort(() => r() - .5).slice(0, 2 + k % 6).map((id) => [id, r() < .5 ? 0 : 1]), q = S.quiz(r, a); A.equal(q.a.length, 2); A.notEqual(q.a[0], q.a[1]); A(q.q && q.why); if (/어디/.test(q.q)) A(a.some(([id]) => P.PLACES[id].name === q.a[q.ok])); if (/더 클/.test(q.q)) { const [x, y] = q.a.map((w) => S.BODY[ids.find((id) => P.PLACES[id].name === w)][1]); A.equal(q.ok, x > y ? 0 : 1); A(Math.max(x, y) / Math.min(x, y) > 1.05); } } A(S.quiz(r, []).a[0] === "행성이에요");
 });
+const F = E.space.film, put = (s, id) => { s.players[0].pos = at(id) - 3; }; // 주사위 1 · 2 로 그 칸에
+t("영화 칸 일곱은 땅이 아니고 기획안 자리에 있음. 캡슐 · 벼룩시장은 없음", () => { const w = G.TILES.filter((x) => P.PLACES[x.id].film); A.equal(w.map((x) => x.i + x.type).join(), "4worm,7dim,8rose,10farm,17train,19worm,23wreck"); A(w.every((x) => !P.buyable(x.id) && S.REAL[x.type])); A(!G.TILES.some((x) => ["capsule", "flea"].includes(x.type))); A.equal(G.TILES.filter((x) => x.type === "meteor").length, 2); });
+t("웜홀: 반대쪽으로 나오고 차례가 끝남. 월급도 태양 구하기도 없음", () => {
+  let s = game(); s.players[0].pos = 1; const c = s.players[0].cash; s.dim = [{ p: 0, to: 1, until: 9 }]; s = roll(s, 1, 2); A.equal(s.players[0].pos, 19); A.equal(s.turn, 1); A.equal(s.players[0].cash, c); A(s.dim);
+  s = game(); s.players[0].pos = 16; s.dim = [{ p: 0, to: 1, until: 9 }]; const d = s.players[0].cash; s = roll(s, 1, 2); A.equal(s.players[0].pos, 4); A.equal(s.players[0].cash, d); A(s.dim); A.equal(s.players[0].laps, 0);
+});
+t("감자 농장: 라운드마다 100씩, 1,000까지. 거두면 다시 처음부터", () => { let s = game(); s.round = 4; put(s, "sp-farm"); const c = s.players[0].cash, a = roll(s, 1, 2); A.equal(a.players[0].cash, c + 400); A.equal(G.sky.crop(a), 0); s.round = 30; A.equal(G.sky.crop(s), 1000); s.farm = 28; A.equal(G.sky.crop(s), 200); });
+t("태양 구하기: 둘이면 바로 짝, 셋이면 고름. 지나가기만 해도 600 · 300, 짝이 지나가도 됨. 세 라운드가 지나면 끝", () => {
+  let s = game(); put(s, "sp-dim"); s = roll(s, 1, 2); A.deepEqual(s.dim, [{ p: 0, to: 1, until: 4 }]); A.equal(s.turn, 1); s.players[1].pos = G.N - 2; let c = s.players.map((p) => p.cash); let a = roll(s, 1, 2); A(!a.dim); A.equal(a.players[0].cash, c[0] + F.dim.win); A.equal(last(a, "dawn").half, F.dim.pal); A.equal(last(a, "dawn").by, 1);
+  let b = JSON.parse(JSON.stringify(s)); b.rnd = s.rnd; b.players.forEach((p) => { p.pos = 9; }); for (let k = 0; b.dim && k < 40; k++) { b.players.forEach((p) => { p.pos = 9; }); b.pend = null; b.phase = "roll"; b = roll(b, 1, 2); if (b.pend) { b.pend = null; b.phase = "roll"; b.turn = G.actor(b); } b.turn = b.turn === 0 ? 1 : 0; if (b.turn === 0) { b.round++; G.sky.expire(b); } } A.equal(b.round, 5); A(!b.dim);
+  let q = game(3); put(q, "sp-dim"); q = roll(q, 1, 2); A.deepEqual(q.pend, { k: "dim", to: [1, 2] }); A.throws(() => go(q, { k: "dim", to: 0 })); q = go(q, { k: "dim", to: 2 }); A.equal(q.dim[0].to, 2);
+});
+t("장미 별: 고른 내 땅은 세 라운드 동안 인수와 운석에서 안전, 이용료는 그대로. 땅이 없으면 200", () => {
+  let s = game(); put(s, "sp-rose"); const c = s.players[0].cash; A.equal(roll(s, 1, 2).players[0].cash, c + 200); const i = at("earth"); s.own[i] = { o: 0, lv: 2, paid: 100 }; s.facts[i] = 0; s = roll(s, 1, 2); A.deepEqual(s.pend.tiles, [i]); s = go(s, { k: "rose", t: i }); A.equal(s.locks[0].until, 4);
+  const m = JSON.parse(JSON.stringify(s)); m.phase = "ask"; m.pend = { k: "meteor" }; const h = go(m, { k: "meteor", t: i }); A.equal(h.own[i].lv, 2); A.equal(last(h, "meteor").safe, 2); s.players[1].pos = i - 3; const fee = G.fare(s, i, 1); s = roll(s, 1, 2); A(fee > 0); A.equal(last(s, "pay").amt, fee); A(last(s, "thorn")); A(!s.pend || s.pend.k !== "acquire");
+});
+t("은하열차역: 모서리 넷만, 태양으로 가면 월급과 태양 구하기", () => { let s = game(); put(s, "sp-train"); s.dim = [{ p: 1, to: 0, until: 9 }]; s = roll(s, 1, 2); A.deepEqual(s.pend.tiles, [0, 9, 18, 27]); A.throws(() => go(s, { k: "train", t: 5 })); const c = s.players.map((p) => p.cash), a = go(s, { k: "train", t: 0 }); A.equal(a.players[0].pos, 0); A(a.players[0].cash > c[0] + F.dim.pal); A.equal(a.players[1].cash, c[1] + F.dim.win); const b = go(s, { k: "train", t: 9 }); A.equal(b.pend.k, "scope"); A.equal(b.players[0].laps, 1); });
+t("버려진 우주선: 400 을 찾고, 탔는지는 다음 차례에 뽑음(그 전에는 아무 데도 적혀 있지 않음)", () => {
+  let s = game(); put(s, "sp-wreck"); s = roll(s, 1, 2); A.equal(s.pend.k, "wreck"); A.equal(go(s, { k: "pass" }).players[0].stow, undefined); const c = s.players[0].cash; s = go(s, { k: "wreck" }, rnd(.1)); A.equal(s.players[0].cash, c + 400); A.equal(s.players[0].stow, 1); A(!("alien" in s.players[0]));
+  const t1 = (r) => { let x = JSON.parse(JSON.stringify(s)); x.players[1].pos = 2; let v = roll(x, 1, 2); for (let k = 0; v.turn !== 0 && k < 9; k++) v = go(v, v.pend ? (["buy", "build", "acquire"].includes(v.pend.k) ? { k: "pass" } : G.fallback(v)) : G.fallback(v), r, G.actor(v)); return v; };
+  let seen = { on: 0, off: 0 }; for (let k = 0; k < 40; k++) { const v = t1(G.rng(k + 3)), e = last(v, "stow"); if (!e) continue; seen[e.on ? "on" : "off"]++; if (e.on) { A.equal(last(v, "munch").amt, 100); A.equal(v.players[0].alien, 1); } else A(!("alien" in v.players[0])); } A(seen.on > 5 && seen.off > 5, JSON.stringify(seen));
+});
+t("외계 생물: 100 · 200 · 400 을 먹고 떠남. 모서리에 딱 멈추면 내보냄. 파산하지 않음", () => {
+  let s = game(); s.players[0].alien = 0; s.players[0].cash = 250; const eat = () => { s.turn = 1; s.phase = "roll"; s.pend = null; s.players[1].pos = 1; s.players[0].pos = 12; s = roll(s, 1, 2); A.equal(s.turn, 0); }; eat(); A.equal(s.players[0].cash, 150); eat(); A.equal(s.players[0].cash, 0); A(s.players[0].alive); eat(); A.equal(last(s, "munch").full, 1); A(!("alien" in s.players[0]));
+  s.players[0].alien = 1; s.turn = 0; s.phase = "roll"; s.pend = null; s.players[0].pos = 15; s = roll(s, 1, 2); A(last(s, "eject")); A(!("alien" in s.players[0]));
+});
+t("점술가의 만렙은 영화 칸으로", () => { const s = game(); A(G.TILES.filter((t) => S.REAL[t.type]).length === 7); });
 t("행성 다섯을 모으면 바로 승리, 팀전은 둘을 합침", () => {
   const ps = G.sky.planets(), s = game(); ps.slice(0, 4).forEach((i) => { s.own[i] = { o: 0, lv: 0, paid: 0 }; s.facts[i] = 1; }); s.phase = "ask"; s.pend = { k: "buy", t: ps[4], lv: G.levels(s, ps[4], 0, -1) }; s.players[0].cash = 9999; const a = go(s, { k: "buy", lv: 0 }); A.equal(a.phase, "end"); A.equal(a.win.why, "planet");
   const q = game(4, { team: true }); ps.slice(0, 4).forEach((i, k) => { q.own[i] = { o: k % 2 ? 0 : 2, lv: 0, paid: 0 }; }); q.phase = "ask"; q.pend = { k: "buy", t: ps[4], lv: G.levels(q, ps[4], 0, -1) }; q.players[0].cash = 9999; A.equal(go(q, { k: "buy", lv: 0 }).win.why, "planet");

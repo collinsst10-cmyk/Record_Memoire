@@ -188,7 +188,7 @@
     else { // 만렙: 주사위 대신 승부사는 마카오, 점술가는 무작위 찬스 칸으로 갈지 고름. 걸어가지 않고 바로 옮김. 만렙이 된 뒤 처음 한 번은 꼭 나옴(p.met)
       const go = (kind) => { const c = perk(s, s.turn, kind); if (!c || (p.met && s.rnd() >= c)) return false; p.met = 1; return true; };
       if (p.pos !== B.at.casino && B.at.casino != null && p.cash >= (E.macau.least || 0) && go("invite")) ask(s, { k: "invite", t: B.at.casino });
-      else if (go("vision")) { const a = TILES.filter((t) => (t.type === "chance" || t.type === "capsule") && t.i !== p.pos); ask(s, { k: "invite", t: a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))].i }); }
+      else if (go("vision")) { const a = TILES.filter((t) => (t.type === "chance" || t.type === "capsule" || SPC.REAL[t.type]) && t.i !== p.pos); ask(s, { k: "invite", t: a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))].i }); }
     }
   }
   const after = (s, i) => (s.order ? s.order[(s.order.indexOf(i) + 1) % s.order.length] : (i + 1) % s.players.length); // 다음 차례 자리
@@ -212,7 +212,7 @@
   }
   function expire(s) {
     Object.keys(s.x2).forEach((i) => { if (s.x2[i] && s.x2[i] <= s.round) delete s.x2[i]; });
-    Y.expire(s); s.oly = s.oly.filter((x) => !x.until || x.until > s.round); s.cuts = s.cuts.filter((c) => !c.until || c.until > s.round);
+    Y.expire(s); SP.expire(s); s.oly = s.oly.filter((x) => !x.until || x.until > s.round); s.cuts = s.cuts.filter((c) => !c.until || c.until > s.round);
   }
   function done(s) { // 도착한 칸의 일이 모두 끝남
     if (s.phase === "end" || s.pend || charge(s)) return; if (s.pre) { delete s.pre; if (me(s).alive) { s.phase = "roll"; return opening(s); } } if (me(s).alive && me(s).vote) return Y.vote(s); // 용원초를 지난 차례의 일이 끝나면: 학생자치회는 안건, 로봇코딩부 만렙은 공사
@@ -258,7 +258,7 @@
   function clearTiles(s, seat) { tilesOf(s, seat).forEach((i) => free(s, i)); }
   function bankrupt(s, seat, to, why) {
     const p = s.players[seat]; let left = p.cash + (E.bankrupt.sellFirst ? tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0) : 0);
-    F.release(s, seat); clearTiles(s, seat); p.cash = 0; p.alive = false; p.rest = 0; p.fly = false; delete p.books; Y.gone(s, seat); if (seat === s.turn) s.pend = null;
+    F.release(s, seat); clearTiles(s, seat); p.cash = 0; p.alive = false; p.rest = 0; p.fly = false; delete p.books; Y.gone(s, seat); SP.gone(s, seat); if (seat === s.turn) s.pend = null;
     if (to == null || !E.bankrupt.toCreditor) left = 0; else give(s, to, left);
     log(s, "bankrupt", { p: seat, to, amt: left, why });
     if (!judge(s) && seat === s.turn) nextTurn(s);
@@ -282,7 +282,7 @@
   function walk(s, steps, how, pays) {
     const p = me(s), from = p.pos, to = (from + steps) % N, pass = from + steps >= N;
     p.pos = to; log(s, how, { p: s.turn, from, to, steps });
-    if (pass && pays !== false) salary(s, s.turn); if (p.dash && how === "move") p.blaze = Y.dash(s, from, steps);
+    if (pass && pays !== false) salary(s, s.turn); if (pass) SP.dawn(s); if (p.dash && how === "move") p.blaze = Y.dash(s, from, steps);
     land(s, how === "move"); delete p.blaze;
   }
   // 따라잡기: 도착한 칸에 상대 말이 있으면 확률로 현금 일부를 가져옴. 가져올 돈이 없으면 아무 일 없음
@@ -300,7 +300,7 @@
   function land(s, dice, drawn) { // dice: 주사위로 온 것(카드 · 비행기로 오면 따라잡기 없음)
     const seat = s.turn, p = me(s), i = p.pos, t = place(i).type;
     log(s, "land", { p: seat, t: i }); const to = drawn ? null : SP.drag(s, i, seat); if (to != null) { p.pos = to; log(s, "drag", { p: seat, from: i, t: to, to: s.own[to].o }); return land(s, dice, true); } // 우주맵 센 중력: 여기 일은 하지 않고 바로 끌려감
-    if (dice) { meet(s); catchUp(s); } Y.snare(s); Y.gullMove(s); Y.hurry(s);
+    SP.dock(s, i); if (dice) { meet(s); catchUp(s); } Y.snare(s); Y.gullMove(s); Y.hurry(s);
     if (P.buyable(idOf(i))) return landProperty(s, i);
     if (t === "resort") { p.rest = 1; s.again = false; log(s, "rest", { p: seat }); return done(s); }
     if (t === "olympics") {
@@ -370,6 +370,7 @@
   function visit(s, i) { s.visits[i] = (s.visits[i] || 0) + 1; log(s, "visit", { t: i, c: s.visits[i] }); }
   function offerAcquire(s) {
     const i = me(s).pos, o = s.own[i], A = E.acquire;
+    if (s.facts && o && Y.locked(s, i)) log(s, "thorn", { p: s.turn, t: i, to: o.o }); // 우주맵: 장미가 지키는 땅
     if (!A.enabled || !o || Y.locked(s, i) || o.o === s.turn || !A.types.includes(place(i).type) || o.lv > A.maxLevel) return done(s);
     const up = markupOf(s, i), full = up ? won(acquireCost(s, i) * (1 + up)) : acquireCost(s, i), cost = takeCost(s, i, s.turn), card = F.holds(s, s.turn, "acquire") ? me(s).card : null, less = card ? won(cost * (1 - C.get(card).fx.off)) : cost;
     ask(s, { k: "acquire", t: i, cost, to: o.o, can: me(s).cash >= cost, card, less, canLess: !!card && me(s).cash >= less, ...(full > cost && { full }), ...(up && { up }) }); // full: 협상가가 깎기 전 값 · 돈이 모자라면 단추만 꺼 둠
@@ -396,7 +397,7 @@
 
   const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, gain: (...a) => gain(...a), lapOf, worth, place, TILES });
 
-  const SP = SPC.make({ rng, log, ask, done, give, bad, teamOf, isCity, TILES, locked: Y.locked, levels, reach: T.reach, property: landProperty, match: Y.begin, walk, growable, capsule: Y.LAND.capsule, tilesOf });
+  const SP = SPC.make({ perk, rng, log, ask, done, give, bad, teamOf, isCity, TILES, locked: Y.locked, levels, reach: T.reach, property: landProperty, match: Y.begin, walk, growable, capsule: Y.LAND.capsule, tilesOf });
 
   function judge(s) {
     if (s.phase === "end") return true;
@@ -528,7 +529,7 @@
   function prize(s, amt, step) { give(s, s.turn, amt); log(s, "prize", { p: s.turn, amt, step }); done(s); }
   Object.assign(ACT, F.ACT, T.ACT, Y.ACT, SP.ACT);
   const HELP = { helpAid: 1, helpGuard: 1 }; // 고르던 창(pend)을 둔 채 팀원에게 부탁하는 수
-  const PASS = { buy: 1, build: 1, acquire: 1, fly: 1, casino: 1, olympics: 1, develop: 1, invite: 1, claw: 1, flea: 1, robot: 1, meteor: 1 };
+  const PASS = { buy: 1, build: 1, acquire: 1, fly: 1, casino: 1, olympics: 1, develop: 1, invite: 1, claw: 1, flea: 1, robot: 1, meteor: 1, wreck: 1 };
   function pass(s) {
     const q = s.pend; if (!q || !PASS[q.k] || (q.k === "fly" && !q.stay) || (q.k === "olympics" && !q.skip)) bad("그냥 지나갈 수 없어요.");
     s.pend = null; if (q.k === "casino" && q.step) return prize(s, q.win, q.step); log(s, "pass", { p: s.turn, what: q.k });
