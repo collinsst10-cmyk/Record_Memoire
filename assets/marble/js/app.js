@@ -56,7 +56,13 @@
     const on = D.phase !== "end" && G.late(D), was = half.id === D.id ? half.on : null; half = { id: D.id, on }; if (was !== false || !on) return;
     const more = [E.late.gold && "황금카드가 쏟아져요", E.late.allIn && !D.map && "마카오 올인 가능"].filter(Boolean).join(" · "); note(null, `후반전 시작${more ? ` · ${more}` : ""}`); snd("half", .65); CM.sound.cry("half"); await shout("후반전!", { sub: more, ms: 1500 });
   }
-  let overtake = null; addEventListener("cm:rank", (e) => { if (S && D && D.round >= 3 && !document.hidden) CM.sound.cry("top"), overtake = shout("역전!", { sub: `${esc(name(e.detail.seat))} 1위`, ms: 900 }); });
+  let overtake = null; addEventListener("cm:rank", (e) => { if (S && D && D.round >= 3 && !document.hidden) CM.sound.cry("top"), overtake = D.opt.team ? upset(e.detail.seat) : shout("역전!", { sub: `${esc(name(e.detail.seat))} 1위`, ms: 900 }); });
+  // 팀전: 이기는 팀이 바뀌면 총자산 명판에서 터지는 연출(js/flip.js). 게임판은 그대로 보임. 연출 끄기 · 짧게면 작은 글자만
+  function upset(seat) {
+    const win = D.players[seat].team, team = D.players.flatMap((p, k) => (p.team === win && !p.out ? [k] : []));
+    if (short() || !CM.flip({ win, snd, hit: () => team.forEach((k) => { const [x, y] = scene.tokenXY(k); scene.burst(x, y, color(k), 16); }) })) return shout("역전!", { sub: `${CM.teamUI.name(win)} 팀 1위`, ms: 900 });
+    return ST.wait(TP.flip.ms * .8);
+  }
   const bought = (e) => BUY.play(D, e, { to: cardXY(e.k === "build" && e.to != null ? e.to : e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) * (e.k === "build" ? TP.buildCard : 1) / rate(), snd, shut });
 
   // 랜덤으로 고른 사람(온라인에서 안 고른 사람도)에게 어떤 직업이 됐는지 출발할 때 보여 줌 — 사용자 2026-12-31 「랜덤은 게임 시작하면 어떤 직업 골라졌는지 알게하자」
