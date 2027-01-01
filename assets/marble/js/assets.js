@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=57";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=58";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials" };
   // 맵마다 다른 돈 그림. 없는 것은 원화 뭉치 그대로. one = 한 뭉치(만원) · coin = 남은 돈 이만큼마다 동전 한 더미 · rich = 금빛 띠지 · 번짐
