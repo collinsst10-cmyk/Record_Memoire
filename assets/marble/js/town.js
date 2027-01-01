@@ -10,7 +10,23 @@
   };
   const pct = (v) => Math.round(v * 1000) / 10 + "%", of = (id) => E.books[id] || ["책", "aim", "#2c64b8"], name = (id) => of(id)[0], up = (id) => { const u = of(id)[1]; return `${UP[u][0]} ${UP[u][1]}${pct(E.bookUp[u])}`; };
   // 실제 책의 표지와 정보(사용자 2027-01-01 「표지를 다운 받아오면 되잖아」): id: [지은이, 출판사, 표지 판번호]. 표지는 town/books/{id}.webp(세로 480 안팎, 비율은 책 그대로) 한 장씩. 그림을 바꾸면 판번호를 올림. 판번호가 없으면 색 표지에 제목
-  const REAL = {};
+  const REAL = {
+    jsj: ["설민석 · 조영선 글, 박지영 · 최진규 그림", "단꿈아이", 1],
+    timecat: ["박미연 글, 박냠 그림", "이지북", 1],
+    nolja: ["신태훈 · 나승훈", "위즈덤하우스", 1],
+    hanja: ["스튜디오 시리얼", "아울북", 1],
+    kkam: ["홍민정 글, 김재희 그림", "창비", 1],
+    avengers: ["고희정 글, 최미란 그림", "가나출판사", 1],
+    ttong: ["강효미 글, 김무연 그림", "슈크림북", 1],
+    detect: ["서아람 글, 쏘우주 그림", "다산어린이", 1],
+    wanini: ["이현 글, 오윤화 그림", "창비", 1],
+    egg: ["에그박사 원작, 박송이 글, 홍종현 그림", "미래엔아이세움", 1],
+    heun: ["흔한남매 원작, 백난도 글, 유난희 그림", "미래엔아이세움", 1],
+    myth: ["최설희 글, 한현동 그림", "미래엔아이세움", 1],
+    history: ["설민석 · 스토리박스 글, 정현희 그림", "단꿈아이", 1],
+    dokkaebi: ["김용세 · 김병섭 글, 센개 그림", "꿈터", 1],
+    night: ["루리", "문학동네", 1],
+  };
   const info = (id) => { const b = REAL[id] || [], t = [b[0], b[1]].filter(Boolean); return t.length ? `<small class="bi">${t.map((x) => `<span>${esc(x)}</span>`).join("")}</small>` : ""; };
   const cover = (id) => { const b = of(id), v = (REAL[id] || [])[2]; if (v) return `<div class="tb__c is-real" style="--b:${b[2]}"><img src="town/books/${id}.webp?v=${v}" alt="${esc(b[0])} 표지"></div>`; const n = Math.max(...b[0].split(" ").map((x) => x.length)); return `<div class="tb__c" style="--b:${b[2]};--n:${Math.max(4, n)}${b[3] ? `;background-image:url(${b[3]})` : ""}"><b>${b[0].split(" ").map((x) => `<i>${esc(x)}</i>`).join(" ")}</b></div>`; };
   // 책 두 권 가운데 하나 고르기: 오르는 만큼과 지금까지 쌓인 만큼
