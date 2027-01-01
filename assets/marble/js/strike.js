@@ -72,7 +72,7 @@
   const poly = (p, c) => { q.fillStyle = c; q.beginPath(); p.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); q.fill(); };
   function chunk(x, y, s, an, c, a) { q.save(); q.translate(x, y); q.rotate(an); q.globalAlpha = a; const t = s * (.34 + .3 * Math.abs(Math.sin(s * 91))); poly([[-s * 1.3, 0], [-s * .3, -t], [s * 1.2, -t * .3], [s * .5, t], [-s * .6, t * .8]], c[0]); poly([[-s * 1.3, 0], [-s * .3, -t], [s * 1.2, -t * .3], [-s * .1, -t * .1]], c[1]); poly([[s * 1.2, -t * .3], [s * .5, t], [-s * .1, -t * .1]], c[2]); q.restore(); }
   // 사용자가 만들게 한 효과 그림(effects/cast-*.webp). 맞는 점 · 바닥 줄의 자리는 그림 크기에 대한 몫
-  const ART = {}, art = (n) => { if (!ART[n]) { const im = (ART[n] = new Image()); im.src = `effects/cast-${n}.webp?v=1`; if (im.decode) im.decode().then(() => { im.ok = true; }).catch(() => {}); else im.onload = () => { im.ok = true; }; } return ART[n]; };
+  const ART = {}, art = (n) => { if (!ART[n]) { const im = (ART[n] = new Image()); im.src = `effects/cast-${n}.webp?v=2`; if (im.decode) im.decode().then(() => { im.ok = true; }).catch(() => {}); else im.onload = () => { im.ok = true; }; } return ART[n]; };
   // 그림을 위아래로 부드럽게 나눈 것(하늘의 줄기 · 바닥의 불길). 잘린 자리가 보이지 않게
   const cut = {}; function part(n, k, y0, y1) { const id = n + k, im = art(n); if (cut[id] || !im.ok) return cut[id]; const c = D.createElement("canvas"), x = c.getContext("2d"); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); const g = x.createLinearGradient(0, c.height * y0, 0, c.height * y1); g.addColorStop(0, k === "a" ? "#000" : "#0000"); g.addColorStop(1, k === "a" ? "#0000" : "#000"); x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return (cut[id] = c); }
   // 말을 가두는 얼음: 줄 그림에서 가장 큰 기둥 무리만 둥글게 떼어 냄
@@ -131,7 +131,7 @@
   let flashC = "#fff"; const go = (o, c) => { start(); late(); flashC = c || flashC; o.t = 0; list.push(o); return CM.cast.wait((o.at || 0) * 1000); };
 
   /* ---------- 효과 ---------- */
-  const X = { KIND, play, ready(k) { if (build()) ready(k); }, tool: { art, pic, part, lump, clamp, mix, out, io, rnd, poly, debris, spark, stone, make, TAU, SY }, ok, aim, end, warm() { ["scooter", "vbreak", "vcool", "block", "dash", "top", "home", "hand", "mirror", "toxin", "vrain", "vleech", "vweb", "vban", "vswap"].forEach(art); }, get on() { return on; } };
+  const X = { KIND, play, ready(k) { if (build()) ready(k); }, tool: { art, pic, part, lump, clamp, mix, out, io, rnd, poly, debris, spark, stone, make, TAU, SY }, ok, aim, end, warm() { ["scooter", "vbreak", "vcool", "block", "dash", "top", "home", "hand", "mirror", "toxin", "vrain", "vleech", "vweb", "vban", "vswap", "balloon", "lock", "ttakji", "twice", "slip", "umbrella", "yoyo", "horn", "cure", "vhalf", "vwipe", "vsleep", "castle"].forEach(art); }, get on() { return on; } };
   X.charge = (b) => go({ n: 1, b, end: .5 });
   const BX = .5036, BY = .834, SX = .497, SYY = .607; // 번개가 땅에 닿는 점 · 충격파가 터지는 점
   X.bolt = (a, b) => { list = list.filter((o) => o.n !== 1); return go({ n: 2, a, b, at: .13, end: 1.4, power: 14, bits: make(40, 5, spark(["#ffe45c", "#fff7c4", "#ffb01f"], 8)), solid(o, S, A, B) { // 조용히 멈췄다가 한 줄로 내달림 → 바닥의 불길만 남음

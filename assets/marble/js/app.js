@@ -380,13 +380,13 @@
   async function blow(k, o, z, c = {}) { const u = scene.unit(), at = c.at || (o.pts && o.pts.length > 1 ? o.pts : [o.b]); CM.strike.ready(k); await CM.strike.aim(at, z, 200, { u, up: c.up ?? .9, r: c.r || 2.6, dark: c.dark ?? .84 }); const p = CM.strike.play(k, o); await p; return p.item; } // 맞는 순간까지
   const ahead = (e, k) => { const a = []; for (const x of S.log) if (x.n > e.n) { if (x.k === k) a.push(x); else if (x.k !== "mirror" && x.k !== "foil") break; } return a; }; // 이 캡슐로 이어서 맞는 사람들
   const FIRE = ["#8f1404", "#ff6a12", "#fff0a0"], GOES = { castle: 1, scooter: 1, yoyo: 1, home: 1, slip: 1, hand: 1, cure: 1, vbreak: 1, vcool: 1, vswap: 1, vweb: 1, vsleep: 1, vleech: 1, vban: 1, vrain: 1, vhalf: 1, vwipe: 1 }, HERE = { top: 1, twice: 1, lock: 1, horn: 1, dash: 1, umbrella: 1, balloon: 1 }; // GOES 뒤따르는 장면이 있음 · HERE 여기서 끝남
-  const BLOW = { balloon: "water", lock: "flames", ttakji: "charge", top: "whirl", yoyo: "fog", home: "surge", horn: "beat", block: "rocks", slip: "serpent", dash: "blaze", toxin: "swarm", twice: "petals", cure: "scent", umbrella: "still", hand: "ribbon", vswap: "doors", castle: "castle", vweb: "threads", vsleep: "lids", vleech: "poison", vban: "sash", vhalf: "whips", vrain: "four", vwipe: "moons" }; // 이름이 떠 있는 동안 미리 만들어 둠
+  const BLOW = { balloon: "water", lock: "pyre", ttakji: "charge", top: "whirl", yoyo: "fog", home: "surge", horn: "beat", block: "rocks", slip: "serpent", dash: "blaze", toxin: "swarm", twice: "petals", cure: "scent", umbrella: "still", hand: "ribbon", vswap: "doors", castle: "castle", vweb: "threads", vsleep: "lids", vleech: "poison", vban: "sash", vhalf: "whips", vrain: "four", vwipe: "moons" }; // 이름이 떠 있는 동안 미리 만들어 둠
   const me1 = (e) => scene.tokenXY(e.p); let fogZ = null;
   const BIG = {
     async scooter(e) { castHow = { p: e.p, k: "spark" }; snd("zap", .4, 1.3); },
     async vcool(e) { const P = rowXY(e.side); await CM.strike.aim(P, 1.42, 240, { u: scene.unit(), up: 1.5, r: 5 }); snd("wind", .7, 1.2); await CM.strike.ice(P); snd("guard", .8, 1.2); snd("zap", .4, 1.4); await CM.cast.wait(420 / rate()); },
     async balloon(e) { snd("waves", .7); await blow("water", { a: me1(e), b: scene.tileXY(e.t) }, 1.55); snd("hit", .7); snd("fly", .5); },
-    async lock(e) { const pts = homes(e.p).map(scene.tileXY); snd("fly", .6, 1.2); await blow("flames", { b: pts[0], pts }, 1.06, { r: 9, dark: .74 }); snd("guard", .6); },
+    async lock(e) { const pts = homes(e.p).map(scene.tileXY); snd("fly", .6, 1.2); await blow("pyre", { b: pts[0], pts }, 1.06, { r: 9, dark: .74 }); snd("guard", .6); },
     async ttakji(e) { const a = me1(e), b = scene.tokenXY(e.to); snd("fly", .6, .8); await blow("charge", { a, b }, 1.5, { at: [b] }); snd("slam", .7); snd("hit", .7); },
     async top(e) { snd("wind", .8); await blow("whirl", { b: me1(e) }, 1.45, { up: 2 }); },
     async yoyo(e) { castHow = { p: e.p, k: "mist" }; fogZ = { at: null }; const z = fogZ, b = () => scene.tokenXY(e.p); snd("wind", .6, .8); await blow("fog", { b, go: (t) => (z.at == null ? clamp01(t / .42) : 1 + clamp01((performance.now() - z.at) / 620)) }, 1.4, { dark: .6 }); },
