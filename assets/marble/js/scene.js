@@ -506,7 +506,8 @@
       const pk = pawnKey(ch, k, v.back); { const key = pk, im = shade(key, R), an = A.PAWN_ANCHOR[ch]; // 건물과 같은 방향으로 눕는 그림자 · 발밑이 닿는 그늘
         if (im) { q.save(); inside(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.3, -.11, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
         q.fillStyle = "rgba(12,26,52,.42)"; q.globalAlpha = al * far; q.beginPath(); q.ellipse(px + br * .08, py - br * .06, br * .66, br * .3, 0, 0, 7); q.fill(); q.globalAlpha = 1; }
-      const st = Math.min(.16, (v.z || 0) * .22); stand(q, pk, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha, rot: v.rot }); // 뛸 때 살짝 길어지고 착지하면 눌림
+      const ill = al === 1 && CM.plight && view && view.phase !== "end" && !v.on ? CM.plight.of(view, k) : null, T0 = calm() ? 1.3 : amb / 1000 + k * .7, lean = ill && !v.moving && CM.plight.tilt(ill, T0); if (ill) CM.plight.back(q, k, px, py - z * SZ * U, R, ill, T0); // 얼음 · 잠 · 독 … 풀릴 때까지 말에 남음(js/plight.js)
+      const sq = (v.sq || 0) + (lean ? lean.sq : 0), st = Math.min(.16, (v.z || 0) * .22); stand(q, pk, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + sq * .17), sy: 1 + st - sq * .24, alpha: v.alpha, rot: lean ? (v.flip ? -1 : 1) * lean.rot : v.rot }); if (ill) { CM.plight.front(q, k, px, py - z * SZ * U, R, ill, T0); if (ill.gull) CM.plight.gull(q, k, px, py - z * SZ * U, R, T0, 0); } // 뛸 때 살짝 길어지고 착지하면 눌림
       // 한 칸에 겹쳐 서면 머리 위 표시를 바로 뒤에 선 말의 머리 위로 올려 그 말을 가리지 않게
       const up = v.at == null || v.moving ? 0 : tokens.reduce((m, o, j) => { if (j === k || o.hide || o.moving || o.at !== v.at) return m; const [ox, oy] = pt(o.x, o.y); return Math.abs(ox - px) < U * .35 ? Math.max(m, py - oy) : m; }, 0);
       if (my) { // 모서리에 여럿이 서면 뒤에 선 말 · 건물 간판을 가리지 않게 머리 옆 바깥쪽에 작게
@@ -695,7 +696,7 @@
       if (!on) {
         if (focus != null) { edge(g, T[focus], "#ffcf33"); }
         lure(g, amb); links(g, amb); multGlow(g, amb); // 테두리는 모두 건물보다 먼저
-        if (card) card.floor(g, now); if (ahead) ahead.floor(g, now); minis.forEach((t) => { wall(g, t); fence(g, t); drawMini(g, t, now); if (multKey[t.i] > 0 && shown(t)) strip(g, t); }); stamp(tags, 0); works(g, amb); embers(g, amb); olyFront(g, amb); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
+        if (card) card.floor(g, now); if (ahead) ahead.floor(g, now); minis.forEach((t) => { wall(g, t); fence(g, t); drawMini(g, t, now); if (multKey[t.i] > 0 && shown(t)) strip(g, t); if (view && view.bans && view.bans.some((b) => b.t === t.i)) { const [x, y] = pt(...miniAt(t)); CM.plight.sash(g, x, y, U * 1.55, amb / 1000); } if (view && view.locks && view.own[t.i] && view.locks.some((b) => b.t === t.i && b.o === view.own[t.i].o)) { const [x, y] = pt(...miniAt(t)); CM.plight.flames(g, x, y, U * 1.5, amb / 1000 + t.i); } }); stamp(tags, 0); works(g, amb); embers(g, amb); olyFront(g, amb); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g); if (jet && jet.ride) drawJet(g); // 말이 타고 있으면 비행기 위에 말을 그림
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)

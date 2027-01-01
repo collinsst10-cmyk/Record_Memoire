@@ -4,10 +4,10 @@
  *   창이 사라지면(시간이 지나 저절로 넘어감) 조용히 그만둠
  */
 (function (root) {
-  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, esc = CM.cards.esc, LIMIT = 5000, goal = () => (E.play ? E.play.goal : 4);
+  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, esc = CM.cards.esc, LIMIT = 5000;
   const live = (s, f) => (function run() { if (!s.box.isConnected || f() === false) return; requestAnimationFrame(run); })();
   const press = (el, f) => { el.addEventListener("pointerdown", (e) => { e.preventDefault(); f(e); }); el.addEventListener("contextmenu", (e) => e.preventDefault()); el.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); f(e); } }); };
-  const marbles = (n, all = goal()) => `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
+  const marbles = (n, all = CM.victory.goal()) => `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
 
   /* ---------- 놀이를 그리는 자리 ---------- 높이 200 을 기준으로 그림(U). 맞는 순간 멈칫(stop) · 흔들림(shake) · 불꽃(boom) · 조각(bits) */
   const pics = {}, pic = (u) => { let i = pics[u]; if (!i) { i = pics[u] = new Image(); i.src = u; } return i.complete && i.naturalWidth ? i : null; }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out = (u) => 1 - Math.pow(1 - clamp(u), 3), rnd = (seed) => CM.engine.rng(seed);
@@ -115,7 +115,7 @@
   // 결과: 잘한 순서로. e = 기록의 match
   function result(s, e) {
     const g = G0[e.game], list = e.who.slice().sort((a, b) => (b.p === e.won) - (a.p === e.won) || g.score(b.v) - g.score(a.v));
-    return `<article class="cs pl is-end"><header><small>${g.name}</small><h2>${e.won == null ? "아무도 못 이겼어요" : `${esc(s.players[e.won].name)}, 구슬 하나!`}</h2></header><ul class="pl__r">${list.map((x, n) => row(s, x.p, `<em>${g.fmt(x.v)}</em>${marbles(s.players[x.p].marbles || 0)}`, x.p === e.won ? "is-won" : "")).join("")}</ul></article>`;
+    return `<article class="cs pl is-end"><header><small>${g.name}</small><h2>${e.won == null ? "아무도 못 이겼어요" : `${esc(s.players[e.won].name)}, 구슬 하나!`}</h2></header><ul class="pl__r">${list.map((x, n) => row(s, x.p, `<em>${g.fmt(x.v)}</em>${marbles(s.players[x.p].marbles || 0, CM.victory.goal(s))}`, x.p === e.won ? "is-won" : "")).join("")}</ul></article>`;
   }
   CM.play = { RUN, LIMIT, live, choose, html, run, marks, result, marbles };
 })(globalThis);

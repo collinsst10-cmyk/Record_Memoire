@@ -130,7 +130,7 @@
   // 한 곳만 더 얻으면 이기는 편이 있는지(컬러 · 관광지 · 라인). 팀전은 같은 편의 땅을 합쳐 셈
   function near(s) {
     const G = CM.engine, R = CM.victory.RULES, P = CM.places, T = G.TILES.filter((t) => ["city", "nature", "premium"].includes(t.type)), side = (i) => (s.own[i] ? s.players[s.own[i].o].team : null);
-    return [...new Set(s.players.filter((p) => p.alive).map((p) => p.team))].some((t) => s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0) >= R.marble.cfg.goal - 1 || T.some((x) => {
+    return [...new Set(s.players.filter((p) => p.alive).map((p) => p.team))].some((t) => s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0) >= CM.victory.goal(s) - 1 || T.some((x) => {
       if (side(x.i) === t) return false; const owner = (i) => (i === x.i ? t : side(i));
       const h = { sides: [t, null], tiles: G.TILES, owner, groups: (q) => (q == null ? 0 : Object.keys(P.GROUPS).filter((g) => { const a = G.groupTiles(g); return a.length && a[0].type === "city" && a.every((y) => owner(y.i) === q); }).length) };
       return ["color", "tour", "line"].some((k) => R[k] && R[k].check(s, h, R[k].cfg || {}) === t);

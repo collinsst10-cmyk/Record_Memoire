@@ -5,7 +5,7 @@
  *   셰이더 안: u · ua = b · a 에서 잰 거리(칸 단위), g = 바닥에 눕힌 거리, T 초, H 맞은 뒤 초(-1 아직), Z 진행, ink(두께, 세 색)
  */
 (function (root) {
-  const X = root.CM.strike, K = X.KIND, { clamp, mix, out, io, rnd, poly, debris, spark, stone, make, TAU, SY } = X.tool;
+  const CM = root.CM, X = CM.strike, K = X.KIND, { art, pic, part, clamp, mix, out, io, rnd, poly, debris, spark, stone, make, TAU, SY } = X.tool;
   const lerp = (a, b, v) => [mix(a[0], b[0], v), mix(a[1], b[1], v)];
 
   /* ---------- 캔버스 붓 ---------- */
@@ -22,6 +22,13 @@
   }
   const petal = (q, x, y, s, an, tip, c, a) => { q.save(); q.translate(x, y); q.rotate(an); q.scale(1, tip); q.globalAlpha = a; q.fillStyle = c[0]; q.beginPath(); q.moveTo(-s, 0); q.bezierCurveTo(-s * .5, -s * .9, s * .7, -s * .8, s, -s * .12); q.lineTo(s * .78, 0); q.lineTo(s, s * .12); q.bezierCurveTo(s * .7, s * .8, -s * .5, s * .9, -s, 0); q.fill(); q.fillStyle = c[1]; q.beginPath(); q.moveTo(-s, 0); q.bezierCurveTo(-s * .3, -s * .5, s * .3, -s * .4, s * .5, 0); q.bezierCurveTo(s * .3, s * .15, -s * .3, s * .15, -s, 0); q.fill(); q.restore(); };
   function moth(q, x, y, s, an, flap, c, a) { q.save(); q.translate(x, y); q.rotate(an); q.globalAlpha = a; for (const k of [-1, 1]) { q.save(); q.scale(k * (.2 + .8 * Math.abs(flap)), 1); for (const [m, cc] of [[1, c[0]], [.78, c[1]], [.42, c[2]]]) { q.fillStyle = cc; q.beginPath(); q.moveTo(0, 0); q.bezierCurveTo(s * .2 * m, -s * 1.3 * m, s * 1.5 * m, -s * 1.35 * m, s * 1.25 * m, -s * .2 * m); q.quadraticCurveTo(s * .7 * m, s * .08 * m, 0, 0); q.fill(); q.beginPath(); q.moveTo(0, 0); q.bezierCurveTo(s * 1.1 * m, 0, s * 1.05 * m, s * 1.05 * m, s * .42 * m, s * 1.15 * m); q.quadraticCurveTo(s * .12 * m, s * .6 * m, 0, 0); q.fill(); } q.restore(); } q.fillStyle = "#1c0f38"; q.beginPath(); q.ellipse(0, s * .05, s * .07, s * .42, 0, 0, TAU); q.fill(); q.restore(); }
+
+  // 땅에서 솟는 그림: 세로로 잘게 나눠 저마다의 때에 쑥 올라옴. c = { x · y 땅에 닿는 가운데(그림 크기의 몫), w 너비, at(가운데에서 떨어진 정도 0~1) 솟는 때, ms 걸리는 초, over 튀어 오르는 정도, t 지금, sink 가라앉은 정도, a, lit }
+  function lift(q, n, P, c) {
+    const im = art(n); if (!im.ok || c.sink >= 1) return; const iw = im.naturalWidth, ih = im.naturalHeight, k = c.w / iw, N = 90, by = c.y * ih; q.save(); q.translate(P[0], P[1]); q.scale(k, k); q.translate(-c.x * iw, 0); q.globalAlpha = c.a ?? 1; if (c.lit) q.globalCompositeOperation = "lighter";
+    const shake = c.sink ? Math.sin(c.t * 90) * 7 * (1 - c.sink) : 0; for (let i = 0; i < N; i++) { const d = clamp(Math.abs((i + .5) / N - c.x) / .5), z = (c.t - c.at(d)) / c.ms; if (z <= 0) continue; const g = (z < 1 ? out(z) * (1 + c.over) : 1 + c.over * Math.exp(-(z - 1) * 2.4)) * (1 - c.sink * c.sink); q.save(); q.scale(1, g); q.drawImage(im, i * iw / N, 0, iw / N + 1, ih, i * iw / N + shake, -by, iw / N + 1, ih); q.restore(); }
+    q.restore();
+  }
 
   /* ---------- 셰이더로만 ---------- */
   // 탄지로: 큰 물줄기 한 획이 가게를 휘감아 돌고, 끝으로 갈수록 불꽃으로 바뀜
@@ -64,11 +71,16 @@
    for(int i=0;i<3;i++){float k=float(i),t0=i==0?.04:i==1?.22:.46,t=T-t0;if(t<0.)continue;vec2 o=i==0?vec2(-4.3,-1.3):i==1?vec2(4.2,-2.3):vec2(0.,-1.6),v=u-o;float big=i==2?4.6:2.5,rd=big*(1.-exp(-t*11.)),r=length(v),n=fbm(v*(3./big)+k*7.-v/max(r,.1)*t*2.),n2=fbm(v*(7./big)+k*3.),f=1.-r/rd+(n-.5)*1.1-smoothstep(.12,.75,t)*1.25;vec3 dk=i==1?vec3(.55,.05,.35):c1,md=i==1?vec3(1.,.4,.68):c2;
     ink(f+(n2-.5)*.35,dk,md,c3,1.);add(md,exp(-r/big*2.2)*exp(-t*6.)*1.6);star(v,t,i==2?24.:16.,big*2.3,k+2.,md);
     float ra=atan(v.y,v.x),ry=abs(fract(ra/6.2831853*(i==2?20.:13.)+k*.3)-.5),rr=big*1.75*(1.-exp(-t*6.)),q=1.-(r>rr?(r-rr)/(big*.12):(rr-r)/(big*(.5+.3*t)))-ry*r/big*5.5;ink(q-smoothstep(.15,.7,t)*1.2,dk,md,c3,.95);}` };
-  // 교메이: 땅이 갈라지며 묵직한 바위 기둥들이 가게를 떠받쳐 올림
-  K.rocks = { at: .22, end: 1.5, power: 20, flash: "#f3e6cb", col: ["#3b342f", "#857a6c", "#d8cbb3"], bits: () => make(34, 17, stone(["#6f6459", "#b9ac97", "#3a332d"], 6.5)), solid: ({ o, h, S, B }) => debris(o, h, S, B), fs: `
-   float dn=H<0.?0.:smoothstep(.95,1.3,H);for(int i=0;i<15;i++){float k=float(i),a=-1.5708+(mod(k,2.)<.5?1.:-1.)*(k+.5)/15.*3.1416,rg=2.5+1.5*h(k+2.);vec2 b=vec2(cos(a),sin(a)*.574)*rg;float z=clamp((T-.02-.1*h(k+7.))/.13,0.,1.);z=z<1.?z*z*1.1:1.+.1*exp(-(T-.25)*6.);float ht=(1.5+2.6*h(k+11.))*(sin(a)>0.?.5:1.)*z*(1.-dn),w=.62+.38*h(k+5.);vec2 v=u-b;float y=-v.y,x=v.x/w,lean=(h(k+3.)-.5)*.5;x-=lean*y/2.5;if(abs(x)>1.3||ht<.05)continue;float ro=(vn(vec2(y*1.7+k*9.,x*2.))-.5)*.22,x2=x+ro,tp=ht-(x2+.15)*(x2+.15)*.35-.12*abs(x2);
-    float bot=-.34*sqrt(max(0.,1.-x2*x2)),in0=step(abs(x2),1.)*step(bot,y)*step(y,tp);if(in0<.5)continue;float fc=x2<-.28+ro*2.?1.:x2<.42-ro?.55:.2,tx=fbm(vec2(x2*2.2+k*4.,y*1.3))-.5,cr=smoothstep(.07,.02,vor(vec2(x2*1.1+k*3.,y*.75)));vec3 m=mix(c1,c2,clamp(fc*1.25+tx*.9,0.,1.));m=mix(m,c3,clamp((fc-.72)*2.2+tx*.8,0.,1.)*.75);float cap=smoothstep(.5,.3,tp-y);m=mix(m,c3*1.05,cap*.85);m*=1.-.6*cr;m*=.55+.45*smoothstep(bot,bot+1.3,y);float ed=smoothstep(1.,.9,abs(x2))*smoothstep(0.,.07,tp-y);over(vec3(.07,.06,.06),1.);over(m,ed);}
-   float m=fbm(vec2(u.x*.7-T*.3,u.y+T*.5)),f=1.-length(vec2(u.x/(4.+3.*clamp(T/.5,0.,1.)),(u.y-1.5)/1.3))+(m-.5)*1.4-(H<0.?.2:H*.9);over(c2,smoothstep(0.,.35,f)*.8);over(c3,smoothstep(.45,.75,f)*.8);wave(g,H,8.,1.6,c2,c3);` };
+  // 교메이: 땅을 뚫고 거대한 바위 기둥들이 바깥에서 가운데로 차례차례 솟구침. 금 간 틈의 불빛이 이글거리다 도로 가라앉음
+  K.rocks = { at: .3, end: 1.55, power: 24, flash: "#ffd9a0", bits: () => make(30, 17, stone(["#6f6459", "#b9ac97", "#3a332d"], 9)).concat(make(20, 18, (r) => { const k = spark(["#ffd27a", "#ff9d3a", "#fff1cf"], 5)(r); k.s *= .8; k.vy -= 2; return k; })), fs: `
+   vec2 e=vec2(u.x,(u.y-.9)/.5);float r=length(e),up=smoothstep(0.,.16,T),fade=smoothstep(1.5,1.15,T);add(vec3(1.,.52,.14),exp(-r*.55)*(.35*up+.9*exp(-max(H,0.)*6.)*step(0.,H))*fade);
+   float cr=smoothstep(.09,.0,vor(e*.8+3.))*smoothstep(3.6*up,1.2*up,r)*up;over(vec3(1.,.74,.3),cr*fade*.95);
+   if(H>0.){float R0=7.5*(1.-exp(-H*3.2)),m=fbm(vec2(atan(e.y,e.x)*2.6,r*.55-H*2.2))+.45*fbm(e*1.3+H),f=smoothstep(R0+1.6,R0-1.4,r)*smoothstep(R0-5.,R0-1.,r);float d=smoothstep(.5,1.05,m+f*.55)*f*smoothstep(1.,.25,H);over(mix(vec3(.5,.42,.34),vec3(.93,.86,.74),smoothstep(.6,1.1,m)),d*.9);}`, solid({ o, h, S, B, q }) {
+    const t = o.t, sink = clamp((t - 1.2) / .3), P = [B[0], B[1] + S * .9], w = Math.min(S * 11, (P[1] - 6) / .7); /* 위쪽 줄에서도 꼭대기가 안 잘리게 */ lift(q, "block", P, { x: .47, y: .8, w, at: (d) => .08 + (1 - d) * .1, ms: .15, over: .16, t, sink });
+    const fire = clamp((t - .28) * 6) * (1 - sink); if (fire > 0) lift(q, "block", P, { x: .47, y: .8, w, at: () => 0, ms: .01, over: 0, t: 9, sink, a: fire * (.16 + .3 * Math.exp(-Math.max(0, h) * 7) + .1 * Math.sin(t * 24)), lit: 1 });
+    debris(o, h, S, [P[0], P[1] - S]); } };
+  // 막히거나 못 하는 순간: 까닭(띠 · 불꽃 · 얼음 …)이 크게 튀어나오고, 못 하는 일이면 먹빛 붓으로 X 를 그음. js/plight.js 의 그림. m 까닭, no 못 함
+  K.deny = { at: .2, end: 1.5, power: 9, soft: 1, flash: "#fff1f1", bits: () => make(26, 41, spark(["#ffffff", "#ffd9d0", "#ff6a6a"], 7)), fs: `float r=length(u+vec2(0.,1.));add(c2,exp(-r*.42)*.55*clamp(T/.15,0.,1.));star(u+vec2(0.,1.),H,11.,6.5,4.,c2);`, solid({ o, h, S, B, q }) { const z = clamp(o.t / .16), g = z < 1 ? out(z) * 1.18 : 1 + .18 * Math.exp(-(z - 1) * 1) * Math.exp(-(o.t - .16) * 9), c = CM.plight; q.save(); q.globalAlpha = 1; c.motif(q, o.m, B[0], B[1], S * g, o.t + 1); q.restore(); if (o.no) c.cross(q, B[0] + S * 2.1, B[1] - S * 2.6, S * .62, h < 0 ? -1 : h, ["#c4162c", "#ff8a80"]); debris(o, h, S, [B[0], B[1] - S]); } };
   // 오바나이: 보랏빛 한 획이 구불거리며 판을 가로지름
   K.serpent = { at: .34, end: 1.1, power: 6, soft: 1, flash: "#e6d8ff", col: ["#3a2170", "#a98be8", "#ffffff"], fs: `
    float x=(u.x+12.)/24.,hd=clamp(T/.36,0.,1.)*1.15,tl=H<0.?-.1:clamp(H/.55,0.,1.)*1.2-.05;float ph=u.x*.72,am=2.1*(.55+.45*cos(u.x*.16)),yy=sin(ph)*am-.5,sl=cos(ph)*am*.72,env=smoothstep(tl,tl+.3,x)*smoothstep(hd,hd-.1,x),w=1.15*pow(max(env,0.),.6);float n=fbm(vec2(u.x*.55-T*6.,(u.y-yy)*1.4)),n2=fbm(vec2(u.x*.9-T*9.,(u.y-yy)*5.)),d=abs(u.y-yy)/sqrt(1.+sl*sl*.8),f=env<=0.?-2.:1.-d/max(w,.02)+(n-.5)*.75;ink(f,c1,c2,c3,1.);over(c1,smoothstep(.58,.68,n2)*smoothstep(.1,.3,f)*.7);

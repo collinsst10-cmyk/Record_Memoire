@@ -326,7 +326,7 @@
       return ask(s, { k: "buy", t: i, lv });
     }
     if (o.o === seat) {
-      homecoming(s, i);
+      homecoming(s, i); if (isCity(i) && o.lv < 4) { const why = Y.banned(s, i) ? "ban" : Y.halted(s, seat, "nobuild") ? "rule" : null; if (why) log(s, "deny", { p: seat, t: i, why }); } // 왜 못 짓는지 모두에게 보임
       const lv = isCity(i) ? levels(s, i, seat, o.lv) : [];
       if (!lv.length || T.reach(s, seat) < lv[0].cost) return done(s);
       return ask(s, { k: "build", t: i, lv });
@@ -363,7 +363,8 @@
   function visit(s, i) { s.visits[i] = (s.visits[i] || 0) + 1; log(s, "visit", { t: i, c: s.visits[i] }); }
   function offerAcquire(s) {
     const i = me(s).pos, o = s.own[i], A = E.acquire;
-    if (!A.enabled || !o || Y.locked(s, i) || o.o === s.turn || !A.types.includes(place(i).type) || o.lv > A.maxLevel) return done(s);
+    if (!A.enabled || !o || o.o === s.turn || !A.types.includes(place(i).type) || o.lv > A.maxLevel) return done(s);
+    if (Y.locked(s, i)) { log(s, "deny", { p: s.turn, t: i, why: "lock" }); return done(s); } // 네즈코가 지키는 가게는 인수 못 함
     const up = markupOf(s, i), full = up ? won(acquireCost(s, i) * (1 + up)) : acquireCost(s, i), cost = takeCost(s, i, s.turn), card = F.holds(s, s.turn, "acquire") ? me(s).card : null, less = card ? won(cost * (1 - C.get(card).fx.off)) : cost;
     ask(s, { k: "acquire", t: i, cost, to: o.o, can: me(s).cash >= cost, card, less, canLess: !!card && me(s).cash >= less, ...(full > cost && { full }), ...(up && { up }) }); // full: 협상가가 깎기 전 값 · 돈이 모자라면 단추만 꺼 둠
   }
@@ -582,7 +583,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { surge, lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
+  const X = { goal: V.goal, surge, lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

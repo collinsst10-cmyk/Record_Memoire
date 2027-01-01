@@ -1,14 +1,14 @@
 /**
  * CREW MARBLE — 용원 맵만의 규칙 (순수 함수, engine.js 가 자기 계산 함수 h 를 넘겨 만듦). 숫자는 economy.js, 칸은 maps.js, 화면은 town.js · app.js, 결정과 까닭은 docs/marble/RULES.md
- *   market 용원어시장: 통발(판 위 한 칸에 놓음)과 갈매기(상대 한 명에게 보냄) 중 하나 · s.traps = [{ o 주인, t 칸 }] · s.gull = { on 따라다니는 사람, by 보낸 사람, left 남은 차례 }
- *   claw 인형뽑기: 화면이 잰 집게의 어긋남(off 0~100)으로 상금 · capsule 캡슐뽑기: 화면에서 손잡이를 돌리면 아이템 하나(점술가 능력이 나오면 속이 보이는 셋 중 하나) → p.items(두 개까지, 빈 목록은 두지 않음) · flea 벼룩시장: 가게를 맞바꾸고 차액을 주고받음
+ *   market 용원어시장: 통발(아무 칸에나 한 번에 fish.traps 개까지)과 갈매기(상대 한 명에게 보냄) 중 하나 · s.traps = [{ o 주인, t 칸 }] · s.gull = { on 따라다니는 사람, by 보낸 사람, left 남은 차례 }
+ *   claw 인형뽑기: 놓인 인형 q.dolls = [[종류, 자리 0~100]], 사람이 집게를 내린 자리 x 를 보내면 그 아래 인형과 확률로 판정(뽑혔는지는 규칙이 정함) · capsule 캡슐뽑기: 화면에서 손잡이를 돌리면 아이템 하나(점술가 능력이 나오면 속이 보이는 셋 중 하나) → p.items(두 개까지, 빈 목록은 두지 않음) · flea 벼룩시장: 가게를 맞바꾸고 차액을 주고받음
  *   play 미니게임: 멈춘 사람이 놀이를 고르고(k play) 살아 있는 모두가 함께 겨룸(k match · wait 아직 안 한 사람 · got 저마다의 값). 1등이 구슬 하나(p.marbles), economy.js 의 play.goal 개면 승리(victory.js 의 marble)
  *   아이템은 내 차례에 주사위를 던지기 전에 씀(우산만 통행료를 낼 때). s.locks = [{ t, o 주인, until }](주인이 바뀌면 풀림)
  *   통발의 자리는 상태에 그대로 있고 화면이 주인에게만 보여 줌(engine.js 처럼 숨길 정보를 따로 두지 않음)
  */
 (function (root) {
   const node = typeof module === "object" && module.exports, need = (n) => (node ? require("./" + n + ".js") : root.CM[n]), E = need("economy"), PG = need("games"), W = need("com");
-  const PLAY0 = E.play, PL = () => E.play || PLAY0; // 예전 숫자 묶음(pack.js)으로 이어 하는 판에는 play 가 없음
+  const PLAY0 = E.play, PL = () => E.play || PLAY0, CLAW0 = E.claw, CL = () => (E.claw.prize ? E.claw : CLAW0); // 예전 숫자 묶음(pack.js)으로 이어 하는 판에는 play 가 없음
   function make(h) {
     const { bad, log, ask, done, give, won } = h, foes = (s, k) => s.players.map((_, i) => i).filter((i) => s.players[i].alive && h.teamOf(s, i) !== h.teamOf(s, k));
     const items = (s, k) => s.players[k].items || [], holds = (s, k, id) => items(s, k).includes(id);
@@ -58,7 +58,7 @@
     function vote(s) { const k = s.turn, a = E.clubs.agenda.slice(), n = h.perk(s, k, "agenda"), list = []; delete s.players[k].vote; if (!n) return plan(s); while (a.length && list.length < n) list.push(...a.splice(Math.floor(s.rnd() * a.length), 1)); if (!list.length) return done(s); ask(s, { k: "agenda", list, ...(h.perk(s, k, "optout") && { out: 1 }) }); }
     // 로봇코딩부 만렙: s.digs = [{ t, o 주인, lv 지금 단계, to 새 단계, until }]. 한 사람에 한 곳. 주인이나 단계가 바뀌면 취소, 공사 중 통행료는 지금 단계 그대로
     const digOf = (s, i) => (s.digs || []).find((x) => x.t === i && s.own[i] && s.own[i].o === x.o && s.own[i].lv === x.lv);
-    function plan(s) { const k = s.turn, tiles = halted(s, k, "nobuild") || (s.digs || []).some((x) => x.o === k && digOf(s, x.t)) ? [] : h.tilesOf(s, k).filter((i) => h.isCity(i) && s.own[i].lv < 4 && !banned(s, i) && h.unlocked(s, k, E.up(s.own[i].lv))); if (!h.perk(s, k, "robot") || !tiles.length) return done(s); ask(s, { k: "robot", tiles }); }
+    function plan(s) { const k = s.turn; if (halted(s, k, "nobuild") && h.perk(s, k, "robot")) log(s, "deny", { p: k, why: "rule" }); const tiles = halted(s, k, "nobuild") || (s.digs || []).some((x) => x.o === k && digOf(s, x.t)) ? [] : h.tilesOf(s, k).filter((i) => h.isCity(i) && s.own[i].lv < 4 && !banned(s, i) && h.unlocked(s, k, E.up(s.own[i].lv))); if (!h.perk(s, k, "robot") || !tiles.length) return done(s); ask(s, { k: "robot", tiles }); }
     function finish(s) { const a = (s.digs || []).filter((x) => digOf(s, x.t)), end = a.filter((x) => x.until <= s.round); s.digs = a.filter((x) => !end.includes(x)); if (!s.digs.length) delete s.digs; end.forEach((x) => { s.own[x.t].lv = x.to; log(s, "rise", { p: x.o, t: x.t, lv: x.to, robot: 1 }); }); }
     // 주인이 공사 중인 가게에 도착하거나 용원초에 멈추면 남은 라운드와 상관없이 공짜로 바로 완성(사용자 2027-01-01 「건설비 없이 공짜로 완성시키자」). 로봇은 다음에 용원초를 지날 때 다시 씀
     function hurry(s) { const k = s.turn, i = s.players[k].pos, x = (s.digs || []).find((v) => v.o === k && digOf(s, v.t)), home = h.place(i).type === "start"; if (!x || (!home && x.t !== i)) return; x.until = s.round; finish(s); if (home) delete s.players[k].vote; }
@@ -91,9 +91,16 @@
       s.pend = null; if (won != null) s.players[won].marbles = (s.players[won].marbles || 0) + 1; log(s, "match", { p: s.turn, game: q.game, who, won, ...(won != null && { got: s.players[won].marbles }) }); if (won != null && h.perk(s, won, "steal")) filch(s, won); done(s);
     }
 
+    /* ---------- 인형뽑기 ---------- */
+    // 인형을 섞어 빈틈 없이 고르게 늘어놓음. 폭은 잡히는 폭(half)의 두 배
+    function rack(s) { const C = CL(), a = C.list.slice(), out = []; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(s.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } const room = 100 - a.reduce((n, k) => n + C.half[k] * 2, 0), gap = room / (a.length + 1); let x = gap; a.forEach((k) => { out.push([k, Math.round((x + C.half[k]) * 10) / 10]); x += C.half[k] * 2 + gap; }); return out; }
+    const far = (d, x) => Math.abs(d[1] - x) / CL().half[d[0]]; // 0 한가운데 ~ 1 끝
+    const under = (dolls, x) => dolls.reduce((b, d, i) => (far(d, x) <= 1 && (b < 0 || far(d, x) < far(dolls[b], x)) ? i : b), -1); // 집게 아래 인형(없으면 -1)
+    const grip = (d, x, luck = 0) => { const f = far(d, x); return Math.min(1, CL().odds[d[0]] * (1 + luck)) * (f <= .35 ? 1 : Math.max(0, (1 - f) / .65)); }; // 뽑힐 확률: 가운데 3분의 1은 그대로, 끝으로 갈수록 줄어듦
+
     const LAND = {
       market, capsule, flea, play,
-      claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = wide(s, s.turn, "claw"); ask(s, { k: "claw", cost: E.claw.cost, ...(w && { wide: w }) }); },
+      claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = wide(s, s.turn, "claw"), dolls = rack(s); ask(s, { k: "claw", cost: E.claw.cost, dolls, ...(w && { wide: w }) }); },
     };
     const ACT = {
       play(s, m) {
@@ -114,13 +121,13 @@
       },
       fish(s, m) {
         const q = s.pend, k = s.turn;
-        if (m.how === "trap") { if (!q.tiles.includes(m.t)) bad("통발을 놓을 수 없는 칸이에요."); s.traps = (s.traps || []).filter((x) => x.o !== k).concat({ o: k, t: m.t }); log(s, "trap", { p: k }); }
+        if (m.how === "trap") { const n = E.fish.traps || 1, a = [...new Set(Array.isArray(m.tiles) ? m.tiles : [m.t])]; if (!a.length || a.length > n || !a.every((t) => q.tiles.includes(t))) bad("통발을 놓을 수 없는 칸이에요."); s.traps = (s.traps || []).filter((x) => x.o !== k).concat(a.map((t) => ({ o: k, t }))); log(s, "trap", { p: k, n: a.length }); }
         else if (m.how === "gull") { if (!q.who.includes(m.to)) bad("보낼 수 없는 사람이에요."); s.gull = { on: m.to, by: k, left: E.fish.gull.length }; log(s, "gull", { p: k, to: m.to }); }
         else bad("통발과 갈매기 중에 골라 주세요."); s.pend = null; done(s);
       },
       claw(s, m) {
-        const C = E.claw, off = Number.isFinite(+m.off) && m.off != null ? Math.max(0, Math.min(100, Math.round(Math.abs(+m.off)))) : 100, luck = h.perk(s, s.turn, "luck") + (s.pend.wide || 0), hit = C.steps.find(([w]) => off <= w * (1 + luck)), amt = hit ? hit[1] : 0; // 승부사: 맞는 폭이 넓어짐
-        s.pend = null; give(s, s.turn, amt - C.cost); log(s, "claw", { p: s.turn, off, cost: C.cost, amt }); done(s);
+        const q = s.pend, C = CL(), x = Number.isFinite(+m.x) && m.x != null ? Math.max(0, Math.min(100, Math.round(+m.x * 10) / 10)) : -99, dolls = q.dolls || [[1, 50]], i = under(dolls, x), amt = i >= 0 && s.rnd() < grip(dolls[i], x, h.perk(s, s.turn, "luck") + (q.wide || 0)) ? C.prize[dolls[i][0]] : 0;
+        s.pend = null; give(s, s.turn, amt - q.cost); log(s, "claw", { p: s.turn, x, dolls, i, cost: q.cost, amt }); done(s);
       },
       capsule(s, m) {
         const q = s.pend, k = s.turn; if (![0, 1, 2].includes(m.pick)) bad("캡슐을 하나 골라 주세요."); const id = q.see ? q.see[m.pick] : roll(s, k); s.pend = null;
@@ -192,6 +199,7 @@
       if (id === "vrain") { const rich = all.filter((i) => s.players[i].cash > 0); for (let i = 0; i < E.items.rain[1]; i++) { const to = rich[Math.min(rich.length - 1, Math.floor(s.rnd() * rich.length))]; hits[to] = (hits[to] || 0) + 1; } } // 분신마다 아무에게나, 한 사람에게 몰리기도 함
       const who = id === "vcool" ? all.filter((i) => rowed(s, i, m.side)) : id === "vwipe" ? all.filter((i) => line(s, i, id, m.side).length) : id === "vrain" ? all.filter((i) => hits[i]) : id === "vhalf" ? all.filter((i) => robbed(s, i)) : [ONTILE[id] ? s.own[m.t].o : m.to];
       for (const to of who) if (!guard(s, to, k, id, u)) strike(s, k, to, id, { t: m.t, side: m.side, hits: hits[to] });
+      if (id === "vwipe") all.forEach((to) => h.tilesOf(s, to).filter((i) => sideAt(i) === m.side && h.isCity(i) && s.own[i].lv > 0 && s.own[i].lv < 4 && locked(s, i)).forEach((t) => log(s, "deny", { p: to, t, why: "lock", id }))); // 네즈코가 지켜 낸 가게
     }
     // 차례가 시작될 때: 잠들었거나 얼었어도 타마요가 있으면 저절로 써서 깨어남(규타로가 물기 전에). 그 밖에는 규타로를 쓴 사람에게 현금의 몫을 주고, 잠들었으면 true(차례를 넘김)
     function wake(s) {
@@ -214,7 +222,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
+    return { grip, under, clawOf: CL, digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;

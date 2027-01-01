@@ -68,7 +68,7 @@
       return near(c[0] + c[1] + c[2]) + near(lack(v, k, NATURE)) + near(line);
     }
     const mine = goals(s, seat), theirs = reps.map((k) => goals(s, k)), rich = s.players.map((p, k) => (p.alive ? G.worth(s, k) : 0)), mean = rich.reduce((a, b) => a + b, 0) / s.players.filter((p) => p.alive).length || 1;
-    const balls = (k) => s.players.reduce((a, p) => a + (p.team === G.teamOf(s, k) ? p.marbles || 0 : 0), 0), GOAL = (E.play || {}).goal || 0;
+    const balls = (k) => s.players.reduce((a, p) => a + (p.team === G.teamOf(s, k) ? p.marbles || 0 : 0), 0), GOAL = E.play ? G.goal(s) : 0;
     // 1등이거나 이기기 직전인 상대일수록 크게 봄(보통은 누구나 1)
     const threat = (k) => 1 + L.lead * (Math.max(-.5, Math.min(1.5, rich[k] / mean - 1)) + Math.min(2, (theirs[reps.findIndex((x) => G.teamOf(s, x) === G.teamOf(s, k))] + (GOAL && balls(k) ? near(GOAL - balls(k)) : 0)) / near(1)));
     // 칸 i 가 seat 것이 되는 판 v 의 값(돈 부담은 뺀 것)
@@ -246,10 +246,10 @@
     if (q.k === "lift") return { k: "lift" };
     if (q.k === "fish") { // 통발은 상대들이 곧 지나갈 칸에, 갈매기는 현금이 가장 많은 사람에게
       const left = (v, k) => Math.min(v, s.players[k].cash), all = E.fish.gull.reduce((a, b) => a + b, 0), gull = top(q.who, (k) => left(all, k) * (.9 + .1 * A.threat(k))), old = (s.traps || []).some((x) => x.o === seat); // old: 이미 놓은 내 통발(옮기면 사라짐)
-      const hit = (t) => 1 - Math.exp(-q.who.reduce((v, k) => v + A.soon(k, t, W.ahead) + W.visit * W.again2, 0)), trap = top(q.tiles, (t) => hit(t) * q.who.reduce((v, k) => v + left(E.fish.trap, k), 0) / q.who.length * (old ? .4 : 1) + rnd() * 6);
-      return (A.keen ? gull[0] >= trap[0] : rnd() < .5) ? { k: "fish", how: "gull", to: gull[1] } : { k: "fish", how: "trap", t: trap[1] };
+      const hit = (t) => 1 - Math.exp(-q.who.reduce((v, k) => v + A.soon(k, t, W.ahead) + W.visit * W.again2, 0)), each = q.who.reduce((v, k) => v + left(E.fish.trap, k), 0) / q.who.length * (old ? .4 : 1), best = q.tiles.map((t) => [hit(t) * each + rnd() * 6, t]).sort((a, b) => b[0] - a[0]).slice(0, E.fish.traps || 1), trap = best.reduce((v, x) => v + x[0], 0);
+      return (A.keen ? gull[0] >= trap : rnd() < .5) ? { k: "fish", how: "gull", to: gull[1] } : { k: "fish", how: "trap", tiles: best.map((x) => x[1]) };
     }
-    if (q.k === "claw") return me.cash < L.hand.rich ? { k: "pass" } : { k: "claw", off: Math.min(100, Math.abs(L.hand.claw * norm(rnd))) }; // 어긋남만 정함. 상금과 성공 폭은 economy.js 의 claw
+    if (q.k === "claw") return me.cash < L.hand.rich ? { k: "pass" } : ((d) => ({ k: "claw", x: Math.max(0, Math.min(100, d[1] + L.hand.claw / 9 * norm(rnd))) }))(top(q.dolls || [[1, 50]], (d) => G.items.grip(d, d[1], q.wide || 0) * G.items.clawOf().prize[d[0]] + rnd() * L.hand.claw * 12)[1]); // 고른 인형과 내리는 자리만 정함. 뽑혔는지는 규칙이 정함
     if (q.k === "twice") { const v = q.see.map((x) => A.go(x[0] + x[1])); return { k: "twice", pick: v[1] > v[0] ? 1 : 0 }; }
     if (q.k === "capsule") return { k: "capsule", pick: q.see ? top([0, 1, 2], (k) => { const u = A.keen && A.useValue(q.see[k]); return want(q.see[k]) + (u ? Math.max(0, Math.min(1500, u[0])) * .5 : 0); })[1] : Math.floor(rnd() * 3) };
     if (q.k === "flea") { // 바꾼 뒤 판이 확실히 나아질 때만
