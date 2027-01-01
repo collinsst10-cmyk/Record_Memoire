@@ -2,10 +2,10 @@
  * CREW MARBLE — 헬스 404: 화면 전체가 헬스장, 두 엄지로 번갈아 누를 때마다 누른 손 쪽부터 역기가 들림(사용자 2027-01-01 「운동 느낌나게. 터치감 있게」 「피지컬로 누르는게 재밌는데 그걸 진행하고 하는 uiux 개선이 필요하다」). 규칙과 숫자는 economy.js 의 gym, 진행은 engine.js, 모양은 css/gym.css
  *   역기는 캔버스에 그림: 가운데(손)와 양 끝(원판)이 따로 움직여 무거울수록 봉이 휨. 성공량이 오를 때마다 원판 한 쌍이 더 꽂히고, 리듬이 이어지면 화면이 달아오름
  *   mash 3 · 2 · 1 뒤부터 시간을 재고, 끝나면 마지막 한 번을 번쩍 든 뒤 done(누른 횟수). 창이 사라지면 조용히 그만둠 · rest 그 자리에서 이어지는 주사위 단추 · PAD 를 "one" 으로 바꾸면 가운데 큰 단추 하나(어디를 눌러도 셈은 같음) · watch 온라인에서 상대가 누르는 모습(js/live.js 의 g27)
- *   배경 그림은 BACK 에 주소만 적으면 됨(사용자가 만들 예정). 발열: 움직일 때만 그리고, 가만히 있으면 멈춤
+ *   배경 그림은 BACK(가운데와 아래는 어둡고 단순한 1600 × 900). 발열: 움직일 때만 그리고, 가만히 있으면 멈춤
  */
 (function (root) {
-  const CM = root.CM, A = CM.assets, E = CM.economy, M = (n) => CM.money(n), D = document, TAU = Math.PI * 2, BACK = "", PAD = "two"; // "town/gym-bg.webp?v=1"
+  const CM = root.CM, A = CM.assets, E = CM.economy, M = (n) => CM.money(n), D = document, TAU = Math.PI * 2, BACK = "town/gym-back.webp?v=1", PAD = "two";
   const still = matchMedia("(prefers-reduced-motion: reduce)"), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), steps = () => E.gym.steps, top = () => steps()[steps().length - 1][0], level = (n) => steps().filter((x) => n >= x[0]).length, buzz = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
   const COUNT = 620, SAY = ["다음엔 더 빨리!", "좋아요!", "힘이 대단해요!", "최고 기록!"], RISE = [.5, .76, .9, 1]; // 성공량 단계마다: 끝난 뒤의 말 · 마지막에 들어 올리는 높이
   const PLATE = [["#e0322c", 1], ["#2264dc", .9], ["#f2b31d", .79], ["#25a35a", .68]]; // 원판 [색, 크기]. 안쪽부터, 한 단계에 한 쌍

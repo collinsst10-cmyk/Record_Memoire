@@ -33,11 +33,11 @@
     /* ---------- 그림 준비 ---------- */
     async function prepare(step) {
       const list = { center: "board/center-deep.webp?v=1" }; T.forEach((t) => { list["m:" + t.id] = A.tile(t.id); }); // 모서리 이름은 그림 속 간판(scripts/marble/cornerlow.py)
-      Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, base: A.base.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, frames: A.frames, chance: A.chanceTile, rim: A.tileRim, wallHot: "board/wall-hot.webp?v=3", wallOly: "board/wall-oly.webp?v=3", chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + A.crew(c)] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + A.crew(c)] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
+      Object.assign(list, { board: A.board.src, base: A.base.src, plane: A.plane, "plane-back": A.planeBack, spin: A.spin.src, aurora: A.aurora, frames: A.frames, chance: A.chanceTile, rim: A.tileRim, wallHot: "board/wall-hot.webp?v=3", wallOly: "board/wall-oly.webp?v=3", chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray });
       if (FX) FX.ready(); const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k], (im) => { const t = k.startsWith("m:") && T.find((x) => "m:" + x.id === k); if (t && lot(t)) img["t:" + t.id] = plot(t, im); else img[k] = im; dirty = true; ask(); }); step && step(++n / ks.length); }));
-      ["spin", "dice", "aurora"].forEach((k) => { const m = img[k]; if (!m || !m.naturalWidth) return; const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); img[k] = c; }); // 여러 장을 모은 그림은 캔버스로 바꿔 둠(매 장면 다시 풀지 않게)
+      ["spin", "aurora"].forEach((k) => { const m = img[k]; if (!m || !m.naturalWidth) return; const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); img[k] = c; }); // 여러 장을 모은 그림은 캔버스로 바꿔 둠(매 장면 다시 풀지 않게)
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
     }
@@ -63,14 +63,19 @@
       w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); return c;
     }
     // 다른 맵의 그림: 그 맵을 고르거나 그 맵의 경기에 들어올 때 받음(이미 있으면 그대로)
-    function warm(id) { CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || flat(id)) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
+    function warm(id) { gears(); CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || flat(id)) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
     const wait = {};
+    // 맵마다 다른 주사위 · 시계 · 버스(assets.js 의 purse). 그 맵을 열 때 받아 두고, 여러 장을 모은 그림은 캔버스로 풀어 둠
+    const unroll = (m) => { const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); return c; };
+    function gear(k) { const src = A.purse()[k], id = "g:" + src; if (!img[id] && !wait[id]) { wait[id] = 1; load(src).then((im) => { if (!im) return; img[id] = k === "dice" ? unroll(im) : im; dirty = true; ask(); }); } return id; }
+    function gears() { gear("dice"); gear("clock"); const b = A.purse().bus; if (b) ["se", "sw", "ne", "nw"].forEach((k) => { const id = "bus-" + k; if (img[id] || wait[id]) return; wait[id] = 1; load(b(k)).then((im) => { img[id] = im; }); }); }
     function bld(id, lv, seat) { const src = A.piece(lv, seat, id), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
     // 말 그림: 옷이 자리 색인 앞 · 뒷모습(assets.js dyed). 말 둘레에 색 테두리는 두르지 않음(사용자 2026-12-28 「촌스럽게 테두리를 입히지는 마」). 받는 동안만 원래 옷
     function pawnKey(ch, k, back) {
-      const has = img["cb:" + ch], b = back && has ? "cb:" : "c:", key = b + ch + ":" + A.hue(k);
-      [["c:", "token"], has && ["cb:", "token-back"]].forEach((x) => { if (!x) return; const id = x[0] + ch + ":" + A.hue(k); if (wait[id]) return; wait[id] = 1; load(A.dyed(ch, x[1], k)).then((im) => { img[id] = im; dirty = true; ask(); }); });
-      return img[key] ? key : b + ch;
+      const id0 = A.crew(ch), get = (key, src) => { if (img[key] || wait[key]) return; wait[key] = 1; load(src).then((im) => { img[key] = im; dirty = true; ask(); }); }; get("c:" + id0, A.pawn(ch)); get("cb:" + id0, A.pawnBack(ch)); // 맵을 바꾸면 그 맵의 사람 그림을 그때 받음
+      const has = img["cb:" + id0], b = back && has ? "cb:" : "c:", key = b + id0 + ":" + A.hue(k);
+      [["c:", "token"], has && ["cb:", "token-back"]].forEach((x) => { if (!x) return; const id = x[0] + id0 + ":" + A.hue(k); if (wait[id]) return; wait[id] = 1; load(A.dyed(ch, x[1], k)).then((im) => { img[id] = im; dirty = true; ask(); }); });
+      return img[key] ? key : b + id0;
     }
     // 화면 크기에 맞춰 미리 줄여 둔 그림(매 장면 큰 그림을 줄이지 않게) · 그림자
     function pre(k, size) {
@@ -129,7 +134,7 @@
        도시 = 묶음 색을 옅게 + 진한 이름 띠, 관광지 = 칸 전체가 묶음 색 한 가지(자연 민트 · 테마 보라)와 이름만, 찬스 · 마카오 · 국세청 = 그림(scripts/marble/tileset.py). 관광지 바닥에 풍경 그림 · 무늬를 다시 넣지 말 것 */
     const FW = (t) => (t.w - .07) * 100, FH = (DEEP - .07) * 100, FR0 = 6, DARK = { casino: "#5c0f1b", tax: "#36434f", market: "#123f63" };
     // 용원의 가게가 아닌 칸 [바탕, 이름 띠, 글자]: 캡슐뽑기 흰색 · 미니게임 검정에 단순한 그림 하나만(미니어처를 다시 세우지 말 것), 하나뿐인 인형뽑기 · 벼룩시장 · 어시장은 가게 여덟 색과도 서로도 다른 한 색씩(사용자 2027-01-01 「바닥만 단순하게」 「다른 구분되는 색으로」)
-    const INK = ["#23262d", "#0c0e12", "#ffffff"], MONO = { capsule: ["#ffffff", "#e3e5ea", "#14161b"], play: INK, claw: ["#8a3ffc", "#5b17c4", "#ffffff"], flea: ["#b4d429", "#7f9c0c", "#1c2400"], market: ["#16b8a6", "#07796d", "#ffffff"] };
+    const INK = ["#23262d", "#0c0e12", "#ffffff"], DEAL = ["#8a3ffc", "#5b17c4", "#ffffff"], MONO = { capsule: ["#ffffff", "#e3e5ea", "#14161b"], play: INK, claw: DEAL, flea: DEAL, market: DEAL };
     // 바닥 그림(가운데 = 이름 띠를 뺀 땅의 가운데, 칸 너비 ≒ 93)
     const ICON = {
       capsule(q) { const r = 29, lw = 5; q.lineWidth = lw; q.strokeStyle = "#14161b"; q.beginPath(); q.arc(0, 0, r, Math.PI, 0); q.closePath(); q.fillStyle = "#e5383b"; q.fill(); q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.beginPath(); q.moveTo(-r, 0); q.lineTo(r, 0); q.stroke(); q.lineWidth = 5; q.lineCap = "round"; q.strokeStyle = "#ffffff"; q.beginPath(); q.arc(0, 0, r * .62, Math.PI * 1.12, Math.PI * 1.42); q.stroke(); },
@@ -471,8 +476,8 @@
       const z = v.z || 0, far = 1 / (1 + z * .55), al = v.alpha == null ? 1 : v.alpha, disc = (k) => { q.beginPath(); q.ellipse(px, py, br * k, br * k * SY, 0, 0, 7); };
       // 서 있는 동안 퍼지는 고리와 그림자는 그 칸 바닥 안에서만(옆 칸 · 이름 띠로 넘지 않음)
       const inside = () => { const t = v.at != null && !v.moving && T[v.at]; if (!t) return; const a = t.w / 2 - .035, b = DEEP / 2 - .035, lo = t.corner ? -b : -b + BAND; q.beginPath(); [[-a, lo], [a, lo], [a, b], [-a, b]].forEach((c, n) => { const p = pt(...at(t, ...c)); n ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip(); };
-      if (cur) { const u = (amb / 1300) % 1; q.save(); inside(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = c; q.globalAlpha = (1 - u) * al; q.lineWidth = U * .05; q.beginPath(); q.arc(0, 0, br * (1.05 + u * .75), 0, 7); q.stroke(); q.restore(); }
-      q.save(); q.globalAlpha = al * far; disc(1.02); q.fillStyle = mix(c, "#ffffff", .12); q.globalAlpha = al * far * (my ? .85 : .5); q.fill(); q.globalAlpha = al * far; q.lineWidth = U * (my ? .1 : .08) * sc; q.strokeStyle = "rgba(12,26,52,.35)"; q.translate(0, U * .018); q.stroke(); q.translate(0, -U * .018); q.strokeStyle = c; q.stroke(); disc(1.12); q.lineWidth = Math.max(1, U * (my ? .045 : .024)); q.strokeStyle = my ? "#fff" : "rgba(255,255,255,.9)"; q.stroke(); q.restore();
+      if (cur && !v.on) { const u = (amb / 1300) % 1; q.save(); inside(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = c; q.globalAlpha = (1 - u) * al; q.lineWidth = U * .05; q.beginPath(); q.arc(0, 0, br * (1.05 + u * .75), 0, 7); q.stroke(); q.restore(); }
+      if (!v.on) { q.save(); q.globalAlpha = al * far; disc(1.02); q.fillStyle = mix(c, "#ffffff", .12); q.globalAlpha = al * far * (my ? .85 : .5); q.fill(); q.globalAlpha = al * far; q.lineWidth = U * (my ? .1 : .08) * sc; q.strokeStyle = "rgba(12,26,52,.35)"; q.translate(0, U * .018); q.stroke(); q.translate(0, -U * .018); q.strokeStyle = c; q.stroke(); disc(1.12); q.lineWidth = Math.max(1, U * (my ? .045 : .024)); q.strokeStyle = my ? "#fff" : "rgba(255,255,255,.9)"; q.stroke(); q.restore(); } // 버스 지붕에 탄 동안은 발밑 고리를 안 그림
       // 추격전(economy.js chase)의 1등: 맨 바깥 흰 선 자리에 은빛 테를 이어서 두름. 자리 색 고리에 바로 붙고 칸 안에 들어감 — 끊어진 점선 고리를 따로 두르지 말 것(사용자 2026-12-31 「1등 표시 테두리 애매하다」)
       if (view && view.phase !== "end" && view.players[k] && CM.engine.hunted(view, k)) {
         const r = br * 1.17, w = Math.max(2, U * .068 * sc), a = still ? -2.2 : amb / 1500, g = q.createLinearGradient(-r, -r, r, r); [[0, "#ffffff"], [.34, "#c3d2ea"], [.55, "#8fa5c8"], [.78, "#dbe6f7"], [1, "#ffffff"]].forEach((x) => g.addColorStop(...x));
@@ -620,14 +625,23 @@
       const g3 = j.r.aim ? j.r.aim(j.u) : j.r.legs, leg = g3 && (j.r.aim || j.u < .5 ? 0 : 1), o3 = (p) => ({ x: p[0], y: p[1], z: 0 }), e = j.r(j.u), p = j.r(Math.max(0, j.u - .02)), n = j.r(Math.min(1, j.u + .02)), A0 = g3 ? o3(g3[leg]) : j.r(0), B0 = g3 ? o3(g3[leg + 1]) : j.r(1), way2 = (a, b, z) => { const s = pt(a.x, a.y, a.z * z), t = pt(b.x, b.y, b.z * z); return [t[0] - s[0], t[1] - s[1]]; };
       const [wx, wy] = way2(A0, B0, 0), flip = wx < -.5, back = wy < -.5, [dx, dy] = way2(p, n, .55), an = Math.atan2(dy, flip ? -dx : dx), rot = Math.max(-.6, Math.min(.6, an - (back ? -NOSE : NOSE))); return { e, flip, back, rot, at: pt(e.x, e.y, e.z + .12) };
     }
+    // 마을버스(용원): 바닥을 달리는 315번. 그림은 네 방향(assets.js 의 bus, 480 점 · 바닥 가운데 (240, 310) · 차 길이 = 가로 250점). 말은 지붕에 탐
+    const CAR = { L: 1.3, W: .5, H: .56 };
+    function carWay() { const [a, b] = jet.r.aim(jet.u), dx = b[0] - a[0], dy = b[1] - a[1]; return Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; }
+    function drawCar(q) {
+      const e = jet.r(jet.u), [dx, dy] = carWay(), key = (dx - dy > 0 ? "s" : "n") + (dx + dy > 0 ? "e" : "w"), im = img["bus-" + key], [x, y] = pt(e.x, e.y, e.z); q.save(); q.globalAlpha = jet.a;
+      if (im) { const s = 480 * CAR.L * K * U / 250; q.drawImage(im, x - s / 2, y - s * 310 / 480, s, s); } q.restore();
+    }
+    function carShade(q) { const e = jet.r(jet.u), [dx] = carWay(), hx = (dx ? CAR.L : CAR.W) / 2 + .05, hy = (dx ? CAR.W : CAR.L) / 2 + .05; q.save(); q.globalAlpha = jet.a * .34; q.fillStyle = "#081226"; q.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], i) => q[i ? "lineTo" : "moveTo"](...pt(e.x + u * hx + .06, e.y + v * hy - .02))); q.closePath(); q.fill(); q.restore(); }
     function drawJet(q, j = jet) {
+      if (j.car) return drawCar(q);
       const o = jetPose(j), s = j.s * (1 + .28 * o.e.f) * U, k = o.back && img["plane-back"] ? "plane-back" : "plane", im = img[k]; if (!im || s < 2) return;
       if (j.trail && j.u > .04) { // 지나온 길에 옅은 구름 자국 두 줄
         q.save(); q.lineCap = "round"; q.strokeStyle = "#fff"; const N = 16, back = j.r.back || .26; for (const w of [-1, 1]) for (let i = 0; i < N; i++) { const u0 = j.u - .035 - back * (i / N), u1 = u0 - back / N * 1.1; if (u1 < .05) break; const a = j.r(u0), b = j.r(u1), p = pt(a.x, a.y, a.z + .12), r = pt(b.x, b.y, b.z + .12), L = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, nx = -(r[1] - p[1]) / L * U * .2 * w, ny = (r[0] - p[0]) / L * U * .2 * w; q.globalAlpha = .75 * Math.pow(1 - i / N, 1.4) * j.trail; q.lineWidth = U * (.07 + .1 * i / N); q.beginPath(); q.moveTo(p[0] + nx, p[1] + ny); q.lineTo(r[0] + nx, r[1] + ny); q.stroke(); } q.restore();
       }
       q.save(); q.globalAlpha = j.a; q.translate(...o.at); if (o.flip) q.scale(-1, 1); const c = A.PLANE_AT[k]; q.rotate(o.rot); q.drawImage(im, -s * c[0], -s * c[1], s, s); q.restore();
     }
-    function jetShade(q) { const o = jetPose(jet), s = jet.s * U * .9, k = o.back && img["plane-back"] ? "plane-back" : "plane", c = A.PLANE_AT[k], im = shade(k, s), [x, y] = pt(o.e.x, o.e.y); if (!im || s < 2) return; q.save(); q.globalAlpha = jet.a * (.34 - .16 * o.e.f); q.translate(x, y + U * .06); q.scale((o.flip ? -1 : 1) * (1 - .2 * o.e.f), .72 * (1 - .2 * o.e.f)); q.rotate(o.rot); q.drawImage(im, -s * c[0], -s * c[1], s, s); q.restore(); }
+    function jetShade(q) { if (jet.car) return carShade(q); const o = jetPose(jet), s = jet.s * U * .9, k = o.back && img["plane-back"] ? "plane-back" : "plane", c = A.PLANE_AT[k], im = shade(k, s), [x, y] = pt(o.e.x, o.e.y); if (!im || s < 2) return; q.save(); q.globalAlpha = jet.a * (.34 - .16 * o.e.f); q.translate(x, y + U * .06); q.scale((o.flip ? -1 : 1) * (1 - .2 * o.e.f), .72 * (1 - .2 * o.e.f)); q.rotate(o.rot); q.drawImage(im, -s * c[0], -s * c[1], s, s); q.restore(); }
     const SEAT = { deck: [.16, .4], clock: [.45, .27], turn: -.72 }; // 물건 그림에서 바다에 닿는 자리(세로 치우침 · 반너비)
     // 칸 위로 떠오르는 금액: 말을 따라가며 판이 커져도 화면에서는 늘 같은 크기, 현황판 뒤로 들어가지 않게 안쪽으로 밀어 넣음
     function drawFloats(now) {
@@ -746,6 +760,20 @@
       return walk(k, from, steps, onStep, { ready: 160, ms: (n) => T0 * W(n) / sum, high: (n) => (n < steps ? .26 : .6), dust: (n) => (n === steps ? .8 : n % 2 ? .5 : 0) });
     }
     async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; turn(v); }
+    // 버스: 뒤 칸에서 달려와 서고 → 말이 지붕에 올라타고 → 칸을 하나씩 지나 → 내려 주고 떠남(떠나는 모습은 기다리지 않음). quick = 연출 끄기(오고 떠나는 장면을 뺌)
+    async function bus(k, to, onGo, onTile, quick) {
+      const v = tokens[k], a = [v.x, v.y], from = v.at, N = T.length, steps = (to - from + N) % N || N, SIT = CAR.H, S = .78, arc = (u) => Math.sin(u * Math.PI), road = (at, n) => { const w = lapWay((at + N) % N, n), f = (u) => { const e = w(u); return { x: e.x, y: e.y, z: .025 * Math.abs(Math.sin(u * n * 5)), f: 0 }; }; f.aim = w.aim; return f; };
+      const r = road(from, steps), car = jet = { car: true, r: road(from - 2, 2), u: 0, s: 1, a: 0 }; let n = 0, e; v.moving = true;
+      if (!quick) await tween(560, (u) => { car.a = Math.min(1, u * 3); car.u = 1 - (1 - u) * (1 - u); });
+      car.r = r; car.u = 0; car.a = 1; car.ride = v.on = true; e = r(0); await tween(340, (u) => { v.x = a[0] + (e.x - a[0]) * u; v.y = a[1] + (e.y - a[1]) * u; v.z = arc(u) * .7 + SIT * u; v.s = 1 - (1 - S) * u; }); v.at = null; settle(); onGo && onGo();
+      await tween(Math.min(TP.busMax, 500 + steps * TP.busStep), (t) => {
+        const w = t >= 1 ? 1 : t - .8 * Math.sin(t * 2 * Math.PI) / (2 * Math.PI), d = w * steps; car.u = w; e = r(w); v.x = e.x; v.y = e.y; v.z = e.z + SIT; const [p, q] = r.aim(w), o = { back: v.back, flip: v.flip }; face(o, q[0] - p[0], q[1] - p[1]); if (o.back !== v.back || o.flip !== v.flip) veer(v, q[0] - p[0], q[1] - p[1], 170);
+        while (n < steps && d >= n + 1 - 1e-6) { n++; const i = (from + n) % N; if (n < steps) press(i); onTile && onTile(i, steps - n); }
+      });
+      const b = [e.x, e.y]; v.veer = null; v.tw = 1; v.at = to; const [x1, y1] = rest(k, to); home(v); settle(); car.ride = v.on = false;
+      const off = () => { if (jet === car) jet = null; ask(); }; if (quick) off(); else { car.r = road(to, 2); car.u = 0; tween(620, (u) => { car.u = u * u; car.a = Math.min(1, (1 - u) * 2.5); }).then(off, off); }
+      await tween(340, (u) => { v.x = b[0] + (x1 - b[0]) * u; v.y = b[1] + (y1 - b[1]) * u; v.z = arc(u) * .6 + SIT * (1 - u); v.s = S + (1 - S) * u; }); step(to, ...pt(x1, y1), true); v.z = 0; v.s = null; v.moving = false; ask();
+    }
     // 비행기가 활주로에 서고 → 말이 올라타고 → (비행 장면 cut, js/flight.js) → 말을 태운 채 칸을 하나씩 빠르게 지나 → 도착 칸에 내려섬. onTile(칸, 남은 칸) = 칸 위를 지나는 순간
     async function fly(k, to, onAir, cut, onTile) {
       const v = tokens[k], a = [v.x, v.y], from = v.at, steps = (to - from + T.length) % T.length || T.length, r = lapWay(from, steps), SIT = .42, S = .8, arc = (u) => Math.sin(u * Math.PI); let e = r(0), n = 0;
@@ -779,7 +807,7 @@
     const CLOCK = { at: [3.42, -.24], size: 2.66, face: .443 }; let clockT = ["", "", false]; // 작은 줄, 큰 줄, 곧 끝남
     function clock(a, b, hot) { if (clockT[0] === a && clockT[1] === b && clockT[2] === hot) return; clockT = [a, b, hot]; again(); } // 1초마다 바뀌므로 쉬는 판을 깨우지 않음
     function drawClock(q) {
-      const s = CLOCK.size * U, x = cx + CLOCK.at[0] * U, y = cy + CLOCK.at[1] * U, p = pre("clock", s), r = s / 3; if (!p) return;
+      const s = CLOCK.size * U, x = cx + CLOCK.at[0] * U, y = cy + CLOCK.at[1] * U, p = pre(gear("clock"), s), r = s / 3; if (!p) return;
       q.save(); q.shadowColor = "rgba(8,30,64,.55)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .1 * dpr; q.drawImage(p, x - s / 2, y - s * CLOCK.face, s, s); q.restore(); if (!clockT[1]) return;
       q.save(); q.textAlign = "center"; q.textBaseline = "alphabetic"; const put = (t, size, dy, col) => { q.font = font(size, 700); const w = q.measureText(t).width, m = r * 1.56; if (w > m) q.font = font(size * m / w, 700); q.fillStyle = col; q.fillText(t, x, y + dy); };
       put(clockT[0], r * .42, -r * .2, "#c3d2e8"); put(clockT[1], r * .64, r * .4, clockT[2] ? "#ffa07a" : "#fff8e8"); q.restore();
@@ -800,7 +828,7 @@
     async function restack(n) { const a = deckN; await tween(700, (u) => { deckN = a + (n - a) * ease(u); }); }
 
     /* ---------- 주사위 ---------- */
-    function dieAt(f, x, y, s) { const z = A.dice.size, im = img.dice; if (im) g.drawImage(im, f % 6 * z, Math.floor(f / 6) * z, z, z, x - s / 2, y - s / 2, s, s); }
+    function dieAt(f, x, y, s) { const z = A.dice.size, im = img[gear("dice")]; if (im) g.drawImage(im, f % 6 * z, Math.floor(f / 6) * z, z, z, x - s / 2, y - s / 2, s, s); }
     function drawDice(now) { const s = U * 2; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${Math.max(.08, .32 - d.h * .07)})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * Math.max(.16, .34 - d.h * .03), s * Math.max(.08, .17 - d.h * .015), 0, 0, 7); g.fill(); g.save(); g.translate(d.x, d.y - d.h * U); if (d.r) g.rotate(d.r); const q = d.q || 0; g.translate(0, s * .3); g.scale(1 + q * .14, 1 - q * .18); g.translate(0, -s * .3); dieAt(d.f, 0, 0, s); g.restore(); }); }
     // 떠올랐다가 떨어져 두 번 튀고 멈춤. pow 0~1 = 던진 세기(높이 · 먼지만 달라짐, 결과와 시간은 같음), from = 던지는 자리(화면 px), onHit(몇 번째 닿음 0~2, 주사위) = 소리 · 흔들림
     const FLY = [[0, 430, 2.7, 0, .74], [430, 710, 1.15, .74, .94], [710, 880, .36, .94, 1]]; // 시작, 끝 ms, 높이, 자리 시작 → 끝
@@ -896,7 +924,7 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { multAt: (i) => [multOf(T[i]), hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+    return { multAt: (i) => [multOf(T[i]), hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, bus, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
       async grow(i, hit, first = 0) { // 새로 생긴 작은 건물이 하나씩 내려앉음. hit(몇 번째) = 땅에 닿는 순간, first = 첫 건물까지 기다림(그동안 안 보임)
         const h = had[i] || 0, n = Math.min(slots(T[i]).length, view && view.own[i] ? view.own[i].lv : 0), k = Math.max(1, n - h); this.pop(i); pulse[i] += first / speed; const t0 = pulse[i], to = (ms) => tween(Math.max(0, t0 + ms / speed - performance.now()) * speed, () => {}); // 그림이 닿는 순간과 먼지 · 소리가 어긋나지 않게 시작 시각을 기준으로 기다림
         for (let j = 0; j < k; j++) { const at0 = j * (TP.build + TP.buildGap) + TP.build; await to(at0 - 16); thud(i, j); hit(j); } await to((k - 1) * (TP.build + TP.buildGap) + TP.build + 120);
