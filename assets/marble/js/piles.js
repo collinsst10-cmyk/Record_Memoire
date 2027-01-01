@@ -35,7 +35,7 @@
     q.restore(); q.strokeStyle = "rgba(255,255,255,.9)"; q.lineWidth = Math.max(.5, r * .05); q.beginPath(); q.ellipse(x, y - h, r * .97, r * .97 * V, 0, 0, 7); q.stroke();
   }
   // 바닥에 놓을 자리 수: 넷 → 세 층이 차면 여덟
-  const sea = () => CM.maps.now === "yongwon"; // 용원: 바지선 한 척에 돈 한 줄 + 카드. 앞쪽 두 자리는 판 모서리 쪽부터 카드 → 돈(현황판 · 톱니를 비켜 감)
+  const sea = () => CM.maps.now !== "world"; // 용원: 바지선 한 척에 돈 한 줄 + 카드. 앞쪽 두 자리는 판 모서리 쪽부터 카드 → 돈(현황판 · 톱니를 비켜 감)
   const stacks = (n, R = ROW) => { const f = n <= R || sea() ? Math.min(n, R) : n <= R * 3 ? R : R * 2; return Array.from({ length: f }, (_, i) => Math.floor(n / f) + (i < n % f ? 1 : 0)); };
   const front = (c) => c[0] === "b", far = (c) => (sea() && !front(c) ? .3 : 0), SMALL = () => (sea() ? .86 : 1), // far: 뒤쪽 바지선은 깃발에 덜 가리게 판에서 조금 더 바깥 · SMALL: 용원 돈 묶음은 조금 작게(동전 자리를 넓게)
      STEP = .14, fan = () => (sea() ? .24 : .7), // 묶음 사이 · 펼친 폭의 한도 · 다 모은 묶음 자리
@@ -108,6 +108,10 @@
 
   // 바지선: 돈 · 카드가 놓이는 평평한 배(용원). 그림 가운데 = 갑판 가운데, 한 칸 = 150점
   const LEN = () => wide + .12 + hand() + .3, DEP = () => deep() + .1; function barge(q, c, al, v) {
+    if (CM.maps.now === "space") { // 우주맵: 판 옆에 떠 있는 짐칸(코드로 그림)
+      const U = v.U, dy = front(c) ? WALL * U : 0, at = (a, o) => { const p = flat(spot(c, al - .15 + a * LEN(), o * DEP() + (o ? .06 : 0)), U); return [v.x + p[0], v.y + p[1] + dy]; }, P0 = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], slab = (d) => { q.beginPath(); P0.forEach(([x, y], i) => (i ? q.lineTo(x, y + d) : q.moveTo(x, y + d))); q.closePath(); };
+      q.save(); q.lineJoin = "round"; q.fillStyle = q.strokeStyle = "#1a1747"; q.lineWidth = .08 * U; for (let d = .12; d >= 0; d -= .03) { slab(d * U); q.fill(); q.stroke(); } q.fillStyle = q.strokeStyle = "#3a3690"; slab(0); q.fill(); q.stroke(); q.strokeStyle = "#d9b15a"; q.lineWidth = .025 * U; q.stroke(); q.restore(); return;
+    }
     if (CM.maps.now !== "yongwon") return; const im = load("board/yw-barge-" + (c === "tl" || c === "br" ? "y" : "x") + ".webp?v=2"); if (!im) return; const U = v.U, k = U / 150, p = flat(spot(c, al - .15 + LEN() / 2, .03 + DEP() / 2), U), x = v.x + p[0], y = v.y + p[1] + (front(c) ? WALL * U : 0);
     q.save(); if (!front(c)) { const e = EDGE * Math.SQRT2 * U; q.beginPath(); q.rect(0, 0, 9999, 9999); q.moveTo(v.x - e, v.y); q.lineTo(v.x, v.y - e * Math.sin(35 * Math.PI / 180)); q.lineTo(v.x + e, v.y); q.lineTo(v.x, v.y + e * Math.sin(35 * Math.PI / 180)); q.closePath(); q.clip("evenodd"); }
     q.drawImage(im, x - im.width / 2 * k, y - im.height / 2 * k, im.width * k, im.height * k); q.restore();

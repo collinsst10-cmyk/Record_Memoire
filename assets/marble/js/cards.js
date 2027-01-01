@@ -84,7 +84,7 @@
       acquire: `<button class="bt" data-m="pass">지나가기</button>${q && q.canLess ? `<button class="bt" data-m="acquire" ${q.can ? "" : "disabled"}>${M(q.cost)}</button><button class="bt bt--go" data-m="acquireCard">쿠폰 쓰고 ${M(q.less)}</button>` : `<button class="bt bt--go" data-m="acquire">${M(q ? q.cost || 0 : 0)}에 인수하기</button>`}`,
       toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}${q && q.umb ? `<button class="bt bt--go" data-m="tollUmb">${CM.stall.name("umbrella")}로 막기</button>` : ""}${q && q.slip ? `<button class="bt bt--go" data-dodge="0">${CM.stall.name("slip")}로 피하기</button>` : ""}`,
     }[mode];
-    return `<article class="deed is-${mode}${q && q.mate != null ? " is-mate" : ""}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}>${poster(id)}<span class="clk"></span><div class="deed__r">${head(progress(s, i, mode, seat))}${why}${rows}${pay}<footer>${foot}</footer></div></article>`;
+    return `<article class="deed is-${mode}${q && q.mate != null ? " is-mate" : ""}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}>${poster(id)}<span class="clk"></span><div class="deed__r">${head(progress(s, i, mode, seat))}${CM.spaceUI ? CM.spaceUI.line(s, i) : ""}${why}${rows}${pay}<footer>${foot}</footer></div></article>`;
   }
   // 단계를 바꾸면 낼 돈 · 남는 돈 · 통행료와 단추 글자가 함께 바뀜
   document.addEventListener("change", (e) => {
@@ -94,7 +94,13 @@
     p.outerHTML = money(+d.dataset.cash, { cost: c, toll: +r.dataset.toll, was: d.dataset.was ? +d.dataset.was : null, name: "낼 돈" }); d.querySelector(".pay").classList.add("is-new"); if (CM.sound) CM.sound.play("tick", .4);
   });
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
-    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 도착하면 ${s.opt && s.opt.team && E.team.share ? "우리 팀" : "내"} 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
+    // 우주맵(js/space.js)
+    scope: () => `안개 낀 천체 하나를 골라 멀리서 발견하고, 원하면 제값에 살 수 있어요. 남은 천체가 없으면 ${M(E.space.empty)}을 받아요.`,
+    swing: () => `새총처럼 꾹 눌렀다 놓으면 그 세기만큼 ${E.space.swing[0]}~${E.space.swing[1]}칸을 바로 날아가요. 보이저 2호도 행성 곁을 스치며 빨라져 더 멀리 갔어요.`,
+    voyager: () => `돈 ${M(E.space.mail.cash)}, 내 땅 하나 짓기, 우주 상자 가운데 하나를 골라 신호를 보내요. 내 차례가 두 번 오면 답장으로 도착해요. 빛으로도 가는 데 하루, 오는 데 하루가 걸리는 거리예요.`,
+    quiz: () => `이 판에서 발견한 천체로 문제가 나와요. 모두 함께 풀고, 가장 먼저 맞힌 사람이 ${M(E.space.quiz.win)}을 받아요.`,
+    meteor: "한 줄을 골라 조준선을 멈추면 그 칸에 운석이 떨어져 건물이 한 단계 무너져요. 랜드마크는 안전하고, 안개 낀 곳에 맞으면 사실이 드러나요.",
+    start: (s) => s.facts ? `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 멈추면 내 땅마다 햇빛 에너지를 받아요. 태양에서 멀수록 햇빛이 약해서 첫 줄 땅은 ${M(E.space.sun[0])}, 둘째 줄 ${M(E.space.sun[1])}, 셋째 줄 ${M(E.space.sun[2])}, 넷째 줄 ${M(E.space.sun[3])}이에요.` : `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 도착하면 ${s.opt && s.opt.team && E.team.share ? "우리 팀" : "내"} 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
     library: "도착하면 책 한 권을 읽고 능력치가 올라요. 경기가 끝날 때까지 남고, 같은 책을 또 읽으면 더 올라요. 현황판을 누르면 지금 능력치를 볼 수 있어요.",
     gym: () => `${E.gym.seconds}초 동안 버튼을 빨리 눌러 운동 성공량을 정하고, 주사위 두 개를 던져 나온 합만큼 곱해 돈을 받아요. ${E.gym.steps.slice(1).map(([n, v]) => `${n}번이면 ${M(v)}`).join(", ")}이에요.`,

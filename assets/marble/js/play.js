@@ -109,13 +109,13 @@
   // 「시작」을 누르면 5초가 흐름 → 놀이가 끝나면 done(값)
   function run(box, q, o) { // o = { snd, me · foe { char, seat }, done }
     const s = { box, stage: box.querySelector(".pl__s"), btn: box.querySelector(".pl__b") }; let hit = null, over = false; const end = (v) => { if (over || !box.isConnected) return; over = true; s.btn.disabled = true; box.classList.add("is-over"); setTimeout(() => { if (box.isConnected) o.done(v); }, 350); };
-    pic(HIT); [o.me, o.foe].forEach((w) => pic(A.dyed(w.char || "architect", "token", w.seat))); const tap = (e) => { if (over || (!hit && e.currentTarget !== s.btn)) return; if (hit) { return hit(); } o.snd("tap", .4); box.classList.add("is-go"); hit = RUN[q.game](s, { ease: (v) => CM.games.ease(q.game, v, ((q.wide || []).find((x) => x[0] === o.me.seat) || [0, 0])[1]), seed: q.seed, snd: o.snd, me: o.me, foe: o.foe, end }); };
+    pic(HIT); [o.me, o.foe].forEach((w) => pic(A.dyed(w.char || "architect", "token", w.seat))); const tap = (e) => { if (over || (!hit && e.currentTarget !== s.btn)) return; if (hit) { return hit(); } o.snd("tap", .4); box.classList.add("is-go"); hit = RUN[q.game](s, { quiz: q.quiz, ease: (v) => CM.games.ease(q.game, v, ((q.wide || []).find((x) => x[0] === o.me.seat) || [0, 0])[1]), seed: q.seed, snd: o.snd, me: o.me, foe: o.foe, end }); };
     press(s.btn, tap); press(s.stage, tap); // 시작한 뒤에는 놀이 자리를 눌러도 됨
   }
   // 결과: 잘한 순서로. e = 기록의 match
   function result(s, e) {
     const g = G0[e.game], list = e.who.slice().sort((a, b) => (b.p === e.won) - (a.p === e.won) || g.score(b.v) - g.score(a.v));
-    return `<article class="cs pl is-end"><header><small>${g.name}</small><h2>${e.won == null ? "아무도 못 이겼어요" : `${esc(s.players[e.won].name)}, 구슬 하나!`}</h2></header><ul class="pl__r">${list.map((x, n) => row(s, x.p, `<em>${g.fmt(x.v)}</em>${marbles(s.players[x.p].marbles || 0)}`, x.p === e.won ? "is-won" : "")).join("")}</ul></article>`;
+    return `<article class="cs pl is-end"><header><small>${g.name}</small><h2>${e.won == null ? e.quiz ? "아무도 못 맞혔어요" : "아무도 못 이겼어요" : e.amt ? `${esc(s.players[e.won].name)}, ${CM.money(e.amt)}!` : `${esc(s.players[e.won].name)}, 구슬 하나!`}</h2>${e.quiz ? `<p class="sp__w">${esc(e.quiz.why)}</p>` : ""}</header><ul class="pl__r">${list.map((x, n) => row(s, x.p, `<em>${g.fmt(x.v)}</em>${e.quiz ? "" : marbles(s.players[x.p].marbles || 0)}`, x.p === e.won ? "is-won" : "")).join("")}</ul></article>`;
   }
   CM.play = { RUN, LIMIT, live, choose, html, run, marks, result, marbles };
 })(globalThis);

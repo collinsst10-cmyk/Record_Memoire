@@ -46,10 +46,10 @@
     const PLOT = (() => { const inset = .1, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
     const CW = DEEP - .035 * 2 - .062 * 2, PW = (t) => (t.corner ? CW : t.w - .07 - PLOT.inset * 2), CK = (t) => PW(t) / PLOT.w; // 모서리 칸의 땅 한 변 · 그 칸의 땅 너비 · 너비 1인 도시 칸에 견준 배율
-    const BARE = { chance: 1, capsule: 1, claw: 1, flea: 1, play: 1, market: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
+    const BARE = { quiz: 1, meteor: 1, chance: 1, capsule: 1, claw: 1, flea: 1, play: 1, market: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
     const lot = (t) => t.corner || P.buyable(t.id) || P.get(t.id).type === "market", lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half).
-    const BESIDE = { "yw-school": [442, 430, 198, 96] }; // 말이 서도 안 가리게 칸 바로 옆에 세운 간판(그림 안 x · y · 너비 · 높이): 땅 밖이라 잘리는 것을 그 자리만 되살림
+    const BESIDE = { "yw-school": [442, 430, 198, 96], sun: [442, 430, 198, 96] }; // 말이 서도 안 가리게 칸 바로 옆에 세운 간판(그림 안 x · y · 너비 · 높이): 땅 밖이라 잘리는 것을 그 자리만 되살림
     function plot(t, im = img["m:" + t.id], from = PLOT) {
       if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = t.corner ? 0 : (PLOT.d - PW(t)) / PW(t), m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
       const put = () => q.drawImage(im, bx - 320 * m, by - from.bot * fy * m, 640 * m, 640 * fy * m), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
@@ -119,7 +119,7 @@
        흰 테의 주인 색 천(크기는 user 2026-12-29 「깃발이 너무 큰데」 로 약 30% 줄인 값 — 다시 키우지 말 것), 내 땅은 조금 크고 「나」라고 적힘. 산 순간(pulse)에는 위에서 떨어져 박힘 */
     let me = -1; const FLAG = { gap: .24, aw: .66, left: "uyuni", over: "lofoten" }; VIVID = ["#2468dc", "#e0322a", "#169a55", "#f0980c"]; // over: 오로라에 묻히지 않게 풍경 위에 그리는 칸. left: 뒤 칸(도쿄)의 이름을 가리지 않게 왼쪽 앞에서 왼쪽으로 날리는 칸. me = 이 화면의 내 자리(-1 = 관전 · 한 기기에서 여럿)
     function flag(q, t, seat, now) { // out(용원): 가게 간판이 가려지지 않게 뒤쪽 바깥 모서리에 꽂고 건물 반대쪽(바다 · 탁자)으로 날림. 첫 줄은 예전 자리도 바다라 그대로(옮기면 가진 캡슐 · 다이소 깃발과 겹침)
-      const my = seat === me, out = CM.maps.now === "yongwon" && t.i > 9 && Math.sign(pt(...at(t, 0, 1))[0] - pt(...at(t, 0, -1))[0]), left = CM.maps.key(t.id) === FLAG.left, c = A.SEATS[seat].color, u = pulse[t.i] && !still ? Math.min(1, Math.max(0, (now - pulse[t.i]) / 420)) : 1, z = u < 1 ? (1 - u * u) * 1.5 : 0, al = (pt(...at(t, 1, 0))[0] > pt(...at(t, -1, 0))[0] ? -1 : 1) * (out > 0 ? -1 : 1) * (t.w / 2 - FLAG.gap);
+      const my = seat === me, out = CM.maps.now !== "world" && t.i > 9 && Math.sign(pt(...at(t, 0, 1))[0] - pt(...at(t, 0, -1))[0]), left = CM.maps.key(t.id) === FLAG.left, c = A.SEATS[seat].color, u = pulse[t.i] && !still ? Math.min(1, Math.max(0, (now - pulse[t.i]) / 420)) : 1, z = u < 1 ? (1 - u * u) * 1.5 : 0, al = (pt(...at(t, 1, 0))[0] > pt(...at(t, -1, 0))[0] ? -1 : 1) * (out > 0 ? -1 : 1) * (t.w / 2 - FLAG.gap);
       const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (out || (left ? -1 : 1)) * U * (my ? .5 : .42), h = U * (my ? .35 : .29), H0 = U * (my ? .98 : .9), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
       q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(8,18,44,.4)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .11, U * .055, 0, 0, 7); q.fill();
       [["#0b1a36", .09], ["#c9952f", .052], ["#fff0bd", .02]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
@@ -134,13 +134,15 @@
        도시 = 묶음 색을 옅게 + 진한 이름 띠, 관광지 = 칸 전체가 묶음 색 한 가지(자연 민트 · 테마 보라)와 이름만, 찬스 · 마카오 · 국세청 = 그림(scripts/marble/tileset.py). 관광지 바닥에 풍경 그림 · 무늬를 다시 넣지 말 것 */
     const FW = (t) => (t.w - .07) * 100, FH = (DEEP - .07) * 100, FR0 = 6, DARK = { casino: "#5c0f1b", tax: "#36434f", market: "#123f63" };
     // 용원의 가게가 아닌 칸 [바탕, 이름 띠, 글자]: 캡슐뽑기 흰색 · 미니게임 검정에 단순한 그림 하나만(미니어처를 다시 세우지 말 것), 하나뿐인 인형뽑기 · 벼룩시장 · 어시장은 가게 여덟 색과도 서로도 다른 한 색씩(사용자 2027-01-01 「바닥만 단순하게」 「다른 구분되는 색으로」)
-    const INK = ["#23262d", "#0c0e12", "#ffffff"], DEAL = ["#8a3ffc", "#5b17c4", "#ffffff"], MONO = { capsule: ["#ffffff", "#e3e5ea", "#14161b"], play: INK, claw: DEAL, flea: DEAL, market: DEAL };
+    const INK = ["#23262d", "#0c0e12", "#ffffff"], DEAL = ["#8a3ffc", "#5b17c4", "#ffffff"], MONO = { capsule: ["#ffffff", "#e3e5ea", "#14161b"], play: INK, meteor: INK, quiz: DEAL, claw: DEAL, flea: DEAL, market: DEAL };
     // 바닥 그림(가운데 = 이름 띠를 뺀 땅의 가운데, 칸 너비 ≒ 93)
     const ICON = {
       capsule(q) { const r = 29, lw = 5; q.lineWidth = lw; q.strokeStyle = "#14161b"; q.beginPath(); q.arc(0, 0, r, Math.PI, 0); q.closePath(); q.fillStyle = "#e5383b"; q.fill(); q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.beginPath(); q.moveTo(-r, 0); q.lineTo(r, 0); q.stroke(); q.lineWidth = 5; q.lineCap = "round"; q.strokeStyle = "#ffffff"; q.beginPath(); q.arc(0, 0, r * .62, Math.PI * 1.12, Math.PI * 1.42); q.stroke(); },
       play(q) { q.fillStyle = "#ffffff"; q.beginPath(); q.moveTo(-20, -19); q.bezierCurveTo(-8, -19, -10, -15, 0, -15); q.bezierCurveTo(10, -15, 8, -19, 20, -19); q.bezierCurveTo(33, -19, 38, 4, 37, 14); q.bezierCurveTo(36, 25, 25, 24, 20, 15); q.bezierCurveTo(16, 9, 13, 8, 0, 8); q.bezierCurveTo(-13, 8, -16, 9, -20, 15); q.bezierCurveTo(-25, 24, -36, 25, -37, 14); q.bezierCurveTo(-38, 4, -33, -19, -20, -19); q.fill(); q.fillStyle = INK[0]; q.fillRect(-27, -7, 16, 5); q.fillRect(-21.5, -12.5, 5, 16); for (const [x, y] of [[15, -4.5], [24, -4.5]]) { q.beginPath(); q.arc(x, y, 3.6, 0, 7); q.fill(); } },
       claw(q) { q.strokeStyle = q.fillStyle = "#ffffff"; q.lineCap = q.lineJoin = "round"; q.lineWidth = 5; q.beginPath(); q.moveTo(0, -34); q.lineTo(0, -20); q.stroke(); q.beginPath(); q.roundRect(-13, -21, 26, 13, 5); q.fill(); q.lineWidth = 6; for (const m of [-1, 1]) { q.beginPath(); q.moveTo(8 * m, -6); q.lineTo(25 * m, 9); q.lineTo(11 * m, 29); q.stroke(); } q.beginPath(); q.moveTo(0, -6); q.lineTo(0, 14); q.stroke(); },
       market(q) { q.fillStyle = "#ffffff"; q.beginPath(); q.moveTo(-36, 0); q.bezierCurveTo(-26, -22, 2, -25, 17, -5); q.lineTo(35, -19); q.quadraticCurveTo(28, 0, 35, 19); q.lineTo(17, 5); q.bezierCurveTo(2, 25, -26, 22, -36, 0); q.closePath(); q.fill(); q.fillStyle = DEAL[0]; q.beginPath(); q.arc(-20, -4.5, 3.6, 0, 7); q.fill(); q.strokeStyle = DEAL[0]; q.lineWidth = 3.6; q.lineCap = "round"; q.beginPath(); q.arc(-16, 0, 11, -.85, .85); q.stroke(); },
+      quiz(q) { q.fillStyle = "#ffffff"; q.font = font(66, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText("?", 0, 4); },
+      meteor(q) { q.strokeStyle = "#ffb02e"; q.lineCap = "round"; q.lineWidth = 6; for (const [a, b, l] of [[-4, -16, 22], [8, -8, 26], [16, 6, 20]]) { q.beginPath(); q.moveTo(a, b); q.lineTo(a + l, b - l); q.stroke(); } q.fillStyle = "#ffffff"; q.beginPath(); q.arc(-8, 10, 18, 0, 7); q.fill(); q.fillStyle = "#9aa0ad"; for (const [x, y, r] of [[-14, 5, 4.5], [-2, 15, 5.5], [-15, 18, 3]]) { q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); } },
       flea(q) { q.fillStyle = "#ffffff"; for (const m of [1, -1]) { q.save(); q.scale(m, m); q.beginPath(); q.moveTo(-31, -18.5); q.lineTo(9, -18.5); q.lineTo(9, -29); q.lineTo(33, -13); q.lineTo(9, 3); q.lineTo(9, -7.5); q.lineTo(-31, -7.5); q.closePath(); q.fill(); q.restore(); } },
     };
     const lay = (q, t, dy, draw) => { q.save(); q.translate(0, dy); plane(q, t, 0, 0, draw); q.restore(); }, slab = (q, t, r = FR0) => { q.beginPath(); q.roundRect(-FW(t) / 2, -FH / 2, FW(t), FH, r); };
@@ -154,6 +156,7 @@
         if (type !== "chance") { if (!own) band(q, t, mono ? mono[1] : DARK[type] || (grp ? grp.color : "#24406b")); }
         if (ICON[type] && flat(t.id)) { q.save(); q.translate(0, -BAND * 50); ICON[type](q); q.restore(); }
         q.restore(); if (img.rim) q.drawImage(img.rim, -w / 2, -FH / 2, w, FH);
+        if (p.planet) { q.strokeStyle = "#ffffff"; q.lineWidth = 5; q.beginPath(); q.roundRect(-w / 2 + 2.5, -FH / 2 + 2.5, w - 5, FH - 5, FR0 - 1); q.stroke(); } // 우주맵: 행성 여덟은 흰 테두리
       });
       { const c = pt(...at(t, 0, 0)), r = U * 1.05, g = q.createLinearGradient(c[0] - r * .7, c[1] - r, c[0] + r * .7, c[1] + r); g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(8,20,50,.12)"); quad(q, t, -t.w / 2 + .05, t.w / 2 - .05, -DEEP / 2 + .05, DEEP / 2 - .05); q.fillStyle = g; q.fill(); }
     }
@@ -167,19 +170,28 @@
     function drawBase() {
       const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !t.corner && !POPUP[P.get(t.id).type]), land = size + ["board", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("") + port();
       ground = sheet(ground, "ground", land, drawGround);
-      base = sheet(base, "base", land + "|" + T.map((t) => { const o = own[t.i]; return o ? (o.lv < 4 ? "a" : "b") : "-"; }).join("") + "|" + casts.map((t) => t.i + (img[lotKey(t)] ? "" : "?")).join() + "|" + multKey, (q) => {
+      base = sheet(base, "base", land + "|" + T.map((t) => { const o = own[t.i]; return o ? (o.lv < 4 ? "a" : "b") : "-"; }).join("") + "|" + (view && view.facts ? Object.keys(view.facts).join() : "") + "|" + casts.map((t) => t.i + (img[lotKey(t)] ? "" : "?")).join() + "|" + multKey, (q) => {
         q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(ground, 0, 0); q.restore();
-        T.forEach((t) => { const p = place(t.i), o = own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner) return; if (multOf(t)) strip(q, t); if (!o) return; if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); if (o.lv === 4 && CM.maps.now === "yongwon") yard(q, t); });
+        T.forEach((t) => { const p = place(t.i), o = own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner) return; if (multOf(t)) strip(q, t); if (!o) return; if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); if (o.lv === 4 && CM.maps.now !== "world") yard(q, t); }); if (CM.maps.info(CM.maps.now).facts) T.forEach((t) => { if (!view || !view.facts || G.sky.foggy(view, t.i)) mist(q, t); });
         casts.forEach((t) => shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)));
       });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       tags = sheet(tags, "tags", size + "|" + document.fonts.status + "|" + multKey, (l) => T.forEach((t) => label(l, t)));
     }
     /* 용원의 바깥 배경: 신항 바다 · 바다색 판 틀 · 돈 놓는 바지선(js/piles.js). 그림 너비 = 26칸, 판 가운데 = 그림의 가로 50% · 세로 7.45/14.625 — 화면 크기에 맞춰 늘리면 부두가 돈과 겹침. 판 안쪽 바다도 같은 그림을 이어 그림. 용원일 때만 받고, 받기 전에는 세계 여행의 것 */
-    const PORT = { ywPort: "board/yw-port.webp?v=1", ywBase: "board/yw-base.webp?v=1" }, port = () => { if (CM.maps.now !== "yongwon") return false; for (const k in PORT) if (!(k in img) && !wait[k]) { wait[k] = 1; load(PORT[k]).then((im) => { img[k] = im; dirty = true; ask(); }); } return !!(img.ywPort && img.ywBase); };
-    const water = (q) => { const w = 26 * U, h = w * img.ywPort.height / img.ywPort.width; q.drawImage(img.ywPort, cx - w / 2, cy - h * 7.45 / 14.625, w, h); };
+    const PORT = { yongwon: { ywPort: "board/yw-port.webp?v=1", ywBase: "board/yw-base.webp?v=1" }, space: { spPort: "board/sp-port.webp?v=1", spBase: "board/sp-base.webp?v=1", spOrbit: "board/sp-orbit.webp?v=1" } }, airless = () => CM.maps.now === "space"; // airless: 물결 · 구름이 없는 맵
+    const port = () => { const P1 = PORT[CM.maps.now]; if (!P1) return false; for (const k in P1) if (!(k in img) && !wait[k]) { wait[k] = 1; load(P1[k]).then((im) => { img[k] = im; dirty = true; ask(); }); } const [a, b] = Object.keys(P1); return !!(img[a] && img[b]); }, sky = () => img[airless() ? "spPort" : "ywPort"];
+    // 우주맵: 아직 발견하지 않은 천체는 안개에 싸여 있음
+    function mist(q, t) { plane(q, t, 0, 0, (q) => { const w = FW(t), h = FH - BAND * 100; slab(q, t); q.clip(); q.beginPath(); q.rect(-w / 2, -FH / 2, w, h); q.clip(); q.fillStyle = "rgba(38,40,92,.5)"; q.fillRect(-w / 2, -FH / 2, w, h); for (let k = 0; k < 9; k++) { const x = (seeded(t.i, k) - .5) * w, y = -FH / 2 + seeded(t.i, k + 20) * h, r = 20 + seeded(t.i, k + 40) * 22, g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(226,230,255,.62)"); g.addColorStop(1, "rgba(226,230,255,0)"); q.fillStyle = g; q.fillRect(x - r, y - r, r * 2, r * 2); } }); }
+    // 우주맵: 판 가운데의 궤도도. 가까운 차례대로 태양 둘레를 아주 천천히 돎
+    function orbits(q, now) {
+      const im = img.spOrbit; if (!im) return; q.save(); q.transform(U, 0, 0, SY * U, cx, cy); const R = [1, 1.42, 1.84, 2.26, 2.9, 3.42, 3.84, 4.2], Z = [.13, .19, .2, .16, .42, .44, .26, .25], A0 = [2.7, 5.15, 3.95, .6, 4.72, 1.72, 2.45, 5.3], V = [41, 16, 10, 5.3, .84, .34, .12, .06]; // V 진짜 공전 빠르기의 견줌(지구 10)
+      const gl = q.createRadialGradient(0, 0, 0, 0, 0, 2.2); gl.addColorStop(0, "rgba(255,214,130,.34)"); gl.addColorStop(.4, "rgba(255,190,120,.1)"); gl.addColorStop(1, "rgba(255,190,120,0)"); q.fillStyle = gl; q.fillRect(-3, -3, 6, 6); q.strokeStyle = "rgba(240,214,150,.5)"; q.lineWidth = .021; R.forEach((r) => { q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); }); q.restore();
+      const put = (k, x, y, z) => q.drawImage(im, k * 160, 0, 160, 160, x - z * U, y - z * U, z * 2 * U, z * 2 * U), all = R.map((r, k) => { const a = A0[k] - (calm() ? 0 : now / 6e5 * V[k]); return [k, Math.cos(a) * r, Math.sin(a) * r]; }); all.concat([[-1, 0, 0]]).sort((a, b) => a[2] - b[2]).forEach(([k, x, y]) => put(k + 1, cx + x * U, cy + y * U * SY, k < 0 ? .46 : Z[k]));
+    }
+    const water = (q) => { const w = 26 * U, im = sky(), h = w * im.height / im.width; q.drawImage(im, cx - w / 2, cy - h * 7.45 / 14.625, w, h); };
     function drawGround(q) {
-      const YW = port(); if (YW) { water(q); const s = U / 117; q.save(); q.shadowColor = 'rgba(4,30,60,.55)'; q.shadowBlur = .9 * U * dpr; q.shadowOffsetX = .3 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.ywBase, cx - 1360 * s, cy - 734 * s, img.ywBase.width * s, img.ywBase.height * s); q.restore(); }
+      const YW = port(); if (YW) { water(q); const s = U / 117; q.save(); q.shadowColor = 'rgba(4,30,60,.55)'; q.shadowBlur = .9 * U * dpr; q.shadowOffsetX = .3 * U * dpr; q.shadowOffsetY = .45 * U * dpr; { const im = img[airless() ? "spBase" : "ywBase"]; q.drawImage(im, cx - 1360 * s, cy - 734 * s, im.width * s, im.height * s); } q.restore(); }
       else if (img.base) { const f = A.base, k = (U * (f.half + f.back / 2)) / f.half / f.ppu, up = f.back * Math.SQRT1_2 * Math.sin(35 * Math.PI / 180); q.drawImage(img.base, cx - f.origin[0] * k, cy + (f.low - up) * U - f.origin[1] * k, img.base.width * k, img.base.height * k); } // 받침
       const b = A.board, s = U / b.ppu; if (img.board && !YW) { // 판이 테이블에 놓인 그림자: 넓게 번지는 것 + 바닥에 붙은 짙은 것(빛은 왼쪽 위)
         q.save(); [["rgba(4,14,36,.5)", 1.5, .5, .55], ["rgba(3,10,28,.75)", .38, .1, .16]].forEach(([c, blur, x, y]) => { q.shadowColor = c; q.shadowBlur = blur * U * dpr; q.shadowOffsetX = x * U * dpr; q.shadowOffsetY = y * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); }); q.restore();
@@ -241,11 +253,11 @@
     // 칸 이름: 글자가 실제로 칠해지는 자리를 재어 띠의 한가운데(사용자 2026-12-26 「부동산들 글자가 가운대 정렬이 아님」). 글자 높이는 모두 같고 긴 이름만 가로를 좁힘
     const NAME_PX = 33, NAME_W = 82, TIGHT = { px: 30, w: 90, max: .84, gap: -1.6 }; // TIGHT(용원): 다섯 글자 이름도 줄이지 않고 다 씀(사용자 2027-01-01 「5글자까지 어떻게 안되겠나」). 모든 칸의 글자 높이를 똑같이 조금 낮추고 띠의 옆 여백과 글자 사이를 줄여, 긴 이름의 획이 덜 눌리게
     function title(q, s, [dark, d, col], w = NAME_W) {
-      const k = CM.maps.now === "yongwon" ? TIGHT : null; if (k) { w += k.w - NAME_W; try { q.letterSpacing = k.gap + "px"; } catch (e) {} } q.font = font(k ? k.px : NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, h = q.measureText("한글"), x = (l - r) / 2, y = (h.actualBoundingBoxAscent - h.actualBoundingBoxDescent) / 2; // 높이는 같은 글자로 재어 이름마다 오르내리지 않게
+      const k = CM.maps.now !== "world" ? TIGHT : null; if (k) { w += k.w - NAME_W; try { q.letterSpacing = k.gap + "px"; } catch (e) {} } q.font = font(k ? k.px : NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, h = q.measureText("한글"), x = (l - r) / 2, y = (h.actualBoundingBoxAscent - h.actualBoundingBoxDescent) / 2; // 높이는 같은 글자로 재어 이름마다 오르내리지 않게
       q.save(); q.scale(Math.min(k ? k.max : .92, w / (l + r)), 1); q.fillStyle = dark; q.fillText(s, x, y + d); q.fillStyle = col; q.fillText(s, x, y); q.restore(); if (k) q.letterSpacing = "0px";
     }
     // 배수: 이름보다 크게, 숫자가 먼저 읽히게
-    function times(q, k, [dark, d, col]) { q.font = font(47, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const y = q.measureText("X" + k).actualBoundingBoxAscent / 2; [[dark, d * 1.3], [col, 0]].forEach(([c, dy]) => { q.fillStyle = c; q.fillText("X" + k, 0, y + dy); }); } // 대문자 X(곱하기 기호는 누우면 + 로 읽힘). 사용자 제작 「2배」 그림은 이 크기에서 뭉개져 통행료를 낼 때 크게 씀(pop.js mult)
+    function times(q, k, [dark, d, col]) { if (typeof k === "string") { q.font = font(36, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = dark; q.fillText(k, 0, d * 1.3 + 2); q.fillStyle = col; q.fillText(k, 0, 2); return; } /* 우주맵의 힘 이름 */ q.font = font(47, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const y = q.measureText("X" + k).actualBoundingBoxAscent / 2; [[dark, d * 1.3], [col, 0]].forEach(([c, dy]) => { q.fillStyle = c; q.fillText("X" + k, 0, y + dy); }); } // 대문자 X(곱하기 기호는 누우면 + 로 읽힘). 사용자 제작 「2배」 그림은 이 크기에서 뭉개져 통행료를 낼 때 크게 씀(pop.js mult)
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
     const tone = (p) => { const n = MONO[p.type]; if (n) return [n[2] === "#ffffff" ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.6)", 1, n[2]]; const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.35)", .9, g.ink] : ["rgba(10,20,45,.45)", 1.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
@@ -319,7 +331,8 @@
        배수가 걸린 칸은 이름 띠를 WIDE 만큼 넓혀 윗줄 이름 · 아랫줄 배수. 그 자리는 미니어처 앞에 땅을 이어 칠한 곳(plot 의 남는 땅)이라 미니어처는 그대로. 알약 배지 · 명판 · 판 옆면 장식으로 되돌리지 말 것 */
     const tideAt = (i) => !!view && view.phase !== "end" && G.effects(view, i).some((x) => x.k === "tide"); // 물때로 오른 도시는 주인이 없어도 바닥에 X2
     const upAt = (i) => (view && view.phase !== "end" && view.cuts ? view.cuts.filter((c) => c.off < 0 && c.tiles.includes(i)).reduce((v, c) => v * (1 - c.off), 1) : 1); // 성수기 카드
-    const multOf = (t) => { const l = causes(t.i), up = upAt(t.i); return (l.length || hotAt(t.i) || tideAt(t.i) ? Math.max(2, timesOf(l)) : up > 1 ? 1 : 0) * up; };
+    const SKYWORD = { pull: "중력", ice: "얼음" }, skyOf = (t) => { const k = view && view.facts && G.sky.power(view, t.i); if (!k || k === "find") return 0; const l = causes(t.i); return l.length ? Math.round(timesOf(l) * 10) / 10 : SKYWORD[k] || CM.economy.space.rate; }; // 우주맵: 발견한 힘을 이름 밑에(X1.5 · 중력 · 얼음). 1.5배를 2배로 적지 않음
+    const multOf = (t) => { if (view && view.facts) { const m = skyOf(t), l0 = causes(t.i); return m || (l0.length ? Math.round(timesOf(l0) * 10) / 10 : 0); } const l = causes(t.i), up = upAt(t.i); return (l.length || hotAt(t.i) || tideAt(t.i) ? Math.max(2, timesOf(l)) : up > 1 ? 1 : 0) * up; };
     function strip(q, t) {
       const p = place(t.i), g = P.GROUPS[SIGHT[p.type] ? p.type : p.group], gap = .035, w = (t.w - gap * 2) * 100, b = (DEEP / 2 - gap) * 100, top = (DEEP / 2 - .035 - WIDE) * 100;
       plane(q, t, 0, 0, (q) => { q.fillStyle = g ? g.color : "#24406b"; q.beginPath(); q.roundRect(-w / 2, top, w, b - top, [0, 0, 4, 4]); q.fill(); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, top, w, 1.1); });
@@ -523,7 +536,7 @@
       if (midKind === "map") return; const R = (H - DEEP - .12) * Math.SQRT2, dia = (r) => { q.beginPath(); q.moveTo(-r, 0); q.lineTo(0, -r); q.lineTo(r, 0); q.lineTo(0, r); q.closePath(); };
       q.save(); q.transform(U, 0, 0, SY * U, cx, cy); // 판 바닥 평면(가로세로는 화면 방향 그대로)
       if (midKind === "art" && port()) { dia(R); q.restore(); q.save(); q.clip(); water(q); q.transform(U, 0, 0, SY * U, cx, cy); // 판 안쪽도 바깥과 이어진 같은 바다(등대 · 방파제 · 어선은 뺌)
-        q.beginPath(); q.moveTo(-R, 0); q.lineTo(0, -R); q.lineTo(R, 0); q.shadowColor = 'rgba(4,40,66,.6)'; q.shadowBlur = .5 * U * dpr; q.shadowOffsetX = .1 * U * dpr; q.shadowOffsetY = .2 * U * dpr; q.strokeStyle = '#1b4a66'; q.lineWidth = .12; q.stroke(); q.restore();
+        q.beginPath(); q.moveTo(-R, 0); q.lineTo(0, -R); q.lineTo(R, 0); q.shadowColor = 'rgba(4,40,66,.6)'; q.shadowBlur = .5 * U * dpr; q.shadowOffsetX = .1 * U * dpr; q.shadowOffsetY = .2 * U * dpr; q.strokeStyle = airless() ? '#0d0b2c' : '#1b4a66'; q.lineWidth = .12; q.stroke(); q.restore(); if (airless()) { q.save(); q.transform(U, 0, 0, SY * U, cx, cy); dia(R); q.restore(); q.save(); q.clip(); orbits(q, amb); q.restore(); }
         q.save(); q.transform(U, 0, 0, SY * U, cx, cy); q.strokeStyle = 'rgba(217,177,90,.75)'; q.lineWidth = .04; q.lineJoin = 'round'; dia(R - .02); q.stroke(); q.restore(); return; }
       if (midKind === "art") { if (img.center) { q.save(); dia(R); q.clip(); q.drawImage(img.center, -R, -R, R * 2, R * 2); q.restore(); q.strokeStyle = "rgba(217,177,90,.75)"; q.lineWidth = .04; q.lineJoin = "round"; dia(R - .02); q.stroke(); } q.restore(); return; }
       if (midKind === "calm") { dia(R); q.fillStyle = "rgba(15,48,96,.5)"; q.fill(); q.restore(); return; }
@@ -543,19 +556,20 @@
     }
     // 지나가는 구름 그림자: 바다 · 칸 · 건물 · 말 위를 한꺼번에 지나가 모두 같은 하늘 아래 있게 보임
     function clouds(q, now) {
-      if (calm()) return; const e = H + .12; q.save(); q.beginPath(); [[-e, -e], [e, -e], [e, e], [-e, e]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
+      if (calm() || airless()) return; const e = H + .12; q.save(); q.beginPath(); [[-e, -e], [e, -e], [e, e], [-e, e]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
       for (let i = 0; i < 3; i++) { const u = ((now / 52000 + i / 3) % 1) * 3 - 1.5, x = cx + u * H * U * 1.25, y = cy + (seeded(i, 5) - .5) * H * U * 1.1 + u * H * U * .22, R = U * (2.3 + i * .5); [[0, 0, 1], [.75, .18, .75], [-.7, .14, .7]].forEach(([dx, dy, k]) => { const r = R * k, X = x + dx * R, Y = (y + dy * R) / .5, gr = q.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, "rgba(14,44,92,.2)"); gr.addColorStop(.55, "rgba(14,44,92,.13)"); gr.addColorStop(1, "rgba(14,44,92,0)"); q.save(); q.scale(1, .5); q.fillStyle = gr; q.fillRect(X - r, Y - r, r * 2, r * 2); q.restore(); }); }
       q.restore();
     }
     // 바다에 놓인 물건(카드 더미 · 시계) 둘레의 잔물결: 가장자리에 닿는 흰 물거품 + 천천히 번지는 고리
     function ripple(q, x, y, rx, now, turn = 0) {
+      if (airless()) return;
       q.save(); q.translate(x, y); q.scale(1, SY); if (turn) q.rotate(turn); const box = (r) => { q.beginPath(); if (turn) q.roundRect(-r, -r * .74, r * 2, r * 1.48, r * .2); else q.arc(0, 0, r, 0, 7); }; q.strokeStyle = "#fff";
       q.globalAlpha = .5 + .12 * Math.sin(now / 900); q.lineWidth = U * .045; box(rx * (1.02 + .012 * Math.sin(now / 900))); q.stroke();
       if (!still) for (let k = 0; k < 2; k++) { const u = (now / 4200 + k / 2) % 1; q.globalAlpha = .42 * (1 - u) * Math.min(1, u * 6); q.lineWidth = U * .03 * (1 - u * .5); box(rx * (1.03 + u * .24)); q.stroke(); }
       q.restore();
     }
     function sea(q, now) {
-      if (calm()) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
+      if (calm() || airless()) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
       q.fillStyle = "#fff"; for (let i = 0; i < 54; i++) { const tw = Math.sin(now / 620 + i * 2.4); if (tw < .15) continue; const [x, y] = pt((seeded(i, 1) - .5) * INNER * 1.9 + Math.sin(now / 5000 + i) * .08, (seeded(i, 2) - .5) * INNER * 1.9), w = U * (.07 + seeded(i, 3) * .1) * tw; q.globalAlpha = (tw - .15) * .75; q.beginPath(); q.ellipse(x, y, w, Math.max(.6, U * .012), 0, 0, 7); q.fill(); }
       q.restore(); q.globalAlpha = 1;
     }
@@ -963,7 +977,7 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { multAt: (i) => [multOf(T[i]), hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, bus, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, lift, gull, trade, warmPic: (l) => l.forEach(pict), fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+    return { multAt: (i) => [+multOf(T[i]) || 0, hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, bus, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, lift, gull, trade, warmPic: (l) => l.forEach(pict), fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
       async grow(i, hit, first = 0) { // 새로 생긴 작은 건물이 하나씩 내려앉음. hit(몇 번째) = 땅에 닿는 순간, first = 첫 건물까지 기다림(그동안 안 보임)
         const h = had[i] || 0, n = Math.min(slots(T[i]).length, view && view.own[i] ? view.own[i].lv : 0), k = Math.max(1, n - h); this.pop(i); pulse[i] += first / speed; const t0 = pulse[i], to = (ms) => tween(Math.max(0, t0 + ms / speed - performance.now()) * speed, () => {}); // 그림이 닿는 순간과 먼지 · 소리가 어긋나지 않게 시작 시각을 기준으로 기다림
         for (let j = 0; j < k; j++) { const at0 = j * (TP.build + TP.buildGap) + TP.build; await to(at0 - 16); thud(i, j); hit(j); } await to((k - 1) * (TP.build + TP.buildGap) + TP.build + 120);

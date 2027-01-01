@@ -23,6 +23,7 @@
       if (full === need - 1 && one.length) out.push({ side: t, kind: "color", text: "컬러", need: one.map((a) => miss(a, t)[0].i), set: gs.filter((a) => !miss(a, t).length).map((a) => a[a.length - 1].i) });
       if (nature.length && miss(nature, t).length === 1) out.push({ side: t, kind: "tour", text: "관광지", need: [miss(nature, t)[0].i], set: have(nature, t) });
       const mb = CM.maps.now === "world" ? 0 : s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0), goal = CM.victory.RULES.marble.cfg.goal; if (mb === goal - 1) out.push({ side: t, kind: "marble", text: "구슬", need: [], set: Array(mb).fill("marble") });
+      const Q = CM.economy.space, star = s.facts && Q ? CM.engine.sky.planets().filter((i) => side(i) === t) : []; if (Q && star.length === Q.goal - 1) out.push({ side: t, kind: "planet", text: "행성", need: [], set: star }); // 우주맵: 행성 하나만 더
       lines.forEach((a) => { if (a.length && miss(a, t).length === 1) out.push({ side: t, kind: "line", text: "라인", need: [miss(a, t)[0].i], set: have(a, t) }); });
     });
     return out;
@@ -44,7 +45,7 @@
     s.players.forEach((p, k) => {
       const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return;
       const l = p.alive ? list.filter((a) => a.side === p.team) : [], old = el.querySelector(".hp__v"), on = l.length > 0;
-      el.classList.toggle("is-near", on); el.classList.toggle("is-slim", on && CM.maps.now === "yongwon"); el.classList.toggle("is-mynear", on && p.team === mine); if (!on) { if (old) old.remove(); return; }
+      el.classList.toggle("is-near", on); el.classList.toggle("is-slim", on && CM.maps.now !== "world"); el.classList.toggle("is-mynear", on && p.team === mine); if (!on) { if (old) old.remove(); return; }
       const v = old || D.createElement("div"), h = `${CUP}<b><u>${kindsOf(l)} </u>승리 직전</b><span class="hp__q">${"<i></i>".repeat(most(l).set.length)}<i class="is-last"></i></span>`; if (!old) { v.className = "hp__v"; el.append(v); } if (v.dataset.v !== h) { v.dataset.v = h; v.innerHTML = h; }
       if (fresh.some((a) => a.side === p.team)) { v.classList.remove("is-new"); void v.offsetWidth; v.classList.add("is-new"); }
     });
