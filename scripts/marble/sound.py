@@ -96,6 +96,14 @@ SFX = {
     # 알림
     "myturn": [FS(879808, .55, 0, 1, cut=(0, 1), fade=(0, .6)), low(.6, .0, RISE), low(.7, .13, 2)],
     "nope": [low(.7, 0, .84), low(.75, .13, .67), L(I + "impactGeneric_light_001.ogg", .3)],
+    # 미니게임 손맛(사용자 2027-01-02 「미니게임에서 손 맛을 살려줘」): 앞은 딱, 바로 뒤에 묵직하게
+    "tile-1": [L(I + "impactPlate_heavy_001.ogg", .9, 0, .9), L(I + "impactMining_001.ogg", .8, 0, 1.1), L(I + "impactGlass_medium_001.ogg", .25, .01, .6)],
+    "tile-2": [L(I + "impactPlate_heavy_003.ogg", .9, 0, .9), L(I + "impactMining_003.ogg", .8, 0, 1.1), L(I + "impactGlass_medium_003.ogg", .25, .01, .6)],
+    "crumble": [L(I + "impactMining_000.ogg", 1, 0, .7), L(I + "impactPunch_heavy_002.ogg", 1, 0, .8)] + [L(I + f"impact{k}_00{n}.ogg", v, t, r) for k, n, v, t, r in [("Plate_heavy", 0, .8, .02, .8), ("Mining", 2, .6, .09, .9), ("Plate_medium", 1, .5, .15, 1), ("Plate_light", 2, .4, .24, .9), ("Mining", 4, .3, .31, 1.2), ("Plate_light", 4, .25, .42, 1.1)]] + [FS(513694, .8, 0, .95, cut=(.08, .6), fade=(0, .25))],
+    "bash": [L(I + "impactPunch_heavy_000.ogg", 1, 0, .85), L(I + "impactPunch_medium_003.ogg", .7, 0, 1.3), L(I + "impactSoft_heavy_002.ogg", .7, .01, .8), FS(513694, .8, .01, 1, cut=(.08, .6), fade=(0, .3)), L(I + "impactTin_medium_002.ogg", .18, .05, .7)],
+    "bat": [L(I + "impactWood_heavy_001.ogg", 1, 0, 1.5), L(I + "impactPlank_medium_002.ogg", .9, 0, 1.7), L(I + "impactWood_light_002.ogg", .6, 0, 2), L(I + "impactPunch_medium_001.ogg", .5, 0, 1.1)],
+    "swing": [FS(877978, .9, 0, 1.9, cut=(.1, .8), fade=(.03, .25))],
+    "slash": [FS(877978, .9, 0, 2.3, cut=(.1, .8), fade=(.01, .2), hp=500), L(I + "impactMetal_light_003.ogg", .5, .03, 2.1), L(I + "impactBell_heavy_002.ogg", .16, .04, 2.6, fade=(0, .5))],
     "knock": [FS(265003, .9, 0, 1, cut=(.28, .79), fade=(0, .05))],
     "rise": [low(.5, 0, 1), low(.55, .07, 1.26), low(.6, .14, RISE)],
     "free": [FS(879808, .6, 0, 1.1, cut=(0, 1.2), fade=(0, .7)), note(.5, .1, RISE), note(.6, .2, 2)],
@@ -128,6 +136,9 @@ SFX = {
     # 특별한 순간
     "levelup": [note(.7, 0), note(.75, .1, 1.26), note(.8, .2, RISE), L(steel(10), .8, .3, 2, cut=(0, .3), fade=(0, .15)), L(pizz(10), .4, 0, 2), L(U + "glass_004.ogg", .25, .3)],
     "alert": [L(I + "impactSoft_heavy_002.ogg", .9, 0, .7), L(pizz(3), .85), L(I + "impactSoft_heavy_002.ogg", .9, .48, .7), L(I + "impactSoft_heavy_002.ogg", 1, .96, .6), L(steel(3), .3)],
+    # 나키메의 「띵」: 일본에서 녹음한 고토 한 줄을 비파 높이로 낮추고, 뜯는 순간의 딱딱한 소리를 한 겹 더(사용자 「'띵' 하는 소리도 살려주라」 2027-01-02)
+    "pluck": [FS(364807, 1, 0, .56, cut=(14.49, 15.9), fade=(.002, .8), hp=90), FS(364807, .5, 0, 1.12, cut=(14.49, 14.7), fade=(.002, .15), hp=700), FS(364807, .35, .012, .28, cut=(14.49, 15.2), fade=(.002, .5), hp=60)],
+    "bus": [L("opengameart/engine_start_up_01.wav", .9, 0, .74, fade=(.02, .5), lp=3200)],
     "plane": [FS(805169, .9, 0, 1, cut=(.6, 4), fade=(.35, 1.8))],
     "waves": [FS(442944, .9, 0, 1.15, cut=(1.3, 4.4), fade=(.5, 1.6)), low(.35, .1, 1), low(.4, .32, .84)],
     "olympics": [FS(538422, .4, 0, 1), L(steel(10), .55, .12), L(steel(10), .65, .54, RISE), note(.5, .96, 1.26), note(.5, .96, 2), crowd(.55, .5, 2.6)] + boom(.96) + boom(1.45, .8, 1.12),  # 0.96초 = 컷신(js/cut.js 의 HIT.oly)에서 불꽃이 터지는 때

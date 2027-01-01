@@ -23,7 +23,7 @@
 | 묶음 | 주소 | 쓰는 곳 |
 | --- | --- | --- |
 | Casino Audio | https://kenney.nl/assets/casino-audio | 주사위 · 말 · 카드 · 동전 |
-| Impact Sounds | https://kenney.nl/assets/impact-sounds | 건설 · 도장 · 공격 · 방어 · 헬스 404 쇳소리 |
+| Impact Sounds | https://kenney.nl/assets/impact-sounds | 건설 · 도장 · 공격 · 방어 · 헬스 404 쇳소리 · 미니게임(기와 · 주먹 · 방망이) |
 | Interface Sounds · UI Audio | https://kenney.nl/assets/interface-sounds · https://kenney.nl/assets/ui-audio | 단추 · 반짝임 |
 | Music Jingles | https://kenney.nl/assets/music-jingles | 스틸 드럼 · 피치카토 가락 |
 | RPG Audio | https://kenney.nl/assets/rpg-audio | 동전 · 책장(창 열고 닫기) |
@@ -54,6 +54,7 @@
 | 361346 | slot machine payout.wav | jack126guy | jackpot, step2 |
 | 361557 | applause006.mp3 | tec_studio | win |
 | 362624 | Stamp | kermite607 | buy |
+| 364807 | Japan_Koto_My_Amateur_Improv_Session_1.wav | RutgerMuller | pluck |
 | 395378 | MachinePowerOff.flac | Skylar1146 | zap |
 | 397355 | Tada Fanfare A | plasterbrain | crown |
 | 442944 | Ocean Wave | qubodup | waves |
@@ -61,7 +62,7 @@
 | 470710 | traditional stamp.wav | I.fekry | stamp, tax |
 | 486140 | taiko.wav | Anuj_Shrestha1 | attack, half, omen, thud |
 | 507466 | Clean fast Swoosh.aiff | Danjocross | flag, miss |
-| 513694 | impact-stone-heavy.wav | kasparsj | slam, thud |
+| 513694 | impact-stone-heavy.wav | kasparsj | slam, thud · bash · crumble |
 | 538422 | Referee whistle sound.wav | Rosa-Orenes256 | olympics, whistle |
 | 539823 | Bubbles 001.wav | ristooooo1 | germ |
 | 559529 | Cinematic Boom | Rizzard | slam |
@@ -75,8 +76,10 @@
 | 805169 | Jet Flyby 02 | mrspivey | plane |
 | 842173 | Coins Fall on Table Free | AardsReal | catch, coin-big, step |
 | 873133 | Light Metal Deadbolt Lock Unlock | loganzsound | unlock |
-| 877978 | Whoosh Fast Pass-By | Qvantor | whoosh |
+| 877978 | Whoosh Fast Pass-By | Qvantor | whoosh · swing · slash |
 | 878614 | Gem Sparkle | Qvantor | crown, unlock |
 | 879808 | Service Bell Ding | Qvantor | free, myturn |
+
+`bus`(용원 마을버스 출발)는 OpenGameArt 「Car Engine Start Up」 https://opengameart.org/content/car-engine-start-up-02 (CC0, 2027-01-02 확인).
 
 `dice-1` · `dice-2` · `build` · `landmark` · `drop` · `pop`(랜드마크 장면의 바람 · 불꽃)은 처음 소리 그대로 둠(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28). 굽는 법은 `sound.py` 의 `AS_IS`, 다시 고르게 굽지 말 것. 나머지 효과음은 모두 휴대폰 스피커에서 같은 크기로 들리게 구움(`sound.py` 의 `even`). 크고 작음은 `js/sound.js` 의 `SFX` 표에서만 정함.

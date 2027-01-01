@@ -93,19 +93,21 @@
     // 용원 맵 헬스 404(사용자 2026-12-31 「404 헬스장은 빨리 연타하게 하고」 「횟수에 따라 운동 성공량을 정하고, 거기에 주사위를 던져서 돈을 얻게 하자」): seconds 초 동안 누른 횟수 → [횟수, 성공량], 받는 돈 = 성공량 × 주사위 합
     gym: { seconds: 5, steps: [[0, 20], [15, 50], [25, 80], [35, 120]], max: 99 }, // 「지금은 금액이 너무 작다」 2026-12-31 (그 전 5 · 10 · 20 · 30)
     // 용원어시장(「두개를 고르게 하자. 4,5번」 2026-12-31): trap 통발에 걸린 사람이 주는 돈 · gull 갈매기가 차례마다 물어 오는 돈(다 쓰면 사라짐, 「통발 750만원」 「100에서 150으로 증가하고 없어지는걸로」). 2027-01-01 「통발 5만원하고, 갈매기는 좀 더 높이자」 → 50,000원 · 모두 40,000원. 갈매기는 거의 확실히 받으므로 모두 더해도 통발보다 적게(「같으면 되나 근데」). 모두 짝수 = 100원 단위로
-    fish: { trap: 1000, gull: [200, 260, 340] },
+    fish: { trap: 600, traps: 3, gull: [200, 260, 340] },
     // 버스 정류장(「그냥 비행기처럼 버스타자」 「거리 요금 넣자」): per 한 칸의 요금
     bus: { per: 20 },
-    // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값 · steps [가운데에서 어긋난 정도(0~100)까지, 상금] · sweep 집게가 한쪽 끝에서 다른 끝까지 가는 평균 시간(ms) · sway 빠르기가 들쭉날쭉한 정도(0~.7). 「난이도 좀 어렵게하고」 2027-01-01 (그 전 5 · 15 · 30, 고른 빠르기)
-    claw: { cost: 200, steps: [[3, 1500], [9, 600], [20, 300]], sweep: 700, sway: .5 },
+    // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값
+    //   2027-01-02 「추천대로 가자」: 집게를 직접 좌우로 움직여 고른 인형 위에서 내림. 아래 셋은 [대왕, 중간, 작은] 인형: prize 상금 · odds 한가운데를 잡았을 때 뽑힐 확률 · half 잡히는 폭(기계 폭 100 에서 가운데부터) · list 기계에 놓이는 인형들 · sec 움직이기 시작한 뒤의 시간
+    //   2027-01-02 「게임성을 더 높여보자」(아래 값은 Claude): 인형이 벨트(belt: 1초에 가는 폭 speed · 한 바퀴 long)를 타고 지나가고, 집게는 누른 뒤 fall(ms) 만에 닿음. 종류 3 = 캡슐(뽑으면 그 캡슐을 가짐. 가방이 가득하면 작은 인형으로)
+    claw: { cost: 200, prize: [1500, 600, 300, 0], odds: [.55, .85, 1, .8], half: [9, 6.5, 6.5, 6], list: [0, 1, 1, 2, 3], sec: 12, belt: { speed: 13, long: 150 }, fall: 480 },
     // 캡슐뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(사용자 2027-01-01 「5라운드 동안은 너무 긴 시간 아니가?」) · gold 황금 캡슐 · dark 검은 캡슐(센 빌런) · odds 뽑힐 무게(없으면 10)
     //   take 탄지로 인수 값의 몫 · push 이노스케가 미는 칸 · hand 미츠리에게 끌려온 사람이 내는 통행료의 몫 · dash 렌고쿠가 지나친 가게 통행료에서 받는 몫과 모두 더한 최대 · toxin 시노부 통행료 배수
     //   빌런: leech 규타로 차례마다 잃는 현금의 몫 · 적어도 · 몇 차례 · rain 한텐구 [분신 하나가 받는 돈, 분신 수]
-    items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],
-      gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5 }, max: 2, full: 300, rounds: 3,
-      take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [100, 4] },
-    // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
-    play: { list: ["kiwa", "duel", "homer", "punch"], goal: 7 /* 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01(그 전 4) */, sec: 20 },
+    items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe", "castle"],
+      gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak", "castle"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5, castle: 5 }, max: 2, full: 300, rounds: 3,
+      take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [200, 4] /* 「한텐구 그래도 나름 상현인데, 상향하자」 2027-01-02(그 전 100 = 5,000원) */ },
+    // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 나올 수 있는 놀이(js/games.js, 저절로 뽑힘) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
+    play: { list: ["kiwa", "duel", "homer", "punch"], goals: { QUICK: 5, HALF: 6, STANDARD: 7, LONG: 7, UNLIMITED: 7 } /* 게임 시간마다 모을 구슬(modes 의 이름). 「구슬 모으는건 게임 시간에 따라 모으는 갯수가 달라야할듯」 「게임해보고 게임시간에 맞는 최적의 수를 찾아봐」 2027-01-02, 컴퓨터 대전 200판씩 */, goal: 7 /* 시간을 모를 때. 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01 */, sec: 28 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
