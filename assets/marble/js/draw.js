@@ -8,13 +8,13 @@
  */
 (function (root) {
   const CM = root.CM, D = document, esc = CM.cards.esc, A = CM.assets, N = CM.order.SIZE, color = (k) => A.SEATS[k].color, snd = (...a) => CM.sound.play(...a), nap = (ms) => new Promise((k) => setTimeout(k, ms));
-  const FRONT = (n) => `board/order-${n}.webp`, RULE = "번호가 가장 작은 사람이 먼저 출발해요"; // 1 파리 · 2 오사카 · 3 산토리니 · 4 뉴욕 · 5 시드니 · 6 런던
+  const FRONT = (n) => A.skin(`board/order-${n}.webp`), RULE = "번호가 가장 작은 사람이 먼저 출발해요"; // 1 파리 · 2 오사카 · 3 산토리니 · 4 뉴욕 · 5 시드니 · 6 런던
   let el = null, tick = 0, tap = null, who = [], sides = false;
   const q = (s) => el.querySelector(s), card = (c) => q(`[data-pick="${c}"]`), text = (s, t) => { const e = q(s); if (e.textContent !== t) e.textContent = t; };
   // ps = [{ name, char, com }]
   function open(ps, team) {
     shut(); who = ps; sides = team; el = D.createElement("div"); el.className = "draw"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "선공 정하기"); for (let n = 1; n <= N; n++) new Image().src = FRONT(n);
-    el.innerHTML = `<header><i></i><div><h2 aria-live="polite"></h2><p>${RULE}</p></div></header><div class="draw__c">${Array.from({ length: N }, (_, c) => `<button data-pick="${c}" style="--i:${c}" aria-label="${c + 1}번째 카드"><span class="draw__f"><span class="draw__b"><img src="board/order-back.webp" alt=""></span><span class="draw__n"></span></span><span class="draw__o"></span></button>`).join("")}</div>`;
+    el.innerHTML = `<header><i></i><div><h2 aria-live="polite"></h2><p>${RULE}</p></div></header><div class="draw__c">${Array.from({ length: N }, (_, c) => `<button data-pick="${c}" style="--i:${c}" aria-label="${c + 1}번째 카드"><span class="draw__f"><span class="draw__b"><img src="${A.skin("board/order-back.webp")}" alt=""></span><span class="draw__n"></span></span><span class="draw__o"></span></button>`).join("")}</div>`;
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b && !b.disabled && tap) tap(+b.dataset.pick); });
     D.body.append(el); snd("card", .5);
   }

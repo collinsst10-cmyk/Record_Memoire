@@ -11,7 +11,7 @@
   const CM = root.CM, G = CM.engine, P = CM.places, E = CM.economy, A = CM.assets, C = CM.cards, M = CM.money, D = document, esc = C.esc;
   const still = matchMedia("(prefers-reduced-motion: reduce)"), EASE = "cubic-bezier(.2, 1.2, .4, 1)";
   const color = (k) => A.SEATS[k].color, tilesIn = (g) => G.TILES.map((t) => t.i).filter((i) => G.place(i).group === g);
-  const title = (g, city) => esc(P.GROUPS[g].name) + (city ? " 그룹" : "");
+  const title = (g, city) => esc(P.GROUPS[g].name) + (city ? " " + CM.maps.unit() : "");
   // 그룹 현황: 완성은 엔진의 독점 판정 그대로
   function count(s, g, seat) {
     const all = tilesIn(g), mine = all.filter((i) => s.own[i] && s.own[i].o === seat), city = !!all.length && G.place(all[0]).type === "city"; // 용원에는 없는 그룹(관광지)이 있음

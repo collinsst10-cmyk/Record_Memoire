@@ -40,7 +40,7 @@ t("보이저 1호: 내 차례가 두 번 오면 답장(돈 · 건설 · 장미)"
   }
 });
 t("우주 망원경: 안개 낀 천체를 골라 발견하고 제값에 살 수 있음. 남은 곳이 없으면 200만", () => {
-  let s = game(); s.players[0].pos = at("sp-scope") - 3; const f = JSON.parse(JSON.stringify(s)); s = roll(s, 1, 2); A.equal(s.pend.tiles.length, 21); const i = at("neptune"); A.throws(() => go(s, { k: "scope", t: 3 })); s = go(s, { k: "scope", t: i }); A(i in s.facts); A.equal(s.pend.k, "buy"); A.equal(s.pend.t, i); A.equal(s.players[0].pos, at("sp-scope")); s = go(s, { k: "buy", lv: 0 }); A.equal(s.own[i].o, 0);
+  let s = game(); s.players[0].pos = at("sp-scope") - 3; const f = JSON.parse(JSON.stringify(s)); s = roll(s, 1, 2); A.equal(s.pend.tiles.length, 16); const i = at("neptune"); ["mercury", "venus", "moon", "oort"].forEach((x) => A.throws(() => go(s, { k: "scope", t: at(x) }), x)); s = go(s, { k: "scope", t: i }); A(i in s.facts); A.equal(s.pend.k, "buy"); A.equal(s.pend.t, i); A.equal(s.players[0].pos, at("sp-scope")); s = go(s, { k: "buy", lv: 0 }); A.equal(s.own[i].o, 0);
   G.TILES.forEach((x) => { if (S.FACTS[x.id]) f.facts[x.i] = 1; }); const c = f.players[0].cash, z = roll(f, 1, 2); A.equal(z.players[0].cash, c + 200);
 });
 t("운석: 건물이 한 단계 내려가고 랜드마크는 안전, 안개 낀 곳은 사실만 드러남(상금 없음)", () => {

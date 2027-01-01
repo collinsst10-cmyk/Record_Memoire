@@ -67,8 +67,8 @@
   const seen = {}, count = (k, n) => { const v = seen[k]; if (!v || v.id !== now.s.id || still.matches) { seen[k] = { id: now.s.id, n }; return n; } if (v.n !== n) { const t = performance.now(); if (!(t - v.t < 65)) { v.t = t; if (v.to !== n) { v.to = n; v.by = Math.ceil(Math.abs(n - v.n) / 6); } v.n += Math.sign(n - v.n) * Math.min(v.by, Math.abs(n - v.n)); } if (v.n !== n) setTimeout(wake, 70); } return v.n; };
 
   function build(k, c, al, U, dpr) {
-    const p = now.s.players[k], own = p.alive ? CM.engine.tilesOf(now.s, k).filter((i) => hold !== k + ":" + i) : [], [loose, sets] = sort(own), n = count(k, p.alive ? bundles(p.cash) : 0), w = W(), R4 = w.cents ? ROW - 1 : ROW, few = p.alive ? small(p.cash) : [0, 0], chip = (w.coins || []).map((u) => load(u)), rich = w.rich.filter((x) => p.cash >= x).length, raw = n && load(w.stack), cash = raw && (rich && !w.plain ? band(raw) : raw), pic = (g) => { const u = g && CM.assets.card(CM.engine.idOf(g[g.length - 1])); return u ? load(u) : null; }, top = pic(loose[loose.length - 1]), best = pic(sets[sets.length - 1]), gold = sets.length ? load("board/set-frame.webp") : null;
-    const key = [n, few.join(), rich, w.stack, chip.map(Boolean).join(), JSON.stringify([loose, sets]), c, al, U, dpr, !!cash, !!top, !!best, !!gold].join("|"), was = seats[k]; if (was && was.key === key) return was;
+    const p = now.s.players[k], own = p.alive ? CM.engine.tilesOf(now.s, k).filter((i) => hold !== k + ":" + i) : [], [loose, sets] = sort(own), n = count(k, p.alive ? bundles(p.cash) : 0), w = W(), R4 = w.cents ? ROW - 1 : ROW, few = p.alive ? small(p.cash) : [0, 0], chip = (w.coins || []).map((u) => load(u)), rich = w.rich.filter((x) => p.cash >= x).length, raw = n && load(w.stack), cash = raw && (rich && !w.plain ? band(raw) : raw), pic = (g) => { const u = g && CM.assets.card(CM.engine.idOf(g[g.length - 1])); return u ? load(u) : null; }, top = pic(loose[loose.length - 1]), best = pic(sets[sets.length - 1]), gold = sets.length ? load("board/set-frame.webp") : null, cover = CM.assets.slot("cover") && load(CM.assets.slot("cover"));
+    const key = [n, few.join(), rich, w.stack, chip.map(Boolean).join(), JSON.stringify([loose, sets]), c, al, U, dpr, !!cash, !!top, !!best, !!gold, !!cover].join("|"), was = seats[k]; if (was && was.key === key) return was;
     const mid = spot(c, al + (Math.max(gap(c), cashAt(c)) + (flip(c) ? wide : hand())) / 2, deep() / 2), R = 3.5 * U, [mx, my] = flat(mid, U), e = was ? was.e : D.createElement("canvas"), q = e.getContext("2d"); e.width = e.height = Math.ceil(R * 2 * dpr); q.scale(dpr, dpr); q.translate(R - mx, R - my); q.imageSmoothingQuality = "high";
     const at = (x, y, z = 0) => { const v = flat([x, y], U); return [v[0], v[1] - z]; }, poly = (f, ...v) => { q.fillStyle = f; q.beginPath(); v.forEach((a, i) => q[i ? "lineTo" : "moveTo"](a[0], a[1])); q.closePath(); q.fill(); };
     const area = (al0, al1, o0, o1) => { const a = spot(c, al0, o0), b = spot(c, al1, o1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }; // 칸 단위 네모 [x0, y0, x1, y1]
@@ -78,17 +78,20 @@
     // 카드 한 묶음: at0 은 돈 쪽 끝에서 잰 거리, n 장 두께, 옆면 색들, 그림, 금빛 틀
     const lie = c === "tl" || c === "br", pile = (at0, side, th, face, tint, frame) => {
       const a0 = al + gap(c) + at0, [x0, y0, x1, y1] = area(a0, a0 + CARD[0], .1, .1 + CARD[1]), h = th * U; if (frame) glow([x0, y0, x1, y1]); else soft([x0, y0, x1, y1]);
-      side.forEach((f, m) => {
+      const sky = CM.maps.now === "space", edge = sky ? "#dbe2ff" : "#fbf4e2"; side.forEach((f, m) => {
         const j = frame ? 0 : (((m * 5) % 3) - 1) * .014, z = (m + 1) * h, dn = (v) => [v[0], v[1] + h], a = at(x0 + j, y0 - j, z), b = at(x1 + j, y0 - j, z), d = at(x1 + j, y1 - j, z), e2 = at(x0 + j, y1 - j, z);
-        poly(f, a, b, dn(b), dn(a)); poly(f, b, d, dn(d), dn(b)); poly("rgba(0,0,0,.26)", b, d, dn(d), dn(b)); q.strokeStyle = frame ? "#fff3bf" : "#fbf4e2"; q.lineWidth = .018 * U; q.beginPath(); q.moveTo(...a); q.lineTo(...b); q.lineTo(...d); q.stroke();
-        if (m < side.length - 1) return; poly("#fbf4e2", a, b, d, e2); const o = lie ? a : e2, w = CARD[0], l = CARD[1], r = frame ? .05 : .035, kx = KX * U, ky = KY * U; q.save(); // 그림의 위쪽이 화면 위쪽으로
-        lie ? q.transform(kx, -ky, kx, ky, o[0], o[1]) : q.transform(kx, ky, -kx, ky, o[0], o[1]); q.fillStyle = tint; q.fillRect(r, r, w - r * 2, l - r * 2); if (face) q.drawImage(face, r, r, w - r * 2, l - r * 2 - (frame ? 0 : .13)); if (frame && gold) q.drawImage(gold, 0, 0, w, l); q.restore();
+        poly(f, a, b, dn(b), dn(a)); poly(f, b, d, dn(d), dn(b)); poly("rgba(0,0,0,.26)", b, d, dn(d), dn(b)); q.strokeStyle = frame ? "#fff3bf" : edge; q.lineWidth = .018 * U; q.beginPath(); q.moveTo(...a); q.lineTo(...b); q.lineTo(...d); q.stroke();
+        if (m < side.length - 1) return; poly(edge, a, b, d, e2); const o = lie ? a : e2, w = CARD[0], l = CARD[1], r = frame ? .05 : .035, kx = KX * U, ky = KY * U; q.save(); // 그림의 위쪽이 화면 위쪽으로
+        lie ? q.transform(kx, -ky, kx, ky, o[0], o[1]) : q.transform(kx, ky, -kx, ky, o[0], o[1]); const cov = sky && !frame && CM.assets.slot("cover") && load(CM.assets.slot("cover")); q.fillStyle = tint; q.fillRect(r, r, w - r * 2, l - r * 2); if (face) q.drawImage(face, r, r, w - r * 2, l - r * 2 - (frame ? 0 : .13)); if (cov) { q.drawImage(cov, 0, 0, w, l); q.fillStyle = CM.assets.SEATS[k].color; q.fillRect(r, r, .1, l - r * 2); } else if (sky && !frame) { // 우주맵: 탐사 기록장 — 남보라 표지 · 은빛 모서리 · 자리 색 책등
+          q.strokeStyle = "#20256c"; q.lineWidth = .09; q.strokeRect(r + .045, r + .045, w - r * 2 - .09, l - r * 2 - .22); q.fillStyle = CM.assets.SEATS[k].color; q.fillRect(r, r, .1, l - r * 2); q.fillStyle = "#e6ebff"; const g = .15; [[w - r, r, -1, 1], [w - r, l - r, -1, -1], [r, r, 1, 1], [r, l - r, 1, -1]].forEach(([x, y, i, j]) => { q.beginPath(); q.moveTo(x, y); q.lineTo(x + g * i, y); q.lineTo(x, y + g * j); q.fill(); });
+        }
+        if (frame && gold) q.drawImage(gold, 0, 0, w, l); q.restore();
       });
     };
     const cards = () => {
       const color = (i) => CM.places.GROUPS[CM.engine.place(i).group].color, step = Math.min(STEP, fan() / Math.max(1, loose.length - 1)); let under = 0;
       const n = loose.length, set = () => { if (sets.length) { const all = sets.flat(); pile(n ? (sea() ? .66 : CARD[0] + (n - 1) * step + .14) : 0, all.flatMap((i) => [color(i), "#e9b440"]), .042, best, color(all[all.length - 1]), true); } };
-      if (!front(c)) set(); loose.forEach((g, i) => { pile((front(c) ? i : n - 1 - i) * step, [...Array(under).fill("#d9ceb4"), ...g.map(color)], .06, i === n - 1 ? top : null, color(g[0])); under = Math.min(6, under + 1); }); if (front(c)) set(); // 뒤에서 앞으로: 방금 산 색이 맨 앞
+      if (!front(c)) set(); loose.forEach((g, i) => { pile((front(c) ? i : n - 1 - i) * step, [...Array(under).fill(CM.maps.now === "space" ? "#8b97dd" : "#d9ceb4"), ...g.map(color)], .06, i === n - 1 ? top : null, color(g[0])); under = Math.min(6, under + 1); }); if (front(c)) set(); // 뒤에서 앞으로: 방금 산 색이 맨 앞
     };
     if (own.length && (!front(c) || flip(c))) cards(); // 뒤쪽 변은 카드가 돈보다 뒤, 앞쪽 변은 앞
     if (cash) { // 돈: 뒤에서 앞으로

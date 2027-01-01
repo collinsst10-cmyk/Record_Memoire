@@ -31,7 +31,7 @@
     // 건물 · 말보다 위: 명패. 판이 다가가도 화면에서는 늘 같은 크기이고, 현황판과 화면 끝을 비킴
     function over(q, now) {
       if (!go || !go.text) return; const age = now - go.t0 - 160, gone = go.off ? Math.min(1, (now - go.off) / 200) : 0, k = s.still ? 1 : Math.min(1, age / 220); if (k <= 0 || gone >= 1) return;
-      const b = s.box(), z = b.z, px = Math.max(15, s.U0() * .44), [ink, bg] = TONE[go.tone] || TONE.plain, [tx, ty] = pt(...at(T[go.to], 0, .5)); q.save(); q.font = s.font(px);
+      const b = s.box(), z = b.z, px = Math.max(15, s.U0() * .44), [ink, bg0] = TONE[go.tone] || TONE.plain, bg = CM.maps.now === "space" && bg0 === "#0c2047" ? "#151a52" : bg0, [tx, ty] = pt(...at(T[go.to], 0, .5)); q.save(); q.font = s.font(px);
       const w = q.measureText(go.text).width + px * 1.5, h = px * 1.75, gap = 6, fx = b.x + tx * z, fy = b.y + ty * z, c = s.center(), r = s.U0(), out2 = fx < c[0] ? -1 : 1;
       // 서는 자리: 칸 위가 먼저이고, 주사위 합(가운데 큰 숫자) · 현황판과 겹치면 옆이나 아래. 한 번 고른 자리는 많이 겹칠 때만 바꾸고 미끄러지듯 옮김
       const walls = go.plates.concat({ left: c[0] - r * (go.steps > 9 ? 1.8 : 1.2), right: c[0] + r * (go.steps > 9 ? 1.8 : 1.2), top: c[1] - r * 3.6, bottom: c[1] - r * .75 }), spot = ([dx, dy]) => [Math.max(gap + w / 2, Math.min(innerWidth - gap - w / 2, fx + dx * r)), Math.max(gap + h / 2, Math.min(innerHeight - gap - h / 2, fy + dy * r))];

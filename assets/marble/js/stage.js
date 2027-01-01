@@ -44,11 +44,26 @@
   }
   // 판을 두 장면 그릴 때까지 구름을 그대로 둠(무거운 첫 그림이 걷히는 움직임과 겹치지 않게). 길어도 0.6초
   const settled = () => Promise.race([nap(600), new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))]);
+  // 우주맵: 별이 가운데에서 바깥으로 줄무늬처럼 늘어났다가 다시 점이 됨
+  async function warp(swap, up, k) {
+    const IN = 560 * k, OUT = 760 * k, w = add("sky sky--w", "<i></i><canvas></canvas>"), fog = w.firstChild, c = w.lastChild, q = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1), W = c.width = innerWidth * dpr, H = c.height = innerHeight * dpr, far = Math.hypot(W, H) / 2;
+    const S = Array.from({ length: 150 }, (_, i) => [i * 2.39996, (i * .7548777) % 1, .6 + (i * .5698403) % 1, ["#fff", "#cdd6ff", "#ffe9b0", "#b9c8ff"][i % 4]]); let t0 = performance.now(), leg = 0, hold = false;
+    const draw = (now) => {
+      if (!w.isConnected) return; const u = Math.min(1, (now - t0) / (leg ? OUT : IN)), e = leg ? (1 - u) ** 2 : u * u, a = leg ? Math.min(1, (1 - u) * 2.2) : Math.min(1, u * 3); q.clearRect(0, 0, W, H); q.globalAlpha = a; q.lineCap = "round";
+      S.forEach(([b, r0, z, col]) => { const go = ((r0 + 1 + (up ? -1 : 1) * (leg ? .55 + u * .3 : e * .55)) % 1 + 1) % 1, r1 = (.04 + go * 1.05) * far, len = e * far * .5 * (.25 + go) * z, x = Math.cos(b), y = Math.sin(b); q.strokeStyle = col; q.lineWidth = Math.max(1, (.7 + go * 1.9) * z * dpr); q.beginPath(); q.moveTo(W / 2 + x * r1, H / 2 + y * r1); q.lineTo(W / 2 + x * (r1 + len + 1), H / 2 + y * (r1 + len + 1)); q.stroke(); }); if (!(hold && u >= 1)) requestAnimationFrame(draw);
+    };
+    if (CM.sound) CM.sound.play("fly", .45, up ? 1.1 : .9); requestAnimationFrame(draw); hold = true;
+    fog.animate([{ opacity: 0 }, { opacity: .55, offset: .55 }, { opacity: 1 }], { duration: IN, fill: "both" }); await nap(IN + 20); await swap(); await nap(60); await settled(); mark("구름 걷기");
+    leg = 1; t0 = performance.now(); requestAnimationFrame(draw); fog.animate([{ opacity: 1 }, { opacity: .25, offset: .5 }, { opacity: 0 }], { duration: OUT * .85, fill: "both" }); w.style.pointerEvents = "none";
+    const see = D.getElementById("layer"), hero = up && !see.hidden ? see.querySelector(".vic") : cv; if (hero) hero.animate(up ? [{ scale: 1.14 }, { scale: 1 }] : [{ scale: .8 }, { scale: 1 }], { duration: OUT + 200, easing: "cubic-bezier(.15, .75, .25, 1)" });
+    await nap(OUT - 160 * k); setTimeout(() => w.remove(), 220);
+  }
   async function sweep(swap, dir) {
     if (D.hidden) return void (await swap());
     if (off()) { const f = add("fog"); f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: "both" }); await nap(140); await swap(); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); await nap(120); setTimeout(() => f.remove(), 100); return; }
     const up = dir === "up", k = X.mode() === "short" ? .7 : 1, IN = 520 * k, OUT = 760 * k;
-    const w = add("sky", "<i></i>" + SKY.map(([n, x, y, s]) => `<img src="effects/cloud-${n}.webp" alt="" style="left:${x}vw;top:${y}vh;width:${s}vw">`).join("")), fog = w.firstChild, cl = [...w.querySelectorAll("img")];
+    if (CM.maps.now === "space") return warp(swap, up, k);
+    const w = add("sky", "<i></i>" + SKY.map(([n, x, y, s]) => `<img src="${CM.assets.skin(`effects/cloud-${n}.webp`)}" alt="" style="left:${x}vw;top:${y}vh;width:${s}vw">`).join("")), fog = w.firstChild, cl = [...w.querySelectorAll("img")];
     if (CM.sound) CM.sound.play("fly", .45, up ? 1.1 : .85);
     const from = (i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; return up ? `translate(${dx * .5}vw, -130vh) scale(1.15)` : `translate(${dx * 1.7 + Math.sign(dx || 1) * 40}vw, ${dy * .8 + 60}vh) scale(.7)`; };
     const to = (i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; return up ? `translate(${dx * .6}vw, 135vh) scale(1.25)` : `translate(${dx * 2.4 + Math.sign(dx || 1) * 45}vw, ${dy * 1.5}vh) scale(2.1)`; };
@@ -94,7 +109,10 @@
   function title(small, text, color) { const t = add("mtitle", `<small>${small}</small><b>${text}</b>`); t.style.setProperty("--c", color); return () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); }; }
 
   /* ---------- 첫 로딩: 비행기가 날아가는 진행 막대 ---------- */
-  X.boot = (t, p) => `<div class="boot${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}>${CM.assets.logo()}<div class="boot__f"><i></i><img src="effects/plane.webp" alt=""></div><b>${t}</b></div>`;
+  X.boot = (t, p) => `<div class="boot${CM.maps.now === "space" ? " boot--sp" : ""}${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}>${CM.assets.logo()}<div class="boot__f"><i></i><img src="${CM.maps.now === "space" ? CM.assets.slot("rocket") || "effects/sp-rocket.svg" : "effects/plane.webp"}" alt=""></div><b>${t}</b></div>`;
+  try { // 지난번에 우주맵을 골랐으면 첫 로딩도 우주로(index.html 의 구름 길을 바꿈)
+    const b = CM.TEST && (JSON.parse(localStorage.getItem("cm.setup")) || {}).map === "space" && D.querySelector("#home > .boot"); if (b) { b.classList.add("boot--sp"); b.querySelector("img").src = "effects/sp-rocket.svg"; b.querySelector("b").textContent = "태양계를 펼치는 중"; }
+  } catch (e) {}
   X.progress = (p) => { const b = D.querySelector(".boot"); if (b) b.style.setProperty("--p", p); };
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
   X.first = () => { const u = getComputedStyle(D.getElementById("home")).backgroundImage.match(/url\("?([^")]+title[^")]*)"?\)/); return Promise.race([u ? get(u[1]) : 0, nap(2500)]); }; // 대표 그림이 먼저 보인 뒤에 게임 그림을 받기 시작

@@ -30,7 +30,12 @@
     gambler: { name: "교실놀이부", en: "PLAY CLUB", field: "놀이", ability: "놀이 성공 폭", kind: "wide", grow: K.grow.gambler, plus: true, top: { kind: "steal", name: "승자의 선물", text: "미니게임에서 이기면 상대 캡슐 하나를 가져와요" }, color: "#C9982B", text: "미니게임과 인형뽑기가 더 쉬워져요." },
     fortuneteller: { name: "마술공연부", en: "MAGIC SHOW", field: "캡슐", ability: "캡슐 속이 보일 확률", kind: "omen", grow: K.grow.fortuneteller, flat: true, top: { kind: "trick", name: "바꿔치기", text: "한 바퀴에 한 번, 내 캡슐을 상대 것과 바꿔요" }, color: "#8A4F9E", text: "캡슐 세 개의 속을 미리 보고 하나를 골라요." },
   };
-  const club = () => E.map() === "yongwon" && !!E.clubs, of = (id) => (club() ? CLUBS : CHARS)[id]; // 지금 맵의 캐릭터. 화면과 규칙은 모두 이것으로 읽음
+  // 우주맵: 마카오와 찬스카드가 없으므로 두 사람의 글만 바꿈(숫자와 규칙은 그대로. 점술가는 space.js 의 reveal)
+  const SPACE = { ...CHARS,
+    gambler: { ...CHARS.gambler, ability: "따라잡기 확률", top: { kind: "invite", name: "따라잡기 명수", text: "따라잡을 확률이 가장 높아져요" }, text: "같은 칸에서 만나면 더 잘 이겨 돈을 가져와요." },
+    fortuneteller: { ...CHARS.fortuneteller, field: "발견", ability: "힘 있는 땅을 발견할 확률", top: { kind: "vision", name: "예언", text: "첫 차례엔 꼭, 그 뒤 20%로 영화 칸 초대" }, text: "안개를 걷으면 이용료나 힘이 센 사실이 더 잘 나와요." },
+  };
+  const club = () => E.map() === "yongwon" && !!E.clubs, of = (id) => (club() ? CLUBS : E.map() === "space" ? SPACE : CHARS)[id]; // 지금 맵의 캐릭터. 화면과 규칙은 모두 이것으로 읽음
   const RULE = {
     dup: true, // [확정] 한 판에서 같은 캐릭터를 여러 명이 고를 수 있음
   };

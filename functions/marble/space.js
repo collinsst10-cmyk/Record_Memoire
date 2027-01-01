@@ -15,20 +15,20 @@
     moon: [["남극 그늘에 얼음이 있을 것으로 보여요", "ice"], ["중력이 지구의 6분의 1쯤이에요", "find"]],
     mars: [["먼지 폭풍이 행성 전체를 덮기도 해요", "storm"], ["「낙동강」 이름을 딴 골짜기가 있어요", "find"]],
     ceres: [["물이 많을 것으로 보여요", "ice"], ["소행성대에서 가장 커요", "find"]],
-    jupiter: [["지구보다 큰 폭풍이 300년 넘게 이어져요", "storm"], ["지구가 1,000개 들어갈 만큼 커요", "pull"]],
+    jupiter: [["지구보다 큰 폭풍이 190년 넘게 이어져요", "storm"], ["지구가 1,000개 들어갈 만큼 커요", "pull"]],
     io: [["화산이 수백 개나 있는 위성이에요", "heat"], ["녹은 용암으로 된 호수가 있어요", "find"]],
     europa: [["얼음 밑에 바다가 있을 것으로 보여요", "ice"], ["그 물이 지구 바다의 두 배쯤일 수 있어요", "find"]],
-    ganymede: [["태양계에서 가장 큰 위성, 행성인 수성보다 커요", "find"], ["스스로 자기장을 가진 단 하나의 위성이에요", "find"]],
-    saturn: [["확인된 위성이 274개예요", "pull"], ["넓은 고리의 두께가 대개 10m쯤이에요", "find"]],
+    ganymede: [["태양계에서 가장 큰 위성, 행성인 수성보다 커요", "find"], ["알려진 위성 중 혼자 스스로 자기장을 만들어요", "find"]],
+    saturn: [["위성이 290개가 넘어요", "pull"], ["넓은 고리의 두께가 대개 10m쯤이에요", "find"]],
     titan: [["물 대신 메탄 비가 내려요", "find"], ["두꺼운 공기가 감싸고 있어요", "find"]],
     enceladus: [["얼음 틈으로 물을 뿜어요", "ice"], ["얼음 밑에 바다가 있어요", "find"]],
     uranus: [["한쪽 겨울이 21년이나 이어져요", "ice"], ["거의 누워서 돌아요", "find"]],
     neptune: [["시속 2,000km가 넘는 바람이 불어요", "storm"], ["수학으로 자리를 먼저 찾아낸 행성이에요", "find"]],
-    triton: [["큰 위성 가운데 혼자 거꾸로 돌아요", "find"], ["얼어붙은 질소가 땅에서 뿜어 나와요", "ice"]],
+    triton: [["큰 위성 가운데 혼자 거꾸로 돌아요", "find"], ["질소 얼음 땅에서 검은 먼지가 솟았어요", "ice"]],
     pluto: [["하트 무늬가 있어요", "find"], ["행성이었다가 2006년에 왜행성이 됐어요", "find"]],
-    charon: [["크기가 명왕성의 절반이나 돼요", "find"], ["늘 같은 쪽만 명왕성을 바라봐요", "find"]],
-    eris: [["표면이 영하 217도보다 추워요", "ice"], ["태양을 한 바퀴 도는 데 557년 걸려요", "find"]],
-    sedna: [["영하 240도보다 따뜻해지지 않아요", "ice"], ["태양을 한 바퀴 도는 데 1만 500년쯤 걸려요", "find"]],
+    charon: [["지름이 명왕성의 절반이나 돼요", "find"], ["늘 같은 쪽만 명왕성을 바라봐요", "find"]],
+    eris: [["가장 따뜻해도 영하 200도보다 추워요", "ice"], ["태양을 한 바퀴 도는 데 557년 걸려요", "find"]],
+    sedna: [["영하 240도보다 따뜻해지지 않아요", "ice"], ["태양을 한 바퀴 도는 데 1만 년이 넘게 걸려요", "find"]],
     oort: [["얼음 덩어리들이 모여 있을 것으로 보여요", "ice"], ["아직 아무도 직접 보지 못했어요", "find"]],
   };
   // 힘마다 [이름, 땅에 적는 글, 낼 때 보이는 까닭]
@@ -38,7 +38,7 @@
   };
   // 영화 칸(사용자 2027-01-02 「영화요소는 … 게임판에 있으면 좋겠는데」 「이대로 넣기」): 칸 종류마다 「진짜는?」 한 줄. 작품의 제목 · 이름 · 대사는 쓰지 않음. 출처는 기획안.md 12장
   const REAL = {
-    worm: "이론에는 있지만, 저절로 생긴 것은 지나갈 만큼 오래 버티지 못한대요", dim: "진짜 태양은 앞으로 50억 년쯤 더 빛나요", rose: "작은 장미가 우주왕복선을 타고 가서 새로운 향기를 냈어요",
+    worm: "이론에는 있지만, 저절로 생긴 것은 지나갈 만큼 오래 버티지 못한대요. 구멍이 아니라 공처럼 보인대요", dim: "진짜 태양은 앞으로 50억 년쯤 더 빛나요", rose: "작은 장미가 우주왕복선을 타고 가서 새로운 향기를 냈어요",
     farm: "우주정거장에서 기른 상추를 2015년에 정말 먹었어요", train: "우리 은하는 빛으로 건너도 10만 년쯤 걸려요", wreck: "사람 몸에 사는 미생물도 우주정거장까지 몰래 따라가 살아요",
   };
   const X2 = { storm: 1, heat: 1 }; // 이용료에 곱하는 힘
@@ -83,8 +83,9 @@
     }
     function chill(s, i) { const p = s.players[s.turn]; if (power(s, i) !== "ice" || p.web) return; p.web = 2; log(s, "chill", { p: s.turn, t: i }); } // web 2 = 얼음길(1 은 캡슐의 거미줄)
     const fog = (s) => h.TILES.map((t) => t.i).filter((i) => foggy(s, i));
+    const far = (i) => h.TILES[i].side > 0 && id(i) !== "oort"; // 망원경은 태양 쪽(첫 줄)을 못 보고, 오르트 구름은 아직 아무도 못 봤음
     const LAND = {
-      scope(s) { const tiles = fog(s); if (!tiles.length) { give(s, s.turn, E.space.empty); log(s, "sky", { p: s.turn, amt: E.space.empty }); return done(s); } ask(s, { k: "scope", tiles }); },
+      scope(s) { const tiles = fog(s).filter(far); if (!tiles.length) { give(s, s.turn, E.space.empty); log(s, "sky", { p: s.turn, amt: E.space.empty }); return done(s); } ask(s, { k: "scope", tiles }); },
       meteor(s) { ask(s, { k: "meteor" }); },
       quiz(s) { const q = E.space.quiz, sd = Math.floor(s.rnd() * 1e6); log(s, "play", { p: s.turn, game: "quiz" }); h.match(s, "quiz", { sec: q.sec, prize: q.win, quiz: quiz(h.rng(sd), found(s)) }); },
     };
@@ -141,7 +142,7 @@
     };
     const planets = (s) => h.TILES.filter((t) => P.PLACES[t.id].planet).map((t) => t.i);
     function fallback(s) { const q = s.pend; return q.k === "find" ? { k: "find" } : q.k === "scope" ? { k: "scope", t: q.tiles[s.seq % q.tiles.length] } : q.k === "meteor" ? { k: "pass" } : q.k === "swing" ? { k: "swing", n: E.space.swing[0] + (s.seq % (E.space.swing[1] - E.space.swing[0] + 1)) } : q.k === "signal" ? { k: "signal", what: "cash" } : q.k === "dim" ? { k: "dim", to: q.to[s.seq % q.to.length] } : q.k === "rose" ? { k: "rose", t: q.tiles[0] } : q.k === "train" ? { k: "train", t: q.tiles[0] } : q.k === "wreck" ? { k: "pass" } : null; }
-    return { crop, wild, dawn, dock, expire, gone, card, foggy, power, rate, found, drag, chill, planets, sun, tick, post, LAND, ACT, fallback };
+    return { far, crop, wild, dawn, dock, expire, gone, card, foggy, power, rate, found, drag, chill, planets, sun, tick, post, LAND, ACT, fallback };
   }
   const X = { FACTS, POWERS, REAL, BODY, FOIL, quiz, make };
   if (node) module.exports = X;

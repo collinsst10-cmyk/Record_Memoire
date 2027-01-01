@@ -51,7 +51,7 @@
   const GO = { buy: (c) => `${M(c)}에 구매하기`, build: (c) => `${M(c)}에 짓기`, mate: (c) => `${M(c)}에 지어 주기`, helpAid: (c) => `팀원에게 ${M(c)} 부탁` };
   function deed(s, i, mode, q, seat) {
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build";
-    const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : p.film ? "상상" : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${q && q.mate != null ? "팀원 " : ""}${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
+    const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " " + CM.maps.unit() : "") : p.film ? "상상" : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${q && q.mate != null ? "팀원 " : ""}${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
     if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}${p.type === "tax" && s.pot ? `<p class="potn"><i class="cn"></i>쌓인 세금 <b>${M(s.pot)}</b></p>` : ""}<p class="deed__txt">${esc(typeof SPECIAL[p.type] === "function" ? SPECIAL[p.type](s) : SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
     const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
     const view = seat == null || !s.players[seat] ? 0 : seat, lvNow = o ? o.lv : -1;
@@ -96,9 +96,9 @@
   const film = (k, t) => `${t} 「진짜는?」 ${CM.space.REAL[k]}`; // 우주맵의 영화 칸
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
     // 우주맵(js/space.js)
-    scope: () => `안개 낀 천체 하나를 골라 멀리서 발견하고, 원하면 제값에 살 수 있어요. 남은 천체가 없으면 ${M(E.space.empty)}을 받아요.`,
-    swing: () => `새총처럼 꾹 눌렀다 놓으면 그 세기만큼 ${E.space.swing[0]}~${E.space.swing[1]}칸을 바로 날아가요. 보이저 2호도 행성 곁을 스치며 빨라져 더 멀리 갔어요.`,
-    voyager: () => `돈 ${M(E.space.mail.cash)}, 내 땅 하나 짓기, 장미 한 송이(내 땅 하나를 세 라운드 지켜요) 가운데 하나를 골라 신호를 보내요. 내 차례가 두 번 오면 답장으로 도착해요. 빛으로도 가는 데 하루, 오는 데 하루가 걸리는 거리예요.`,
+    scope: () => `화성부터 바깥쪽의 안개 낀 천체 하나를 골라 발견하고, 원하면 제값에 살 수 있어요. 큰 거울로 희미한 빛을 모아요. 태양 쪽은 볼 수 없어서 수성, 금성, 지구, 달은 못 봐요. 고를 곳이 없으면 ${M(E.space.empty)}을 받아요.`,
+    swing: () => `새총처럼 꾹 눌렀다 놓으면 그 세기만큼 ${E.space.swing[0]}~${E.space.swing[1]}칸을 바로 날아가요. 보이저 2호도 목성과 토성 곁을 스치며 빨라졌어요.`,
+    voyager: () => `돈 ${M(E.space.mail.cash)}, 내 땅 하나 짓기, 장미 한 송이(내 땅 하나를 세 라운드 지켜요) 가운데 하나를 골라 신호를 보내요. 내 차례가 두 번 오면 답장으로 도착해요. 빛으로도 가는 데 하루, 오는 데 하루가 걸려요. 보이저 1호는 별과 별 사이 공간에 들어갔어요.`,
     worm: () => film("worm", "반대쪽 웜홀로 바로 나오고 차례가 끝나요. 태양을 지난 것이 아니라 월급은 없어요."),
     dim: () => film("dim", `태양이 어두워져요. 함께할 사람을 골라 ${E.space.film.dim.rounds}라운드 안에 둘 가운데 누구든 태양을 지나가면, 고른 사람은 ${M(E.space.film.dim.win)}, 함께한 사람은 ${M(E.space.film.dim.pal)}을 받아요.`),
     rose: () => film("rose", `내 땅 하나에 장미를 심어요. ${E.space.film.rose.rounds}라운드 동안 뺏기지도 무너지지도 않아요. 심을 땅이 없으면 ${M(E.space.film.rose.empty)}을 받아요.`),
@@ -106,7 +106,7 @@
     train: () => film("train", "모서리 넷 가운데 한 곳으로 바로 가요. 가는 길에 태양을 지나면 월급도 받아요."),
     wreck: () => film("wreck", `들어가 보면 ${M(E.space.film.wreck.win)}을 얻지만, 절반은 외계 생물이 몰래 타요. 탔다면 내 차례마다 ${E.space.film.wreck.eat.map((v) => M(v)).join(", ")}을 먹고 떠나요. 모서리에 딱 멈추면 우주 밖으로 나가요.`),
     quiz: () => `이 판에서 발견한 천체로 문제가 나와요. 모두 함께 풀고, 가장 먼저 맞힌 사람이 ${M(E.space.quiz.win)}을 받아요.`,
-    meteor: "한 줄을 골라 조준선을 멈추면 그 칸에 운석이 떨어져 건물이 한 단계 무너져요. 랜드마크는 안전하고, 안개 낀 곳에 맞으면 사실이 드러나요.",
+    meteor: "우주에서 날아온 돌이 부딪혀요. 한 줄을 골라 조준선을 멈추면 그 칸에 운석이 떨어져 건물이 한 단계 무너져요. 랜드마크는 안전하고, 안개 낀 곳에 맞으면 사실이 드러나요.",
     start: (s) => s.facts ? `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 멈추면 내 땅마다 햇빛 에너지를 받아요. 태양에서 멀수록 햇빛이 약해서 첫 줄 땅은 ${M(E.space.sun[0])}, 둘째 줄 ${M(E.space.sun[1])}, 셋째 줄 ${M(E.space.sun[2])}, 넷째 줄 ${M(E.space.sun[3])}이에요.` : `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 도착하면 ${s.opt && s.opt.team && E.team.share ? "우리 팀" : "내"} 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
     library: "도착하면 책 한 권을 읽고 능력치가 올라요. 경기가 끝날 때까지 남고, 같은 책을 또 읽으면 더 올라요. 현황판을 누르면 지금 능력치를 볼 수 있어요.",
