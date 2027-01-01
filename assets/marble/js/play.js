@@ -5,17 +5,17 @@
  *   창이 사라지면(시간이 지나 저절로 넘어감) 조용히 그만둠
  */
 (function (root) {
-  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = [], esc = CM.cards.esc, LIMIT = 5000, goal = () => (E.play ? E.play.goal : 4), rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
+  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = ["fist", "tile", "tile-half", "glove", "punchball", "bat", "sword"], esc = CM.cards.esc, LIMIT = 5000, goal = () => (E.play ? E.play.goal : 4), rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
   const marbles = (n, all = goal()) => `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
   const buzz = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
   const word = (p) => (p >= 97 ? "완벽!" : p >= 85 ? "훌륭해요!" : p >= 60 ? "좋아요!" : "아쉬워요!"); // p = 100 점 만점
   const TITLE = [[220, "번개 검객!"], [280, "바람 검객!"], [350, "재빠른 검객!"], [450, "동네 검객!"], [1e9, "거북이 검객"]]; // 순간 승부의 칭호: 반응 시간(ms)이 여기까지면
   const LOOK = { kiwa: { bg: "play/bg-kiwa.webp", sky: ["#ffe9c4", "#f7c98a"] }, duel: { bg: "play/bg-duel.webp", sky: ["#2b2354", "#f3a35c"] }, homer: { bg: "play/bg-homer.webp", sky: ["#7cc6f5", "#dff3ff"] }, punch: { bg: "play/bg-punch.webp", sky: ["#1b2c5e", "#4a3b8f"] } };
 
-  // 내 손. 그림(play/)이 오기 전이나 못 받았을 때는 코드로 그린 손. 주먹: x · y 는 마디 끝(맨 아래), glow 힘이 찼을 때 · red 못 깨고 얼얼함
+  // 내 손. 그림(play/, 오리기 scripts/marble/playart.py)을 아직 못 받았을 때는 코드로 그린 손. 주먹: x · y 는 마디 끝(맨 아래), glow 힘이 찼을 때 · red 못 깨고 얼얼함
   function fist(X, x, y, sx = 1, sy = 1, { glow, red = 0 } = {}) {
     const q = X.q, art = X.art("fist"); q.save(); q.translate(x, y); q.scale(sx * 1.24, sy * 1.24); if (glow) { const g = q.createRadialGradient(0, -22, 8, 0, -22, 62); g.addColorStop(0, "#ffd23ecc"); g.addColorStop(1, "#ffd23e00"); q.fillStyle = g; q.fillRect(-70, -90, 140, 140); }
-    if (art) { const w = 92, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -w / 2, -h, w, h); }
+    if (art) { const w = 72, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -w * .566, -h, w, h); }
     else {
       X.shape((c) => { c.moveTo(-13, -62); c.lineTo(-15, -36); c.lineTo(15, -36); c.lineTo(13, -62); c.closePath(); }, X.grad(-15, 0, 15, 0, [0, "#ffe3cb"], [.6, "#f5c19c"], [1, "#cf8f69"]), 2.4);
       X.shape((c) => { c.moveTo(-20, -240); c.lineTo(-29, -66); c.quadraticCurveTo(0, -54, 29, -66); c.lineTo(20, -240); c.closePath(); }, X.grad(-29, 0, 29, 0, [0, "#ffffff"], [.55, "#eef2fb"], [1, "#b4bfd8"]), 2.6); q.strokeStyle = "#8c9abb"; q.lineWidth = 2; q.beginPath(); q.moveTo(-28, -75); q.quadraticCurveTo(0, -63, 28, -75); q.moveTo(8, -72); q.quadraticCurveTo(3, -105, 9, -140); q.moveTo(-9, -72); q.quadraticCurveTo(-14, -95, -10, -118); q.stroke();
@@ -35,7 +35,7 @@
   }
   // 나무 칼: x · y 는 쥔 곳, a 기울기
   function sword(X, x, y, a, tint) {
-    const q = X.q, art = !tint && X.art("sword"); q.save(); q.translate(x, y); q.rotate(a); if (art) { const w = 84, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -14, -h / 2, w, h); return q.restore(); }
+    const q = X.q, art = !tint && X.art("sword"); q.save(); q.translate(x, y); q.rotate(a); if (art) { const w = 84, h = 1.3 * w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -14, -h / 2, w, h); return q.restore(); }
     X.shape((c) => { c.moveTo(-12, -2.6); c.lineTo(14, -2.6); c.quadraticCurveTo(44, -5, 68, -10); c.lineTo(70, -6.5); c.quadraticCurveTo(44, 1.5, 14, 3); c.lineTo(-12, 3); c.closePath(); }, tint || X.grad(0, -8, 0, 4, [0, "#e9b679"], [.5, "#b9793c"], [1, "#7c4a1e"]), tint ? 1 : 1.9); if (!tint) { X.shape((c) => c.roundRect(11, -5, 4, 10.5, 2), "#5d3615", 1.5); q.fillStyle = "#2a3c6e"; q.fillRect(-10, -1.9, 19, 4.2); } q.restore();
   }
 
@@ -49,7 +49,7 @@
       // 기와 한 장(side 0) 또는 갈라진 반쪽(-1 왼쪽 · 1 오른쪽). 바깥 끝을 축으로 안쪽이 내려앉음
       const slab = (i, side, a = 0, dx = 0, dy = 0) => {
         const T = P + 2.4, B = 11, J = jag[i], y = top(i) + P; q.save(); q.translate(cx + side * HW + dx, y + dy); q.rotate(-side * a); q.translate(-side * HW, 0); const art = X.art(side ? "tile-half" : "tile");
-        if (art) { const w = side ? HW : HW * 2, h = (side ? HW : HW * 2) * art.naturalHeight / art.naturalWidth; if (side < 0) q.scale(-1, 1); q.drawImage(art, side ? 0 : -HW, -h + 2, w, h); return q.restore(); }
+        if (art) { const w = side ? HW : HW * 2, h = w * art.naturalHeight / art.naturalWidth * .62; if (side < 0) q.scale(-1, 1); q.drawImage(art, side ? 0 : -HW, -h + 2, w, h); return q.restore(); }
         const bow = (u) => -B * (1 - u * u) * .5, l = side > 0 ? J[0] : -HW, e = side < 0 ? J[0] : HW, arc = (k, c) => q.quadraticCurveTo((l + e) / 2, 2 * bow((l + e) / 2 / HW) - (bow(l / HW) + bow(e / HW)) / 2 - c, k, bow(k / HW) - c);
         X.shape((p) => { p.moveTo(l, bow(l / HW) - T); arc(e, T); if (side < 0) { p.lineTo(J[1], bow(0) - T * .6); p.lineTo(J[2], bow(0) - T * .3); } p.lineTo(e, bow(e / HW)); arc(l, 0); if (side > 0) { p.lineTo(J[2], bow(0) - T * .3); p.lineTo(J[1], bow(0) - T * .6); } p.closePath(); }, X.grad(0, -B / 2 - T, 0, 1, [0, "#a3b1c4"], [.22, "#66758c"], [.6, "#434f65"], [1, "#272f40"]), 1.8);
         q.strokeStyle = "#e9f1fb90"; q.lineWidth = 1.3; q.beginPath(); q.moveTo(l + 5, bow((l + 5) / HW) - T + 2.3); arc(e - 5, T - 2.3); q.stroke();
@@ -144,7 +144,7 @@
       const END = () => (v < 110 ? { x: B.x + side * W * .3, y: mix(168, 134, v / 110), up: 20 + v * .5 } : { x: B.x + side * W * .2 + lane * W * .12, y: 92, up: 70 + (v - 110) * .5 });
       const bat = (x, y, a, blur) => {
         if (blur > 0) { q.save(); q.globalAlpha = .7 * blur; q.fillStyle = "#fff8dc"; q.beginPath(); q.ellipse(x, y, 66, 40, 0, a - 1.5, a); q.ellipse(x, y, 34, 20, 0, a, a - 1.5, true); q.fill(); q.restore(); }
-        q.save(); q.translate(x, y); q.rotate(a); const art = X.art("bat"); if (art) { const w = 82, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -12, -h / 2, w, h); return q.restore(); } X.shape((p) => { p.moveTo(-9, -3.6); p.quadraticCurveTo(-12, 0, -9, 3.6); p.lineTo(-6, 2.3); p.lineTo(18, 3); p.quadraticCurveTo(40, 7.6, 60, 7); p.quadraticCurveTo(69, 0, 60, -7); p.quadraticCurveTo(40, -7.6, 18, -3); p.lineTo(-6, -2.3); p.closePath(); }, X.grad(0, -7, 0, 7, [0, "#f9d79b"], [.45, "#dd9f52"], [1, "#9a5f26"]), 2); q.fillStyle = "#7c4a1e"; q.fillRect(-4, -2.2, 15, 4.6); q.strokeStyle = "#fff3d0b0"; q.lineWidth = 1.5; q.beginPath(); q.moveTo(26, -3.4); q.lineTo(56, -4.4); q.stroke(); q.restore();
+        q.save(); q.translate(x, y); q.rotate(a); const art = X.art("bat"); if (art) { const w = 82, h = 1.55 * w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -12, -h / 2, w, h); return q.restore(); } X.shape((p) => { p.moveTo(-9, -3.6); p.quadraticCurveTo(-12, 0, -9, 3.6); p.lineTo(-6, 2.3); p.lineTo(18, 3); p.quadraticCurveTo(40, 7.6, 60, 7); p.quadraticCurveTo(69, 0, 60, -7); p.quadraticCurveTo(40, -7.6, 18, -3); p.lineTo(-6, -2.3); p.closePath(); }, X.grad(0, -7, 0, 7, [0, "#f9d79b"], [.45, "#dd9f52"], [1, "#9a5f26"]), 2); q.fillStyle = "#7c4a1e"; q.fillRect(-4, -2.2, 15, 4.6); q.strokeStyle = "#fff3d0b0"; q.lineWidth = 1.5; q.beginPath(); q.moveTo(26, -3.4); q.lineTo(56, -4.4); q.stroke(); q.restore();
       };
       return (X.run({
         scene() {
