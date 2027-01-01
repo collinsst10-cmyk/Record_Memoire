@@ -63,10 +63,10 @@
   const fxn = (x) => (x.k === "x2" && x.left > 0 ? CM.stall.name("horn") : FXN[x.k]); // 끝나는 때가 있는 2배는 용원의 확성기
   // 통행료가 달라지는 까닭을 같은 모양의 칸으로: 까닭 · 값 · 남은 기간, 맨 끝은 모두 합친 배율(단계 표의 통행료에도 이미 들어 있음)
   function tolls(s, i) {
-    const a = G.effects(s, i), cuts = G.cutsOn(s, i), o = s.own[i], up = o && P.get(G.idOf(i)).type === "city" ? G.gain(s, o.o, "goblin") : 0; if (!a.length && !cuts.length && !up) return "";
+    const a = G.effects(s, i), cuts = G.cutsOn(s, i), o = s.own[i], up = o && P.get(G.idOf(i)).type === "city" ? G.gain(s, o.o, "take") : 0; if (!a.length && !cuts.length && !up) return "";
     const cell = (k, name, v, left) => `<span class="fx-${k}"><small>${name}</small><b>${v}</b>${left ? `<i>${left}</i>` : ""}</span>`;
     const all = Math.min(E.tollCap, 1 + a.reduce((v, x) => v + x.rate - 1, 0)) * (1 + up) * cuts.reduce((v, c) => v * (1 - c.off), 1);
-    return `<div class="fx">${a.map((x) => cell(x.k, fxn(x), `+${x.rate - 1}배`, x.left > 0 && x.left < 1e6 ? `${x.left}라운드` : "")).join("")}${up ? cell("up", CM.town.name("goblin"), `+${pct(up)}`) : ""}${cuts.map((c) => { const d = CM.chance.get(c.id) || { title: CM.stall.name(c.id), fx: { rounds: E.items.rounds } }; return cell("cut", d.title, c.off < 0 ? `×${1 - c.off}` : `−${c.off * 100}%`, c.once ? "한 번" : `${Math.min(d.fx.rounds, c.until - s.round)}라운드`); }).join("")}${cell("all", "통행료", all ? `×${+all.toFixed(2)}` : "무료")}</div>`;
+    return `<div class="fx">${a.map((x) => cell(x.k, fxn(x), `+${x.rate - 1}배`, x.left > 0 && x.left < 1e6 ? `${x.left}라운드` : "")).join("")}${up ? cell("up", "도서관 책", `+${pct(up)}`) : ""}${cuts.map((c) => { const d = CM.chance.get(c.id) || { title: CM.stall.name(c.id), fx: { rounds: E.items.rounds } }; return cell("cut", d.title, c.off < 0 ? `×${1 - c.off}` : `−${c.off * 100}%`, c.once ? "한 번" : `${Math.min(d.fx.rounds, c.until - s.round)}라운드`); }).join("")}${cell("all", "통행료", all ? `×${+all.toFixed(2)}` : "무료")}</div>`;
   }
   const why = (s, i) => G.effects(s, i).map(fxn).join(" + ");
 

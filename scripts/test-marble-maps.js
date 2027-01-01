@@ -29,12 +29,13 @@ ok("버스 정류장: 다음 차례에 어디든, 한 칸에 요금, 모자라�
   A.deepEqual([s.pend.k, s.pend.per], ["fly", E.bus.per]); const c = s.players[0].cash, here = B.at["yw-bus"]; A.throws(() => go(s, { k: "fly", t: (here + Math.floor(c / E.bus.per) + 1) % 36 })); const f = go(s, { k: "fly", t: here + 3 }); A.equal(f.players[0].pos, here + 3); A.equal(last(f, "pay").amt, 3 * E.bus.per);
 });
 ok("더블 세 번이어도 끌려가지 않고 차례만 끝남", () => { const g = game(); g.dbl = 2; g.phase = "roll"; g.players[0].pos = B.at["kfc"] - 2; g.players[0].cash = 0; const s = go(g, { k: "roll" }, seq(0, 0)); A.equal(s.players[0].pos, B.at["kfc"]); A.equal(s.turn, 1); });
-const pick = (id) => { const a = Object.keys(E.books); return (a.indexOf(id) + .5) / a.length; };
+const pick = (up) => { const a = Object.keys(E.bookUp); return (a.indexOf(up) + .5) / a.length; };
 ok("도서관: 쉬지 않고 책 한 권, 읽을 때마다 능력치가 쌓임(다섯 번까지)", () => {
-  let s = at(game(), "yw-library", pick("rabbit")); A.deepEqual(s.players[0].books, ["rabbit"]); A.equal(s.turn, 1); A.equal(G.gain(s, 0, "rabbit"), .03); A.equal(last(s, "book").sum, .03);
-  const g = game(); g.players[0].books = ["rabbit"]; s = at(g, "yw-library", pick("rabbit")); A.equal(G.gain(s, 0, "rabbit"), .06); A.equal(G.control(s, 0), +(G.control(game(), 0) + .06).toFixed(4));
+  let s = at(game(), "yw-library", pick("aim")); A.deepEqual(s.players[0].books, ["rabbit"]); A.equal(s.turn, 1); A.equal(G.gain(s, 0, "aim"), .03); A.equal(last(s, "book").sum, .03);
+  const g = game(); g.players[0].books = ["rabbit"]; s = at(g, "yw-library", pick("aim")); A.equal(G.gain(s, 0, "aim"), .06); A.equal(G.control(s, 0), +(G.control(game(), 0) + .06).toFixed(4));
   g.players[0].books = Array(5).fill("rabbit"); for (const r of [0, .5, .99]) A.notEqual(last(at(g, "yw-library", r), "book").id, "rabbit");
-  g.players[0].books = Object.keys(E.books).flatMap((x) => Array(5).fill(x)); A.ok(last(at(g, "yw-library"), "nobook")); g.players[0].books = ["econ", "hero"]; A.equal(G.gain(g, 0, "hero"), 0); // 예전 경기의 책
+  g.players[0].books = Object.keys(E.books).flatMap((x) => Array(5).fill(x)); A.ok(last(at(g, "yw-library"), "nobook")); g.players[0].books = ["econ", "hero"]; Object.keys(E.bookUp).forEach((u) => A.equal(G.gain(g, 0, u), 0)); // 예전 경기의 책
+  Object.values(E.books).forEach(([name, up]) => A.ok(name && E.bookUp[up])); E.books.extra = ["다른 책", "aim"]; g.players[0].books = ["rabbit", "extra"]; A.equal(G.gain(g, 0, "aim"), .06); delete E.books.extra; // 여러 책이 같은 능력치
 });
 ok("책: 가게 살 때 −5% · 건축비 −5%, 캐릭터 할인에 더하고 계속 남음", () => {
   const g = game(); g.players[0].char = "traveler"; g.players[0].books = ["heungbu", "pigs", "pigs"]; let s = at(g, "hanaro"); const i = B.at.hanaro, p = G.price(i), one = s.pend.lv.find((x) => x.lv === 1);
