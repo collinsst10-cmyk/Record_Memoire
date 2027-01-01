@@ -185,6 +185,7 @@
     async bonus(e) { // 만렙 능력으로 받는 돈
       const c = CH.CHARS[D.players[e.p].char], at = e.why === "interest" ? scene.tileXY(0) : scene.tokenXY(e.p); snd("coin", .5); note(e.p, `${c.name} ${c.top.name} · ${M(e.amt)}`); stamp(e.p, c.top.name + "!", "star", "gold"); await scene.coins(...at, ...plateXY(e.p), 8); cash(e.p, e.amt, c.top.name); await sleep(250);
     },
+    async blaze(e) { const [x, y] = scene.tokenXY(e.p); snd("fly", .5); scene.burst(x, y, "#ff7a2e", 30); note(e.p, `${SL.name("dash")} 캡슐로 ${esc(pname(e.t))} 통행료 ${M(e.amt)} 없음`); await shout("불꽃 돌파!", { sub: `통행료 ${M(e.amt)} 없음`, ms: 1100 }); },
     async waive(e) { // 변호사: 통행료를 통째로 면제
       const [x, y] = scene.tokenXY(e.p); snd("guard", .65); scene.burst(x, y, CH.CHARS.lawyer.color, 18); note(e.p, `${pname(e.t)} 통행료 ${M(e.amt)} 면제 · 변호사`); await shout("통행료 면제!", { sub: `변호사 ${esc(name(e.p))} · ${M(e.amt)}`, ms: 1500 });
     },

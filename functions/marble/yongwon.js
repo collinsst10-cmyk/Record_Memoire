@@ -156,10 +156,10 @@
     const half = (s, i, k) => won(h.takeCost(s, i, k) * E.items.take);
     // 오바나이: 통행료를 내지 않고 앞뒤 한 칸으로. 도착한 칸의 일은 그대로(거기도 상대 가게면 거기 통행료)
     function slip(s, by) { const p = s.players[s.turn], from = p.pos; drop(s, s.turn, "slip"); log(s, "useitem", { p: s.turn, id: "slip", ...(by < 0 && { back: 1 }) }); if (by > 0) return h.walk(s, 1, "jump"); p.pos = from - 1; log(s, "slip", { p: s.turn, from, t: p.pos }); h.land(s); }
-    // 렌고쿠: 주사위로 지나친 상대 가게마다(멈춘 칸은 빼고) 주인에게서
+    // 렌고쿠(사용자 2027-01-01 「렌고쿠는 이름값 못하는 느낌이다」): 주사위로 지나친 상대 가게마다 그 가게 통행료의 몫을 주인에게서(모두 더해 max 까지). 멈춘 곳은 통행료 없음(engine.js 의 blaze)
     function dash(s, from, steps) {
-      const k = s.turn, n = {}; delete s.players[k].dash; for (let i = 1; i < steps; i++) { const o = s.own[(from + i) % h.TILES.length]; if (o && foes(s, k).includes(o.o)) n[o.o] = (n[o.o] || 0) + 1; }
-      for (const to of Object.keys(n).map(Number)) { const amt = Math.min(s.players[to].cash, n[to] * E.items.dash); if (amt <= 0) continue; give(s, to, -amt); give(s, k, amt); log(s, "dash", { p: k, to, amt, count: n[to] }); }
+      const k = s.turn, n = {}; let room = E.items.dash.max; delete s.players[k].dash; for (let i = 1; i < steps; i++) { const t = (from + i) % h.TILES.length, o = s.own[t]; if (o && foes(s, k).includes(o.o)) { const x = n[o.o] = n[o.o] || { sum: 0, count: 0 }; x.sum += won(h.due(s, t) * E.items.dash.rate); x.count++; } }
+      for (const to of Object.keys(n).map(Number)) { const amt = Math.min(s.players[to].cash, n[to].sum, room); if (amt <= 0) continue; room -= amt; give(s, to, -amt); give(s, k, amt); log(s, "dash", { p: k, to, amt, count: n[to].count }); } return 1;
     }
     const umbrella = (s) => { drop(s, s.turn, "umbrella"); log(s, "useitem", { p: s.turn, id: "umbrella", t: s.players[s.turn].pos }); };
     function fallback(s) { // 시간이 지났을 때

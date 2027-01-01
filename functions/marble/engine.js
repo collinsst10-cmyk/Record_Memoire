@@ -274,8 +274,8 @@
   function walk(s, steps, how, pays) {
     const p = me(s), from = p.pos, to = (from + steps) % N, pass = from + steps >= N;
     p.pos = to; log(s, how, { p: s.turn, from, to, steps });
-    if (pass && pays !== false) salary(s, s.turn); if (p.dash && how === "move") Y.dash(s, from, steps);
-    land(s, how === "move");
+    if (pass && pays !== false) salary(s, s.turn); if (p.dash && how === "move") p.blaze = Y.dash(s, from, steps);
+    land(s, how === "move"); delete p.blaze;
   }
   // 따라잡기: 도착한 칸에 상대 말이 있으면 확률로 현금 일부를 가져옴. 가져올 돈이 없으면 아무 일 없음
   function catchUp(s) {
@@ -333,6 +333,7 @@
       log(s, "friend", { p: seat, t: i }); if (E.team.share) homecoming(s, i); return lv.length ? ask(s, { k: "build", t: i, lv, mate: o.o }) : done(s);
     }
     const amt = fare(s, i, seat), used = cutsOn(s, i); if (used.length) { log(s, "cut", { p: seat, t: i, from: toll(s, i), amt: due(s, i), ids: used.map((c) => c.id) }); s.cuts = s.cuts.filter((c) => !(c.once && used.includes(c))); }
+    if (amt > 0 && me(s).blaze) { log(s, "blaze", { p: seat, to: o.o, t: i, amt }); return offerAcquire(s); } // 용원 렌고쿠: 멈춘 상대 가게도 공짜
     if (amt > 0 && has(s, seat, "hero")) { use(s, seat, "hero", i); return offerAcquire(s); } // 위인전: 통행료 면제
     const free = amt > 0 ? perk(s, seat, "free") : 0; if (free && s.rnd() < free) { log(s, "waive", { p: seat, to: o.o, t: i, amt }); return offerAcquire(s); } // 변호사: 카드 · 팀원을 쓰기 전에 면제
     if (amt > 0) use(s, o.o, "math", i);
@@ -383,7 +384,7 @@
   const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, ourTiles, hostTiles, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
-  const Y = YW.make({ dice: (s) => D.roll(s.rnd), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, TILES });
+  const Y = YW.make({ dice: (s) => D.roll(s.rnd), due: (s, i) => due(s, i), go: (s, d) => go(s, d, null, control(s, s.turn)), takeCost: (s, i, k) => takeCost(s, i, k), own: (s, ...a) => own(s, ...a), log, ask, done, give, won, bad, teamOf, tilesOf, isCity, invested, swap, walk, land, unlocked, perk, TILES });
 
   function judge(s) {
     if (s.phase === "end") return true;
