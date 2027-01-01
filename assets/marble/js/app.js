@@ -32,7 +32,7 @@
   function cash(k, n, label) { const p = D.players[k], from = p.cash; p.cash += n; HUD.cash(D, k, n, label); if (n > 0) rich(k, from, p.cash); }
   // 현금이 5,000만 · 1억을 처음 넘는 순간(사용자 2026-12-29 「돈도 많이 모이면 뭔가 성취감을」): 현황판 도장 + 돈더미에서 금빛
   function rich(k, from, to) {
-    const id = S && S.id + ":" + k, lv = CM.piles ? CM.piles.RICH.filter((x) => from < x && to >= x).pop() : 0; if (!lv || lv <= (best[id] || 0)) return; best[id] = lv; if (short()) return;
+    const id = S && S.id + ":" + k, lv = CM.piles ? A.purse().rich.filter((x) => from < x && to >= x).pop() : 0; if (!lv || lv <= (best[id] || 0)) return; best[id] = lv; if (short()) return;
     const g0 = gen, t0 = performance.now(), open1 = () => { const e = document.querySelector(`#plates [data-k="${k}"] .hp__m`), r = e && e.getBoundingClientRect(), x = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(x && x.closest("#plates")); }; // 레벨 업 같은 큰 장면에 가려지지 않게 기다렸다가
     (function go() { if (!D || g0 !== gen) return; if (!open1() && performance.now() - t0 < 12000) return setTimeout(go, 250); stamp(k, `${M(lv)} 돌파!`, "star", "gold"); const at = CM.piles.money(k); if (at) scene.burst(at[0], at[1], "#ffd766", lv > 5000 ? 30 : 18); snd("coinBig", .5); })();
   }

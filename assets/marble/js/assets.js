@@ -8,6 +8,11 @@
   const V = "?v=50";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials" };
+  // 맵마다 다른 돈 그림. 없는 것은 원화 뭉치 그대로. one = 한 뭉치(만원) · coin = 남은 돈 이만큼마다 동전 한 더미 · rich = 금빛 띠지 · 번짐
+  //   용원(사용자 2027-01-01 「돈도 바꿔야지. 천원, 동전인데」): 천 원 열 장 = 10,000원(200) · 500원 네 닢 = 2,000원(40). 그림이 오면 네 자리에 주소만 적을 것(규격 assets/marble/README.md)
+  const WON = { stack: "effects/cash-stack.webp?v=2", fly: "effects/cash.webp?v=2", icon: "ui/coin.webp?v=1", coins: "", one: 400, most: 32, coin: 0, rich: [5000, 10000] };
+  const PURSE = { yongwon: { one: 200, most: 30, coin: 40 /*, stack: "effects/yw-note.webp?v=1", fly: "effects/yw-fly.webp?v=1", coins: "effects/yw-coins.webp?v=1", icon: "ui/yw-coin.webp?v=1" */ } };
+  const purse = () => ({ ...WON, ...(root.CM.maps && PURSE[root.CM.maps.now]) });
   const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 아직 그림이 없는 칸(그림은 사용자가 나중에)
   const LENT = { subway: "buildings/boutique-hotel-0", noonnoppi: "buildings/boutique-hotel-0" }; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
   const shops = () => root.CM.economy.steps().length < 5; // 1호점 · 2호점이 있는 맵(용원): 건물 그림 대신 그 가게 그림을 작게 세움. 1호점 · 2호점 그림이 오면 piece · building 에서 바꿀 것
@@ -70,7 +75,7 @@
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
     face: (seat, char) => (char && X.portrait(char, seat) ? `<img class="is-face" src="${X.portrait(char, seat)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
     frames: "effects/frames.webp" + V, // 배수 칸의 통짜 테두리 네 장. 사용자 그림, scripts/marble/frameart.py
-    aurora: "effects/aurora.webp" + V, chanceTile: "board/tile-chance.webp" + V, macauTile: "board/tile-macau.webp" + V, natureTile: "board/nature-tile.webp" + V, themeTile: "board/theme-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, macauButtons: "board/macau-buttons.webp" + V, macauWords: "board/macau-words.webp" + V, macauJackpot: "board/macau-jackpot.webp" + V, taxTile: "board/tile-tax.webp" + V, tileRim: "board/tile-rim.webp" + V, cash: "effects/cash.webp?v=2", cashStack: "effects/cash-stack.webp?v=2", /* 원화 지폐 뭉치: 도는 모습 16칸 · 누운 뭉치 두 방향. scripts/marble/cash.py */ deck: { stack: "board/chance-deck.webp" + V, tray: "board/chance-tray.webp" + V, full: 45 }, clock: "board/clock.webp" + V,
+    aurora: "effects/aurora.webp" + V, chanceTile: "board/tile-chance.webp" + V, macauTile: "board/tile-macau.webp" + V, natureTile: "board/nature-tile.webp" + V, themeTile: "board/theme-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, macauButtons: "board/macau-buttons.webp" + V, macauWords: "board/macau-words.webp" + V, macauJackpot: "board/macau-jackpot.webp" + V, taxTile: "board/tile-tax.webp" + V, tileRim: "board/tile-rim.webp" + V, get cash() { return purse().fly; }, get cashStack() { return purse().stack; }, /* 원화 지폐 뭉치: 도는 모습 16칸 · 누운 뭉치 두 방향. scripts/marble/cash.py */ deck: { stack: "board/chance-deck.webp" + V, tray: "board/chance-tray.webp" + V, full: 45 }, clock: "board/clock.webp" + V,
     hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 날아가는 불꽃 · 발표 문장
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     base: { src: "board/base.webp?v=20261229-base", ppu: 89.25, origin: [1360, 733.1], half: 9.35, back: 1.5, low: .74 }, // 게임판 받침(사용자 제작). half 가운데에서 변까지 칸 수 · back 뒤쪽 두 변을 더 넓힌 칸 수(위쪽 두 자리의 돈 · 카드 자리) · low 판 옆면만큼 아래
@@ -83,5 +88,8 @@
     db() { return new Promise((ok, no) => { const q = indexedDB.open("crew-marble-studio", 1); q.onupgradeneeded = () => q.result.createObjectStore("files", { keyPath: "id" }); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
     async files() { const d = await X.db(); return new Promise((ok, no) => { const q = d.transaction("files").objectStore("files").getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
   };
+  X.purse = purse;
+  // 현황판의 돈 아이콘 · 날아가는 돈(css 의 --coin · --fly)도 지금 맵의 그림으로
+  let worn = ""; document.addEventListener("cm:plates", () => { const w = purse(), k = w.icon + w.fly; if (k === worn) return; worn = k; const c = document.documentElement.style, put = (n, u, d) => (u === d ? c.removeProperty(n) : c.setProperty(n, `url("${new URL(u, location.href).href}")`)); put("--coin", w.icon, WON.icon); put("--fly", w.fly, WON.fly); });
   root.CM.assets = X;
 })(globalThis);
