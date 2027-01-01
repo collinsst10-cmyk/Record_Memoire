@@ -4,7 +4,7 @@
  *   좌표: 바닥이 늘 y 200, 가로 폭은 X.W(330 이상, 화면 비율에 따라). X.top 은 화면 맨 위의 y(0 이하)
  *   X.run({ scene(dt) 카메라를 따라 움직이는 것, front(dt) 그중 효과 앞에 오는 것(손), ui(dt) 화면에 붙은 것 }) · X.go() 부터 X.t(ms)가 흐름(그 전에는 X.i 만) · X.now() 는 누른 순간의 정확한 X.t
  *   맞는 순간: stop 멈칫 · shake 흔들림 · look 카메라 · star 별 모양 번쩍 · ring 퍼지는 고리 · lines 집중선 · bits 조각 · puff 먼지 · flash 하얗게(눈이 아프지 않게 옅고 짧게)
- *   X.kick 친 쪽으로 밀렸다 돌아옴 · X.slowmo 느리게 · X.dark 맞은 곳만 밝게 · X.split 화면이 비스듬히 잘려 어긋남 · X.art(이름) play/ 의 그림(없으면 null)
+ *   X.jolt 멈칫하는 동안 맞은 것만 좌우로 떨림 · X.kick 친 쪽으로 밀렸다 돌아옴 · X.slowmo 느리게 · X.dark 맞은 곳만 밝게 · X.split 화면이 비스듬히 잘려 어긋남 · X.art(이름) play/ 의 그림(없으면 null)
  *   소품은 배경 그림처럼 짙은 먹선(INK)을 두르고 위에서 빛을 받게 그림
  */
 (function (root) {
@@ -23,16 +23,16 @@
   function stage(el, { bg, sky }) {
     const cv = document.createElement("canvas"), q = cv.getContext("2d"), w = el.clientWidth, h = el.clientHeight, U = Math.min(h / 200, w / 330), d = Math.min(2, root.devicePixelRatio || 1), W = w / U, H = h / U, TOP = 200 - H, MID = 200 - H / 2;
     cv.width = Math.round(w * d); cv.height = Math.round(h * d); el.replaceChildren(cv); pic(bg);
-    const cam = { z: 1, x: W / 2, y: MID, r: 0 }, eye = { z: 1, x: W / 2, y: MID, r: 0, k: .012 }; let last = performance.now(), slow = 0, lag = 0, rate = 1, kx = 0, ky = 0, kt = 1e4, dim = null, cut = null, shot = null, amp = 0, white = 0, stars = [], rings = [], bits = [], fog = [], ray = null;
+    const cam = { z: 1, x: W / 2, y: MID, r: 0 }, eye = { z: 1, x: W / 2, y: MID, r: 0, k: .012 }; let last = performance.now(), slow = 0, held = 1, lag = 0, rate = 1, kx = 0, ky = 0, kt = 1e4, dim = null, cut = null, shot = null, amp = 0, white = 0, stars = [], rings = [], bits = [], fog = [], ray = null;
     const X = { q, W, top: TOP, INK, t: 0, i: 0, on: false, still: !!(still && still.matches) };
     X.go = () => { X.on = true; X.t = 0; last = performance.now(); };
     X.now = () => X.t + (slow > 0 ? 0 : Math.min(50, performance.now() - last) * (lag > 0 ? rate : 1));
     X.kick = (x, y) => { if (!X.still) { kx = x; ky = y; kt = 0; } }; X.slowmo = (v, ms) => { rate = v; lag = ms; }; X.dark = (x, y, a = .6, ms = 260) => { if (!X.still) dim = { x, y, a, ms, t: 0 }; }; X.art = (n) => pics[`play/${n}.webp`] && pic(`play/${n}.webp`);
-    X.split = (y1, y2, d, ms) => { if (shot) cut = { c: shot, y1, y2, d, ms, t: 0 }; }; // 잘리는 것은 X.keep 을 켠 마지막 장면
-    X.stop = (ms) => { slow = ms; }; X.shake = (v) => { if (!X.still) amp = Math.max(amp, v); }; X.flash = (v) => { if (!X.still) white = Math.max(white, v); };
-    X.look = (z, x, y, k = .012, r = 0) => Object.assign(eye, { z, x: x ?? W / 2, y: y ?? MID, k, r }); X.punch = (z) => { cam.z *= z; };
+    X.split = (y1, y2, d, ms) => { if (shot && !X.still) cut = { c: shot, y1, y2, d, ms, t: 0 }; }; // 잘리는 것은 X.keep 을 켠 마지막 장면
+    X.stop = (ms) => { slow = held = ms; }; X.jolt = () => (slow > 0 && !X.still ? Math.sin(X.i / 7) * 3.6 * slow / held : 0); X.shake = (v) => { if (!X.still) amp = Math.max(amp, v); }; X.flash = (v) => { if (!X.still) white = Math.max(white, v); };
+    X.look = (z, x, y, k = .012, r = 0) => Object.assign(eye, { z, x: x ?? W / 2, y: y ?? MID, k, r }); X.punch = (z) => { if (!X.still) cam.z *= z; };
     X.star = (x, y, r, art, col = "#ffd23e") => stars.push({ x, y, r, col, art, t: 0, a: Math.random() * .6, p: Array.from({ length: 24 }, (_, i) => (i % 2 ? .46 + Math.random() * .1 : .82 + Math.random() * .3)) });
-    X.ring = (x, y, r, flat = 1, col = "#ffffff") => rings.push({ x, y, r, flat, col, t: 0 }); X.lines = (x, y, ms = 320, col = "#ffffff") => { ray = { x, y, ms, col, t: 0 }; };
+    X.ring = (x, y, r, flat = 1, col = "#ffffff") => rings.push({ x, y, r, flat, col, t: 0 }); X.lines = (x, y, ms = 320, col = "#ffffff") => { if (!X.still) ray = { x, y, ms, col, t: 0 }; };
     X.bits = (x, y, n, cols, o = {}) => { for (let i = 0; i < n; i++) { const a = o.a == null ? Math.random() * TAU : o.a + (Math.random() - .5) * (o.fan || 1), p = (60 + Math.random() * 190) * (o.v || 1); bits.push({ x, y, vx: Math.cos(a) * p, vy: Math.sin(a) * p - 70 * (o.v || 1), r: (1.4 + Math.random() * 3.2) * (o.r || 1), c: cols[i % cols.length], a: Math.random() * 6, s: (Math.random() - .5) * 16, art: o.art, n: i % 8, g: o.g ?? 560, f: o.floor, t: 0, l: (.5 + Math.random() * .6) * (o.l || 1), k: [.9 + Math.random() * .5, .6 + Math.random() * .6, .8 + Math.random() * .5] }); } };
     X.puff = (x, y, n, col = "#e9d9bd", o = {}) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; fog.push({ x: x + Math.cos(a) * (o.w || 20) * Math.random(), y, vx: Math.cos(a) * (o.v || 70), vy: -Math.random() * 22, r: 6 + Math.random() * 10, c: col, t: 0, l: .5 + Math.random() * .5 }); } };
     /* ---------- 그리기 도구 ---------- */
