@@ -5,16 +5,19 @@
  *   창이 사라지면(시간이 지나 저절로 넘어감) 조용히 그만둠
  */
 (function (root) {
-  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = ["fist", "tile", "tile-half", "glove", "punchball", "bat", "sword"], esc = CM.cards.esc, LIMIT = 5000, goal = () => (E.play ? E.play.goal : 4), rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
+  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = ["fist", "tile", "tile-half", "glove", "punchball", "bat", "sword", "bat-ready", "bat-hit", "sword-ready", "sword-cut", "pitching-machine"], esc = CM.cards.esc, LIMIT = 5000, goal = () => (E.play ? E.play.goal : 4), rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
   const marbles = (n, all = goal()) => `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
   const buzz = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
   const word = (p) => (p >= 97 ? "완벽!" : p >= 85 ? "훌륭해요!" : p >= 60 ? "좋아요!" : "아쉬워요!"); // p = 100 점 만점
+  // 방망이 · 칼을 쥔 내 두 손(그림 한 장). x · y 는 쥔 곳이 놓일 자리, a 기울기. GRIP = [그림 안에서 쥔 곳 가로 · 세로(0~1), 그릴 너비]
+  const GRIP = { "bat-ready": [.5, .7, 150], "bat-hit": [.7, .6, 250], "sword-ready": [.6, .7, 190], "sword-cut": [.6, .6, 250] };
+  const grip = (X, name, x, y, a, { tint, alpha = 1 } = {}) => { const i = X.art(name); if (!i || alpha <= .01) return !!i; const q = X.q, [gx, gy, w] = GRIP[name], h = w * i.naturalHeight / i.naturalWidth; q.save(); q.globalAlpha *= alpha; q.translate(x, y); q.rotate(a); q.drawImage(tint ? X.tint(i, tint) : i, -w * gx, -h * gy, w, h); q.restore(); return true; };
   const TITLE = [[220, "번개 검객!"], [280, "바람 검객!"], [350, "재빠른 검객!"], [450, "동네 검객!"], [1e9, "거북이 검객"]]; // 순간 승부의 칭호: 반응 시간(ms)이 여기까지면
   const LOOK = { kiwa: { bg: "play/bg-kiwa.webp", sky: ["#ffe9c4", "#f7c98a"] }, duel: { bg: "play/bg-duel.webp", sky: ["#2b2354", "#f3a35c"] }, homer: { bg: "play/bg-homer.webp", sky: ["#7cc6f5", "#dff3ff"] }, punch: { bg: "play/bg-punch.webp", sky: ["#1b2c5e", "#4a3b8f"] } };
 
   // 내 손. 그림(play/, 오리기 scripts/marble/playart.py)을 아직 못 받았을 때는 코드로 그린 손. 주먹: x · y 는 마디 끝(맨 아래), glow 힘이 찼을 때 · red 못 깨고 얼얼함
   function fist(X, x, y, sx = 1, sy = 1, { glow, red = 0 } = {}) {
-    const q = X.q, art = X.art("fist"); q.save(); q.translate(x, y); q.scale(sx * 1.24, sy * 1.24); if (glow) { const g = q.createRadialGradient(0, -22, 8, 0, -22, 62); g.addColorStop(0, "#ffd23ecc"); g.addColorStop(1, "#ffd23e00"); q.fillStyle = g; q.fillRect(-70, -90, 140, 140); }
+    const q = X.q, art = X.art("fist"); q.save(); q.translate(x, y); q.scale(sx * 1.24, sy * 1.24); if (glow > .02) { const a0 = q.globalAlpha; q.globalAlpha = a0 * glow; const g = q.createRadialGradient(0, -22, 8, 0, -22, 62); g.addColorStop(0, "#ffd23ecc"); g.addColorStop(1, "#ffd23e00"); q.fillStyle = g; q.fillRect(-70, -90, 140, 140); q.globalAlpha = a0; }
     if (art) { const w = 72, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -w * .566, -h, w, h); }
     else {
       X.shape((c) => { c.moveTo(-13, -62); c.lineTo(-15, -36); c.lineTo(15, -36); c.lineTo(13, -62); c.closePath(); }, X.grad(-15, 0, 15, 0, [0, "#ffe3cb"], [.6, "#f5c19c"], [1, "#cf8f69"]), 2.4);
@@ -27,7 +30,7 @@
   }
   // 글러브(등 쪽에서 봄): x · y 는 가운데, z 크기
   function glove(X, x, y, a, z, glow) {
-    const q = X.q, art = X.art("glove"); q.save(); q.translate(x, y); q.rotate(a); q.scale(z, z); if (glow) { const g = q.createRadialGradient(0, 0, 20, 0, 0, 74); g.addColorStop(0, "#ffd23ed0"); g.addColorStop(1, "#ffd23e00"); q.fillStyle = g; q.fillRect(-80, -80, 160, 160); }
+    const q = X.q, art = X.art("glove"); q.save(); q.translate(x, y); q.rotate(a); q.scale(z, z); if (glow > .02) { const a0 = q.globalAlpha; q.globalAlpha = a0 * glow; const g = q.createRadialGradient(0, 0, 20, 0, 0, 74); g.addColorStop(0, "#ffd23ed0"); g.addColorStop(1, "#ffd23e00"); q.fillStyle = g; q.fillRect(-80, -80, 160, 160); q.globalAlpha = a0; }
     if (art) { const w = 84, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -w / 2, -42, w, h); return q.restore(); }
     X.shape((c) => { c.moveTo(-15, 50); c.lineTo(-22, 190); c.lineTo(28, 190); c.lineTo(17, 50); c.closePath(); }, X.grad(-20, 0, 24, 0, [0, "#ffe3cb"], [.6, "#f3bd97"], [1, "#c98a63"]), 2.6); X.shape((c) => c.roundRect(-23, 30, 47, 30, 6), X.grad(-23, 0, 24, 0, [0, "#ffffff"], [.6, "#e7ecf7"], [1, "#a9b4cc"]), 2.6); q.fillStyle = "#c02029"; q.fillRect(-21, 41, 43, 6);
     X.shape((c) => { c.moveTo(-24, 33); c.bezierCurveTo(-40, 10, -37, -32, -12, -39); c.bezierCurveTo(10, -46, 36, -36, 36, -6); c.bezierCurveTo(36, 14, 30, 26, 25, 34); c.quadraticCurveTo(0, 40, -24, 33); c.closePath(); }, X.ball(0, -6, 44, [0, "#ff9a86"], [.4, "#e5352f"], [.8, "#b31a26"], [1, "#7b0f1c"]), 3); X.shape((c) => { c.moveTo(-27, 18); c.bezierCurveTo(-48, 10, -50, -17, -36, -20); c.bezierCurveTo(-25, -21, -23, -8, -21, 4); c.quadraticCurveTo(-21, 14, -27, 18); c.closePath(); }, X.ball(-36, -4, 20, [0, "#ff8a76"], [.5, "#dd2f2c"], [1, "#8f1420"]), 2.6);
@@ -45,7 +48,7 @@
   const RUN = {
     // 기와 격파: 내 주먹이 위에서 기다리다가, 누르는 순간 내리꽂힘. 힘만큼 위에서부터 한 장씩 뚫고 내려감(사용자 2027-01-02 「격파는 캐릭터 나올 필요없을 것 같은데. 오히려 손이 나와야 재밌지」)
     kiwa(X, o) {
-      const { q, W } = X, cx = W / 2, N = 10, P = 7.5, HW = Math.min(104, W * .29), BED = 163, top = (i) => BED - (N - i) * P, RISE = 800, FALL = 320, PRE = 70, HIT = 125, GAP = 52, r = rnd(o.seed + 7), jag = Array.from({ length: N }, () => [r() * 10 - 5, r() * 8 - 4, r() * 10 - 5, r()]), shard = ["#9aa8bb", "#5d6c83", "#39445a", "#b98b6a", "#d8b08a"]; let hit = null, v = 0, n = 0, broke = 0, p = 0, held = 0, lit = 0, hint = 0, down = false, soft = false, sting = false, arm = null; const at = [], force = (ms) => { const u = ms % (RISE + FALL); return u < RISE ? Math.pow(u / RISE, 2.2) : 1 - (u - RISE) / FALL; }, strike = (w) => { p = w; hit = X.t || 1; held = 0; v = o.ease(Math.max(1, r1(p * 100))); n = CM.games.tiles(v); o.snd("swing", .7, .9); o.end(v, HIT + n * GAP + 1450); };
+      const { q, W } = X, cx = W / 2, N = 10, P = 7.5, HW = Math.min(104, W * .29), BED = 163, top = (i) => BED - (N - i) * P, RISE = 800, FALL = 320, PRE = 70, HIT = 125, GAP = 52, r = rnd(o.seed + 7), jag = Array.from({ length: N }, () => [r() * 10 - 5, r() * 8 - 4, r() * 10 - 5, r()]), shard = ["#9aa8bb", "#5d6c83", "#39445a", "#b98b6a", "#d8b08a"]; let hit = null, v = 0, n = 0, broke = 0, p = 0, held = 0, lit = 0, hint = 0, shine = 0, down = false, soft = false, sting = false, arm = null; const at = [], force = (ms) => { const u = ms % (RISE + FALL); return u < RISE ? Math.pow(u / RISE, 2.2) : 1 - (u - RISE) / FALL; }, strike = (w) => { p = w; hit = X.t || 1; held = 0; v = o.ease(Math.max(1, r1(p * 100))); n = CM.games.tiles(v); o.snd("swing", .7, .9); o.end(v, HIT + n * GAP + 1450); };
       // 기와 한 장(side 0) 또는 갈라진 반쪽(-1 왼쪽 · 1 오른쪽). 바깥 끝을 축으로 안쪽이 내려앉음
       const slab = (i, side, a = 0, dx = 0, dy = 0) => {
         const T = P + 2.4, B = 11, J = jag[i], y = top(i) + P; q.save(); q.translate(cx + side * HW + dx, y + dy); q.rotate(-side * a); q.translate(-side * HW, 0); const art = X.art(side ? "tile-half" : "tile");
@@ -69,10 +72,10 @@
           }
           while (down && broke < n && k - HIT >= broke * GAP) { const y = top(broke); at[broke] = X.t; X.bits(cx, y, 12, shard, { v: 1.1 + v / 200, floor: 186, l: 1.4, r: 1.25 }); X.puff(cx, y + 4, 3, "#cfc6b6", { w: 30 }); X.kick(0, 4 + broke * .5); o.snd("tile", .55 + broke * .04, .86 + broke * .05); broke++; if (broke === N) { X.stop(80); X.slowmo(.35, 420); X.shake(14); X.kick(0, 16); X.flash(.3); X.puff(cx, 180, 18, "#e2d3b8", { w: 90, v: 150 }); X.bits(cx, 150, 26, shard, { v: 1.5, floor: 186, l: 1.8, r: 1.6 }); X.ring(cx, 182, 170, .2, "#fff3c4"); o.snd("crumble", .9); } }
           if (end && !all && !sting) { sting = true; X.kick(0, -7); o.snd("thud", .55, 1.2); X.puff(cx, top(n), 3, "#cfc6b6", { w: 20 }); }
-          const back = () => { for (let i = N - 1; i >= 0; i--) { if (i >= broke) { slab(i, 0, 0, 0, down && i === broke ? Math.abs(Math.sin((k - HIT) / 26)) * 2 * Math.exp(-(k - HIT) / 160) : 0); continue; } const u = (X.t - at[i]) / 200, b = u < 1 ? out(u) : 1 - Math.sin(clamp((u - 1) * 1.6) * Math.PI) * .1, lean = all ? .2 + jag[i][3] * .05 : .05 + .012 * (n - i); [-1, 1].forEach((s) => slab(i, s, lean * b, s * b * (all ? 20 + jag[i][3] * 9 : 29 + (n - i) * 1.6 + jag[i][3] * 6), all ? 0 : -1)); } };
+          const back = () => { for (let i = N - 1; i >= 0; i--) { if (i >= broke) { slab(i, 0, 0, 0, down && i === broke ? Math.abs(Math.sin((k - HIT) / 26)) * 2 * Math.exp(-(k - HIT) / 160) : 0); continue; } const u = (X.t - at[i]) / 200, b = u < 1 ? out(u) : 1 - Math.sin(clamp((u - 1) * 1.6) * Math.PI) * .1, lean = all ? .2 + jag[i][3] * .05 : .05 + .012 * (n - i); [-1, 1].forEach((s) => slab(i, s, lean * b, s * b * (all ? 17 + jag[i][3] * 8 : 7 + (n - i) * 1.5 + jag[i][3] * 5), all ? 0 : -1)); } };
           back(); if (!down && !soft) { const s = hit > 0 ? .5 + .5 * clamp(k / HIT) : .4 + .25 * c; q.globalAlpha = s; X.shade(cx, top(0) - 4, 15 + 9 * s); q.globalAlpha = 1; } // 주먹 그림자
           arm = () => { if (hit > 0 && k >= PRE && k < HIT) [3, 2, 1].forEach((g) => { q.globalAlpha = .16; fist(X, cx, fy - g * 13, 1, 1.1); q.globalAlpha = 1; });
-          fist(X, cx + tx, fy, sx, sy, { glow: !soft && ((held && c > .84) || (hit > 0 && v > 84 && !down)), red: end && !all ? .5 * Math.abs(Math.sin((k - HIT) / 120)) * Math.exp(-(k - HIT - n * GAP) / 500) : 0 }); };
+          shine = mix(shine, !soft && ((held && c > .8) || (hit > 0 && v > 84 && !down)) ? 1 : 0, .16); fist(X, cx + tx, fy, sx, sy, { glow: shine, red: end && !all ? .5 * Math.abs(Math.sin((k - HIT) / 120)) * Math.exp(-(k - HIT - n * GAP) / 500) : 0 }); };
           if (X.on && !hit) X.look(1 + .1 * c, cx, 104, .03);
         },
         front() { arm(); },
@@ -90,10 +93,10 @@
 
     // 순간 승부: 해 질 녘 부두, 내 손에 쥔 나무 칼 너머로 상대가 서 있음. 노란 느낌표가 뜨는 순간 벰. 그 전에 가짜 신호(파란 물음표 · 상대의 헛걸음)가 0~2번 섞임(games.js 의 cues). 먼저 누르면 실패
     duel(X, o) {
-      const { q, W } = X, CUES = CM.games.cues(o.seed), FAKE = CM.games.FAKE, WAIT = CUES[CUES.length - 1].t, C = W / 2, G = 180, TALL = 124, CUT = 240, FALL = 640; let shown = 0, hit = null, v = 0, late = false, beat = 0, thump = 0, fell = false, split = false, bam = false, next = 0, sham = null, fooled = false;
+      const { q, W } = X, CUES = CM.games.cues(o.seed), FAKE = CM.games.FAKE, WAIT = CUES[CUES.length - 1].t, C = W / 2, G = 180, TALL = 124, CUT = 240, FALL = 640; let shown = 0, hit = null, v = 0, late = false, beat = 0, thump = 0, fell = false, split = false, bam = false, next = 0, sham = null, fooled = false, land = false;
       const leaf = Array.from({ length: 13 }, () => [Math.random() * W, Math.random() * 170, .5 + Math.random(), Math.random() * 6, ["#e8542f", "#f4a13a", "#c93a3a"][Math.floor(Math.random() * 3)]]);
       // 내 두 손과 칼: u 0 오른쪽 아래에서 겨눔 → 1 왼쪽 위로 다 벰
-      const mine = (u, dx = 0, dy = 0, tint) => { const x = mix(C + 92, C - 118, u) + dx, y = mix(180, 164, u) - Math.sin(u * Math.PI) * 34 + dy, a = mix(-2.06, -3.62, u); q.save(); q.translate(x, y); q.scale(2.05, 2.05); sword(X, 0, 0, a, tint); q.restore(); const c = Math.cos(a), s = Math.sin(a); [-19, 7].forEach((d) => { const hx = x + c * d, hy = y + s * d; if (tint) { q.strokeStyle = tint; q.lineWidth = 26; q.lineCap = "round"; q.beginPath(); q.moveTo(hx, hy); q.lineTo(hx + 44 + d, 250); q.stroke(); return X.shape((p) => p.arc(hx, hy, 14, 0, 7), tint, 0); } X.arm(o.me, hx + 4, hy + 5, hx + 46 + d, 252, 24); X.fist(hx, hy, 13.5); q.strokeStyle = "#9c5a3c"; q.lineWidth = 1.6; q.beginPath(); [-5, 0, 5].forEach((k) => { q.moveTo(hx + c * k - s * 2, hy + s * k + c * 2); q.lineTo(hx + c * k - s * -9, hy + s * k + c * -9); }); q.stroke(); }); };
+      const mine = (u, dx = 0, dy = 0, tint) => { if (X.art("sword-ready") && X.art("sword-cut")) return u < .5 ? grip(X, "sword-ready", mix(C + 92, C - 20, u) + dx, 178 - Math.sin(u * Math.PI) * 30 + dy, -u * 1.5, { tint }) : grip(X, "sword-cut", mix(C + 40, C - 70, u) + dx, 166 - Math.sin(u * Math.PI) * 30 + dy, (1 - u) * 1.3, { tint }); const x = mix(C + 92, C - 118, u) + dx, y = mix(180, 164, u) - Math.sin(u * Math.PI) * 34 + dy, a = mix(-2.06, -3.62, u); q.save(); q.translate(x, y); q.scale(2.05, 2.05); sword(X, 0, 0, a, tint); q.restore(); const c = Math.cos(a), s = Math.sin(a); [-19, 7].forEach((d) => { const hx = x + c * d, hy = y + s * d; if (tint) { q.strokeStyle = tint; q.lineWidth = 26; q.lineCap = "round"; q.beginPath(); q.moveTo(hx, hy); q.lineTo(hx + 44 + d, 250); q.stroke(); return X.shape((p) => p.arc(hx, hy, 14, 0, 7), tint, 0); } X.arm(o.me, hx + 4, hy + 5, hx + 46 + d, 252, 24); X.fist(hx, hy, 13.5); q.strokeStyle = "#9c5a3c"; q.lineWidth = 1.6; q.beginPath(); [-5, 0, 5].forEach((k) => { q.moveTo(hx + c * k - s * 2, hy + s * k + c * 2); q.lineTo(hx + c * k - s * -9, hy + s * k + c * -9); }); q.stroke(); }); };
       // 신호: 진짜는 노란 별에 빨간 느낌표, 가짜는 둥근 파란 바탕에 흰 물음표(색을 가리기 어려워도 모양으로 앎)
       const sign = (u, fake, a) => {
         const z = (u < 90 ? 2 - out(u / 90) : 1 + Math.sin(u / 45) * .03) * .84; q.save(); q.globalAlpha = a; q.translate(C - Math.min(104, W * .3), 72); q.scale(z, z); q.rotate(-.08); if (fake) { X.shape((p) => p.ellipse(0, 0, 58, 50, 0, 0, 7), "#4f8fe8", 3); q.restore(); return X.say("?", C - Math.min(104, W * .3), 72, 66 * z, "#fff", 1, a); }
@@ -111,10 +114,11 @@
           }
           if (v && !split) { split = true; X.split(126, 82, 16, 430); o.snd("slash", .45, 1.35); }
           const calm = Math.sin(X.i / 300) * .012, ms = shown && !hit ? performance.now() - shown : 0, hop = ms ? Math.sin(clamp(ms / 180) * Math.PI) * 9 : 0, down = win ? clamp((k - FALL) / 340) : 0, feint = sham && !v ? Math.sin(clamp((t - sham.t) / FAKE) * Math.PI) : 0, lunge = late ? out(k / 130) : sham && sham.kind ? .42 * feint : 0, laugh = hit && !v && !late ? Math.abs(Math.sin(k / 110)) * 7 * (k > 260 ? 1 : 0) : 0;
-          if (win && down > 0 && !fell) { fell = true; X.star(C, G - 62, 54); X.stop(100); X.shake(9); X.kick(-10, -4); X.dark(C, G - 60, .6); o.snd("bash", .95, 1.05); setTimeout(() => { o.snd("thud", .7); X.puff(C - 30, G - 2, 11, "#d8a488", { w: 50, v: 110 }); X.shake(6); }, 330); buzz([45, 40, 40]); }
+          if (win && down > 0 && !fell) { fell = true; X.star(C, G - 62, 54); X.stop(100); X.shake(9); X.kick(-10, -4); X.dark(C, G - 60, .6); o.snd("bash", .95, 1.05); buzz([45, 40, 40]); }
           if (late && k > 110 && !bam) { bam = true; X.star(C, 110, 70); X.stop(80); X.shake(14); X.dark(C, 110, .8, 420); o.snd("bash", .8, .9); buzz(60); }
           const wob = v && !win ? Math.sin(k / 40) * .1 * Math.exp(-k / 400) : 0, size = TALL * (1 + .5 * lunge - .12 * down);
-          X.man(o.foe, C - down * 46, G + 26 * lunge, size, { sy: 1 - calm, dy: -hop - laugh - (sham && !sham.kind ? 5 * feint : 0) - Math.sin(down * Math.PI) * 30, r: down ? -down * down * 1.45 : wob });
+          // 맞으면 뒤로 붕 떴다가 털썩 주저앉음
+          const sit = down > .72 ? k - FALL - 245 : -1, e = Math.exp(-sit / 90) * Math.cos(sit / 32); if (sit >= 0 && !land) { land = true; o.snd("thud", .7); X.puff(C - 30, G - 2, 11, "#d8a488", { w: 50, v: 110 }); X.shake(6); } if (sit < 0 || !X.sit(o.foe, C - Math.min(30, C - 110), G + 2, 172, 1 + .14 * e, 1 - .2 * e)) X.man(o.foe, C - Math.min(1, down * 1.4) * 30, G + 26 * lunge, size, { sy: 1 - calm, dy: -hop - laugh - (sham && !sham.kind ? 5 * feint : 0) - Math.sin(Math.min(1, down * 1.4) * Math.PI) * 34, r: down ? -.34 * Math.sin(Math.min(1, down * 1.4) * Math.PI) : wob });
           leaf.forEach((p) => { p[0] -= dt * .035 * p[2]; p[1] += dt * .018 * p[2]; p[3] += dt * .003; if (p[0] < -10) p[0] = W + 10; if (p[1] > 190) p[1] = X.top; q.save(); q.translate(p[0], p[1]); q.rotate(p[3]); q.scale(1, .4 + .6 * Math.abs(Math.sin(p[3] * 1.7))); q.fillStyle = p[4]; q.beginPath(); q.moveTo(-4 * p[2], 0); q.quadraticCurveTo(0, -4 * p[2], 5 * p[2], 0); q.quadraticCurveTo(0, 4 * p[2], -4 * p[2], 0); q.fill(); q.restore(); });
           // 기다리는 동안 둘레가 어두워지고, 심장 소리에 맞춰 조여 옴
           if (X.on && !hit && !shown) { const a = .5 * clamp(t / 2200) + .16 * Math.exp(-(t - thump) / 160), g = q.createRadialGradient(C, 112, 60, C, 112, W * .6); g.addColorStop(0, "#14061400"); g.addColorStop(1, `rgba(20,6,20,${a})`); q.fillStyle = g; q.fillRect(-60, X.top - 60, W + 120, 340); }
@@ -136,9 +140,9 @@
       }), () => { if (hit) return; fooled = !shown && !!sham && X.now() - sham.t < FAKE + 300; const ms = shown ? performance.now() - shown : 0; hit = X.t || 1; v = shown ? o.ease(Math.max(1, Math.round(ms))) : 0; if (v) { X.look(1, C, 100, .05); X.shake(8); X.stop(50); X.kick(-16, -5); o.snd("slash", 1); buzz([30, 30, 45]); } else { X.look(1, C); o.snd("swing", .6, .9); setTimeout(() => o.snd("nope", .5), 240); } o.end(v, v ? 2300 : 1500); });
     },
 
-    // 홈런 치기: 타자 등 뒤에서 봄. 공이 다가와 고리가 겹치는 순간에 누름. 어긋난 만큼 덜 날아감
+    // 홈런 치기: 내 눈으로 봄(방망이를 쥔 두 손, 사용자 2027-01-02 「야구부분 팔이랑 주어지는 캐릭터랑 또 어색한건 아니고?」 → 타자 · 투수 인물을 뺌). 기계가 던진 공이 다가와 고리가 겹치는 순간에 누름. 어긋난 만큼 덜 날아감
     homer(X, o) {
-      const { q, W } = X, r = rnd(o.seed), WIND = 700 + r() * 900, FLY = 470 + r() * 330, AT = WIND + FLY, B = { x: W * .5 + 6, y: 128 }, M = { x: W * .5 + 58, y: 148 }, H = { x: M.x - 9, y: 124 }, GO = 1150, lane = r() * 2 - 1; let hit = null, v = 0, side = 0, over = false, boomed = false, land = false, trail = [], ready = 0, hint = 0;
+      const { q, W } = X, r = rnd(o.seed), WIND = 700 + r() * 900, FLY = 470 + r() * 330, AT = WIND + FLY, B = { x: W * .5 + 6, y: 128 }, M = { x: W * .5 + 6, y: 150 }, H = { x: M.x, y: 113 }, GO = 1150, SW = 85, lane = r() * 2 - 1; let hit = null, v = 0, from = null, met = false, shot = false, side = 0, over = false, boomed = false, land = false, trail = [], ready = 0, hint = 0;
       const near = (u) => { const a = 1 / (1 + 3.6 * (1 - u)), a0 = 1 / 4.6; return (a - a0) / (1 - a0); }; // 멀리서는 천천히, 가까이서는 훅 커짐
       const ball = (x, y, z, spin) => { X.shape((p) => p.arc(x, y, z, 0, 7), X.ball(x, y, z, [0, "#ffffff"], [.7, "#f0ece4"], [1, "#bdb6ab"]), Math.min(1.8, z * .22)); if (z < 4) return; q.save(); q.beginPath(); q.arc(x, y, z * .95, 0, 7); q.clip(); q.translate(x, y); q.rotate(spin); q.strokeStyle = "#dd3b36"; q.lineWidth = z * .13; [-1, 1].forEach((s) => { q.beginPath(); q.arc(s * z * 1.15, 0, z * .85, 0, 7); q.stroke(); }); q.restore(); };
       const END = () => (v < 110 ? { x: B.x + side * W * .3, y: mix(168, 134, v / 110), up: 20 + v * .5 } : { x: B.x + side * W * .2 + lane * W * .12, y: 92, up: 70 + (v - 110) * .5 });
@@ -148,41 +152,48 @@
       };
       return (X.run({
         scene() {
-          const t = X.t, k = hit ? t - hit : 0, u = X.on ? (t - WIND) / FLY : -1;
+          const t = X.t, k = hit ? t - hit - SW : 0, u = X.on ? (t - WIND) / FLY : -1;
           // 마운드 · 홈
           X.shape((p) => p.ellipse(M.x, M.y + 1, 36, 6.5, 0, 0, 7), X.grad(0, M.y - 5, 0, M.y + 7, [0, "#dcab74"], [1, "#b57f49"]), 0); q.fillStyle = "#fff"; q.fillRect(M.x - 6, M.y - 1.5, 12, 1.8);
           q.strokeStyle = "#fffdf4cc"; q.lineWidth = 2; q.beginPath(); q.moveTo(B.x - 84, 200); q.lineTo(B.x - 66, 176); q.lineTo(B.x - 24, 176); q.lineTo(B.x - 30, 200); q.moveTo(B.x + 30, 200); q.lineTo(B.x + 24, 176); q.lineTo(B.x + 66, 176); q.lineTo(B.x + 84, 200); q.stroke(); X.shape((p) => { p.moveTo(B.x - 14, 180); p.lineTo(B.x + 14, 180); p.lineTo(B.x + 17, 187); p.lineTo(B.x, 195); p.lineTo(B.x - 17, 187); p.closePath(); }, "#fffdf6", 1.5);
-          // 투수: 몸을 젖혔다가 던짐
-          const w = X.on ? clamp((t - WIND + 420) / 420) : 0, thr = X.on ? clamp((t - WIND) / 140) : 0; X.man(o.foe, M.x, M.y, 44, { r: w < 1 ? .2 * Math.sin(w * Math.PI * .5) : -.2 * (1 - out((t - WIND) / 400)), dy: w < 1 ? -7 * Math.sin(w * Math.PI) : 0, sy: thr && thr < 1 ? .92 : 1 });
-          if (X.on && u < 0 && w > 0) ball(H.x + 20 * w, H.y - 6 * w, 2.4, 0);
-          const gone = hit && v, far = gone && k > 200;
+          // 공 던지는 기계: 떨다가 퉁 하고 내보냄
+          const w = X.on ? clamp((t - WIND + 420) / 420) : 0, rec = X.on && t > WIND ? Math.exp(-(t - WIND) / 110) : 0, jig = w > 0 && w < 1 ? Math.sin(X.i / 9) * .9 * w : 0, mac = X.art("pitching-machine"); X.shade(M.x, M.y, 22);
+          if (mac) { const mh = 66 * (1 - .07 * rec), mw = 66 * mac.naturalWidth / mac.naturalHeight * (1 + .05 * rec); q.drawImage(mac, M.x - mw / 2 + jig, M.y - mh, mw, mh); } else { X.shape((p) => { p.moveTo(M.x - 4, 116); p.lineTo(M.x - 15, M.y); p.moveTo(M.x + 4, 116); p.lineTo(M.x + 15, M.y); }, null, 3); [-9, 9].forEach((d) => X.shape((p) => p.ellipse(M.x + d + jig, H.y, 6, 11, 0, 0, 7), "#2c3f73", 2)); }
+          if (!shot && X.on && t >= WIND) { shot = true; o.snd("thud", .5, 1.5); X.puff(H.x, H.y, 3, "#ffffff", { w: 5, v: 26 }); }
+          if (hit && v && !met && k >= 0) { met = true; boom(X, v / 1.5, B.x, B.y, 24 + v * .17); if (v >= 90) X.slowmo(.35, 200); X.kick(-(4 + v / 11), -(3 + v / 17)); X.bits(B.x, B.y, 14, ["#ffd23e", "#fff", "#ff9b3d"]); o.snd("bat", .55 + v / 220, v >= 120 ? .96 : 1.12); if (v >= 120) o.snd("slam", .4); buzz(v >= 120 ? [55, 30, 80] : 35); }
+          const gone = met, far = gone && k > 200;
           // 날아가는 공
           const fly = () => { const e = END(), f = clamp(k / GO), g = 1 - Math.pow(1 - f, 1.7), x = mix(B.x, e.x, g), y = mix(B.y, e.y, g) - Math.sin(Math.PI * Math.min(1, g)) * e.up, z = mix(11, v < 110 ? 2.6 : 1.5, Math.pow(g, .55)); if (f < 1) { trail.push([x, y, z]); if (trail.length > 22) trail.shift(); } else trail.shift(); trail.forEach(([a, b, c], i) => { q.fillStyle = `rgba(255,${v >= 120 ? 190 : 240},${v >= 120 ? 50 : 200},${i / 34})`; q.beginPath(); q.arc(a, b, c * (.3 + i / 30), 0, 7); q.fill(); });
             if (f < 1 || v < 110) ball(x, y - (f >= 1 ? Math.abs(Math.sin((k - GO) / 90)) * 5 * Math.exp(-(k - GO) / 160) : 0), z, k / 40); X.look(v >= 110 ? 1.22 : 1.1, x, y + 14, .006); if (f >= 1 && !land) { land = true; if (v < 110) { X.puff(x, y, 4, "#cfe2a0", { w: 8, v: 30 }); o.snd("hop", .4); } } };
           if (far) fly();
-          // 타자(뒷모습): 어깨 위에 든 방망이를 휘두름
-          const sw = hit ? (v ? 1 : out(k / 70)) : 0, thru = hit ? out((k - 70) / 220) : 0, px = B.x - 62, py = 211, sway = hit ? 0 : Math.sin(X.i / 210) * .05, load = X.on && !hit ? clamp((t - WIND) / FLY) * .16 + .22 * out((X.i - ready) / 160) * (ready ? 1 : 0) : 0, a = mix(-1.66 + sway - load, -.1, sw) + thru * .95, hx = mix(px + 31, px + 37, sw) + thru * 5, hy = mix(150, 136, sw) + thru * 8;
-          X.man(o.me, px, py, 122, { back: 1, r: mix(-.03 - load * .3, .07, sw) + sway * .15, dx: -3 + 6 * sw }); if (a < -.9) bat(hx, hy, a, 0); X.arm(o.me, px + 16 + 5 * sw, 151, hx - 2, hy + 1, 10); if (a >= -.9) bat(hx, hy, a, hit ? 1 - clamp((k - 50) / 130) : 0); X.fist(hx - 3, hy + 1, 6); X.fist(hx + 5, hy - 1 + 3 * sway, 6);
           // 오는 공과 겹쳐야 할 고리
-          if (u >= 0 && !gone) { const g = near(Math.min(u, 1.25)), x = mix(H.x + 20, B.x, g), y = mix(H.y - 6, B.y, g) - Math.sin(Math.PI * clamp(u)) * 7 + Math.max(0, u - 1) * 90; if (u < 1.3) { if (!hit && !over) { const c = mix(62, 15, clamp(u)); q.lineWidth = 3.4; q.strokeStyle = u > .86 && u < 1.14 ? "#ffd23e" : "#ffffffe0"; q.beginPath(); q.arc(B.x, B.y, Math.max(13, c), 0, 7); q.stroke(); } ball(x, y, mix(2.4, 11.5, g), t / 50); } }
+          if (u >= 0 && !gone) { const g = near(Math.min(u, 1.25)); let x = mix(H.x, B.x, g), y = mix(H.y, B.y, g) - Math.sin(Math.PI * clamp(u)) * 7 + Math.max(0, u - 1) * 90, z = mix(2.4, 11.5, g); if (hit && v) { from = from || [x, y, z]; const e = clamp(1 + k / SW); x = mix(from[0], B.x, e); y = mix(from[1], B.y, e); z = mix(from[2], 11.5, e); } if (u < 1.3 || from) { if (!hit && !over) { const c = mix(62, 15, clamp(u)); q.lineWidth = 3.4; q.strokeStyle = u > .86 && u < 1.14 ? "#ffd23e" : "#ffffffe0"; q.beginPath(); q.arc(B.x, B.y, Math.max(13, c), 0, 7); q.stroke(); } ball(x, y, z, t / 50); } }
           if (!hit && !over) { q.strokeStyle = "#1a2c58"; q.lineWidth = 4.2; q.beginPath(); q.arc(B.x, B.y, 15, 0, 7); q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = 2; q.stroke(); }
           if (gone && !far) fly();
           if (v >= 120 && k > GO - 80 && !boomed) { boomed = true; o.snd("firework", .6); [0, 190, 380].forEach((ms, i) => setTimeout(() => { const x = W * [.3, .72, .5][i], y = [44, 38, 62][i]; X.bits(x, y, 26, [["#ffd23e", "#fff"], ["#ff6b5e", "#ffe08a"], ["#7fe3ff", "#fff"]][i], { g: 120, v: .8, l: 1.3 }); X.ring(x, y, 46, 1, "#fff6c9"); X.shake(3); }, ms)); }
           if (!hit && !over && X.on && t > AT + 260) { over = true; X.over = t; o.snd("bad", .4); o.end(0, 900); }
         },
+        front() {
+          // 내 두 손: 오른쪽 어깨 앞에 세워 들고 있다가 → 살짝 뒤로 → 왼쪽으로 휘두름(가운데에서 공과 만남) → 끝까지 돌리고 내려감
+          const t = X.t, s = hit ? clamp((t - hit) / SW) : 0, k = hit ? t - hit - SW : 0, thru = k > 0 ? out(k / 260) : 0, gone = k > 0 ? clamp((k - 170) / 300) : 0, sway = hit ? 0 : Math.sin(X.i / 300), load = X.on && !hit ? .1 * clamp((t - WIND) / FLY) + .12 * out((X.i - ready) / 160) * (ready ? 1 : 0) : 0;
+          if (gone >= 1) return; const e = s * s * (3 - 2 * s), rx = mix(B.x + 104 + load * 50, B.x + 84, e), ry = mix(176 + sway * 1.5, 138, e);
+          if (s > .25) { q.save(); q.globalAlpha = .6 * (k > 0 ? 1 - clamp(k / 170) : s); q.fillStyle = X.grad(rx + 70, 0, rx - 150, 0, [0, "#fffbe600"], [1, "#fffbe6"]); q.beginPath(); q.ellipse(rx - 6, ry - 2, 168, 74, -.1, -Math.PI * (.5 + .5 * e) - thru * .5, -Math.PI * .42); q.ellipse(rx - 6, ry + 4, 112, 38, -.1, -Math.PI * .42, -Math.PI * (.5 + .5 * e) - thru * .5, true); q.fill(); q.restore(); }
+          if (X.art("bat-ready") && X.art("bat-hit")) { if (s < .5) grip(X, "bat-ready", rx, ry, load * .9 + sway * .012 - 1.15 * e); else grip(X, "bat-hit", rx - thru * 90, ry + thru * 14 + gone * gone * 130, .75 * (1 - e) * 2 - thru * .55); return; }
+          const a = mix(-1.45 + load, -3.05, e) - thru * .7, hx = rx - thru * 60, hy = ry + gone * 90; q.save(); q.translate(hx, hy); q.scale(1.9, 1.9); bat(0, 0, a, 0); q.restore(); X.fist(hx, hy, 12); X.fist(hx + Math.cos(a) * 16, hy + Math.sin(a) * 16, 12);
+        },
         ui() {
-          const k = hit ? X.t - hit : 0; if (v) X.verdict(v >= 120 ? "홈런!" : v >= 75 ? "멀리 갔어요!" : "안타!", `${(v * out(k / GO)).toFixed(1)}미터`, W * .5 + Math.min(W * .25, 112), 84, k - 260, v >= 120, W < 390 ? 33 : 40);
+          const k = hit ? X.t - hit - SW : 0; if (met) X.verdict(v >= 120 ? "홈런!" : v >= 75 ? "멀리 갔어요!" : "안타!", `${(v * out(k / GO)).toFixed(1)}미터`, W * .5 + Math.min(W * .25, 112), 84, k - 260, v >= 120, W < 390 ? 33 : 40);
           if (X.on && !hit && !over && (!ready || X.t - hint < 700)) tell(X, hint && X.t - hint < 700 ? "누르지 말고 옆으로 밀어요!" : "옆으로 휙 밀어요!", W / 2, 34);
           if ((hit && !v) || over) X.say("헛스윙!", W / 2 + Math.min(W * .26, 110), 74, 38, "ice", pop((hit ? k - 60 : X.t - X.over) / 260));
         },
-      }), { down() { ready = X.i; }, move(dx, dy, fx) { if (Math.abs(fx) > 7 || Math.abs(dx) > 30) this.swing(); }, up() { ready = 0; if (!hit && !over) hint = X.t; }, cancel() { ready = 0; }, key(on) { if (on) this.swing(); }, swing() { if (hit || over || X.now() < 120) return; const err = X.now() - AT; hit = X.t || 1; side = clamp(err / 75, -1, 1); v = o.ease(CM.games.fly(Math.abs(err))); o.snd("swing", .8, 1.1); if (v) { boom(X, v / 1.5, B.x, B.y, 24 + v * .17); if (v >= 90) X.slowmo(.35, 200); X.kick(-(4 + v / 11), -(3 + v / 17)); X.bits(B.x, B.y, 14, ["#ffd23e", "#fff", "#ff9b3d"]); o.snd("bat", .55 + v / 220, v >= 120 ? .96 : 1.12); if (v >= 120) o.snd("slam", .4); buzz(v >= 120 ? [55, 30, 80] : 35); } o.end(v, v ? GO + 950 : 1000); } });
+      }), { down() { ready = X.i; }, move(dx, dy, fx) { if (Math.abs(fx) > 7 || Math.abs(dx) > 30) this.swing(); }, up() { ready = 0; if (!hit && !over) hint = X.t; }, cancel() { ready = 0; }, key(on) { if (on) this.swing(); }, swing() { if (hit || over || X.now() < 120) return; const err = X.now() - AT; hit = X.t || 1; side = clamp(err / 75, -1, 1); v = o.ease(CM.games.fly(Math.abs(err))); o.snd("swing", .8, 1.1); o.end(v, v ? SW + GO + 950 : SW + 1000); } });
     },
 
     // 펀치 기계: 내 눈으로 봄. 힘이 차올랐다가 끝에서 뚝 떨어짐. 갈수록 빨라짐. 글러브가 펀치볼에 꽂히면 볼이 저 뒤로 날아갔다 돌아옴
     punch(X, o) {
       const { q, W } = X, bx = W * .5, BEAT = 1700, SWAY = 62, HIT = 75, SEG = 15, gx = Math.min(W - 24, bx + 172); let hit = null, v = 0, p = 0, done = false, lit = 0, soft = false, arm = null;
       // p 당긴 만큼 0~1 · off 볼이 가운데에서 벗어난 만큼 -1~1 · 놓는 순간의 off 로 세기가 정해짐
-      let off = 0, want = 0, held = false, hint = 0, side = 1; const swing = (t) => Math.sin(t / BEAT * 6.2832 + 1.2) * clamp(t / 400);
+      let off = 0, want = 0, held = false, hint = 0, side = 1, shine = 0; const swing = (t) => Math.sin(t / BEAT * 6.2832 + 1.2) * clamp(t / 400);
       const shoot = () => { off = swing(X.now()); hit = X.t || 1; held = false; v = o.ease(Math.max(1, r1((100 - Math.abs(off) * 72) * (p > .9 ? 1 : .35 + .65 * p)))); o.snd("swing", .8, .85); setTimeout(() => o.snd("tally", .5), HIT + 360); o.end(v, 2050); };
       // 숫자판: 켜진 획만 밝음
       const SEGS = ["1110111", "0010010", "1011101", "1011011", "0111010", "1101011", "1101111", "1010010", "1111111", "1111011"];
@@ -201,8 +212,8 @@
           X.shade(bax, 182, 36 * z, .8); if (X.on && !(hit > 0 && k > HIT)) { q.strokeStyle = on ? "#ffd23e" : "#ffffff66"; q.lineWidth = on ? 4 : 2; q.setLineDash(on ? [] : [6, 6]); q.beginPath(); q.ellipse(bx, 104, 52, 60, 0, 0, 7); q.stroke(); q.setLineDash([]); } q.lineCap = "round"; [["#221a2c", 11], ["#a9b3c6", 7]].forEach(([c, l]) => { q.strokeStyle = c; q.lineWidth = l; q.beginPath(); q.moveTo(bx, 18); q.lineTo(bax - (bax - bx) * .33 * z, by - 48 * z); q.stroke(); }); q.save(); q.translate(bax, by); q.rotate(-(bax - bx) / 150); q.scale(z * (1 + flat), z * (1 - flat * .8)); ball(); q.restore();
           X.shape((c) => c.roundRect(bx - 66, X.top - 70, 132, 96 - X.top, 12), X.grad(0, -4, 0, 26, [0, "#e03a34"], [1, "#a81622"]), 2.8); X.shape((c) => c.roundRect(bx - 22, 22, 44, 9, 4), "#39445f", 2.2); [-52, 52].forEach((d) => X.shape((c) => c.arc(bx + d, 16, 3.2, 0, 7), "#ffd88a", 1.3)); q.fillStyle = "#ffffff40"; q.fillRect(bx - 58, 22.5, 30, 1.6);
           // 글러브: 아래에서 힘이 찰수록 뒤로 당겨져 떨리고, 누르면 멀어지며 꽂힘
-          const go = hit > 0 ? (k < HIT ? Math.pow(k / HIT, 2.2) : 1 - out((after - .09) / .42)) : 0, pull = hit > 0 ? 1 - clamp(k / 30) : p, jx = held && p > .7 ? Math.sin(X.i / 12) * 2.2 * p : 0, at = (g) => [mix(bx + 26 + jx, bx + 5, g), mix(158 + pull * 34 + Math.sin(X.i / 300) * 2, 106, g), mix(-.12, -.05, g), mix(.98 + pull * .42, .86, g)];
-          arm = () => { if (go > .1 && k < HIT) [3, 2, 1].forEach((g) => { q.globalAlpha = .22; glove(X, ...at(Math.max(0, go - g * .16))); q.globalAlpha = 1; }); glove(X, ...at(go), held && p > .9); };
+          const go = hit > 0 ? (k < HIT ? Math.pow(k / HIT, 2.2) : 1 - out((after - .09) / .42)) : 0, pull = hit > 0 && k >= HIT ? 0 : p, jx = held && p > .7 ? Math.sin(X.i / 12) * 2.2 * p : 0, at = (g) => [mix(bx + 26 + jx, bx + 5, g), mix(158 + pull * 34 + Math.sin(X.i / 300) * 2, 106, g), mix(-.12, -.05, g), mix(.98 + pull * .42, .86, g)];
+          arm = () => { if (go > .1 && k < HIT) [3, 2, 1].forEach((g) => { q.globalAlpha = .22; glove(X, ...at(Math.max(0, go - g * .16))); q.globalAlpha = 1; }); shine = mix(shine, held && p > .9 ? 1 : 0, .16); glove(X, ...at(go), shine); };
         },
         front() { arm(); },
         ui() {
@@ -229,7 +240,7 @@
   const state = (q, k) => (q.wait.includes(k) ? "하는 중" : "끝!");
   const TAP = !navigator.vibrate && navigator.maxTouchPoints > 0 ? '<input class="tap" type="checkbox" switch tabindex="-1" aria-hidden="true">' : ""; // 아이폰 진동(stall.js 와 같은 방법)
   // 시작 전 손놀림 안내: 손가락이 그 놀이의 움직임을 되풀이함(css 의 .gd)
-  const SHOW = (id) => `<svg class="gd" data-id="${id}" viewBox="0 0 96 72" aria-hidden="true">${{ kiwa: '<circle class="gd__r" cx="44" cy="24" r="18" pathLength="100"/>', duel: '<circle class="gd__o" cx="44" cy="24" r="14"/>', homer: '<path class="gd__p" d="M16 24h60m-10-9 10 9-10 9"/>', punch: '<path class="gd__p" d="M44 8v40m-9-10 9 10 9-10"/>' }[id]}<path class="gd__f" d="M39 46V25a5.500 5.500 0 0 1 11 0v13l13 3.500c4 1.100 6 4 5.500 8L66.500 64c-.5 4-3.500 6-7 6H47c-3 0-5-1-7-3.500L29.500 53c-2.500-3.500 1.500-8 5.500-5.500z"/></svg>`;
+  const SHOW = (id) => `<svg class="gd" data-id="${id}" viewBox="0 0 96 72" aria-hidden="true">${{ kiwa: '<circle class="gd__r" cx="44" cy="24" r="18" pathLength="100"/>', duel: '<circle class="gd__o" cx="44" cy="24" r="14"/>', homer: '<path class="gd__p" d="M76 24h-60m10-9-10 9 10 9"/>', punch: '<path class="gd__p" d="M44 8v40m-9-10 9 10 9-10"/>' }[id]}<path class="gd__f" d="M39 46V25a5.500 5.500 0 0 1 11 0v13l13 3.500c4 1.100 6 4 5.500 8L66.500 64c-.5 4-3.500 6-7 6H47c-3 0-5-1-7-3.500L29.500 53c-2.500-3.500 1.500-8 5.500-5.500z"/></svg>`;
   // k = 지금 하는 자리. 한 기기에서 여럿이 하면 누구 차례인지 적음
   const html = (s, q, k, many) => `<article class="pl" data-game="${q.game}" style="--c:${A.SEATS[k].color};--bg:url(${new URL(LOOK[q.game].bg, location.href)})"><div class="pl__s"></div><header><small>${many ? `${esc(s.players[k].name)} 차례` : "미니게임"}</small><h2>${G0[q.game].name}</h2></header><ul class="pl__p">${q.all.filter((x) => s.players[x].alive).map((x) => row(s, x, `<em>${state(q, x)}</em>`)).join("")}</ul><span class="clk"></span><div class="pl__g"><div class="pl__w">${SHOW(q.game)}<p>${G0[q.game].how}</p></div><span class="kpad"><button class="bt bt--go pl__b" type="button">시작</button>${TAP}</span></div><div class="pl__t"><i></i>${TAP}</div></article>`;
   const marks = (box, q) => q.all.forEach((k) => { const e = box.querySelector(`.pl__p [data-p="${k}"] em`); if (e) e.textContent = state(q, k); }); // 다른 사람이 끝냄: 표시만 바꿈

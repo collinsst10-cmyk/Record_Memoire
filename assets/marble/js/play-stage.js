@@ -14,7 +14,9 @@
   const pics = {}, pic = (u) => { let i = pics[u]; if (!i) { i = pics[u] = new Image(); i.src = u; } return i.complete && i.naturalWidth ? i : null; };
   const masks = {}, mask = (i, col) => { const k = i.src + col; if (masks[k]) return masks[k]; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 400; g.drawImage(i, 0, 0, 400, 400); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, 400, 400); return (masks[k] = c); };
   const puffs = {}, smoke = (col) => { if (puffs[col]) return puffs[col]; const c = document.createElement("canvas"), g = c.getContext("2d"), l = g.createRadialGradient(32, 32, 2, 32, 32, 32); c.width = c.height = 64; l.addColorStop(0, col); l.addColorStop(.45, col + "b0"); l.addColorStop(1, col + "00"); g.fillStyle = l; g.fillRect(0, 0, 64, 64); return (puffs[col] = c); };
-  const figure = (who, back) => A.dyed(who.char || "architect", back ? "token-back" : "token", who.seat), warm = (who) => { pic(figure(who)); pic(figure(who, 1)); };
+  const figure = (who, back) => A.dyed(who.char || "architect", back ? "token-back" : "token", who.seat), warm = (who) => { pic(figure(who)); sat(who); };
+  // 주저앉은 모습(순간 승부에서 짐): 동아리 그림에서 둥근 받침을 뺀 것(모양은 play/sit-{직업}.webp, scripts/marble/sitmask.py). 없으면 null
+  const sat = (who) => { const u = A.dyed(who.char || "architect", "sad", who.seat), m = /club\/(\w+)\//.exec(u); if (!m) return null; if (masks["sit" + u]) return masks["sit" + u]; const i = pic(u), n = pic(`play/sit-${m[1]}.webp`); if (!i || !n) return null; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = 400; c.height = 600; g.drawImage(i, 0, 0, 400, 600); g.globalCompositeOperation = "destination-in"; g.drawImage(n, 0, 0, 400, 600); return (masks["sit" + u] = c); };
 
   function stage(el, { bg, sky }) {
     const cv = document.createElement("canvas"), q = cv.getContext("2d"), w = el.clientWidth, h = el.clientHeight, U = Math.min(h / 200, w / 330), d = Math.min(2, root.devicePixelRatio || 1), W = w / U, H = h / U, TOP = 200 - H, MID = 200 - H / 2;
@@ -44,12 +46,14 @@
     // 판정: 숫자 하나와 그 위의 한마디. u 는 나타난 뒤의 ms
     X.verdict = (word, text, x, y, u, top, size = 46) => { if (u < 0) return; X.say(word, x, y - size * .74, size * .46, top ? "hot" : "ice", pop((u - 90) / 260)); X.say(text, x, y, size, top ? "gold" : "#fff", u < 200 ? 1.7 - .7 * out(u / 200) : 1 + (top ? Math.sin(u / 90) * .018 : 0), clamp(u / 70)); };
     // 말. x · y 발끝, h 키, o = { back 뒷모습, flip, r 기울기, sx sy 눌림, tint 한 색으로, a 투명, air 그림자 없이, glow 둘레 빛 }
+    X.tint = (i, col) => { const k = i.src + col; if (masks[k]) return masks[k]; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = i.naturalWidth; c.height = i.naturalHeight; g.drawImage(i, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (masks[k] = c); }; // 비율 그대로 한 색으로
     X.man = (who, x, y, mh, o = {}) => {
       const i = pic(figure(who, o.back)), z = mh * 1.38; if (!o.air) X.shade(x, y - 1, mh * .29, o.a ?? 1); if (!i) return;
       q.save(); q.globalAlpha *= o.a ?? 1; q.translate(x + (o.dx || 0), y + (o.dy || 0)); q.rotate(o.r || 0); q.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
       if (o.glow) { const m = mask(i, o.glow); q.save(); q.globalAlpha *= .5; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; q.drawImage(m, -z / 2 + Math.cos(a) * 3, -z * .844 + Math.sin(a) * 3, z, z); } q.restore(); }
       q.drawImage(o.tint ? mask(i, o.tint) : i, -z / 2, -z * .844, z, z); q.restore();
     };
+    X.sit = (who, x, y, h, sx = 1, sy = 1) => { const i = sat(who); if (!i) return false; X.shade(x, y - 6, h * .3); q.save(); q.translate(x, y); q.scale(sx, sy); q.drawImage(i, -h / 3, -h * .9, h / 1.5, h); q.restore(); return true; };
     // 소매 낀 팔: 어깨 → 손. 옷은 자리 색
     X.arm = (who, x1, y1, x2, y2, t = 9) => { q.lineCap = "round"; [[INK, t + 3.4], [A.SEATS[who.seat].color, t]].forEach(([c, l]) => { q.strokeStyle = c; q.lineWidth = l; q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.stroke(); }); };
     X.fist = (x, y, r) => X.shape((p) => p.arc(x, y, r, 0, TAU), X.ball(x, y, r, [0, "#ffe9d6"], [.7, "#f7c9a6"], [1, "#d99a75"]), 1.7);
