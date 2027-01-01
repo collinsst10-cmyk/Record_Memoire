@@ -65,14 +65,14 @@ EV.net = (function () {
 
   /** 자리에 앉은 뒤: 내 상태를 쓰고 상대 자리를 봄. stolen(값) 내 자리를 다른 창이 가져갔는지(오래 끊겼을 때, 초대 방은 규칙이 막음) */
   function wire(F, room, slot, mine, stolen) {
-    const me = room.child(slot), other = room.child(slot === "a" ? "b" : "a"), net = F.db.ref(".info/connected"); let cb = null, hot = "", last = "{}", sent = null, timer = 0, dead = false, seen = null;
+    const me = room.child(slot), own = me.child("u"), other = room.child((slot === "a" ? "b" : "a") + "/s"), net = F.db.ref(".info/connected"); let cb = null, hot = "", last = "{}", sent = null, timer = 0, dead = false, seen = null;
     const write = () => { timer = 0; if (dead || last === sent) return; sent = last; me.set(mine(last)).catch(() => {}); };
     net.on("value", (x) => { if (!x.val() || dead) return; me.onDisconnect().remove(); sent = null; write(); });                  // 끊겼다 이어지면 자리를 다시 적음
     const beat = setInterval(() => { sent = null; write(); }, 8000);                                                           // 가만히 있어도 자리가 살아 있음을 알림
-    other.on("value", (x) => { const v = x.val(); if (!v) { if (seen !== null) { seen = null; cb && cb(null); } return; } if (v.s === seen) return; seen = v.s; tell(); });
+    other.on("value", (x) => { const v = x.val(); if (v == null) { if (seen !== null) { seen = null; cb && cb(null); } return; } if (v === seen) return; seen = v; tell(); });   // 상태 글자만 들음(자리 전체를 들으면 이름 · 시각까지 매번 받음)
     const tell = () => { let s; try { s = JSON.parse(seen); } catch (e) { return; } if (cb && s && Object.keys(s).length) cb({ id: slot === "a" ? "b" : "a", s }); };
-    const stop = () => { dead = true; clearTimeout(timer); clearInterval(beat); net.off(); other.off(); me.off(); };
-    if (stolen) me.on("value", (x) => { const v = x.val(); if (v && stolen(v)) { stop(); me.onDisconnect().cancel(); cb && cb(null); } });
+    const stop = () => { dead = true; clearTimeout(timer); clearInterval(beat); net.off(); other.off(); own.off(); };
+    if (stolen) own.on("value", (x) => { const u = x.val(); if (u && stolen({ u })) { stop(); me.onDisconnect().cancel(); cb && cb(null); } });
     return {
       me: slot,
       send(s) { last = JSON.stringify(s); const k = JSON.stringify([s.i, s.go && s.go.run]); if (k !== hot) { hot = k; clearTimeout(timer); write(); } else if (!timer) timer = setTimeout(write, GAP); },      // 누른 것 · 새 판은 바로

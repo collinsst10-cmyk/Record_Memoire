@@ -217,11 +217,12 @@ JJ.capitalNet = (function () {
         emulator: fbEmu ? { host: "127.0.0.1" } : null, appName: "memoire-capital" + (fbEmu ? "-" + emuAs : ""),
         idToken: async () => { const t = fbToken(); if (!t) throw Object.assign(new Error("다시 로그인해 주세요."), { code: "auth" }); return t; },
       });
-      fb.onView((v) => fbSubs.forEach((fn) => fn(v)));
+      fb.onView((v) => { fbSubs.forEach((fn) => fn(v)); if (watcher && v) watcher.give(v.room); });
+      if (watcher) watcher.pause();   // 경기 화면이 같은 공개 판을 받고 있으니 알림 쪽은 쉼(같은 것을 두 번 받지 않게)
       fb.onStatus((st) => { if (st.broken && !fbEmu && fb) { fallBack(st.broken); return; } fbStatus.forEach((fn) => fn(st)); });
       const st = await fb.start();
       if (st.live === false && !fbEmu) {     // 서버에 Firebase 비밀값이 아직 없음 → 예전 방식(폴링)
-        const f = fb; fb = null; f.close(); mode = "server"; reason = "no-live";
+        fbClose(); mode = "server"; reason = "no-live";
         listeners.forEach((fn) => fn());
       }
     })();
@@ -236,12 +237,12 @@ JJ.capitalNet = (function () {
   function fallBack(e) {
     fbError = String((e && e.message) || "") + (e && e.detail ? " · " + e.detail : "");
     console.warn("[capital] 실시간 연결 실패 → 폴링", fbError);
-    const f = fb; fb = null; fbStart = null; if (f) f.close();
+    fbClose();
     mode = "server"; reason = "fb-fail";
     fbStatus.forEach((fn) => fn(null));
     listeners.forEach((fn) => fn());
   }
-  function fbClose() { if (fb) fb.close(); fb = null; fbStart = null; }
+  function fbClose() { const f = fb; fb = null; fbStart = null; if (f) { f.close(); if (watcher) watcher.resume(); } }
 
   async function call(op, extra) {
     if (mode === "firebase") await fbOpen();
@@ -264,7 +265,7 @@ JJ.capitalNet = (function () {
   /* ---------- 대전 신청 알림용 가벼운 구독 (2026-12-19 v6.0.2 「대전 신청하면 상대방에게 알림」) ----------
    * 사이트 어느 메뉴에 있든 방 상태(초대 · 수락)만 받음 — 손패 · 연출 · 접속 표시는 건드리지 않음.
    * Firebase 공개 경기판만 구독(무료). 안 되면 30초마다 서버에 조용히 물어봄(화면이 보일 때만, 접속 표시에 안 셈). */
-  let watchOn = false;
+  let watchOn = false, watcher = null;
   function watch(cb) {
     if (watchOn || mode === "emu" || fbEmu) return;
     watchOn = true;
@@ -287,11 +288,14 @@ JJ.capitalNet = (function () {
       const token = fbToken();
       if (!token) throw new Error("no token");
       await app.auth().signInWithCredential(F.auth.GoogleAuthProvider.credential(token));
-      app.database().ref("capital/game/pub").on("value", (s) => {
+      const ref = app.database().ref("capital/game/pub"), got = (s) => {
         let pub = null; try { pub = s.val() ? JSON.parse(s.val()) : null; } catch (e) {}
         const r = pub && pub.room;
         give(r ? { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names || {} } : null);
-      }, () => poll());
+      };
+      const on = () => ref.on("value", got, () => poll());
+      watcher = { give, pause: () => ref.off("value", got), resume: on };
+      if (!fb) on();
     })().catch(() => poll());
   }
 
