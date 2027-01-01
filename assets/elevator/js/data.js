@@ -92,6 +92,9 @@ EV.EASY = {
   cues: { 0: { pane: "lurk", soon: true }, 1: { snuff: "none" }, 9: { slit: "gaunt" }, 13: { pane: "slam" }, 15: { pinch: true, lit: true } }, ride: { on: false, 2: "press" }, passby: { 24: "far", 23: "mid", 17: "float", 13: "hair", 5: "glass", 2: "crawl" },          // passby 서지 않고 지나가는 층(js/passby.js). 안 적은 층은 빈 복도. 두 번째 판부터는 서는 층의 번호도 판마다 섞음(game.js 의 stops)
   /* 저주(js/curse.js): 진짜 주민을 이만큼 두고 오면 그들이 찾아와 끝. 난이도마다 다르면 levels 의 curse 가 이김 */
   curse: 5,
+  /* 점수(js/score.js, 기획팀 16. 숫자는 시작값): person 태운 주민 한 명 · save 아슬아슬하게 구하면 한 명마다 더(최대) · block 막은 귀신 · close 가까이서 막으면 더(최대) · far → near 닫기를 누를 때 귀신의 거리(m)가 이만큼이면 0 → 최대
+     home 1층 도착 · life 남은 생명력 하나 · all 한 명도 두고 오지 않음 */
+  score: { person: 100, save: 100, block: 50, close: 100, far: 6, near: 1.8, home: 500, life: 100, all: 500 },
   /* 결과 화면에서 한 명씩 보여 줄 두고 온 사람(기획: plan/두고온사람.md, 문구는 콜린스 확인 전): 이름 · 남은 물건 · 한 줄 · 닫은 직후 유리 너머의 말 · 물건 그림(fx.js 의 ITEM) */
   /* 처음 두고 왔을 때 내려가는 동안 한 번만 나오는 인터폰 글 */
   call: (floor, who) => `${floor}층 ${who}${(who.charCodeAt(who.length - 1) - 44032) % 28 ? "이" : "가"} 아직 내려오지 않았습니다.`,
