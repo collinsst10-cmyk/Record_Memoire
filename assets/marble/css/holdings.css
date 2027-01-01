@@ -14,7 +14,7 @@
 .bk { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; width: fit-content; min-width: min(400px, 100%); max-width: min(780px, 100%); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); padding: 9px 12px 11px; border-radius: 18px; }
 .bk header { display: flex; align-items: center; gap: 9px; flex: none; } .bk header i { flex: none; width: 34px; height: 34px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--c) 45%, #fff); box-shadow: 0 0 0 2px var(--c); }
 .bk h2 { margin: 0; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bk header p { margin: 0; font-size: 13px; white-space: nowrap; } .bk header .bt { flex: none; margin-left: auto; min-width: 64px; min-height: 44px; padding: 0 1em; font-size: 14px; }
-.peek .bk .bt { background: #ffffff14; color: var(--nv-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 70%, transparent); text-shadow: none; }
+.peek :is(.bk, .cpi) .bt { background: #ffffff14; color: var(--nv-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 70%, transparent); text-shadow: none; }
 .bk__g { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 7px; padding: 2px; overflow: hidden auto; overscroll-behavior: contain; }
 .bk section { padding: 4px 6px 6px; border-radius: 11px; }
 .bk h3 { display: flex; align-items: center; gap: 6px; margin: 0 2px 3px; font-size: 12px; line-height: 1.35; font-weight: 600; white-space: nowrap; } .bk h3 b { margin-left: auto; font-weight: 700; }

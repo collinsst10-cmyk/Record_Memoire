@@ -22,7 +22,7 @@
       const gs = Object.values(byGroup), full = gs.filter((a) => !miss(a, t).length).length, one = gs.filter((a) => miss(a, t).length === 1);
       if (full === need - 1 && one.length) out.push({ side: t, kind: "color", text: "컬러", need: one.map((a) => miss(a, t)[0].i), set: gs.filter((a) => !miss(a, t).length).map((a) => a[a.length - 1].i) });
       if (nature.length && miss(nature, t).length === 1) out.push({ side: t, kind: "tour", text: "관광지", need: [miss(nature, t)[0].i], set: have(nature, t) });
-      const mb = CM.maps.now === "world" ? 0 : s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0), goal = CM.victory.RULES.marble.cfg.goal; if (mb === goal - 1) out.push({ side: t, kind: "marble", text: "구슬", need: [], set: Array(mb).fill("marble") });
+      const mb = CM.maps.now === "world" ? 0 : s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0), goal = CM.victory.goal(s); if (mb === goal - 1) out.push({ side: t, kind: "marble", text: "구슬", need: [], set: Array(mb).fill("marble") });
       lines.forEach((a) => { if (a.length && miss(a, t).length === 1) out.push({ side: t, kind: "line", text: "라인", need: [miss(a, t)[0].i], set: have(a, t) }); });
     });
     return out;

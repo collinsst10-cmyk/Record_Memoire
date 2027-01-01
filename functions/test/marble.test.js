@@ -90,7 +90,7 @@ run("a", { op: "create", code: "123456", name: "가", opt: { map: "yongwon" } })
   r.game = s; node.j = JSON.stringify(r); const rev = s.rev, pick = (u, v) => run(u, { op: "act", m: { k: "parity", pick: v }, rev });
   pick("c", 0); pick("a", 1); A.deepEqual(R().game.pend.wait, [1]); A.equal(code(() => run("b", { op: "act", m: { k: "roll" }, rev })), "stale"); A.equal(code(() => pick("a", 0)), "stale"); pick("b", 0); const e = R().game.log.find((x) => x.k === "cast"); A.equal(e.who.length, 3); A.ok(e.n <= R().game.seq);
 }
-{ // 용원 미니게임: 두 사람이 같은 순간에 끝내도(같은 rev) 둘 다 받고, 이긴 사람이 구슬 하나
+{ // 용원 미니게임(놀이를 고르던 때에 시작한 판도 이어짐): 두 사람이 같은 순간에 끝내도(같은 rev) 둘 다 받고, 이긴 사람이 구슬 하나
   run("a", { op: "leave" }); run("b", { op: "leave" }); run("c", { op: "leave" }); run("a", { op: "create", code: "123456", opt: { map: "yongwon" } }); join("b"); start(); const r = R(), g = r.game; g.turn = 0; g.phase = "ask"; g.pend = { k: "play", list: ["kiwa", "duel", "homer", "punch"] }; node.j = JSON.stringify(r);
   A.equal(code(() => act("b", { k: "play", game: "duel" })), "turn"); act("a", { k: "play", game: "duel" }); const rev = R().game.rev, end = (u, v) => run(u, { op: "act", m: { k: "match", v }, rev });
   end("b", 250); A.equal(code(() => end("b", 100)), "stale"); end("a", 300); A.deepEqual(R().game.players.map((p) => p.marbles || 0), [0, 1]); A.equal(R().game.log.find((x) => x.k === "match").won, 1);

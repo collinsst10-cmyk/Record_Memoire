@@ -9,11 +9,12 @@
   const E = typeof module === "object" && module.exports ? require("./economy.js") : root.CM.economy;
   const BUY = ["city", "nature", "premium"];
   const holds = (h, t, a) => a.length > 0 && a.every((x) => h.owner(x.i) === t);
+  const goal = (s) => { const p = E.play || {}, m = (s && s.opt && s.opt.mode) || E.mode; return (p.goals && p.goals[m]) || p.goal || 7; }; // 이 판에서 모을 구슬(예전 숫자 묶음에는 goals 가 없음)
   const RULES = {
     bankrupt: { name: "마지막 생존", check: (s, h) => (h.sides.length === 1 ? h.sides[0] : null) },
     color: { name: "컬러 독점", cfg: { groups: E.win.colorGroups }, check: (s, h, c) => h.sides.find((t) => h.groups(t) >= c.groups) ?? null },
     tour: { name: "관광지 독점", check: (s, h) => h.sides.find((t) => holds(h, t, h.tiles.filter((x) => x.type === "nature"))) ?? null },
-    marble: { name: "구슬 완성", cfg: { goal: E.play.goal }, check: (s, h, c) => (h.marbles && h.sides.find((t) => h.marbles(t) >= c.goal)) ?? null }, // 용원 미니게임(「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01). 팀전은 둘의 구슬을 합침
+    marble: { name: "구슬 완성", check: (s, h) => (h.marbles && h.sides.find((t) => h.marbles(t) >= goal(s))) ?? null }, // 용원 미니게임. 개수는 게임 시간마다 다름(economy.js 의 play.goals). 팀전은 둘의 구슬을 합침
     line: { name: "라인 독점", check: (s, h) => h.sides.find((t) => [0, 1, 2, 3].some((side) => holds(h, t, h.tiles.filter((x) => x.side === side && BUY.includes(x.type))))) ?? null },
     asset: { name: "자산 승리", // 시간이 끝난 라운드 뒤: 총자산 → 현금 → 랜드마크 수 → 소유 지역 수 → 공동 승리
       check(s, h) {
@@ -22,7 +23,7 @@
         return a;
       } },
   };
-  const X = { RULES };
+  const X = { RULES, goal };
   if (typeof module === "object" && module.exports) module.exports = X;
   (root.CM = root.CM || {}).victory = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
