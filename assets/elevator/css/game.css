@@ -247,7 +247,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
 /* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
 /* 승강기 안 이벤트(js/inside.js): 뒤돌아볼 때 문 쪽 화면이 --turn 만큼 옆으로 밀려남 */
-#inside { position: fixed; left: 0; top: 0; z-index: 2; touch-action: none; image-rendering: pixelated; will-change: transform; } #inside[hidden] { display: none; }
+#inside { position: fixed; left: 0; top: 0; z-index: 2; touch-action: none; image-rendering: pixelated; will-change: transform; } #inside[hidden] { display: none; } body.is-odd { touch-action: none; }
 .is-look :is(#cv, #curse, #cctv, #sign, #ctl, #top #count) { translate: var(--turn) 0; }
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
 
@@ -289,7 +289,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 body[data-mode="home"][data-pick] #pick { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(5vh, 36px); padding: calc(var(--st) + 16px) 18vw calc(var(--sb) + 16px) 0; background: rgb(3 5 5 / .62); }
 @media (max-width: 340px) { #type i { display: none; } }
 #pick i { font: 400 13px "EVdot", sans-serif; color: #9aa29a; } #level { display: grid; justify-items: center; gap: 6px; } #level i { margin-bottom: 6px; }
-#level button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 190px; min-height: 76px; padding: 6px 16px; background: none; border: 0; color: #e4e2d0; font-family: "EVdot", sans-serif; font-size: 27px; line-height: 1; letter-spacing: .08em; white-space: nowrap; } #level small { font-size: 13px; letter-spacing: 0; color: #9aa29a; } #level [data-level="night"] { color: #d4513f; } #level [data-level="hell"] { color: #f0402b; } #level button:active { background: rgb(228 226 208 / .08); }
+#level button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 190px; min-height: 76px; padding: 6px 16px; background: none; border: 0; color: #e4e2d0; font-family: "EVdot", sans-serif; font-size: 27px; line-height: 1; letter-spacing: .08em; white-space: nowrap; } #level small { font-size: 13px; letter-spacing: 0; color: #9aa29a; } #level [data-level="night"] { color: #d4513f; } #level [data-level="hell"] { color: #f0402b; } #level [data-level="abyss"] { color: #a3271c; } #level [aria-disabled="true"] { opacity: .45; } #level button:active { background: rgb(228 226 208 / .08); }
 #unpick { min-width: 88px; min-height: 48px; background: none; border: 0; color: #9aa29a; font: 400 16px "EVdot", sans-serif; }
 @media (max-height: 520px) { body[data-mode="home"][data-pick] #pick { gap: 8px; padding-right: 0; } #level { grid-auto-flow: column; align-items: center; } }
 .is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */
