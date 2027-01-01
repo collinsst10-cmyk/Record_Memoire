@@ -63,9 +63,10 @@
   }
   function info(s, k) {
     const p = s.players[k], c = CH.of(p.char), lv = G.levelOf(s, k);
-    return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p><p>${CH.club() ? c.text : WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}${best(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
+    return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p><p>${CH.club() ? c.text : (CM.maps.now === "space" && SPACE[c.kind]) || WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}${best(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
   }
   const pct = (v) => Math.round(v * 100) + "%";
+  const SPACE = { salary: "태양을 지날 때 받는 월급에 더해져요.", more: "차례가 끝날 때 이 확률로 주사위를 한 번 더 굴려요. 한 차례에 한 번까지예요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요.", deal: "남의 땅을 인수할 때 깎아 줘요. 통행료와 건설비는 그대로예요.", luck: "같은 칸에서 상대를 따라잡을 확률에 더해져요.", omen: "안개를 걷을 때 힘이 센 사실이 나올 확률이에요." }; // 우주맵에 없는 것(리조트 · 마카오 · 찬스카드)을 뺀 말
   const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", more: "차례가 끝날 때 이 확률로 주사위를 한 번 더 굴려요. 한 차례에 한 번까지이고, 리조트에 들어갔거나 비행기를 기다릴 때는 없어요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요.",
     deal: "남의 도시를 인수할 때 깎아 줘요. 통행료와 건설비는 그대로예요.", fee: "내가 내는 통행료만 줄어요. 내 땅이 받는 통행료는 그대로예요.", luck: "마카오에서 맞힐 확률과 상대 말을 따라잡을 확률에 더해져요.", omen: "찬스 칸에서 이 확률로 카드 두 장을 보고 하나를 골라요." };
 

@@ -80,3 +80,8 @@
 | 879808 | Service Bell Ding | Qvantor | free, myturn |
 
 `dice-1` · `dice-2` · `build` · `landmark` · `drop` · `pop`(랜드마크 장면의 바람 · 불꽃)은 처음 소리 그대로 둠(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28). 굽는 법은 `sound.py` 의 `AS_IS`, 다시 고르게 굽지 말 것. 나머지 효과음은 모두 휴대폰 스피커에서 같은 크기로 들리게 구움(`sound.py` 의 `even`). 크고 작음은 `js/sound.js` 의 `SFX` 표에서만 정함.
+
+### 우주맵 소리(2027-01-02)
+음악 `bgm/sp-tour.mp3`(ORBIT) · `sp-compete.mp3`(VOYAGE) · `sp-final.mp3`(COUNTDOWN)과 효과음 `sfx/space/`(salary 월급 · plane 날아가기 · whoosh 화면 바뀜 · found 발견 · buy 땅 사기 · turn · myturn 차례)은 `scripts/marble/spacesound.py` 가 사인파와 잡음으로 처음부터 만들어 낸 소리. 가져온 녹음도, 남의 곡도, AI 가 만든 소리도 없어 사용권을 따질 것이 없음. 가락도 이 코드에 적힌 것이 전부.
+주사위와 건물 짓는 소리는 우주맵에서도 그대로(사용자 2026-12-28).
+미술팀 제안은 홀스트 「행성」(곡의 저작권은 끝남). 쓸 수 있는 **녹음**이 확인되면 같은 이름의 파일을 바꾸고 `js/sound.js` 의 `BGM` 에서 되돌아가는 자리(a · b)만 고치면 됨.

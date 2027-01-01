@@ -32,6 +32,8 @@
   };
   // 우주맵: 마카오와 찬스카드가 없으므로 두 사람의 글만 바꿈(숫자와 규칙은 그대로. 점술가는 space.js 의 reveal)
   const SPACE = { ...CHARS,
+    architect: { ...CHARS.architect, field: "우주 기지", top: { ...CHARS.architect.top, text: CHARS.architect.top.text.replace("도시 하나", "땅 하나") } },
+    negotiator: { ...CHARS.negotiator, field: "땅 인수", top: { ...CHARS.negotiator.top, text: CHARS.negotiator.top.text.replace("내 도시를", "내 땅을") }, text: CHARS.negotiator.text.replace("남의 도시를", "남의 땅을") },
     gambler: { ...CHARS.gambler, ability: "따라잡기 확률", top: { kind: "invite", name: "따라잡기 명수", text: "따라잡을 확률이 가장 높아져요" }, text: "같은 칸에서 만나면 더 잘 이겨 돈을 가져와요." },
     fortuneteller: { ...CHARS.fortuneteller, field: "발견", ability: "힘 있는 땅을 발견할 확률", top: { kind: "vision", name: "예언", text: "첫 차례엔 꼭, 그 뒤 20%로 영화 칸 초대" }, text: "안개를 걷으면 이용료나 힘이 센 사실이 더 잘 나와요." },
   };

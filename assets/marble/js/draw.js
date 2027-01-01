@@ -14,6 +14,7 @@
   // ps = [{ name, char, com }]
   function open(ps, team) {
     shut(); who = ps; sides = team; el = D.createElement("div"); el.className = "draw"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "선공 정하기"); for (let n = 1; n <= N; n++) new Image().src = FRONT(n);
+    document.documentElement.classList.toggle("is-space", CM.maps.now === "space"); // 우주맵은 카드를 고를 때부터 밤하늘(나머지는 첫 차례에 assets.js 가)
     el.innerHTML = `<header><i></i><div><h2 aria-live="polite"></h2><p>${RULE}</p></div></header><div class="draw__c">${Array.from({ length: N }, (_, c) => `<button data-pick="${c}" style="--i:${c}" aria-label="${c + 1}번째 카드"><span class="draw__f"><span class="draw__b"><img src="${A.skin("board/order-back.webp")}" alt=""></span><span class="draw__n"></span></span><span class="draw__o"></span></button>`).join("")}</div>`;
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b && !b.disabled && tap) tap(+b.dataset.pick); });
     D.body.append(el); snd("card", .5);
