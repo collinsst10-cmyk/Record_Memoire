@@ -100,7 +100,7 @@
       const own = h.tilesOf(s, k).filter(h.isCity), or = (o, a) => (a.length ? o : null);
       if (id === "scooter" || id === "twice") return {}; if (id === "dash") return s.players[k].dash ? null : {}; if (id === "toxin") { const who = foes(s, k).filter((i) => !s.players[i].toxin); return or({ who }, who); }
       if (id === "balloon") { const tiles = foes(s, k).flatMap((i) => h.tilesOf(s, i)).filter((i) => h.isCity(i) && s.own[i].lv < 4 && !locked(s, i) && half(s, i, k) <= s.players[k].cash); return or({ tiles }, tiles); }
-      if (id === "top") return s.spin ? null : {}; if (id === "yoyo") return {};
+      if (id === "cure") return ill(s, k).length ? {} : null; if (id === "top") return s.spin ? null : {}; if (id === "yoyo") return {};
       if (id === "ttakji") { const who = foes(s, k).filter((i) => items(s, i).length || (s.players[i].pos > 0 && !s.players[i].fly)); return or({ who }, who); } if (id === "hand") { const who = foes(s, k).filter((i) => pull(s, k, i)); return or({ who }, who); }
       if (id === "block") { const tiles = own.filter((i) => s.own[i].lv < 4 && !banned(s, i) && h.unlocked(s, k, E.up(s.own[i].lv))); return or({ tiles }, tiles); } // 랜드마크까지 됨(사용자 2027-01-01). 바퀴 수로 풀리는 것은 그대로
       if (id === "home") return s.players[k].pos ? {} : null;
@@ -117,7 +117,7 @@
       if (id === "scooter") { s.again = false; s.dbl = 0; return ask(s, { k: "fly", fee: 0, bolt: 1 }); } // 원하는 칸 어디든(버스처럼 판에서 고름)
       if (id === "twice") return ask(s, { k: "twice", see: [h.dice(s), h.dice(s)] }); if (id === "dash") s.players[k].dash = 1; if (id === "toxin") { s.players[m.to].toxin = 1; log(s, "toxin", { p: k, to: m.to }); }
       if (id === "yoyo") { s.again = false; s.dbl = 0; return h.walk(s, 1 + Math.floor(s.rnd() * (h.TILES.length - 1)), "jump"); } /* 아무 칸으로나(사용자 2027-01-01). 앞으로 가는 셈이라 출발점을 지나면 월급 */
-      if (id === "top") s.spin = 1; if (id[0] === "v") return villain(s, k, id, m); if (id === "home") { s.again = false; s.dbl = 0; return h.walk(s, h.TILES.length - s.players[k].pos, "jump"); }
+      if (id === "cure") purge(s, k); if (id === "top") s.spin = 1; if (id[0] === "v") return villain(s, k, id, m); if (id === "home") { s.again = false; s.dbl = 0; return h.walk(s, h.TILES.length - s.players[k].pos, "jump"); }
       if (id === "ttakji" && items(s, m.to).length) { const a = items(s, m.to), got = a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))]; drop(s, m.to, got); s.players[k].items = items(s, k).concat(got); log(s, "snatch", { p: k, to: m.to, id: got }); }
       if (id === "hand") { const { t, amt } = pull(s, k, m.to), from = s.players[m.to].pos; s.players[m.to].pos = t; give(s, m.to, -amt); give(s, k, amt); log(s, "grab", { p: k, to: m.to, from, t, amt }); }
       if (id === "block") { s.own[m.t].lv = E.up(s.own[m.t].lv); log(s, "rise", { p: k, t: m.t, lv: s.own[m.t].lv, toy: 1 }); }
@@ -133,6 +133,9 @@
     const weak = (s, i, id) => h.isCity(i) && s.own[i] && !locked(s, i) && (id === "vbreak" ? true : id === "vwipe" ? s.own[i].lv > 0 && s.own[i].lv < 4 : s.own[i].lv < 4 && !banned(s, i)); // 빌런이 건드릴 수 있는 가게(아카자만 랜드마크까지)
     const sideAt = (i) => Math.floor(i / (h.TILES.length / 4)), line = (s, to, id, side) => h.tilesOf(s, to).filter((i) => sideAt(i) === side && weak(s, i, id)), rowed = (s, i, side) => { const n = h.TILES.length / 4, p = s.players[i].pos, d = p - side * n; return !s.players[i].ice && ((d >= 0 && d <= n) || (side === 3 && p === 0)); } /* 그 줄에 선 사람(모서리는 양쪽 줄 모두) */, robbed = (s, i) => !s.players[i].nopay || items(s, i).length > 0; // 한 줄 = 모서리와 모서리 사이 여덟 칸(0 = 출발점 다음)
     const banned = (s, i) => (s.bans || []).some((x) => x.t === i && s.own[i] && s.own[i].o === x.o), ONTILE = { vbreak: 1, vban: 1 }, ONSIDE = { vcool: 1, vwipe: 1 };
+    // 타마요(사용자 2027-01-01 「타마요 넣어줘」): 캡슐로 걸린 나쁜 효과를 모두 없앰. 이미 잃은 돈 · 캡슐 · 건물은 돌아오지 않고, 어시장의 갈매기 · 통발은 캡슐이 아니라 그대로
+    const SICK = ["nap", "leech", "toxin", "web", "nopay"], ill = (s, k) => SICK.filter((x) => s.players[k][x]).concat((s.bans || []).some((x) => x.o === k) ? "bans" : []);
+    function purge(s, k) { const off = ill(s, k), p = s.players[k], ice = p.ice; SICK.concat("ice").forEach((x) => delete p[x]); if (s.bans) { s.bans = s.bans.filter((x) => x.o !== k); if (!s.bans.length) delete s.bans; } log(s, "purge", { p: k, off, ...(ice && { ice: 1 }) }); }
     // k 가 to 를 때림. t 가게 · side 줄 · hits 한텐구의 분신 수
     function strike(s, k, to, id, { t, side, hits }) {
       const q = s.players[to], until = s.round + E.items.rounds, out = (d) => log(s, id, { p: k, to, ...d });
@@ -151,9 +154,9 @@
       const who = id === "vcool" ? all.filter((i) => rowed(s, i, m.side)) : id === "vwipe" ? all.filter((i) => line(s, i, id, m.side).length) : id === "vrain" ? all.filter((i) => hits[i]) : id === "vhalf" ? all.filter((i) => robbed(s, i)) : [ONTILE[id] ? s.own[m.t].o : m.to];
       for (const to of who) if (!guard(s, to, k, id, u)) strike(s, k, to, id, { t: m.t, side: m.side, hits: hits[to] });
     }
-    // 차례가 시작될 때: 규타로를 쓴 사람에게 현금의 몫을 주고, 잠들었으면 true(차례를 넘김)
+    // 차례가 시작될 때: 잠들었거나 얼었어도 타마요가 있으면 저절로 써서 깨어남(규타로가 물기 전에). 그 밖에는 규타로를 쓴 사람에게 현금의 몫을 주고, 잠들었으면 true(차례를 넘김)
     function wake(s) {
-      const k = s.turn, p = s.players[k]; if (p.leech) { const L = E.items.leech, to = p.leech.by, amt = Math.min(p.cash, Math.max(L.min, won(p.cash * L.rate))), left = --p.leech.left; give(s, k, -amt); give(s, to, amt); log(s, "bitten", { p: k, to, amt, left }); if (!left) delete p.leech; }
+      const k = s.turn, p = s.players[k]; if (p.nap && holds(s, k, "cure")) { drop(s, k, "cure"); log(s, "useitem", { p: k, id: "cure", auto: 1 }); purge(s, k); } if (p.leech) { const L = E.items.leech, to = p.leech.by, amt = Math.min(p.cash, Math.max(L.min, won(p.cash * L.rate))), left = --p.leech.left; give(s, k, -amt); give(s, to, amt); log(s, "bitten", { p: k, to, amt, left }); if (!left) delete p.leech; }
       if (!p.nap) return false; const ice = p.ice; delete p.nap; delete p.ice; log(s, "nap", { p: k, ...(ice && { ice: 1 }) }); return true;
     }
     // 탄지로가 낼 값: 그 사람이 낼 인수 비용의 절반
@@ -172,7 +175,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash };
+    return { LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;
