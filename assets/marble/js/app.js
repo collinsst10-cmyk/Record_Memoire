@@ -76,9 +76,8 @@
     async round(e) { D.round = e.r; drawPlates(); Object.keys(D.x2).forEach((i) => { if (D.x2[i] && D.x2[i] <= e.r) delete D.x2[i]; }); D.oly = D.oly.filter((x) => !x.until || x.until > e.r); D.cuts = D.cuts.filter((c) => !c.until || c.until > e.r); scene.redraw(D); },
     async tide(e) { if (!layer.hidden && !setting()) shut(); await tideCut(e.high); },
     // 용원의 모서리(js/town.js): 도서관 책 · 헬스 404
-    async book(e) { const p = D.players[e.p]; if (e.id !== "comic") p.books = (p.books || []).concat(e.id); drawPlates(); note(e.p, `${TW.name(e.id)} · ${TW.BOOKS[e.id][1]}`); snd("flip", .6); await TW.book({ id: e.id, who: p.name, color: color(e.p), ms: (short() ? 900 : 2100) / rate() }); },
-    async nobook(e) { note(e.p, "읽을 책이 없음"); stamp(e.p, "책을 다 읽었다!", "star", "blue"); await sleep(600); },
-    async read(e) { const p = D.players[e.p]; p.books = (p.books || []).filter((x) => x !== e.id); drawPlates(); note(e.p, `${TW.name(e.id)} 사용`); snd("good", .45); if (e.id === "hero") return shout("통행료 면제!", { sub: `${esc(p.name)}의 위인전`, ms: 1100 }); stamp(e.p, `${TW.name(e.id)} 사용!`, "star", "green"); await sleep(500); },
+    async book(e) { const p = D.players[e.p]; p.books = (p.books || []).concat(e.id); drawPlates(); note(e.p, `${TW.name(e.id)} · ${TW.up(e.id)}`); snd("flip", .6); setTimeout(() => snd("good", .5), 320 / rate()); await TW.book({ id: e.id, sum: e.sum, who: p.name, color: color(e.p), ms: (short() ? 1000 : 2300) / rate() }); },
+    async nobook(e) { note(e.p, "능력치가 모두 가장 높음"); stamp(e.p, "책을 다 읽었다!", "star", "blue"); await sleep(600); },
     async gym(e) { note(e.p, `헬스 404 · ${e.taps}번 · 성공량 ${M(e.per)}`); snd(e.step > 2 ? "good" : "tick", .5); if (performance.now() - TW.shown > 6000) await shout(`${e.taps}번!`, { sub: `운동 성공량 ${M(e.per)}`, ms: 1100 }); },
     // 용원의 새 칸(js/stall.js): 어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장. 통발의 자리는 놓은 사람에게만 보임
     async trap(e) { snd("press", .5); note(e.p, "통발을 몰래 놓음"); await shout("통발 놓기!", { sub: `${esc(name(e.p))} · 어디에 놓았을까요?`, ms: 1300 }); },
@@ -306,7 +305,7 @@
     },
   };
   const AIR = () => (CM.maps.info(D.map).busFare ? "버스 요금" : "항공권");
-  function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.CHARS[D.players[e.p].char]; if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${c.name} 할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.off)} 할인받아 ${M(e.amt)}`); }
+  function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.CHARS[D.players[e.p].char]; if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${(D.players[e.p].books || []).length ? "" : c.name + " "}할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.off)} 할인받아 ${M(e.amt)}`); }
   async function trend(from, to, first) { // 인기 여행지가 바뀜: 옛 불꽃이 꺼지고 가운데에서 새 도시로 날아감
     scene.hotHold(from); note(null, `HOT CITY: ${to.map(pname).join(", ")}`); snd("mono", .4, 1.15); scene.redraw(D); const say = [first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요", `${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배`];
     if (short()) await shout("HOT CITY", { sub: to.map((i) => esc(pname(i))).join(" · "), ms: 900 }); else await CM.cut({ kind: "hot", small: say[0], title: ["HOT", "CITY"], pills: [say[1]], badge: A.hot.emblem, cards: to.map((i) => ({ src: A.mini(G.idOf(i)).src, name: pname(i) })), ms: cutMs("hot"), beats: to.map((_, i) => [CM.cut.HIT.hot[i], () => snd("card", .5, 1 + i * .1)]) });
@@ -553,7 +552,7 @@
   const gapText = (d) => (d > 0 ? `차액 <b>${M(d)}</b> 내기` : d < 0 ? `차액 <b>${M(-d)}</b> 받기` : "차액 없이 바꾸기");
   // 칸 고르는 창: 처음에는 물음 한 줄, 칸을 가리키면 그 칸의 이름 · 주인 · 금액. 마우스는 가리키면 바로 보이고 누르면 결정, 손가락은 한 번 눌러 고르고 한 번 더(또는 단추) 눌러 결정
   const asking = (small, big, sub = "") => `<small class="pk__k">${CM.maps.say(small)}</small><b class="pk__q">${CM.maps.say(big)}</b>${sub ? `<small class="pk__k">${sub}</small>` : ""}`;
-  const ABOUT = { start: "월급을 받는 곳", chance: "찬스카드 한 장", casino: "판돈을 고르고 도전", tax: "세금을 내는 곳", resort: "발이 묶이는 곳", library: "책 한 권의 능력", gym: "빨리 눌러 역기 들기", bus: "다음 차례에 어디든", market: "통발 놓기 · 갈매기 보내기", play: "이기면 구슬 하나", claw: "집게를 멈춰 상금 받기", capsule: "손잡이를 돌려 캡슐 뽑기", flea: "상대와 가게 맞바꾸기", olympics: "내 도시에 올림픽 열기", airport: "다음 여행을 떠나는 곳" };
+  const ABOUT = { start: "월급을 받는 곳", chance: "찬스카드 한 장", casino: "판돈을 고르고 도전", tax: "세금을 내는 곳", resort: "발이 묶이는 곳", library: "책을 읽으면 능력치가 올라요", gym: "빨리 눌러 역기 들기", bus: "다음 차례에 어디든", market: "통발 놓기 · 갈매기 보내기", play: "이기면 구슬 하나", claw: "집게를 멈춰 상금 받기", capsule: "손잡이를 돌려 캡슐 뽑기", flea: "상대와 가게 맞바꾸기", olympics: "내 도시에 올림픽 열기", airport: "다음 여행을 떠나는 곳" };
   function spot(i, line) {
     const id = G.idOf(i), p = P.get(id), o = S.own[i], w = o && S.players[o.o], ours = w && w.team === S.players[S.turn].team, buy = P.buyable(id), sale = !o && buy, n = buy ? (o ? G.due(S, i) : G.price(i)) : 0, tag = p.type === "city" && [o && G.monopoly(S, i) && "독점", G.isHot(S, i) && "인기 여행지"].filter(Boolean).join(" · ");
     return `<div class="pk" style="--g:${p.group ? P.GROUPS[p.group].color : "#d9b15a"}"><img src="${A.mini(id).src}" alt=""><div><b>${esc(p.name)}</b>${buy ? `<span${w ? ` style="--c:${color(o.o)}"` : ""} class="pk__o${w ? " is-own" : ""}">${w ? `${o.o === (mine() ? S.turn : net.mine) ? "내 땅" : esc(w.name)}${p.type === "city" ? " · " + E.step("levels")[o.lv] : ""}` : "주인 없음"}</span>` : ""}${line ? `<span class="pk__v">${line}</span>` : buy ? `<span class="pk__v${w && !ours ? " is-pay" : ""}">${sale ? "땅값" : "통행료"} <b>${M(n)}</b>${tag ? `<i>${tag}</i>` : ""}</span>` : `<span class="pk__v">${ABOUT[p.type] || ""}</span>`}</div></div>`;
