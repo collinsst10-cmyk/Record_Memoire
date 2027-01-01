@@ -260,6 +260,12 @@ ok("1등 현상금 · 1등 따라잡기: 쫓기는 1등만 남의 땅에서 1.5�
   } finally { E.catch = usual; }
   { const T = require("../assets/marble/js/guide.js").text, last = () => T(E, String).pop()[1].join(" "), keep = E.chase; A.ok(last().includes("따라잡힐 확률이 70%")); E.chase = Object.assign({}, keep, { catch: E.catch.chance }); try { A.ok(!last().includes("따라잡힐 확률")); } finally { E.chase = keep; } } // 평소와 같으면 특별한 것처럼 적지 않음
 });
+ok("돈이 모자라 팔 때 땅값은 제값 · 건물은 반값, sell 이 없는 예전 경기는 모두 반값 · 비싼 도시 통행료", () => {
+  const i = B.at["new-york"], u = B.at.uyuni, s = game(3); s.hot.t = []; put(s, 0, "new-york", 4); put(s, 0, "uyuni", 0); const p = E.price["new-york"];
+  A.equal(G.sellValue(s, i), p + p * E.build[4] / 2); A.equal(G.sellValue(s, u), E.price.uyuni); A.ok(G.sellValue(s, i) < G.invested(i, 4)); s.own[i].paid = 300; A.equal(G.sellValue(s, i), 300); // 싸게 얻은 땅은 낸 돈까지만
+  delete s.own[i].paid; const keep = E.sell; E.sell = undefined; try { A.equal(G.sellValue(s, i), G.invested(i, 4) / 2); } finally { E.sell = keep; }
+  const T = (id) => G.toll(s, B.at[id], 4, 0); A.deepEqual([T("shanghai"), T("tokyo"), T("rome"), T("new-york")], [1050, 1460, 1940, 2670]);
+});
 ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
   const i = B.at.paris, base = E.tollBase.flat + E.price.paris * E.tollBase.slope, ten = (n) => Math.round(n / E.tollBase.unit) * E.tollBase.unit, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };
   A.equal(put4(game()), ten(base * E.pair.toll[4])); A.equal(put4(game(3)), ten(base * E.toll[4]));

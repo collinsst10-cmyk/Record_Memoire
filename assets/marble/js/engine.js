@@ -30,15 +30,15 @@
   /* ---------- 계산(저장하지 않음) ---------- */
   const whole = (v) => Math[E.rounding](+v.toFixed(6)), won = (v) => { const c = MP.coin(); return whole(v / c) * c; }; // 소수점 처리는 여기 한 곳. 용원은 100원(= 2만) 단위까지만(사용자 2027-01-01 「돈은 100원 단위까지만 표현하자」): 화면이 아니라 계산에서 맞춰 어느 기기나 같음. 금액을 새로 계산하면 꼭 won 을 거칠 것
   const price = (i) => E.step("price")[keyOf(i)] || 0;
-  const tollBase = (i) => (E.tollBase ? E.tollBase.flat + price(i) * E.tollBase.slope : price(i)); // 도시 통행료의 기준: 싼 도시와 비싼 도시의 차이를 좁힘. 없으면 땅값 그대로(예전 규칙)
-  const tidy = (n) => { const u = E.step("unit") || (E.tollBase && E.tollBase.unit) || 1; return won(whole(n / u) * u); };
+  const tollBase = (i) => { const b = E.step("tollBase"); return b ? b.flat + price(i) * b.slope : price(i); }; // 도시 통행료의 기준: 싼 도시와 비싼 도시의 차이를 좁힘. 없으면 땅값 그대로(예전 규칙)
+  const tidy = (n) => { const u = E.step("unit") || (E.step("tollBase") || {}).unit || 1; return won(whole(n / u) * u); };
   const buildCost = (i, lv) => { const u = E.step("unit") || 1; return won(whole(price(i) * E.step("build")[lv] / u) * u); };                 // 그 단계까지의 누적 건설비
   const invested = (i, lv) => price(i) + buildCost(i, lv);                  // 토지 + 건물에 들인 돈
   // 부동산의 값 셋: 기본 가치 invested(땅값 + 단계) · 취득원가 own[칸].paid(지금 주인이 사고 짓고 인수하며 낸 돈, 통행료는 넣지 않음) · 매각 기준가(둘 중 낮은 값). 어디에 무엇을 쓰는지는 E.basis
   //   저장하는 것은 paid 하나뿐, 나머지는 늘 계산
   const VALUE = { base: (b) => b, paid: (b, p) => p, min: (b, p) => Math.min(b, p) };
   const valueOf = (s, i, use) => { const o = s.own[i], b = invested(i, o.lv); return VALUE[E.basis[use]](b, o.paid == null ? b : o.paid); };
-  const sellValue = (s, i) => { const v = valueOf(s, i, "sell"), R = E.step("sell"), land = R ? Math.min(price(i), v) : 0; return won(R ? land * R.land + (v - land) * R.build : v * E.sellRate); }; // 용원: 가게 값은 제값, 건물은 반값
+  const sellValue = (s, i) => { const v = valueOf(s, i, "sell"), R = E.step("sell"), land = R ? Math.min(price(i), v) : 0; return won(R ? land * R.land + (v - land) * R.build : v * E.sellRate); }; // 땅값은 제값, 건물은 반값
   const teamOf = (s, seat) => s.players[seat].team;
   const tilesOf = (s, seat) => Object.keys(s.own).map(Number).filter((i) => s.own[i].o === seat);
   const groupTiles = (g) => TILES.filter((t) => t.group === g);
