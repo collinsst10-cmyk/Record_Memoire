@@ -1,5 +1,5 @@
 /**
- * CREW MARBLE — 용원 문방구 뽑기 기계. 손잡이를 손가락으로 한 바퀴 돌리면 캡슐 하나가 떨어져 굴러 나옴(사용자 2027-01-01 「진짜 뽑기처럼 돌려서 나오게하자」)
+ * CREW MARBLE — 용원 캡슐뽑기 기계. 손잡이를 손가락으로 한 바퀴 돌리면 캡슐 하나가 떨어져 굴러 나옴(사용자 2027-01-01 「진짜 뽑기처럼 돌려서 나오게하자」)
  *   html() 창 · run(box, o) 돌리기. o = { snd, done } — 캡슐이 나오면 done() 한 번. 무엇이 들었는지는 규칙(yongwon.js)이 정하고, 여는 모습은 stall.js 의 got
  *   돌리는 법: 기계 어디를 잡고 돌려도 되고, 톡 누르면 반의반 바퀴. 거꾸로는 안 돌아감. 높이 200 을 기준으로 그림(U)
  */
@@ -7,7 +7,7 @@
   const CM = root.CM, TAU = Math.PI * 2, NEED = TAU - .04, CLICK = Math.PI / 6, K = [-.4, 140.8, 19.5], DOOR = [-.3, 179], BOX = [-40.2, 40.7, 13, 109], R = 12.6; // K 손잡이 · DOOR 나오는 곳 · BOX 유리통(왼 · 오른 · 위 · 아래)
   const pic = (src) => { const i = new Image(); i.onload = () => { i.ok = true; }; i.src = src; return i; }, BODY = pic("town/gacha.webp?v=1"), DIAL = pic("town/gacha-dial.webp?v=1"); // 사용자가 고른 그림(scripts/marble/orbart.py)
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out = (u) => 1 - (1 - clamp(u)) ** 3;
-  const html = () => `<article class="cs gm"><span class="clk"></span><header><small>문방구 뽑기</small><h2>손잡이를 돌려요!</h2></header><div class="gm__s" role="button" tabindex="0" aria-label="손잡이 돌리기"></div></article>`;
+  const html = () => `<article class="cs gm"><span class="clk"></span><header><small>캡슐뽑기</small><h2>손잡이를 돌려요!</h2></header><div class="gm__s" role="button" tabindex="0" aria-label="손잡이 돌리기"></div></article>`;
 
   function run(box, o) {
     const el = box.querySelector(".gm__s"), cv = document.createElement("canvas"), q = cv.getContext("2d"), w = el.clientWidth, h = el.clientHeight, U = Math.min(h / 212, w / 150), d = Math.min(2, devicePixelRatio || 1), cx = w / U / 2, oy = (h / U - 200) / 2; cv.width = w * d; cv.height = h * d; el.append(cv);

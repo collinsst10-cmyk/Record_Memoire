@@ -2,7 +2,7 @@
 /**
  * CREW MARBLE — 용원 맵만의 규칙 (순수 함수, engine.js 가 자기 계산 함수 h 를 넘겨 만듦). 숫자는 economy.js, 칸은 maps.js, 화면은 town.js · app.js, 결정과 까닭은 docs/marble/RULES.md
  *   market 용원어시장: 통발(판 위 한 칸에 놓음)과 갈매기(상대 한 명에게 보냄) 중 하나 · s.traps = [{ o 주인, t 칸 }] · s.gull = { on 따라다니는 사람, by 보낸 사람, left 남은 차례 }
- *   claw 인형뽑기: 화면이 잰 집게의 어긋남(off 0~100)으로 상금 · capsule 문방구 뽑기: 화면에서 손잡이를 돌리면 아이템 하나(점술가 능력이 나오면 속이 보이는 셋 중 하나) → p.items(두 개까지, 빈 목록은 두지 않음) · flea 벼룩시장: 가게를 맞바꾸고 차액을 주고받음
+ *   claw 인형뽑기: 화면이 잰 집게의 어긋남(off 0~100)으로 상금 · capsule 캡슐뽑기: 화면에서 손잡이를 돌리면 아이템 하나(점술가 능력이 나오면 속이 보이는 셋 중 하나) → p.items(두 개까지, 빈 목록은 두지 않음) · flea 벼룩시장: 가게를 맞바꾸고 차액을 주고받음
  *   play 미니게임: 멈춘 사람이 놀이를 고르고(k play) 살아 있는 모두가 함께 겨룸(k match · wait 아직 안 한 사람 · got 저마다의 값). 1등이 구슬 하나(p.marbles), economy.js 의 play.goal 개면 승리(victory.js 의 marble)
  *   아이템은 내 차례에 주사위를 던지기 전에 씀(우산만 통행료를 낼 때). s.locks = [{ t, o 주인, until }](주인이 바뀌면 풀림)
  *   통발의 자리는 상태에 그대로 있고 화면이 주인에게만 보여 줌(engine.js 처럼 숨길 정보를 따로 두지 않음)
@@ -35,7 +35,7 @@
       delete s.players[k].items; if (s.rule && s.rule.by === k) delete s.rule; if (s.digs) { s.digs = s.digs.filter((x) => x.o !== k); if (!s.digs.length) delete s.digs; } if (s.ads) { s.ads = s.ads.filter((x) => x.o !== k); if (!s.ads.length) delete s.ads; } delete s.players[k].vote; ["web", "half", "nap", "ice", "leech", "toxin", "dash"].forEach((x) => delete s.players[k][x]); s.players.forEach((p) => { if (p.leech && p.leech.by === k) delete p.leech; }); if (s.bans) { s.bans = s.bans.filter((x) => x.o !== k); if (!s.bans.length) delete s.bans; } if (s.gull && (s.gull.on === k || s.gull.by === k)) delete s.gull; if (s.traps) { s.traps = s.traps.filter((x) => x.o !== k); if (!s.traps.length) delete s.traps; }
     }
 
-    /* ---------- 문방구 뽑기 ---------- */
+    /* ---------- 캡슐뽑기 ---------- */
     function capsule(s) {
       const k = s.turn; if (items(s, k).length >= E.items.max) { give(s, k, E.items.full); log(s, "bagfull", { p: k, amt: E.items.full }); return done(s); }
       const omen = h.perk(s, k, "omen"), see = omen && s.rnd() < omen ? [0, 1, 2].map(() => roll(s, k)) : null; ask(s, { k: "capsule", ...(see && { see }) }); // 점술가: 캡슐 안이 보임

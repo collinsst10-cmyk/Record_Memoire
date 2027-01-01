@@ -91,7 +91,7 @@
     bus: { per: 20 },
     // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값 · steps [가운데에서 어긋난 정도(0~100)까지, 상금] · sweep 집게가 한쪽 끝에서 다른 끝까지 가는 시간(ms)
     claw: { cost: 200, steps: [[5, 1500], [15, 600], [30, 300]], sweep: 700 },
-    // 문방구 뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(사용자 2027-01-01 「5라운드 동안은 너무 긴 시간 아니가?」) · gold 황금 캡슐 · dark 검은 캡슐(센 빌런) · odds 뽑힐 무게(없으면 10)
+    // 캡슐뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(사용자 2027-01-01 「5라운드 동안은 너무 긴 시간 아니가?」) · gold 황금 캡슐 · dark 검은 캡슐(센 빌런) · odds 뽑힐 무게(없으면 10)
     //   take 탄지로 인수 값의 몫 · push 이노스케가 미는 칸 · hand 미츠리에게 끌려온 사람이 내는 통행료의 몫 · dash 렌고쿠가 지나친 가게 통행료에서 받는 몫과 모두 더한 최대 · toxin 시노부 통행료 배수
     //   빌런: leech 규타로 차례마다 잃는 현금의 몫 · 적어도 · 몇 차례 · rain 한텐구 [분신 하나가 받는 돈, 분신 수]
     items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],

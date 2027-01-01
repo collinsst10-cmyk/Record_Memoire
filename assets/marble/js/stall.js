@@ -1,5 +1,5 @@
 /**
- * CREW MARBLE — 용원 맵의 새 칸 창: 용원어시장(통발 · 갈매기) · 인형뽑기(움직이는 집게) · 문방구 뽑기(캡슐 셋)와 아이템 가방. 규칙은 yongwon.js, 숫자는 economy.js, 모양은 css/stall.css
+ * CREW MARBLE — 용원 맵의 새 칸 창: 용원어시장(통발 · 갈매기) · 인형뽑기(움직이는 집게) · 캡슐뽑기(캡슐 셋)와 아이템 가방. 규칙은 yongwon.js, 숫자는 economy.js, 모양은 css/stall.css
  *   벼룩시장과 통발 자리는 판 위에서 고르므로 app.js 의 aim · place 를 같이 씀. 창은 모두 html 만 돌려주고 누르는 것은 app.js 가 받음(data-fish · data-gull · data-cap · data-use · data-item)
  */
 (function (root) {
@@ -73,8 +73,8 @@
     b.addEventListener("pointerdown", stop); b.addEventListener("click", stop);
   }
 
-  /* 문방구 뽑기: 기계는 gacha.js. 이 창은 점술가에게 속이 보이는 캡슐 셋이 나왔을 때만 */
-  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "문방구 뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
+  /* 캡슐뽑기: 기계는 gacha.js. 이 창은 점술가에게 속이 보이는 캡슐 셋이 나왔을 때만 */
+  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "캡슐뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
   /* 아이템 가방: 주사위 옆 단추 → 쓰는 창 */
   const bag = (list, trick) => `<div class="bag">${trick ? `<button data-trick="" aria-label="바꿔치기"><i class="im is-trick">${svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>')}</i><b>바꿔치기</b></button>` : ""}${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기">${icon(id)}<b>${name(id)}</b></button>`).join("")}</div>`;
   // 판 네 줄 가운데 어디인지: 마름모 판에서 그 변만 굵게(0 = 출발점 다음 줄)

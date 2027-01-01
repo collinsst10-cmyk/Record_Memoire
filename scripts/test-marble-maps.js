@@ -1,4 +1,4 @@
-// CREW MARBLE 맵(용원: 36칸 · 모서리 규칙 · 어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장) 시험 — node scripts/test-marble-maps.js
+// CREW MARBLE 맵(용원: 36칸 · 모서리 규칙 · 어시장 · 인형뽑기 · 캡슐뽑기 · 벼룩시장) 시험 — node scripts/test-marble-maps.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), MP = require(D + "maps.js"), G = require(D + "engine.js"), BOT = require(D + "bot.js"), CH = require(D + "characters.js");
 const city = (i) => P.get(B.TILES[i].id).type === "city";
@@ -119,7 +119,7 @@ ok("인형뽑기: 가운데에 가까울수록 큰 상금, 이상한 값은 놓�
   A.equal(go(s, { k: "pass" }).players[0].cash, 5000); const p = game(); p.players[0].cash = 100; A.ok(last(at(p, "yw-claw"), "nobet"));
 });
 const arm = (id, f) => { const s = game(); s.players[0].items = [id]; if (f) f(s); return s; };
-ok("문방구 뽑기: 가진 것 말고 하나, 두 개면 돈", () => {
+ok("캡슐뽑기: 가진 것 말고 하나, 두 개면 돈", () => {
   const g = arm("scooter"); let s = at(g, "yw-gacha"); A.equal(s.pend.k, "capsule"); s = go(s, { k: "capsule", pick: 1 }, () => 0); A.deepEqual(s.players[0].items, ["scooter", "balloon"]); s = copy(s); s.turn = 0; s = at(s, "yw-gacha"); A.equal(s.players[0].cash, 5000 + E.items.full);
 });
 ok("황금 캡슐: 젠이츠 어디든 · 탄지로 반값 인수 · 네즈코 모두 지키기 · 이노스케 뺏고 밀기", () => {
