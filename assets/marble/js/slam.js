@@ -9,7 +9,7 @@
 (function (root) {
   const CM = root.CM, A = CM.assets, D = document, cv = D.getElementById("board"), still = matchMedia("(prefers-reduced-motion: reduce)");
   // 무대 그림(16:9)에서 윗면 마름모의 가운데 x · y 와 너비(그림 크기에 대한 비율)
-  const LAND = { src: "board/landmark-stage.webp", x: .687, y: .556, w: .528, at: .78, r: 9 / 16 }, VIEW = { src: "board/stage-sight.webp", x: .7125, y: .556, w: .4, at: .8, r: 81 / 160 }, BASE = 448 / 640; // at = 화면이 그림보다 좁을 때 보여 줄 가로 자리, BASE = 미니어처 그림에서 받침이 차지하는 너비
+  const LAND = { src: "board/landmark-stage.webp", x: .687, y: .556, w: .528, at: .78, r: 9 / 16 }, VIEW = { src: "board/stage-sight.webp", x: .7125, y: .556, w: .4, at: .8, r: 81 / 160 }, BASE = 448 / 640, SPACE = { src: "board/sp-landmark-stage.webp", x: .687, y: .62, w: .5, at: .78, r: 9 / 16 }; // at = 화면이 그림보다 좁을 때 보여 줄 가로 자리, BASE = 미니어처 그림에서 받침이 차지하는 너비
   const burst = (k) => `<i class="slam__fx slam__fx--${k}"><img src="effects/impact.webp" alt=""><img src="effects/impact.webp" alt=""></i>`;
   const dust = (k) => `<i class="slam__fx slam__fx--${k} is-dust"><img src="effects/impact-dust.webp" alt=""></i>`; // 바닥을 따라 밀려나는 먼지구름
   const conf = (n) => Array.from({ length: n }, (_, i) => `<i class="conf" style="--x:${(i * 61) % 100};--y:0;--d:${((i * 37) % 50) / 10}s;--s:${.5 + (i % 5) * .18}"></i>`).join("");
@@ -19,7 +19,7 @@
 
   const ready = () => ["landmark", "build"].forEach((k) => { const i = D.createElement("template"); i.innerHTML = A.word(k, ""); new Image().src = i.content.firstChild.src; }); // 글자 그림(사용자 제작)을 떨어지는 동안 미리 받음
   CM.slam = async function (o) {
-    const ST = CM.stage, scene = ST.scene, big = !!(o.big || o.sight), STAGE = o.sight ? VIEW : LAND; if (still.matches || D.hidden) { scene.redraw(); scene.pop(o.t); return; }
+    const ST = CM.stage, scene = ST.scene, big = !!(o.big || o.sight), STAGE = CM.maps.now === "space" ? SPACE : o.sight ? VIEW : LAND; if (still.matches || D.hidden) { scene.redraw(); scene.pop(o.t); return; }
     ST.free(true); scene.hideMini(o.t); if (o.big) scene.raze(o.t); /* 서 있던 작은 건물이 먼저 톡톡 사라짐(약 0.4초) */ scene.fade(o.t, .25);
     if (o.big) ready(); const top = big ? await tip(A.mini(o.id).src) : 0, b = scene.miniBox(o.t), W = innerWidth, H = innerHeight, z = big ? 1.9 : Math.max(1.6, Math.min(3, H * .46 / b.s)), bx = W * .5, by = H * (big ? .56 : .64);
     const sw = Math.max(W, H / STAGE.r), sh = sw * STAGE.r, sx = (W - sw) * STAGE.at, sy = Math.max(H - sh, (H - sh) * .1), m = A.mini(o.id); // 무대 그림이 화면을 채우는 크기 · 자리

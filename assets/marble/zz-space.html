@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>{const mm=matchMedia.bind(window);window.matchMedia=(q)=>/reduced-motion/.test(q)?{matches:/no-preference/.test(q),media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:mm(q)}</script>
 <script>
 CM={TEST:1};(()=>{let ok=0;try{localStorage.setItem("cm.t","1");ok=1}catch(e){}ok=0;
 if(!ok){const m={};Object.defineProperty(window,"localStorage",{value:{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear(){},key:i=>Object.keys(m)[i],get length(){return Object.keys(m).length}}})}
@@ -159,6 +160,7 @@ if(!localStorage.getItem("cm.space.v1")){localStorage.setItem("cm.space.v1","1")
 <script src="js/feel.js?v=20270101-v9101a"></script>
 <script src="js/alert.js?v=20270102-space"></script>
 <script src="js/result.js?v=20270101-v981a"></script>
+<script src="js/space-skin.js?v=1"></script>
 <script src="zz-space.js?v=1"></script>
 </body>
 </html>
