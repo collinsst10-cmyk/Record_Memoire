@@ -259,8 +259,8 @@
   const bonus = (s, seat, amt, why) => { if (amt > 0) { give(s, seat, amt); log(s, "bonus", { p: seat, amt, why }); } }; // 만렙 능력으로 받는 돈
   // 월급 + 바퀴 수 + 건설 단계 해금(한 묶음 — 출발점을 지나는 모든 길이 여기로)
   function salary(s, seat) {
-    const p = s.players[seat], was = lapOf(s, seat); p.laps++; const lap = was + 1, pay = salaryOf(s, seat, lap), cut = p.half && E.items ? E.items.half : 1, base = won(pay.base * cut), extra = won(pay.extra * cut), amt = base + extra; // 마친 바퀴의 월급 → 레벨 → 건물 해금
-    give(s, seat, amt); log(s, "salary", Object.assign({ p: seat, amt, lap }, extra ? { extra } : {}, p.half ? { half: 1 } : {})); delete p.half; // 용원 빌런: 월급이 한 번 절반
+    const p = s.players[seat], was = lapOf(s, seat); p.laps++; const lap = was + 1, pay = salaryOf(s, seat, lap), base = p.nopay ? 0 : pay.base, extra = p.nopay ? 0 : pay.extra, amt = base + extra; // 마친 바퀴의 월급 → 레벨 → 건물 해금
+    give(s, seat, amt); log(s, "salary", Object.assign({ p: seat, amt, lap }, extra ? { extra } : {}, p.nopay ? { none: 1 } : {})); delete p.nopay; // 용원 무잔: 월급을 한 번 못 받음(바퀴와 해금은 그대로)
     const rich = perk(s, seat, "interest"), had = p.cash - amt;
     if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
     if (rich) bonus(s, seat, Math.min(E.interestMax, won(had * rich)), "interest"); // 투자자: 월급을 받기 전 현금의 이자
@@ -417,7 +417,7 @@
         if (E.dice.onLimit !== "resort") return done(s);
         const p = me(s), from = p.pos; p.pos = B.at.resort; log(s, "jump", { p: s.turn, from, to: p.pos, steps: 0 }); return land(s); // 끌려가는 이동이라 월급 없음
       }
-      let steps = d[0] + d[1]; if (me(s).web) { delete me(s).web; steps = Math.ceil(steps * E.items.web); log(s, "web", { p: s.turn, steps }); } // 용원 빌런: 나온 수의 절반만(올림)
+      let steps = d[0] + d[1]; if (me(s).web) { delete me(s).web; steps = d[0]; log(s, "web", { p: s.turn, steps }); } // 용원 루이: 주사위 한 개만큼만
       walk(s, steps, "move");
   }
   const ACT = {

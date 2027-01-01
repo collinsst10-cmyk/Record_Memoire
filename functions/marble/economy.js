@@ -66,12 +66,12 @@
     bus: { per: 20 },
     // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값 · steps [가운데에서 어긋난 정도(0~100)까지, 상금] · sweep 집게가 한쪽 끝에서 다른 끝까지 가는 시간(ms)
     claw: { cost: 200, steps: [[5, 1500], [15, 600], [30, 300]], sweep: 700 },
-    // 문방구 뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(36칸 한 바퀴쯤) · gold 황금 캡슐 · odds 뽑힐 무게(없으면 10)
+    // 문방구 뽑기(캡슐의 숫자는 모두 여기): max 가질 수 있는 수 · full 가득할 때 받는 돈 · rounds 오래가는 효과의 라운드(36칸 한 바퀴쯤) · gold 황금 캡슐 · dark 검은 캡슐(센 빌런) · odds 뽑힐 무게(없으면 10)
     //   take 탄지로 인수 값의 몫 · push 이노스케가 미는 칸 · hand 미츠리가 가져오는 현금의 몫과 최대 · dash 렌고쿠가 지나친 가게마다 받는 돈 · toxin 시노부 통행료 배수
-    //   빌런: cool 도우마 통행료를 깎는 몫 · web 루이 가는 칸의 몫 · half 무잔 월급의 몫 · leech 규타로 [차례마다 잃는 돈, 몇 차례] · rain 한텐구 상대마다 받는 돈
+    //   빌런: cool 도우마가 재운 줄의 통행료를 깎는 몫(1 = 못 받음) · leech 규타로 [차례마다 잃는 돈, 몇 차례] · rain 한텐구 상대마다 받는 돈
     items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],
-      gold: ["balloon", "lock", "scooter", "ttakji"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vbreak: 5, vhalf: 5, vsleep: 5, vwipe: 5 }, max: 2, full: 300, rounds: 5,
-      take: .5, push: 3, hand: { rate: .1, max: 300 }, dash: 60, toxin: 2, cool: .5, web: .5, half: .5, leech: [60, 3], rain: 100 },
+      gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5 }, max: 2, full: 300, rounds: 5,
+      take: .5, push: 3, hand: { rate: .1, max: 300 }, dash: 60, toxin: 2, cool: 1, leech: [60, 3], rain: 100 },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
     play: { list: ["kiwa", "duel", "homer", "punch"], goal: 4, sec: 20 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로

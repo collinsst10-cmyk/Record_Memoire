@@ -299,6 +299,7 @@
       plane(q, t, 0, 0, (q) => { q.fillStyle = g ? g.color : "#24406b"; q.beginPath(); q.roundRect(-w / 2, top, w, b - top, [0, 0, 4, 4]); q.fill(); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, top, w, 1.1); });
     }
     function multGlow(q, now) { // 건물보다 먼저
+      if (view && view.phase !== "end" && view.cuts) view.cuts.forEach((c) => c.id === "vcool" && c.tiles.forEach((i) => { q.save(); shape(q, T[i]); q.globalAlpha = .62; q.fillStyle = "#cfeeff"; q.fill(); q.restore(); edge(q, T[i], "#7fd0ff", .9); })); // 용원 도우마: 잠든 줄은 풀릴 때까지 얼음빛
       T.forEach((t) => { const l = causes(t.i), hot = hotAt(t.i), oly = olyAt(t.i); if (!l.length && !hot) return; const k = Math.max(2, timesOf(l)); if (hot) rim(q, t, now, "hot", k, hotOn(t)); else if (oly) rim(q, t, now, "oly", k, olyOn(t)); else rim(q, t, now, l.every((x) => x.k === "tide") ? "tide" : "up", k); });
     }
     // 불꽃 한 송이(가운데 0,0 · 키의 절반 h)

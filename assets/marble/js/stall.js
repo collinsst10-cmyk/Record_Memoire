@@ -25,16 +25,16 @@
     mirror: ["빌런 되돌리기", "나를 노린 빌런의 공격을 상대에게 저절로 되돌려요", "#7c6b9e", svg('<path d="M9 7L4.500 11.500 9 16M4.500 11.500H15a4.500 4.500 0 0 1 0 9h-2"/>')],
     get hand() { return ["상대 현금 가져오기", `상대 한 명의 현금 ${Math.round(I.hand.rate * 100)}%를 가져와요. 최대 ${M(I.hand.max)}이에요`, "#e0669a", svg('<path d="M12 19.500s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 7.500 2.500c0 5.400-7.500 10-7.500 10z"/>')]; }, // 금액은 맵을 고른 뒤의 돈 단위로
     // 빌런(v 로 시작): 상대를 공격
-    vbreak: ["건물 부수기", "상대 가게 하나의 건물을 한 단계 부숴요. 랜드마크는 못 부숴요", "#c22f6b", svg('<path d="M5 20V8h6l-1.500 4 3 2-1.500 6zM14.500 20l1-5-2.500-2 1.500-5H19v12z"/>')],
-    vcool: ["통행료 절반", `상대 가게 하나의 통행료를 ${I.rounds}라운드 동안 절반으로 낮춰요`, "#3f9fc4", svg('<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>')],
+    vbreak: ["가게 박살내기", "상대 가게 하나의 건물을 모두 부수고 땅까지 빼앗아요. 랜드마크는 부수기만 해요", "#c22f6b", svg('<path d="M5 20V8h6l-1.500 4 3 2-1.500 6zM14.500 20l1-5-2.500-2 1.500-5H19v12z"/>')],
+    vcool: ["한 줄 재우기", `판 한 줄의 상대 가게가 모두 ${I.rounds}라운드 동안 통행료를 못 받아요`, "#3f9fc4", svg('<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>')],
     vswap: ["자리 바꾸기", "상대 한 명과 서 있는 자리를 바꿔요", "#7a5aa6", svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>')],
-    vweb: ["반만 가기", "상대 한 명은 다음 주사위에서 나온 수의 절반만 가요", "#8d93a8", svg('<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M12 7.500l4 2.300v4.400l-4 2.300-4-2.300V9.800z"/>')],
-    vhalf: ["월급 절반", "상대 모두의 다음 월급이 절반이 돼요", "#a81e32", svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 7h5M12 11h7.500M12 15h7"/>')],
+    vweb: ["주사위 한 개만", "상대 한 명은 다음에 주사위 한 개만큼만 가요", "#8d93a8", svg('<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M12 7.500l4 2.300v4.400l-4 2.300-4-2.300V9.800z"/>')],
+    vhalf: ["월급 없애기", "상대 모두가 다음 월급을 못 받고 캡슐도 하나씩 잃어요", "#a81e32", svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 7h5M12 11h7.500M12 15h7"/>')],
     vsleep: ["한 차례 쉬기", "상대 한 명은 다음 차례를 쉬어요", "#5d5fa8", svg('<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10zM14 5h4.500L14 10h4.500"/>')],
     get vleech() { return ["차례마다 돈 잃기", `상대 한 명은 ${I.leech[1]}차례 동안 ${M(I.leech[0])}씩 잃어요`, "#4f8f4a", svg('<path d="M18 4C9 4 5 9.500 6.500 16M18 4c-3 2-6 5-6.500 9M6.500 16L4.500 20.500"/>')]; },
     vban: ["건물 못 짓기", `상대 가게 하나에 ${I.rounds}라운드 동안 건물을 못 지어요`, "#d0568e", svg('<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12M9 15.500V9.500h6"/>')],
     get vrain() { return ["모두에게 돈 받기", `상대 모두에게서 ${M(I.rain)}씩 받아요`, "#b9962a", svg('<path d="M13 2.500L5.500 13.500H11L10 21.500 18.500 10H13z"/>')]; },
-    vwipe: ["캡슐 모두 없애기", "상대 한 명이 가진 캡슐을 모두 없애요", "#8a3fb0", svg('<path d="M6 4c9 1 13 7 12 16-2.500-7-6-11-12-16zM5 11c4 1 6.500 3.500 7.500 8"/>')],
+    vwipe: ["한 줄 베기", "판 한 줄의 상대 건물을 모두 한 단계씩 부숴요. 랜드마크는 안 돼요", "#8a3fb0", svg('<path d="M6 4c9 1 13 7 12 16-2.500-7-6-11-12-16zM5 11c4 1 6.500 3.500 7.500 8"/>')],
   };
   // 캡슐에서 나오는 캐릭터: [이름, 한마디]. 화면에는 이 이름만 나오고 ITEMS 의 첫 말은 능력을 짧게 적은 것(사용자 「아이템이 뭔데」 → 화면 말은 「캡슐」로 통일). 바꾸려면 여기만 고치면 됨(사용자 2027-01-01 「귀멸의칼날 컨셉으로 하자」 「이름만 쓰면 안되나 … 교육용인데」)
   //   빌려 온 것은 이름뿐 — 원작의 그림 · 로고 · 대사 · 기술 이름 · 무기 모양 · 옷 무늬는 넣지 않고 인물도 그리지 않음. 이름에 새 글자가 들어가면 붓글씨 글꼴을 다시 추림(scripts/marble/brushfont.py)
@@ -42,11 +42,11 @@
     balloon: ["탄지로", "빈틈을 찾았다!"], lock: ["네즈코", "모두 지켜 줄게!"], scooter: ["젠이츠", "번개처럼 단번에!"], ttakji: ["이노스케", "돌진해서 들이받기!"],
     top: ["사네미", "바람 타고 한 번 더!"], yoyo: ["무이치로", "안개 속으로 훌쩍!"], home: ["우로코다키", "학교로 가자!"], horn: ["텐겐", "화려하게 두 배!"], block: ["교메이", "차곡차곡 쌓기!"], slip: ["오바나이", "스르륵 빠져나가기!"],
     dash: ["렌고쿠", "불꽃처럼 달리기!"], toxin: ["시노부", "따끔하게 콕!"], twice: ["카나오", "두 눈으로 꿰뚫기!"], umbrella: ["기유", "잔잔하게 막기!"], mirror: ["겐야", "그대로 되돌리기!"], hand: ["미츠리", "두근두근 가져오기!"],
-    vbreak: ["아카자", "와르르 부수기!"], vcool: ["도우마", "꽁꽁 얼리기!"], vswap: ["나키메", "자리 바꾸기!"], vweb: ["루이", "거미줄 치기!"], vhalf: ["무잔", "월급 반 토막!"],
-    vsleep: ["엔무", "스르르 잠들기!"], vleech: ["규타로", "야금야금 빼앗기!"], vban: ["다키", "꽁꽁 묶기!"], vrain: ["한텐구", "모두 내놔!"], vwipe: ["코쿠시보", "싹둑 없애기!"],
+    vbreak: ["아카자", "산산조각 내기!"], vcool: ["도우마", "한 줄 모두 꽁꽁!"], vswap: ["나키메", "자리 바꾸기!"], vweb: ["루이", "거미줄 치기!"], vhalf: ["무잔", "모두 빼앗는다!"],
+    vsleep: ["엔무", "스르르 잠들기!"], vleech: ["규타로", "야금야금 빼앗기!"], vban: ["다키", "꽁꽁 묶기!"], vrain: ["한텐구", "모두 내놔!"], vwipe: ["코쿠시보", "한 줄을 벤다!"],
   };
   const ART = Object.keys(HERO); // 그림(사용자가 고른 견본대로 만든 26장, 2027-01-01): items/{캡슐}.webp, 640 정사각형 · 투명 바탕. 바꾸면 art 의 ?v= 를 올릴 것
-  const art = (id) => `items/${id}.webp?v=1`, gold = (id) => I.gold.includes(id), evil = (id) => id[0] === "v", name = (id) => HERO[id][0], who = (id) => `${evil(id) ? "빌런 " : ""}${name(id)}`, icon = (id) => `<i class="im${ART.includes(id) ? " is-art" : ""}" style="--i:${ITEMS[id][2]}">${ART.includes(id) ? `<img src="${art(id)}" alt="">` : ITEMS[id][3]}</i>`;
+  const art = (id) => `items/${id}.webp?v=1`, gold = (id) => I.gold.includes(id), dark = (id) => I.dark.includes(id), evil = (id) => id[0] === "v", name = (id) => HERO[id][0], who = (id) => `${evil(id) ? "빌런 " : ""}${name(id)}`, icon = (id) => `<i class="im${ART.includes(id) ? " is-art" : ""}" style="--i:${ITEMS[id][2]}">${ART.includes(id) ? `<img src="${art(id)}" alt="">` : ITEMS[id][3]}</i>`;
 
   /* 어시장: 둘 중 하나 */
   function market(s) {
@@ -73,18 +73,21 @@
   const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "점술가에게는 속이 보여요" : "문방구 뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
   /* 아이템 가방: 주사위 옆 단추 → 쓰는 창 */
   const bag = (list) => `<div class="bag">${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기">${icon(id)}<b>${name(id)}</b></button>`).join("")}</div>`;
+  // 판 네 줄 가운데 어디인지: 마름모 판에서 그 변만 굵게(0 = 출발점 다음 줄)
+  const side = (x) => `<svg viewBox="0 0 44 26" aria-hidden="true"><path d="M22 2L42 13 22 24 2 13z"/><path class="on" d="${SIDES[x]}"/></svg>`, SIDES = ["M22 24L2 13", "M2 13L22 2", "M22 2L42 13", "M42 13L22 24"];
   function use(s, k, id) {
     const c = G.items.choices(s, k, id); let list = "";
-    if (c && c.who) list = `<div class="vt__c">${c.who.map((x) => person(s, x, "data-use", id === "hand" ? M(G.items.grab(s, x)) : id === "vswap" ? esc(G.place(s.players[x].pos).name) : id === "vwipe" ? (s.players[x].items || []).map(name).join(" · ") : evil(id) ? `현금 ${M(s.players[x].cash)}` : id === "ttakji" ? (s.players[x].items || []).map(name).join(" · ") || "캡슐 없음" : `현금 ${M(s.players[x].cash)}`)).join("")}</div>`;
-    else if (c && c.tiles) list = `<div class="us__t">${c.tiles.slice().sort((a, b) => G.due(s, b) - G.due(s, a)).map((t) => `<button data-use="${t}" style="--g:${P.GROUPS[G.place(t).group].color}"><b>${esc(G.place(t).name)}</b><small>${evil(id) ? `${esc(s.players[s.own[t].o].name)} · ${M(G.due(s, t))}` : id === "block" ? E.levels[s.own[t].lv + 1] : id === "balloon" ? `인수 <s>${M(G.takeCost(s, t, k))}</s> <b>${M(G.items.half(s, t, k))}</b>` : `통행료 ${M(G.due(s, t))}`}</small></button>`).join("")}</div>`;
+    if (c && c.who) list = `<div class="vt__c">${c.who.map((x) => person(s, x, "data-use", id === "hand" ? M(G.items.grab(s, x)) : id === "vswap" ? esc(G.place(s.players[x].pos).name) : evil(id) ? `현금 ${M(s.players[x].cash)}` : id === "ttakji" ? (s.players[x].items || []).map(name).join(" · ") || "캡슐 없음" : `현금 ${M(s.players[x].cash)}`)).join("")}</div>`;
+    else if (c && c.tiles) list = `<div class="us__t">${c.tiles.slice().sort((a, b) => G.due(s, b) - G.due(s, a)).map((t) => `<button data-use="${t}" style="--g:${P.GROUPS[G.place(t).group].color}"><b>${esc(G.place(t).name)}</b><small>${evil(id) ? `${esc(s.players[s.own[t].o].name)} · ${id === "vbreak" ? (s.own[t].lv === 4 ? "랜드마크 부수기" : "땅까지 빼앗기") : M(G.due(s, t))}` : id === "block" ? E.levels[s.own[t].lv + 1] : id === "balloon" ? `인수 <s>${M(G.takeCost(s, t, k))}</s> <b>${M(G.items.half(s, t, k))}</b>` : `통행료 ${M(G.due(s, t))}`}</small></button>`).join("")}</div>`;
+    else if (c && c.sides) list = `<div class="us__t us__l">${c.sides.map((x) => { const a = G.items.lines(s, k, id, x); return `<button data-use="${x}">${side(x)}<span><b>${esc(G.place(x * G.N / 4).name)} 다음 줄</b><small>상대 가게 ${a.length}곳 · 통행료 ${M(a.reduce((v, i) => v + G.due(s, i), 0))}</small></span></button>`; }).join("")}</div>`;
     else if (c) list = `<button class="bt bt--go" data-use="0">쓰기</button>`;
-    return `<article class="cs us" data-id="${id}"><span class="clk"></span><header>${icon(id)}<div><h2>${name(id)} <i>${evil(id) ? "빌런 · " : gold(id) ? "황금 캡슐 · " : ""}${ITEMS[id][0]}</i></h2><small>${ITEMS[id][1]}</small></div></header>${list || `<p>${id === "umbrella" || id === "slip" ? "통행료를 낼 때 쓰기 단추가 나와요." : id === "mirror" ? "빌런이 공격하면 저절로 써요." : "지금은 쓸 곳이 없어요."}</p>`}<button class="bt" data-x>닫기</button></article>`;
+    return `<article class="cs us" data-id="${id}"><span class="clk"></span><header>${icon(id)}<div><h2>${name(id)} <i>${dark(id) ? "검은 캡슐 · " : evil(id) ? "빌런 · " : gold(id) ? "황금 캡슐 · " : ""}${ITEMS[id][0]}</i></h2><small>${ITEMS[id][1]}</small></div></header>${list || `<p>${id === "umbrella" || id === "slip" ? "통행료를 낼 때 쓰기 단추가 나와요." : id === "mirror" ? "빌런이 공격하면 저절로 써요." : "지금은 쓸 곳이 없어요."}</p>`}<button class="bt" data-x>닫기</button></article>`;
   }
-  const TO = { who: ["ttakji", "hand", "toxin", "vswap", "vweb", "vsleep", "vleech", "vwipe"], tile: ["balloon", "horn", "block", "vbreak", "vcool", "vban"] }, make = (id, v) => ({ k: "item", id, ...(TO.who.includes(id) ? { to: v } : TO.tile.includes(id) ? { t: v } : {}) });
+  const TO = { who: ["ttakji", "hand", "toxin", "vswap", "vweb", "vsleep", "vleech"], tile: ["balloon", "horn", "block", "vbreak", "vban"], side: I.dark.filter((id) => id === "vcool" || id === "vwipe") }, make = (id, v) => ({ k: "item", id, ...(TO.who.includes(id) ? { to: v } : TO.tile.includes(id) ? { t: v } : TO.side.includes(id) ? { side: v } : {}) });
   /* 카나오: 주사위 두 벌 가운데 하나 */
   const PIP = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }, die = (n) => `<i class="dd">${PIP[n].map((k) => `<u style="grid-area:${Math.ceil(k / 3)}/${(k - 1) % 3 + 1}"></u>`).join("")}</i>`;
   const twice = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("twice")} · 주사위 골라 가기</small><h2>어느 쪽으로 갈까요?</h2></header><div class="tw__c">${q.see.map((d, k) => { const n = s.players[s.turn].web ? Math.ceil((d[0] + d[1]) * I.web) : d[0] + d[1]; return `<button data-twice="${k}"><span>${die(d[0])}${die(d[1])}</span><b>${n}칸</b><small>${esc(G.place((s.players[s.turn].pos + n) % G.N).name)}${d[0] === d[1] ? " · 더블" : ""}</small></button>`; }).join("")}</div></article>`;
   /* 오바나이: 앞뒤 한 칸 가운데 하나. 그 칸에서 낼 통행료도 보여 줌 */
   const dodge = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("slip")} · 통행료 피해 가기</small><h2>어느 쪽으로 빠져나갈까요?</h2></header><div class="tw__c">${(q.slip > 1 ? [-1, 1] : [1]).map((by) => { const t = (s.players[s.turn].pos + by + G.N) % G.N, o = s.own[t], foe = o && G.teamOf(s, o.o) !== G.teamOf(s, s.turn); return `<button data-dodge="${by}"><b>${by < 0 ? "뒤로" : "앞으로"} 한 칸</b><small>${esc(G.place(t).name)}</small><small class="${foe ? "is-foe" : ""}">${foe ? `통행료 ${M(G.fare(s, t, s.turn))}` : "통행료 없음"}</small></button>`; }).join("")}</div><button class="bt" data-dodge="0" data-back="1">돌아가기</button></article>`;
-  CM.stall = { ITEMS, HERO, ART, art, gold, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, use, make, twice, dodge };
+  CM.stall = { ITEMS, HERO, ART, art, gold, dark, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, use, make, twice, dodge };
 })(globalThis);
