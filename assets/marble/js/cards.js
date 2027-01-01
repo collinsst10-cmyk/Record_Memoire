@@ -82,7 +82,7 @@
       buy: `<button class="bt" data-m="pass">지나가기</button>${go("buy")}`,
       build: `<button class="bt" data-m="pass">그대로 두기</button>${go("build")}`,
       acquire: `<button class="bt" data-m="pass">지나가기</button>${q && q.canLess ? `<button class="bt" data-m="acquire" ${q.can ? "" : "disabled"}>${M(q.cost)}</button><button class="bt bt--go" data-m="acquireCard">쿠폰 쓰고 ${M(q.less)}</button>` : `<button class="bt bt--go" data-m="acquire">${M(q ? q.cost || 0 : 0)}에 인수하기</button>`}`,
-      toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}${q && q.umb ? `<button class="bt bt--go" data-m="tollUmb">우산으로 막기</button>` : ""}`,
+      toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}${q && q.umb ? `<button class="bt bt--go" data-m="tollUmb">${CM.stall.name("umbrella")}로 막기</button>` : ""}${q && q.slip ? `<button class="bt bt--go" data-dodge="0">${CM.stall.name("slip")}로 피하기</button>` : ""}`,
     }[mode];
     return `<article class="deed is-${mode}${q && q.mate != null ? " is-mate" : ""}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}>${poster(id)}<span class="clk"></span><div class="deed__r">${head(progress(s, i, mode, seat))}${why}${rows}${pay}<footer>${foot}</footer></div></article>`;
   }
@@ -102,7 +102,7 @@
     market: `둘 중 하나를 골라요. 통발은 아무 칸에나 몰래 놓고, 상대가 멈추면 ${M(E.fish.trap)}을 받아요. 갈매기는 상대 한 명을 따라다니며 차례마다 ${E.fish.gull.map((v) => M(v)).join(", ")}을 물어 오고 떠나요. 다른 사람과 같은 칸에 서면 갈매기가 그 사람에게 옮겨 가요.`,
     play: `한 사람이 놀이를 고르면 모두 함께 겨뤄요. 가장 잘한 사람이 구슬 하나를 받고, 구슬 ${CM.victory.RULES.marble.cfg.goal}개를 모으면 바로 이겨요. 팀전에서는 팀원의 구슬도 합쳐요.`,
     claw: `${M(E.claw.cost)}을 내고 움직이는 집게를 멈춰요. 가운데에 가까울수록 큰 인형이 나와 ${E.claw.steps.map(([, v]) => M(v)).reverse().join(", ")}을 받아요. 안 하고 지나가도 돼요.`,
-    capsule: `손잡이를 돌리면 캡슐에서 아이템이 나와요. 모두 ${E.items.list.length}가지이고 ${E.items.max}개까지 가질 수 있어요. 가방이 가득하면 ${M(E.items.full)}을 받아요.`,
+    capsule: `손잡이를 돌리면 캐릭터 캡슐이 나와요. 모두 ${E.items.list.length}가지이고 ${E.items.max}개까지 갖고 있다가 내 차례에 써요. 가득하면 ${M(E.items.full)}을 받아요.`,
     flea: "내 가게 하나와 상대 가게 하나를 맞바꿀 수 있어요. 값이 다르면 차액을 현금으로 주고받아요. 랜드마크는 바꿀 수 없고, 안 바꿔도 돼요.",
     casino: `황금빛 야경의 도시예요. 판돈을 고르고 주사위 두 개의 합이 홀인지 짝인지 맞혀요. 맞히면 ${E.macau.mult.join(" · ")}배까지 이어서 도전할 수 있지만 맞힐 확률은 ${E.macau.mult.map((_, i) => Math.round(G.odds(i) * 100) + "%").join(" · ")}로 낮아지고, 틀리면 건 돈을 잃어요. ${E.late.allIn ? `후반전에는 가진 돈을 모두 거는 올인도 할 수 있지만 맞힐 확률이 ${E.macau.mult.map((_, i) => Math.round(G.odds(i, 0, true) * 100) + "%").join(" · ")}로 더 낮아요. ` : ""}안 하고 지나가도 돼요.`, chance: "카드를 한 장 뒤집어요. 여행길에 무슨 일이 생길까요?",
   };

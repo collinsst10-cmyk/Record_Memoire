@@ -138,11 +138,13 @@
   function item(s, seat, A, rnd) {
     for (const id of s.players[seat].items || []) {
       const c = G.items.choices(s, seat, id); if (!c) continue; const best = c.tiles && c.tiles.slice().sort((a, b) => G.due(s, b) - G.due(s, a))[0];
-      if (id === "horn" && G.due(s, best) >= 150) return { k: "item", id, t: best }; if (id === "lock" && s.own[best].lv >= 2) return { k: "item", id, t: best };
+      if (id === "horn" && G.due(s, best) >= 150) return { k: "item", id, t: best }; if (id === "lock" && G.tilesOf(s, seat).length >= 3) return { k: "item", id }; if (id === "balloon" && G.items.half(s, best, seat) <= s.players[seat].cash * .7) return { k: "item", id, t: best }; if (id === "twice" || ((id === "dash" || id === "scooter") && rnd() < .6)) return { k: "item", id };
       if (id === "block") return { k: "item", id, t: best }; if (id === "top") return { k: "item", id }; if (id === "hand" && rnd() < .5) return { k: "item", id, to: c.who.slice().sort((a, b) => G.items.grab(s, b) - G.items.grab(s, a))[0] };
-      if (id === "ttakji") return { k: "item", id, to: c.who[Math.floor(rnd() * c.who.length)] }; if (id === "yoyo") { const at = s.players[seat].pos, n = Array.from({ length: c.steps }, (_, i) => i + 1).sort((a, b) => A.landing(at - b) - A.landing(at - a))[0]; if (A.landing(at - n) > Math.max(150, A.rollValue(null, s.dbl) + 100)) return { k: "item", id, n }; }
-      if (id === "balloon" && rnd() < .3) return { k: "item", id, to: c.who.slice().sort((a, b) => G.worth(s, b) - G.worth(s, a))[0] };
-      if (id === "scooter") { const n = Array.from({ length: c.steps }, (_, i) => i + 1).sort((a, b) => A.go(b) - A.go(a))[0]; if (A.go(n) > Math.max(150, A.rollValue(null, s.dbl) + 100)) return { k: "item", id, n }; }
+      if (id === "vbreak" || (id === "vcool" && G.due(s, best) >= 150)) return { k: "item", id, t: best }; if (id === "vhalf" && rnd() < .7) return { k: "item", id }; if (id === "vweb" && rnd() < .6) return { k: "item", id, to: c.who.slice().sort((a, b) => G.worth(s, b) - G.worth(s, a))[0] };
+      if (id === "vrain" || (id === "home" && s.players[seat].pos <= G.N * .75)) return { k: "item", id }; if (id === "vban") return { k: "item", id, t: best };
+      if (["vsleep", "vleech", "vwipe", "toxin"].includes(id) && rnd() < .6) return { k: "item", id, to: c.who.slice().sort((a, b) => G.worth(s, b) - G.worth(s, a))[0] };
+      if (id === "vswap") { const to = c.who.slice().sort((a, b) => s.players[b].pos - s.players[a].pos)[0]; if (s.players[to].pos - s.players[seat].pos >= 8 && rnd() < .6) return { k: "item", id, to }; }
+      if (id === "ttakji") return { k: "item", id, to: c.who[Math.floor(rnd() * c.who.length)] }; if (id === "yoyo" && rnd() < .5) return { k: "item", id };
     }
     return null;
   }
@@ -159,7 +161,7 @@
     }
     if (q.k === "acquire") { const cost = q.canLess ? q.less : q.can ? q.cost : 0; return cost && wob(A.takeOver(q.t, cost)) > 0 ? { k: "acquire", card: !!q.canLess } : { k: "pass" }; }
     if (q.k === "toll") {
-      if (q.umb && (q.amt >= 150 || q.amt > me.cash)) return { k: "toll", umb: true };
+      if (q.umb && (q.amt >= 150 || q.amt > me.cash)) return { k: "toll", umb: true }; if (q.slip && (q.amt >= 150 || q.amt > me.cash)) return { k: "toll", slip: q.slip > 1 && A.landing(me.pos - 1) > A.landing((me.pos + 1) % N) ? -1 : 1 };
       if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
     }
@@ -170,7 +172,8 @@
       return { k: "fish", how: "trap", t: top(q.tiles, (t) => q.who.reduce((v, k) => v + (D.odds(null).sum[(t - s.players[k].pos + N) % N] || 0), .02) * 100 + rnd() * 6)[1] };
     }
     if (q.k === "claw") return me.cash < W.claw.rich ? { k: "pass" } : { k: "claw", off: Math.min(100, Math.abs(W.claw.miss * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()))) };
-    if (q.k === "capsule") return { k: "capsule", pick: q.see ? q.see.map((id, k) => [["block", "horn", "umbrella", "scooter", "top", "lock", "hand", "choco", "ttakji", "balloon", "yoyo"].indexOf(id), k]).sort((a, b) => a[0] - b[0])[0][1] : Math.floor(rnd() * 3) };
+    if (q.k === "twice") { const v = q.see.map((x) => A.go(x[0] + x[1])); return { k: "twice", pick: v[1] > v[0] ? 1 : 0 }; }
+    if (q.k === "capsule") return { k: "capsule", pick: q.see ? q.see.map((id, k) => [["balloon", "scooter", "lock", "ttakji", "block", "vbreak", "vsleep", "vwipe", "vhalf", "home", "horn", "mirror", "slip", "umbrella", "vrain", "hand", "toxin", "dash", "top", "twice", "vleech", "vban", "vcool", "vweb", "yoyo", "vswap"].indexOf(id), k]).sort((a, b) => a[0] - b[0])[0][1] : Math.floor(rnd() * 3) };
     if (q.k === "flea") { // 바꾼 뒤 판이 확실히 나아질 때만
       const all = q.mine.flatMap((m) => q.tiles.filter((t) => G.items.fair(s, m, t)).map((t) => [m, t])); const b = top(all, ([m, t]) => { const v = withOwn(withOwn(s, m, s.own[t].o, s.own[m].lv), t, seat, s.own[t].lv), d = G.items.gap(s, m, t); return A.gain(v, t, s.own[t].o) - (d > 0 ? A.pain(d) : d * .4); });
       return b && b[0] > 60 ? { k: "flea", mine: b[1][0], t: b[1][1] } : { k: "pass" };
