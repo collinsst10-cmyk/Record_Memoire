@@ -143,7 +143,7 @@
     async grab(e) { const b = scene.tileXY(e.t); if (grand()) { snd("fly", .6, 1.2); await blow("ribbon", { a: b, b: () => scene.tokenXY(e.to) }, 1.35, { at: [b, scene.tokenXY(e.to)], r: 4 }); } snd("fly", .6); D.players[e.to].pos = e.t; if (e.from !== e.t) await scene.slide(e.to, e.t); scene.press(e.t); snd("hop", .55); CM.cast.say(`${esc(name(e.to))} ${esc(josaRo(pname(e.t)))} 끌어와 ${M(e.amt)}`); note(e.p, `${esc(name(e.to))} ${esc(josaRo(pname(e.t)))} 끌어와 ${M(e.amt)} 받음`); cash(e.to, -e.amt, SL.name("hand")); await scene.coins(...plateXY(e.to), ...plateXY(e.p), 10); cash(e.p, e.amt, SL.name("hand")); snd("coin", .45); },
     async splash(e) { D.players[e.to].pos = e.t; const [x, y] = scene.tokenXY(e.to); snd("hit", .5); scene.burst(x, y, "#7cc8ff", 26); await scene.slide(e.to, e.t); note(e.p, `${esc(name(e.to))} ${esc(josaRo(pname(e.t)))} 밀려남`); await sleep(300); },
     async noflea(e) { note(e.p, "벼룩시장 · 바꿀 가게 없음"); stamp(e.p, "바꿀 가게 없음", "home", "blue"); await sleep(700); },
-    async flea(e) { if (!e.amt) return; const [a, b] = e.amt > 0 ? [e.p, e.to] : [e.to, e.p], n = Math.abs(e.amt); note(e.p, `벼룩시장 차액 · ${esc(josa(name(a), "이", "가"))} ${M(n)}`); snd("pay", .5); cash(a, -n, "차액"); await scene.coins(...plateXY(a), ...plateXY(b), 9); cash(b, n, "차액"); snd("coin", .4); },
+    async flea(e) { await EV.swap(e); /* 두 가게가 먼저 떠올라 자리를 바꾸고, 그다음 차액 */ if (!e.amt) return; const [a, b] = e.amt > 0 ? [e.p, e.to] : [e.to, e.p], n = Math.abs(e.amt); note(e.p, `벼룩시장 차액 · ${esc(josa(name(a), "이", "가"))} ${M(n)}`); snd("pay", .5); cash(a, -n, "차액"); await scene.coins(...plateXY(a), ...plateXY(b), 9); cash(b, n, "차액"); snd("coin", .4); },
     async chase(e) { // 추격전(economy.js 의 chase): 1등 현상금 · 1등 따라잡기가 켜지고 꺼짐. 켜져 있는 동안 1등 현황판에 「현상금」 이름표(hud.js)
       const who = D.players.filter((p) => p.alive && p.team === e.team).map((p) => esc(p.name)).join(" · "), K = E.chase; if (e.on) D.chase = e.team; else delete D.chase; drawPlates();
       if (!e.on) { note(null, "추격전 끝"); snd("chaseEnd", .5); return shout("추격전 끝!", { small: true, sub: e.flip ? "1등이 바뀌었어요" : "차이가 좁혀졌어요", ms: 900 }); }
@@ -716,7 +716,7 @@
   const MAPS = CM.maps.ids.map((k) => [k, CM.maps.info(k).name]);
   const rules = (o) => `<div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), o.mode)}</div>`;
   function local(solo) { // 컴퓨터와(나머지 자리는 모두 컴퓨터) · 한 기기로(두 번째 자리는 사람부터, 나머지는 하던 대로)
-    last.solo = solo; last.kinds = last.kinds.map((x, k) => (!k ? "human" : solo ? (x === "human" ? "smart" : x) : k === 1 ? "human" : x)); setup();
+    last.solo = solo; last.kinds = last.kinds.map((x, k) => (!k ? "human" : solo ? (x === "human" ? "normal" : x) : k === 1 ? "human" : x)); setup();
   }
   function setup() {
     const o = last; show(`<section class="st"><h2>${o.solo ? "컴퓨터와 하기" : "누가 함께하나요?"}</h2><div class="opt"><span>인원</span>${seg("n", [[2, "2명"], [3, "3명"], [4, "4명"]], o.n)}<span>맵</span>${seg("map", MAPS, o.map)}</div><div class="nms">${Array.from({ length: o.n }, (_, k) => field(k)).join("")}</div>${rules(o)}${o.n === 4 ? `<div class="opt"><span>편</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], o.team ? "1" : "0")}</div>` : ""}<div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">여행 시작</button></div></section>`);

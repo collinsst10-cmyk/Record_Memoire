@@ -47,7 +47,7 @@
     const box = o.home.querySelector(".lb"), on = (q, f) => box.querySelectorAll(q).forEach((b) => { b.onclick = () => f(b); }), once = (d) => (b) => { b.disabled = true; o.send(d).finally(() => { b.disabled = false; }); };
     on("#lInvite", () => invite(r.code, o.toast, r.key)); on("#lOut", o.exit); on("#lChar", o.char); on("#lGo", once({ op: "start" })); on("#lReady", once({ op: "ready", on: !me.ready })); on("#lClaim", once({ op: "claim" }));
     on("[data-yes]", (b) => once({ op: "let", uid: b.dataset.yes, yes: true })(b)); on("[data-no]", (b) => once({ op: "let", uid: b.dataset.no, yes: false })(b));
-    on("button[data-com]", (b) => { const x = r.seats[+b.dataset.com]; o.send({ op: "com", seat: +b.dataset.com, level: x && x.com === "normal" ? "smart" : "normal" }); });
+    on("button[data-com]", (b) => { const x = r.seats[+b.dataset.com]; o.send({ op: "com", seat: +b.dataset.com, level: U.nextCom(x && x.com) }); });
     on("[data-side]", (b) => o.send({ op: "swap", a: +b.dataset.side, b: (+b.dataset.side + 1) % 4 })); on("[data-kick]", (b) => o.send({ op: "kick", seat: +b.dataset.kick }));
     on("[data-set] button", (b) => { const k = b.parentNode.dataset.set, v = k === "team" ? b.dataset.v === "1" : b.dataset.v; if (r.opt[k] !== v) o.send({ op: "set", opt: Object.assign({}, r.opt, { [k]: v }) }); });
   }
