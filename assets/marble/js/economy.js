@@ -25,9 +25,13 @@
 
     landmarkAfter: 3,                  // [확정 2026-12-27] 「랜드마크 바로 안되게」 「그랜드호텔 짓고 나서」 「그 다음 기회 있을때」: 이 단계가 이미 서 있는 도시만 랜드마크로. 없으면 예전처럼 건너뛰어 지음
     // 맵마다 다른 건물 단계(없는 맵 · 없는 항목은 위아래의 공통 숫자). 읽을 때는 꼭 아래의 step(이름) 으로, 이름은 이 한 곳에서만 고칠 것
-    //   용원 「에어비앤비, 호텔은 안어울리니깐 다른 컨셉으로」 → 「1호점 2호점 3호점까지 하고 세계여행 같은 레이아웃으로 하자」 2027-01-01(그 전 2호점까지). 이름만 다르고 건설비 · 통행료 · 풀리는 바퀴는 모두 공통 숫자
+    //   용원 「에어비앤비, 호텔은 안어울리니깐 다른 컨셉으로」 → 「1호점 2호점 3호점까지 하고 세계여행 같은 레이아웃으로 하자」 2027-01-01(그 전 2호점까지). 풀리는 바퀴는 공통 숫자
     //   한 단계를 비우는 맵은 hole 에 그 단계를, 1:1 의 통행료 배율은 tollPair 에
-    stages: { yongwon: { levels: ["빈 가게", "1호점", "2호점", "3호점", "랜드마크"], levelsEn: ["LAND", "FIRST SHOP", "SECOND SHOP", "THIRD SHOP", "LANDMARK"] } },
+    stages: { yongwon: { levels: ["빈 가게", "1호점", "2호점", "3호점", "랜드마크"], levelsEn: ["LAND", "FIRST SHOP", "SECOND SHOP", "THIRD SHOP", "LANDMARK"],
+      // 용원만의 돈(사용자 2027-01-01 「부동산 구입, 건축비, 용돈 기타 등등 돈 부분 밸런스 … 재정비하자」): 용돈이 네 바퀴에 두 배가 되는 만큼 값 · 건축비 · 큰 건물 이용료를 올림. 1만 = 50원, 20 = 1,000원
+      //   price 는 짝인 세계 여행 칸 이름으로 · unit 건축비와 이용료를 맞추는 단위 · sell 팔 때 받는 몫(land 가게 값 · build 건물). 없으면 공통 숫자(모두 sellRate)
+      price: { shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300, prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 500, lucerne: 540, santorini: 580, "new-york": 600 },
+      build: [0, .35, .7, 1.5, 2.8], toll: [.2, .5, 1, 2.2, 5], tollPair: [.2, .6, 1.3, 2.6, 5.5], unit: 20, sell: { land: 1, build: .5 } } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -95,7 +99,7 @@
     //   빌런: leech 규타로 차례마다 잃는 현금의 몫 · 적어도 · 몇 차례 · rain 한텐구 [분신 하나가 받는 돈, 분신 수]
     items: { list: ["balloon", "lock", "scooter", "ttakji", "top", "yoyo", "home", "horn", "block", "slip", "dash", "toxin", "twice", "umbrella", "mirror", "hand", "cure", "vbreak", "vcool", "vswap", "vweb", "vhalf", "vsleep", "vleech", "vban", "vrain", "vwipe"],
       gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5 }, max: 2, full: 300, rounds: 3,
-      take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [60, 4] },
+      take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [100, 4] },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
     play: { list: ["kiwa", "duel", "homer", "punch"], goal: 4, sec: 20 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
@@ -150,7 +154,7 @@
     //   ad 홍보하는 가게의 통행료 배수와 라운드(한 바퀴 어림) · agenda 안건 목록 · fund 꼴찌에게 모아 주는 돈(한 사람). 능력의 방향 말고 크기는 모두 Claude 값
     clubs: {
       grow: { architect: [.2, .25, .3, .35], investor: [.2, .25, .3, .35], traveler: [.1, .13, .16, .2], strategist: [.03, .06, .08, .1], negotiator: [3, 3, 4, 5], lawyer: [.25, .3, .35, .4], gambler: [.15, .2, .25, .3], fortuneteller: [.5, .7, .85, 1] },
-      top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2, rounds: 5 }, dig: { 1: 1, 2: 1, 3: 2, 4: 3 }, agenda: ["half", "twofold", "nobuild", "nocap", "gift", "fund"], fund: 150,
+      top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2, rounds: 5 }, dig: { 1: 1, 2: 1, 3: 2, 4: 3 }, agenda: ["half", "twofold", "nobuild", "nocap", "gift", "fund"], fund: 200,
     },
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, HALF: 30, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음. 30분은 사용자 2026-12-28 「30분 짜리 게임도 추가하자」
