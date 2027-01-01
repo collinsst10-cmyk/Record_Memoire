@@ -35,7 +35,7 @@
       // surge: 누군가 그 바퀴 수를 마치면 모두의 이용료에 곱함(뒤로 갈수록 무서워지게, 모두에게 똑같이) · hotAfter: 누군가 이만큼 바퀴를 마친 다음 라운드부터 핫플레이스가 생김(초반에 2배로 무너지지 않게). 사용자 2027-01-01 「개선해봐」 「완벽한 밸런스를 원해」
       surge: [[5, 1.5], [7, 2]], hotAfter: 2 },
       // 우주맵: 돈 표는 용원과 같은 모양(기획안 4장), 단계 이름만 다름. 화면의 돈은 만원 그대로
-      space: { levels: ["빈 땅", "탐사선", "관측 기지", "우주 도시", "랜드마크"], levelsEn: ["LAND", "PROBE", "STATION", "SPACE CITY", "LANDMARK"],
+      space: { levels: ["빈 땅", "탐사선", "관측 기지", "우주도시", "랜드마크"], levelsEn: ["LAND", "PROBE", "STATION", "SPACE CITY", "LANDMARK"],
         price: { shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300, prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 500, lucerne: 540, santorini: 580, "new-york": 600 },
         build: [0, .35, .7, 1.5, 2.8], toll: [.2, .45, .9, 1.8, 3.5], tollPair: [.2, .6, 1.3, 2.5, 4.8], tollBase: { flat: 80, slope: .95, unit: 10 }, unit: 20, sell: { land: 1, build: .5 }, surge: [[5, 1.5], [7, 2]] } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)

@@ -240,7 +240,7 @@
       const n = had[i] || 0, t = T[i]; if (!n || still) return; const gap = 90 / speed, ms = 230 / speed; razing[i] = { t0: performance.now(), n, gap, ms }; ask();
       slots(t).slice(0, n).forEach(([al, aw], k) => setTimeout(() => { const [x, y] = pt(...at(t, al, aw)); puff(x, y - U * .1, "#fff4dc", 5, .55); }, (n - 1 - k) * gap + ms * .6)); await tween((ms + gap * (n - 1)) * speed, () => {});
     }
-    const money = (n) => CM.maps.won() ? CM.money(n) : (n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 2 : 0).replace(/0+$/, "").replace(/\.$/, "") + "억" : n.toLocaleString("ko-KR") + "만");
+    const money = (n) => CM.maps.won() || CM.maps.sign() ? CM.money(n) : (n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 2 : 0).replace(/0+$/, "").replace(/\.$/, "") + "억" : n.toLocaleString("ko-KR") + "만");
     // 칸 바닥에 눕힌 글자: 판에 인쇄한 것처럼 칸의 방향 · 기울기를 따라감(화면에 띄운 이름표가 아님). 단위 1 = 판의 1/100칸
     function plane(q, t, al, aw, draw) {
       const [ox, oy] = pt(...at(t, al, aw)), [ax, ay] = pt(...at(t, al + 1, aw)), [bx, by] = pt(...at(t, al, aw + 1)); let xx = ax - ox, xy = ay - oy, yx = bx - ox, yy = by - oy;
@@ -987,5 +987,5 @@
       picking: () => !!picks, solo(list) { solo = list ? new Set(list) : null; ask(); } }; // 한 사람 땅만 밝게(js/holdings.js). null = 원래대로
   }
   CM.scene = { create };
-  CM.money = (n) => CM.maps.won() ? (n * CM.maps.won()).toLocaleString("ko-KR") + "원" : (Math.abs(n) >= 10000 ? `${Math.floor(n / 10000)}억${n % 10000 ? " " + (n % 10000).toLocaleString("ko-KR") + "만" : ""}` : n.toLocaleString("ko-KR") + "만");
+  CM.money = (n) => CM.maps.sign() ? (n < 0 ? "-" : "") + CM.maps.sign() + Math.abs(n).toLocaleString("ko-KR") : CM.maps.won() ? (n * CM.maps.won()).toLocaleString("ko-KR") + "원" : (Math.abs(n) >= 10000 ? `${Math.floor(n / 10000)}억${n % 10000 ? " " + (n % 10000).toLocaleString("ko-KR") + "만" : ""}` : n.toLocaleString("ko-KR") + "만");
 })(globalThis);

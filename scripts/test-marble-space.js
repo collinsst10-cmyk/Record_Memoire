@@ -8,9 +8,9 @@ const go = (s, m, r, seat) => G.apply(s, seat == null ? s.turn : seat, m, { rnd:
 const dice = (a, b) => { const q = [(a - .5) / 6, (b - .5) / 6]; let i = 0; return () => (i < 2 ? q[i++] : .4); };
 function roll(s, a, b) { for (let v = 0; v < 400; v++) { const r = G.rng(v + 1), x = G.apply(s, s.turn, { k: "roll" }, { rnd: r, now: 2 }), d = last(x, "dice").d; if (d[0] === a && d[1] === b) return x; } throw new Error("주사위"); }
 
-t("36칸 · 땅 21 · 행성 8 · 무리마다 2~3곳, 한 무리는 한 줄 안", () => {
+t("36칸 · 땅 21 · 행성 8 · 무리마다 2~4곳, 한 무리는 한 줄 안", () => {
   A.equal(G.N % 4, 0); const buy = G.TILES.filter((x) => P.buyable(x.id)); A.equal(buy.length, 21); A.equal(buy.filter((x) => P.PLACES[x.id].planet).length, 8);
-  const by = {}; buy.forEach((x) => (by[x.group] = by[x.group] || []).push(x)); A.equal(Object.keys(by).length, 8); Object.values(by).forEach((a) => { A(a.length >= 2 && a.length <= 3); A(a.every((x) => x.side === a[0].side)); });
+  const by = {}; buy.forEach((x) => (by[x.group] = by[x.group] || []).push(x)); A.equal(Object.keys(by).length, 8); Object.values(by).forEach((a) => { A(a.length >= 2 && a.length <= 4); A(a.every((x) => x.side === a[0].side)); });
   let p = 0; buy.forEach((x) => { A(G.price(x.i) > p); p = G.price(x.i); });
 });
 t("모든 땅에 사실 두 장, 힘은 정해진 다섯 가운데 하나, 퀴즈의 틀린 보기는 다른 천체", () => G.TILES.filter((x) => P.buyable(x.id)).forEach((x) => { const f = S.FACTS[x.id]; A.equal(f.length, 2); f.forEach((c) => A(S.POWERS[c[1]])); A(S.FOIL[x.id].every((y) => y !== x.id && S.FACTS[y])); }));
@@ -63,5 +63,10 @@ t("컴퓨터끼리 60판이 멈추지 않고 끝남(2~4명, 팀전, 시간 넘�
   for (let g = 0; g < 60; g++) { const k = 2 + g % 3, team = k === 4 && g % 2 === 0, r = G.rng(900 + g), mind = G.rng(g + 5); let now = 1, s = G.create({ players: Array.from({ length: k }, (_, i) => ({ kind: "com", level: ["normal", "smart"][i % 2] })), mode: "STANDARD", map: "space", team, timer: true }, r, now), c = 0; while (s.phase !== "end") { A(++c < 4000, "멈춤"); const seat = G.actor(s); now += 4000; s = g % 10 === 9 && c % 7 === 0 ? G.apply(s, null, { k: "timeout" }, { rnd: r, now: s.due + 1 }) : G.apply(s, seat, B.choose(s, seat, "smart", "builder", mind), { rnd: r, now }); s.players.forEach((p) => A(p.cash >= 0 && Number.isInteger(p.cash))); } }
 });
 t("다른 맵에는 우주 규칙이 없음", () => { for (const m of ["world", "yongwon"]) { M.use(m); const s = G.create({ players: [{ kind: "human" }, { kind: "human" }], mode: "STANDARD", map: m }, G.rng(1), 1); A(!s.facts); A(!G.TILES.some((x) => ["scope", "quiz", "meteor", "swing", "voyager"].includes(x.type))); A.equal(P.GROUPS.a1.name, "갈색"); } });
+t("목성 가족은 목성 이오 유로파 가니메데, 명왕성 짝은 카론. 값은 기획안 표대로", () => { M.use("space"); const g = (k) => G.TILES.filter((x) => P.buyable(x.id) && P.PLACES[x.id].group === k).map((x) => P.PLACES[x.id].name + G.price(x.i)).join(); A.equal(g("b2"), "목성240,이오260,유로파280,가니메데300"); A.equal(g("b1"), "화성200,세레스220"); A.equal(g("d1"), "명왕성460,카론500"); });
+t("돈 글: 우주맵만 비트코인, 숫자는 그대로. 돈이 아닌 「만」은 두기", () => {
+  M.use("space"); A.equal(M.cash("최대 1,000만원."), "최대 ₿1,000."); A.equal(M.cash("이자(최대 300만)"), "이자(최대 ₿300)"); A.equal(M.cash("+150만"), "+₿150"); ["1만 500년쯤", "150만km", "콜린스만 빠짐"].forEach((x) => A.equal(M.money(x), x)); Object.values(S.FACTS).flat().forEach((c) => A.equal(M.money(c[0]), c[0]));
+  M.use("yongwon"); A.equal(M.cash("1,000만원"), "50,000원"); A.equal(M.sign(), ""); M.use("world"); A.equal(M.cash("1,000만원"), "1,000만원"); A.equal(M.money("500만원"), "500만원"); A.equal(M.sign(), "");
+});
 t("시험판 맵은 고르는 목록에 없음", () => A(!M.ids.includes("space")));
 console.log(`우주맵 시험 ${n}개 통과`);

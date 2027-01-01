@@ -13,7 +13,7 @@
   // 이용료를 낼 때: 왜 이만큼인지 과학 사실과 함께 한 줄(가운데 아래에 잠깐)
   function reason(s, i) {
     const f = s.facts && G.sky.card(s, i); if (!f || f.k === "find") return; D1.querySelectorAll(".sp-why").forEach((x) => x.remove());
-    const e = el(`<div class="sp-why is-${f.k}" role="status">${svg(f.k)}<p><b>${esc(G.place(i).name)}</b> ${esc(f.text)}<small>${SP.POWERS[f.k][2]}${f.k === "storm" || f.k === "heat" ? `, 이용료 ${N().rate}배` : ""}</small></p></div>`); D1.body.append(e); setTimeout(() => e.classList.add("is-out"), 2900); setTimeout(() => e.remove(), 3200);
+    const e = el(`<div class="sp-why is-${f.k}${i < 6 || i > G.N - 6 ? " is-top" : ""}" role="status">${svg(f.k)}<p><b>${esc(G.place(i).name)}</b> ${esc(f.text)}<small>${SP.POWERS[f.k][2]}${f.k === "storm" || f.k === "heat" ? `, 이용료 ${N().rate}배` : ""}</small></p></div>`); D1.body.append(e); setTimeout(() => e.classList.add("is-out"), 2900); setTimeout(() => e.remove(), 3200);
   }
 
   /* ---------- 내가 고르는 창 ---------- */
@@ -35,8 +35,8 @@
   function rub(box, done, snd) {
     const cv = box.querySelector("canvas"), q = cv.getContext("2d"), w = (cv.width = box.clientWidth), h = (cv.height = box.clientHeight), g = q.createLinearGradient(0, 0, w, h); let over = false, last = null, n = 0; g.addColorStop(0, "#565aa8"); g.addColorStop(1, "#2b2c63"); q.fillStyle = g; q.fillRect(0, 0, w, h);
     for (let i = 0; i < 46; i++) { const x = Math.random() * w, y = Math.random() * h, r = h * (.16 + Math.random() * .2), c = q.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, "rgba(222,228,255,.5)"); c.addColorStop(1, "rgba(222,228,255,0)"); q.fillStyle = c; q.fillRect(x - r, y - r, r * 2, r * 2); }
-    q.globalCompositeOperation = "destination-out"; q.lineCap = "round"; q.lineWidth = h * .34; const COL = 12, ROW = 6, seen = new Set();
-    const wipe = (x, y) => { if (over) return; q.beginPath(); q.moveTo(...(last || [x - .1, y])); q.lineTo(x, y); q.stroke(); const a = last || [x, y]; last = [x, y]; for (let u = 0; u <= 1; u += .1) { const X = a[0] + (x - a[0]) * u, Y = a[1] + (y - a[1]) * u; for (let i = 0; i < COL; i++) for (let j = 0; j < ROW; j++) if (Math.hypot((i + .5) / COL * w - X, (j + .5) / ROW * h - Y) < h * .17) seen.add(i * ROW + j); } box.classList.add("is-go"); if (++n % 7 === 1) snd("fly", .18, 1.5); if (seen.size >= COL * ROW * .5) end(); };
+    q.globalCompositeOperation = "destination-out"; q.lineCap = "round"; q.lineWidth = h * .46; const COL = 12, ROW = 6, seen = new Set();
+    const wipe = (x, y) => { if (over) return; q.beginPath(); q.moveTo(...(last || [x - .1, y])); q.lineTo(x, y); q.stroke(); const a = last || [x, y]; last = [x, y]; for (let u = 0; u <= 1; u += .1) { const X = a[0] + (x - a[0]) * u, Y = a[1] + (y - a[1]) * u; for (let i = 0; i < COL; i++) for (let j = 0; j < ROW; j++) if (Math.hypot((i + .5) / COL * w - X, (j + .5) / ROW * h - Y) < h * .23) seen.add(i * ROW + j); } box.classList.add("is-go"); if (++n % 7 === 1) snd("fly", .18, 1.5); if (seen.size >= COL * ROW * .5) end(); };
     const end = () => { if (over) return; over = true; box.classList.add("is-clear"); snd("good", .5); setTimeout(() => box.isConnected && done(), 420); }, at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * w / r.width, (e.clientY - r.top) * h / r.height]; }; let down = false;
     box.addEventListener("pointerdown", (e) => { e.preventDefault(); down = true; last = null; try { box.setPointerCapture(e.pointerId); } catch (x) {} wipe(...at(e)); }); box.addEventListener("pointermove", (e) => { if (down || e.pointerType === "mouse") wipe(...at(e)); }); ["pointerup", "pointercancel"].forEach((k) => box.addEventListener(k, () => { down = false; last = null; })); box.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); end(); } });
   }

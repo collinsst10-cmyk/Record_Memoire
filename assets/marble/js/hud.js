@@ -15,7 +15,7 @@
   const METAL = [["#fff2b8", "#f1b530", "#9a640c"], ["#ffffff", "#b9c5d3", "#66758a"], ["#ffd9b5", "#cd8347", "#77401a"], ["#c3ccd6", "#75818f", "#3b4552"]];
   const medal = (n) => { const [a, b, c] = METAL[n - 1], id = "rk" + n; return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>${n === 1 ? `<path d="M6 25 3.5 8.5l10.5 7L24 3l10 12.5 10.5-7L42 25z" fill="url(#${id})" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="5" r="2.6" fill="${a}" stroke="${c}"/>` : ""}<circle cx="24" cy="29" r="16.5" fill="url(#${id})" stroke="${c}" stroke-width="1.6"/><circle cx="24" cy="29" r="11.5" fill="#132b50" stroke="${c}" stroke-width="1.2"/><path d="M12.5 22.5a13.5 13.5 0 0 1 10-7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/></svg>`; };
   const unit = (v) => M(v).replace(/([억만원])/g, "<small>$1</small>");
-  const brief = (v) => (v >= 10000 && !CM.maps.won() ? `${Math.floor(v / 100) / 100}억` : M(v)); // 좁은 줄의 총자산: 1억 2,340만 → 1.23억
+  const brief = (v) => (v >= 10000 && !CM.maps.won() && !CM.maps.sign() ? `${Math.floor(v / 100) / 100}억` : M(v)); // 좁은 줄의 총자산: 1억 2,340만 → 1.23억
   let key = "", view = [], s = null, opt = {};
 
   const at = (k) => view[k] && view[k].el, q = (k, c) => at(k).querySelector(c);

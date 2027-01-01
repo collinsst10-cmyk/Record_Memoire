@@ -613,10 +613,10 @@
   // 운석: 줄을 고르고, 훑는 조준선을 누른 순간의 칸에 떨어짐
   function rock() {
     const no = `<button class="bt" data-m="pass">안 떨어뜨리기</button>`, all = G.TILES.filter((t) => !t.corner), row = choice == null ? [] : all.filter((t) => t.side === G.TILES[choice].side).map((t) => t.i);
-    scene.pick(all.map((t) => t.i), { sel: row, aim: aimAt }); if (choice == null) return ask(asking("운석", "어느 줄을 노릴까요?", "맞은 건물은 한 단계 무너져요 · 랜드마크는 안전"), no);
+    scene.pick(all.map((t) => t.i), { sel: row, aim: aimAt }); if (choice == null) return ask(asking("운석", "어느 줄을 노릴까요?", "판에서 한 줄을 눌러요 · 맞은 건물은 한 단계 무너져요"), no);
     ask(asking("운석", `${CM.board.SIDES[G.TILES[choice].side].name}`, "조준선이 훑고 지나가요. 내 땅에 맞을 수도 있어요"), `${no}<button class="bt bt--go" type="button" id="rockGo">조준하기</button>`);
     $("#rockGo").onclick = (ev) => { ev.stopPropagation(); const rev = S.rev, t0 = performance.now(); let at = row[0]; scene.pick(null); snd("good", .4); ask(asking("운석", "지금이다 싶을 때 눌러요!"), `<button class="bt bt--go sp__now" type="button" id="rockNow">떨어뜨리기</button>`);
-      const STEP = 130, n = row.length, id = setInterval(() => { if (!S || S.rev !== rev || !$("#rockNow")) { clearInterval(id); scene.focus(null); return; } const k = Math.floor((performance.now() - t0) / STEP) % (n * 2 - 2), i = row[k < n ? k : n * 2 - 2 - k]; if (i !== at) { at = i; snd("tick", .15); } scene.focus(at); }, 30); $("#rockNow").addEventListener("pointerdown", (e) => { e.preventDefault(); clearInterval(id); act({ k: "meteor", t: at }); }); $("#rockNow").onclick = (e) => { e.stopPropagation(); if (S && S.rev === rev && !busy) { clearInterval(id); act({ k: "meteor", t: at }); } }; };
+      const STEP = 130, n = row.length, id = setInterval(() => { if (!S || S.rev !== rev || !$("#rockNow")) { clearInterval(id); if (S && S.rev !== rev) scene.pick(null); return; } const k = Math.floor((performance.now() - t0) / STEP) % (n * 2 - 2), i = row[k < n ? k : n * 2 - 2 - k]; if (i !== at || !scene.picking()) { at = i; snd("tick", .15); scene.pick(row, { sel: [at], see: true }); } }, 30); $("#rockNow").addEventListener("pointerdown", (e) => { e.preventDefault(); clearInterval(id); act({ k: "meteor", t: at }); }); $("#rockNow").onclick = (e) => { e.stopPropagation(); if (S && S.rev === rev && !busy) { clearInterval(id); act({ k: "meteor", t: at }); } }; };
   }
   // 통발 놓을 칸. 온라인의 상대에게는 고르는 칸을 보내지 않음(몰래 놓는 것이라)
   function lay() {
@@ -640,6 +640,7 @@
     ask(`${left > 0 ? asking(`낼 돈 ${M(q.amt)}`, `${M(left)} 더 필요해요`, sold.size ? "" : "팔 땅을 골라 주세요") : asking(`낼 돈 ${M(q.amt)}`, "이제 낼 수 있어요", `내고 나면 ${M(-left)} 남아요`)}${sold.size ? `<small>${[...sold].map((i) => `<button class="chip" data-un="${i}">${esc(pname(i))} ${M(G.sellValue(S, i))} ×</button>`).join("")}</small>` : ""}`, `${TU.debt(S)}<button class="bt" data-auto>알아서 고르기</button><button class="bt bt--go" data-m="debt" ${left > 0 ? "disabled" : ""}>팔고 내기</button>`);
   }
   function onTile(i, can) {
+    if ($("#rockNow")) return $("#rockNow").click(); // 운석을 조준하는 동안에는 판을 눌러도 떨어짐
     if (home.hidden === false || !D) return;
     if (can && S.pend && mine() && !running) {
       const k = S.pend.k; snd("tap", .4);

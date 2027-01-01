@@ -15,8 +15,8 @@
     moon: [["남극 그늘에 얼음이 있을 것으로 보여요", "ice"], ["중력이 지구의 6분의 1쯤이에요", "find"]],
     mars: [["먼지 폭풍이 행성 전체를 덮기도 해요", "storm"], ["「낙동강」 이름을 딴 골짜기가 있어요", "find"]],
     ceres: [["물이 많을 것으로 보여요", "ice"], ["소행성대에서 가장 커요", "find"]],
-    psyche: [["금속이 많은 소행성이에요", "find"], ["탐사선이 2029년에 도착할 예정이에요", "find"]],
     jupiter: [["지구보다 큰 폭풍이 300년 넘게 이어져요", "storm"], ["지구가 1,000개 들어갈 만큼 커요", "pull"]],
+    io: [["화산이 수백 개나 있는 위성이에요", "heat"], ["녹은 용암으로 된 호수가 있어요", "find"]],
     europa: [["얼음 밑에 바다가 있을 것으로 보여요", "ice"], ["그 물이 지구 바다의 두 배쯤일 수 있어요", "find"]],
     ganymede: [["태양계에서 가장 큰 위성, 행성인 수성보다 커요", "find"], ["스스로 자기장을 가진 단 하나의 위성이에요", "find"]],
     saturn: [["확인된 위성이 274개예요", "pull"], ["넓은 고리의 두께가 대개 10m쯤이에요", "find"]],
@@ -26,7 +26,7 @@
     neptune: [["시속 2,000km가 넘는 바람이 불어요", "storm"], ["수학으로 자리를 먼저 찾아낸 행성이에요", "find"]],
     triton: [["큰 위성 가운데 혼자 거꾸로 돌아요", "find"], ["얼어붙은 질소가 땅에서 뿜어 나와요", "ice"]],
     pluto: [["하트 무늬가 있어요", "find"], ["행성이었다가 2006년에 왜행성이 됐어요", "find"]],
-    arrokoth: [["납작한 눈사람처럼 생겼어요", "find"], ["탐사선이 찾아가 살펴본 가장 먼 천체예요", "find"]],
+    charon: [["크기가 명왕성의 절반이나 돼요", "find"], ["늘 같은 쪽만 명왕성을 바라봐요", "find"]],
     eris: [["표면이 영하 217도보다 추워요", "ice"], ["태양을 한 바퀴 도는 데 557년 걸려요", "find"]],
     sedna: [["영하 240도보다 따뜻해지지 않아요", "ice"], ["태양을 한 바퀴 도는 데 1만 500년쯤 걸려요", "find"]],
     oort: [["얼음 덩어리들이 모여 있을 것으로 보여요", "ice"], ["아직 아무도 직접 보지 못했어요", "find"]],
@@ -41,13 +41,13 @@
   /* ---------- 퀴즈 문제 ---------- 표에서 만듦. 이 판에서 이미 발견한 천체만 나오고, 둘이 안 되면 「행성일까 아닐까」만
      [무엇, 지름(km, 견주기용), 태양에서 가까운 차례(행성만)]. 크기가 5% 안으로 비슷한 것끼리는 묻지 않음(천왕성과 해왕성, 가니메데와 타이탄) */
   const BODY = {
-    mercury: ["행성", 4879, 1], venus: ["행성", 12104, 2], earth: ["행성", 12742, 3], moon: ["지구의 위성", 3475], mars: ["행성", 6779, 4], ceres: ["왜행성", 946], psyche: ["소행성", 226], jupiter: ["행성", 139820, 5], europa: ["목성의 위성", 3122], ganymede: ["목성의 위성", 5268],
-    saturn: ["행성", 116460, 6], titan: ["토성의 위성", 5150], enceladus: ["토성의 위성", 504], uranus: ["행성", 50724, 7], neptune: ["행성", 49244, 8], triton: ["해왕성의 위성", 2707], pluto: ["왜행성", 2377], arrokoth: ["해왕성 너머의 작은 천체", 36], eris: ["왜행성", 2326],
+    mercury: ["행성", 4879, 1], venus: ["행성", 12104, 2], earth: ["행성", 12742, 3], moon: ["지구의 위성", 3475], mars: ["행성", 6779, 4], ceres: ["왜행성", 946], jupiter: ["행성", 139820, 5], io: ["목성의 위성", 3643], europa: ["목성의 위성", 3122], ganymede: ["목성의 위성", 5268],
+    saturn: ["행성", 116460, 6], titan: ["토성의 위성", 5150], enceladus: ["토성의 위성", 504], uranus: ["행성", 50724, 7], neptune: ["행성", 49244, 8], triton: ["해왕성의 위성", 2707], pluto: ["왜행성", 2377], charon: ["명왕성의 위성", 1212], eris: ["왜행성", 2326],
   };
   // 「이 발견은 어디일까요」의 틀린 보기: 그 사실이 들어맞을 수 없는 천체만(비슷한 천체를 적지 말 것 — 얼음이나 대기가 함께 있는 곳은 답이 둘이 됨)
   const FOIL = {
-    mercury: ["earth", "jupiter", "neptune"], venus: ["mars", "jupiter", "earth"], earth: ["mars", "mercury", "saturn"], moon: ["jupiter", "saturn", "venus"], mars: ["mercury", "jupiter"], ceres: ["mercury", "venus"], psyche: ["earth", "saturn", "moon"], jupiter: ["mars", "earth", "mercury"], europa: ["mercury", "venus", "mars"], ganymede: ["moon", "europa"],
-    saturn: ["earth", "mars", "venus"], titan: ["moon", "mercury"], enceladus: ["mercury", "venus", "mars"], uranus: ["earth", "jupiter", "venus"], neptune: ["mercury", "earth", "mars"], triton: ["moon", "ganymede"], pluto: ["mars", "mercury", "jupiter"], arrokoth: ["moon", "mars"], eris: ["mercury", "venus", "mars"], sedna: ["earth", "mars"], oort: ["mars", "venus", "moon"],
+    mercury: ["earth", "jupiter", "neptune"], venus: ["mars", "jupiter", "earth"], earth: ["mars", "mercury", "saturn"], moon: ["jupiter", "saturn", "venus"], mars: ["mercury", "jupiter"], ceres: ["mercury", "venus"], jupiter: ["mars", "earth", "mercury"], io: ["moon", "earth", "mars"], europa: ["mercury", "venus", "mars"], ganymede: ["moon", "europa"],
+    saturn: ["earth", "mars", "venus"], titan: ["moon", "mercury"], enceladus: ["mercury", "venus", "mars"], uranus: ["earth", "jupiter", "venus"], neptune: ["mercury", "earth", "mars"], triton: ["moon", "ganymede"], pluto: ["mars", "mercury", "jupiter"], charon: ["mars", "jupiter"], eris: ["mercury", "venus", "mars"], sedna: ["earth", "mars"], oort: ["mars", "venus", "moon"],
   };
   const nm = (id) => P.PLACES[id].name, josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
   // found = [[천체, 몇째 카드]]. → { q 물음, a [보기 둘], ok 맞는 보기, why 맞힌 뒤의 한 줄 }
