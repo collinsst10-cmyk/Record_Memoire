@@ -34,9 +34,7 @@
 .sky--w canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .is-space .sky--w > i { background: radial-gradient(90% 90% at 50% 50%, #2f3590 0, #151a52 45%, #0b0d33 100%); }
 #home:has(> .boot--sp) { background: radial-gradient(1px 1px at 12% 24%, #fff, #fff0), radial-gradient(1.6px 1.6px at 83% 16%, #fff, #fff0), radial-gradient(1.2px 1.2px at 64% 78%, #fffc, #fff0), radial-gradient(1.4px 1.4px at 31% 88%, #fff, #fff0), radial-gradient(1.2px 1.2px at 93% 62%, #fffc, #fff0), radial-gradient(90% 90% at 50% 45%, #2f3590, #151a52 50%, #0b0d33); }
 .boot--sp .boot__f { height: 54px; } .boot.boot--sp .boot__f i { height: 54px; margin-top: -27px; border-radius: 50%; box-shadow: none; background: none; border: 2px dashed #98a5ee99; } .boot--sp .boot__f::before { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3bf, #fcc33b 55%, #ef9f1b); box-shadow: 0 0 18px #ffc24d; }
-.boot--sp .boot__f img { top: 100%; width: 62px; } .boot.boot--sp b { text-shadow: 0 1px 4px #04051c; }
-/* 구매 창 그림 아래 띠: 땅 색 대신 남보라 */
-html.is-space .po::after { background: linear-gradient(#151a5200, #151a52 45%); }
+.boot--sp .boot__f img { top: 100%; width: 74px; transform: rotate(-24deg); } .boot.boot--sp b { text-shadow: 0 1px 4px #04051c; }
 /* 현황판 아래의 행성 여덟 점: 모은 행성은 진짜 색으로 켜짐 */
 .hp__8 { display: flex; gap: .26em; margin-top: .2em; } .hp__8 i { width: .62em; height: .62em; border-radius: 50%; box-shadow: inset 0 0 0 1px #98a5ee66; } .is-r .hp__8 { justify-content: flex-end; }
 .hp__8 .is-on { box-shadow: inset -.1em -.1em .16em #0006, 0 0 .4em color-mix(in srgb, var(--o) 70%, #fff0); background: var(--o); } .hp__8 .o-mercury { --o: #a59a90; } .hp__8 .o-venus { --o: #e8cfa0; } .hp__8 .o-earth { --o: #3f8fd9; } .hp__8 .o-mars { --o: #c4572e; } .hp__8 .o-jupiter { --o: #d9a878; } .hp__8 .o-saturn { --o: #e9d49a; } .hp__8 .o-uranus { --o: #a9dde0; } .hp__8 .o-neptune { --o: #8fb8e8; }

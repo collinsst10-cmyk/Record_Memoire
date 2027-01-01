@@ -514,13 +514,6 @@
       const gd = q.createLinearGradient(x - r, 0, x + r, 0); gd.addColorStop(0, "#fff2bd"); gd.addColorStop(.45, "#ffd25a"); gd.addColorStop(1, "#a8701a"); q.strokeStyle = gd; q.lineWidth = r * .24; q.lineCap = "round"; q.beginPath(); q.ellipse(x, y, r * 1.04, ry, 0, 0, Math.PI); q.stroke();
       q.fillStyle = "#fff"; q.globalAlpha = .9; q.beginPath(); q.ellipse(x - r * .34, y - r * .36, r * .13, r * .24, .6, 0, 7); q.fill(); q.restore();
     }
-    // 우주맵: 우주복 그림이 올 때까지 머리에 씌우는 투명 헬멧(제안 2027-01-02). 머리 가운데는 640 그림의 (323, 183)
-    function helmet(q, x, y, R, an, v, al) {
-      const r = R * .222, cy = R * (183 / 640 - an[1]), cx = R * (323 / 640 - an[0]); q.save(); q.translate(x, y); q.globalAlpha = al; if (v.rot) q.rotate(v.rot); q.scale(v.flip ? -1 : 1, 1); q.translate(cx, cy);
-      q.strokeStyle = "#0b1a36"; q.lineWidth = r * .26; q.beginPath(); q.ellipse(0, r * .9, r * .56, r * .15, 0, .12, Math.PI - .12); q.stroke(); q.strokeStyle = "#dfe5f8"; q.lineWidth = r * .16; q.stroke(); q.strokeStyle = "#8f9ccc"; q.lineWidth = r * .045; q.beginPath(); q.ellipse(0, r * .95, r * .56, r * .15, 0, .2, Math.PI - .2); q.stroke();
-      const g = q.createRadialGradient(0, 0, r * .62, 0, 0, r); g.addColorStop(0, "rgba(190,210,255,0)"); g.addColorStop(.8, "rgba(200,218,255,.16)"); g.addColorStop(1, "rgba(255,255,255,.45)"); q.fillStyle = g; q.beginPath(); q.arc(0, 0, r, 0, 7); q.fill(); q.strokeStyle = "rgba(246,249,255,.85)"; q.lineWidth = Math.max(1, r * .05); q.stroke();
-      q.scale(v.flip ? -1 : 1, 1); q.rotate(-.72); q.fillStyle = "rgba(255,255,255,.8)"; q.beginPath(); q.ellipse(0, -r * .76, r * .24, r * .085, 0, 0, 7); q.fill(); q.restore();
-    }
     function drawToken(q, k, now) {
       const v = tokens[k]; if (!v || v.hide || (view && view.players[k] && view.players[k].veil)) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", ch = (view && view.players[k] && view.players[k].char) || CHARS[k], sc = snug(v) * (v.s == null ? 1 : v.s), span = (A.PAWN_SPAN[ch] || 1.4) * sc, R = span * U, br = U * .29 * sc, c = A.SEATS[k].color, my = k === me; // 크기는 assets.js PAWN_SPAN: 1.6 너무 큼 · 1.1 너무 작음 · 1.28 「조금 더 크게하자」(사용자 2026-12-27) → 1.48 → 「30프로 더 크게」(2026-12-31) → 1.92. 몸만 키우고 발밑 고리는 칸 안에 그대로
       // 자리 색 고리는 판에 그려 넣은 것처럼 바닥 기울기(SY)대로 눕고, 뛰어도 바닥에 남음. 두꺼운 받침 · 따로 놀던 납작한 원은 다시 넣지 말 것(사용자 「배경이랑 … 따로 노는게 아니고」 2026-12-26)
@@ -538,7 +531,7 @@
       const pk = pawnKey(ch, k, v.back); { const key = pk, im = shade(key, R), an = A.PAWN_ANCHOR[ch]; // 건물과 같은 방향으로 눕는 그림자 · 발밑이 닿는 그늘
         if (im) { q.save(); inside(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.3, -.11, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
         q.fillStyle = "rgba(12,26,52,.42)"; q.globalAlpha = al * far; q.beginPath(); q.ellipse(px + br * .08, py - br * .06, br * .66, br * .3, 0, 0, 7); q.fill(); q.globalAlpha = 1; }
-      const st = Math.min(.16, (v.z || 0) * .22); stand(q, pk, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha, rot: v.rot }); if (CM.maps.now === "space" && !A.suited(ch)) helmet(q, px, py - z * SZ * U, R, A.PAWN_ANCHOR[ch], v, al); // 뛸 때 살짝 길어지고 착지하면 눌림
+      const st = Math.min(.16, (v.z || 0) * .22); stand(q, pk, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha, rot: v.rot }); // 뛸 때 살짝 길어지고 착지하면 눌림
       // 한 칸에 겹쳐 서면 머리 위 표시를 바로 뒤에 선 말의 머리 위로 올려 그 말을 가리지 않게
       const up = v.at == null || v.moving ? 0 : tokens.reduce((m, o, j) => { if (j === k || o.hide || o.moving || o.at !== v.at) return m; const [ox, oy] = pt(o.x, o.y); return Math.abs(ox - px) < U * .35 ? Math.max(m, py - oy) : m; }, 0);
       if (my) { // 모서리에 여럿이 서면 뒤에 선 말 · 건물 간판을 가리지 않게 머리 옆 바깥쪽에 작게

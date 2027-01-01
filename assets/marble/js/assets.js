@@ -25,8 +25,8 @@
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
   // 아직 그림이 없는 직업은 판 위의 말 · 장면에서 다른 직업의 그림을 빌려 씀(고르기 화면은 아이콘). 그림이 들어오면 DRAWN 에 이름만 옮기면 됨
   const DRAWN = ["architect", "investor", "traveler", "strategist", "negotiator", "lawyer", "gambler", "fortuneteller"], LEND = {}, body = (c) => (DRAWN.includes(c) ? c : LEND[c] || DRAWN[0]);
-  const SUIT = new Set(), suited = (c) => !!root.CM.maps && root.CM.maps.now === "space" && SUIT.has(c); // 우주복 그림(characters/suit/{직업 아이디}, 원래 직업 그림과 파일 이름 · 크기가 같음)이 온 직업. 적히면 투명 헬멧은 안 씌움
-  const at = (c) => (shops() ? "club/" : suited(c) ? "suit/" : "") + c; // 용원 맵은 같은 직업 아이디라도 동아리 여덟 명의 그림(characters/club/{직업 아이디}, 사용자가 만든 그림 2027-01-01)
+  // 우주맵: 투명 헬멧을 쓴 말(token · token-back)과 기뻐하는 모습(joy)은 characters/space/{직업 아이디}(미술팀 임시 그림 2027-01-02, 우주복 그림이 오면 같은 이름으로 덮기). 얼굴과 나머지는 원래 그림
+  const suit = () => !!root.CM.maps && root.CM.maps.now === "space", HELM = /^token|^joy/, at = (c, f) => (shops() ? "club/" : suit() && f && HELM.test(f) ? "space/" : "") + c; // 용원 맵은 같은 직업 아이디라도 동아리 여덟 명의 그림(characters/club/{직업 아이디}, 사용자가 만든 그림 2027-01-01)
   const READY = new Set([
     ...DRAWN.concat(DRAWN.map((c) => "club/" + c)).flatMap((c) => ["portrait", "full", "token"].map((f) => `characters/${c}/${f}`)),
     ...["shanghai", "taipei", "osaka", "kyoto", "singapore", "tokyo", "istanbul", "athens", "dubai", "sydney", "prague", "vienna", "berlin", "barcelona", "amsterdam", "london", "lucerne", "paris", "new-york", "santorini"].map((c) => `cities/${c}/mini`),"attractions/uyuni/mini","attractions/lofoten/mini","attractions/ryokan/mini","attractions/universal-studios/mini","attractions/disneyland/mini","corners/resort/mini","corners/olympics/mini","corners/start/mini","corners/airport/mini","specials/tax/mini","cities/rome/mini","attractions/jungfrau/mini","specials/casino/mini","attractions/grand-canyon/mini",
@@ -67,17 +67,17 @@
     piece: (lv, seat) => sky(lv, seat) || (shops() && lv ? `buildings/cut-store-${shop(lv)}-${hue(seat)}.webp` + V : `buildings/cut-${BUILD[lv]}-${hue(seat)}.webp` + V), lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
     building: (id, lv, seat) => sky(lv, seat) || (root.CM.maps && root.CM.maps.now === "space" && lv === 0 && `buildings/sp-0-${hue(seat)}.webp?v=1`) || (shops() && lv ? `buildings/store-${shop(lv)}-${hue(seat)}.webp` + V : `buildings/${BUILD[lv]}-${hue(seat)}.webp` + V),
     // 옷을 자리 색으로 물들인 그림(사용자 2026-12-28 「캐릭터도 색이 확실히 구분되게해」, 굽기 scripts/marble/seatart.py). 자리를 넘기면 이것을, 안 넘기면(캐릭터 고르기 · 설명) 원래 옷
-    dyed: (char, f, seat) => `characters/${at(body(char))}/seat/${f}-${hue(seat)}.webp` + V,
+    dyed: (char, f, seat) => `characters/${at(body(char), f)}/seat/${f}-${hue(seat)}.webp` + V,
     portrait(id, seat) { if (seat != null) id = body(id); const a = `characters/${at(id)}/portrait`; if (seat != null && READY.has(a) && !over[a]) return X.dyed(id, "portrait", seat); return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
     full(id) { const a = `characters/${at(id)}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
-    PAWN_BACK: DRAWN.concat(Object.keys(LEND)), pawnBack: (char) => `characters/${at(body(char))}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
+    PAWN_BACK: DRAWN.concat(Object.keys(LEND)), pawnBack: (char) => `characters/${at(body(char), "token")}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
     PAWN_SPAN: Object.fromEntries(DRAWN.concat(Object.keys(LEND)).map((c) => [c, 1.92])), PAWN_ANCHOR: Object.fromEntries(DRAWN.concat(Object.keys(LEND)).map((c) => [c, [.5, .83]])), // 모두 모두 같은 비율의 2등신 말(발끝 자리 · 앞뒤 크기 같음)
     // 장면마다 바꿔 끼우는 그림. 파일을 넣고 여기에 이름을 적으면 쓰임(없으면 full.webp · 글꼴 그대로)
-    POSES: { joy: DRAWN, sad: DRAWN }, pose(who, k, seat) { const char = body(who); return !this.POSES[k].includes(char) ? this.full(char) : seat != null ? X.dyed(char, k, seat) : `characters/${at(char)}/${k}.webp` + V; }, // joy = 독점 · 승리 · 시상대, sad = 파산
+    POSES: { joy: DRAWN, sad: DRAWN }, pose(who, k, seat) { const char = body(who); return !this.POSES[k].includes(char) ? this.full(char) : seat != null ? X.dyed(char, k, seat) : `characters/${at(char, k)}/${k}.webp` + V; }, // joy = 독점 · 승리 · 시상대, sad = 파산
     WORDS: ["logo", "mono", "broke", "win", "alert", "landmark", "build", "payday"], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win · alert
     art: (k) => (k === "jackpot" ? X.macauJackpot : `words/${k}.webp` + V), // 글자 그림 하나의 주소: levelup · lv-1~4(레벨 업 장면)
     logo() { return `<h1 class="logo${this.WORDS.includes("logo") ? " is-art" : ""}">${this.word("logo", "CREW MARBLE") || "<span>CREW</span><span>MARBLE</span>"}</h1>`; },
-    crew: at, suited, pawn: (char) => `characters/${at(body(char))}/token.webp` + V, // 판 위의 말. 사람 구분은 자리 색 옷(dyed) + 발밑 고리(scene.js)
+    crew: (c) => at(c, "token"), pawn: (char) => `characters/${at(body(char), "token")}/token.webp` + V, // 판 위의 말. 사람 구분은 자리 색 옷(dyed) + 발밑 고리(scene.js)
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
     face: (seat, char) => (char && X.portrait(char, seat) ? `<img class="is-face" src="${X.portrait(char, seat)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
     frames: "effects/frames.webp" + V, // 배수 칸의 통짜 테두리 네 장. 사용자 그림, scripts/marble/frameart.py
@@ -85,7 +85,7 @@
     hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V, get town() { return shops() ? { badge: "effects/yw-hot-emblem.webp?v=1", stage: "board/stage-yw-hot.webp?v=1" } : {}; } }, // 인기 여행지: 날아가는 불꽃 · 발표 문장
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     base: { src: "board/base.webp?v=20261229-base", ppu: 89.25, origin: [1360, 733.1], half: 9.35, back: 1.5, low: .74 }, // 게임판 받침(사용자 제작). half 가운데에서 변까지 칸 수 · back 뒤쪽 두 변을 더 넓힌 칸 수(위쪽 두 자리의 돈 · 카드 자리) · low 판 옆면만큼 아래
-    plane: "effects/plane.webp" + V, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.57, .55], "plane-back": [.57, .47] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 }, diceFace: "effects/dice-face.webp" + V,
+    get plane() { return suit() ? "effects/sp-rocket.webp?v=1" : "effects/plane.webp" + V; }, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.57, .55], "plane-back": [.57, .47] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 }, diceFace: "effects/dice-face.webp" + V,
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
     async local() {
       if (localStorage.getItem("cm.studio.apply") !== "1") return;
@@ -99,7 +99,7 @@
   const SKIN = { space: { "board/mono-stage.webp": "board/sp-mono.webp", "board/broke-stage.webp": "board/sp-broke.webp", "board/landmark-stage.webp": "board/sp-landmark.webp", "board/stage-lead.webp": "board/sp-lead.webp", "board/victory.webp": "board/sp-victory.webp", "board/order-back.webp": "board/sp-order-back.webp" } };
   for (let n = 1; n < 7; n++) SKIN.space[`board/order-${n}.webp`] = `board/sp-order-${n}.webp`; // 1 수성 ~ 6 토성: 태양에서 가까운 차례
   /* 우주맵에서 아직 코드로 그리는 것들의 그림 자리. 그림이 오면 여기에 { 이름: "파일?v=1" } 만 적으면 그 자리에 나오고, 안 적힌 것은 코드 그림 그대로
-     flag 깃발 · film-worm1 film-worm2 film-dim film-rose film-farm film-train film-wreck 영화 칸 바닥 · show-(같은 이름) 영화 칸의 창 · floor-a1~d2 floor-quiz floor-meteor 칸 바닥 · cover 탐사 기록장 · rocket 로딩 로켓
+     flag 깃발 · film-worm1 film-worm2 film-dim film-rose film-farm film-train film-wreck 영화 칸 바닥 · show-(같은 이름) 영화 칸의 창 · floor-a1~d2 floor-quiz floor-meteor 칸 바닥 · cover 탐사 기록장
      크기 · 여백은 docs/marble/우주맵_그림자리.md */
   const SLOT = { space: {} }; X.slot = (k) => (SLOT[root.CM.maps && root.CM.maps.now] || {})[k] || null;
   X.skin = (src) => (SKIN[root.CM.maps && root.CM.maps.now] || {})[src] || src;

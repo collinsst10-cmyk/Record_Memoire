@@ -109,9 +109,9 @@
   function title(small, text, color) { const t = add("mtitle", `<small>${small}</small><b>${text}</b>`); t.style.setProperty("--c", color); return () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); }; }
 
   /* ---------- 첫 로딩: 비행기가 날아가는 진행 막대 ---------- */
-  X.boot = (t, p) => `<div class="boot${CM.maps.now === "space" ? " boot--sp" : ""}${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}>${CM.assets.logo()}<div class="boot__f"><i></i><img src="${CM.maps.now === "space" ? CM.assets.slot("rocket") || "effects/sp-rocket.svg" : "effects/plane.webp"}" alt=""></div><b>${t}</b></div>`;
+  X.boot = (t, p) => `<div class="boot${CM.maps.now === "space" ? " boot--sp" : ""}${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}>${CM.assets.logo()}<div class="boot__f"><i></i><img src="${CM.maps.now === "space" ? "effects/sp-rocket.webp" : "effects/plane.webp"}" alt=""></div><b>${t}</b></div>`;
   try { // 지난번에 우주맵을 골랐으면 첫 로딩도 우주로(index.html 의 구름 길을 바꿈)
-    const b = CM.TEST && (JSON.parse(localStorage.getItem("cm.setup")) || {}).map === "space" && D.querySelector("#home > .boot"); if (b) { b.classList.add("boot--sp"); b.querySelector("img").src = "effects/sp-rocket.svg"; b.querySelector("b").textContent = "태양계를 펼치는 중"; }
+    const b = CM.TEST && (JSON.parse(localStorage.getItem("cm.setup")) || {}).map === "space" && D.querySelector("#home > .boot"); if (b) { b.classList.add("boot--sp"); b.querySelector("img").src = "effects/sp-rocket.webp"; b.querySelector("b").textContent = "태양계를 펼치는 중"; }
   } catch (e) {}
   X.progress = (p) => { const b = D.querySelector(".boot"); if (b) b.style.setProperty("--p", p); };
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
