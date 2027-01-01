@@ -23,7 +23,7 @@
 | 묶음 | 주소 | 쓰는 곳 |
 | --- | --- | --- |
 | Casino Audio | https://kenney.nl/assets/casino-audio | 주사위 · 말 · 카드 · 동전 |
-| Impact Sounds | https://kenney.nl/assets/impact-sounds | 건설 · 도장 · 공격 · 방어 · 헬스 404 쇳소리 |
+| Impact Sounds | https://kenney.nl/assets/impact-sounds | 건설 · 도장 · 공격 · 방어 · 헬스 404 쇳소리 · 미니게임(기와 · 주먹 · 방망이) |
 | Interface Sounds · UI Audio | https://kenney.nl/assets/interface-sounds · https://kenney.nl/assets/ui-audio | 단추 · 반짝임 |
 | Music Jingles | https://kenney.nl/assets/music-jingles | 스틸 드럼 · 피치카토 가락 |
 | RPG Audio | https://kenney.nl/assets/rpg-audio | 동전 · 책장(창 열고 닫기) |
@@ -61,7 +61,7 @@
 | 470710 | traditional stamp.wav | I.fekry | stamp, tax |
 | 486140 | taiko.wav | Anuj_Shrestha1 | attack, half, omen, thud |
 | 507466 | Clean fast Swoosh.aiff | Danjocross | flag, miss |
-| 513694 | impact-stone-heavy.wav | kasparsj | slam, thud |
+| 513694 | impact-stone-heavy.wav | kasparsj | slam, thud · bash · crumble |
 | 538422 | Referee whistle sound.wav | Rosa-Orenes256 | olympics, whistle |
 | 539823 | Bubbles 001.wav | ristooooo1 | germ |
 | 559529 | Cinematic Boom | Rizzard | slam |
@@ -75,7 +75,7 @@
 | 805169 | Jet Flyby 02 | mrspivey | plane |
 | 842173 | Coins Fall on Table Free | AardsReal | catch, coin-big, step |
 | 873133 | Light Metal Deadbolt Lock Unlock | loganzsound | unlock |
-| 877978 | Whoosh Fast Pass-By | Qvantor | whoosh |
+| 877978 | Whoosh Fast Pass-By | Qvantor | whoosh · swing · slash |
 | 878614 | Gem Sparkle | Qvantor | crown, unlock |
 | 879808 | Service Bell Ding | Qvantor | free, myturn |
 

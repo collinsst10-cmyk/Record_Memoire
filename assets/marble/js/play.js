@@ -5,75 +5,105 @@
  *   창이 사라지면(시간이 지나 저절로 넘어감) 조용히 그만둠
  */
 (function (root) {
-  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop } = S0, esc = CM.cards.esc, LIMIT = 5000, rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
+  const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = [], esc = CM.cards.esc, LIMIT = 5000, rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
   const marbles = (n, all = CM.victory.goal()) => `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
   const buzz = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
   const word = (p) => (p >= 97 ? "완벽!" : p >= 85 ? "훌륭해요!" : p >= 60 ? "좋아요!" : "아쉬워요!"); // p = 100 점 만점
   const LOOK = { kiwa: { bg: "play/bg-kiwa.webp", sky: ["#ffe9c4", "#f7c98a"] }, duel: { bg: "play/bg-duel.webp", sky: ["#2b2354", "#f3a35c"] }, homer: { bg: "play/bg-homer.webp", sky: ["#7cc6f5", "#dff3ff"] }, punch: { bg: "play/bg-punch.webp", sky: ["#1b2c5e", "#4a3b8f"] } };
 
+  // 내 손. 그림(play/)이 오기 전이나 못 받았을 때는 코드로 그린 손. 주먹: x · y 는 마디 끝(맨 아래), glow 힘이 찼을 때 · red 못 깨고 얼얼함
+  function fist(X, x, y, sx = 1, sy = 1, { glow, red = 0 } = {}) {
+    const q = X.q, art = X.art("fist"); q.save(); q.translate(x, y); q.scale(sx * 1.24, sy * 1.24); if (glow) { const g = q.createRadialGradient(0, -22, 8, 0, -22, 62); g.addColorStop(0, "#ffd23ecc"); g.addColorStop(1, "#ffd23e00"); q.fillStyle = g; q.fillRect(-70, -90, 140, 140); }
+    if (art) { const w = 92, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -w / 2, -h, w, h); }
+    else {
+      X.shape((c) => { c.moveTo(-13, -62); c.lineTo(-15, -36); c.lineTo(15, -36); c.lineTo(13, -62); c.closePath(); }, X.grad(-15, 0, 15, 0, [0, "#ffe3cb"], [.6, "#f5c19c"], [1, "#cf8f69"]), 2.4);
+      X.shape((c) => { c.moveTo(-20, -240); c.lineTo(-29, -66); c.quadraticCurveTo(0, -54, 29, -66); c.lineTo(20, -240); c.closePath(); }, X.grad(-29, 0, 29, 0, [0, "#ffffff"], [.55, "#eef2fb"], [1, "#b4bfd8"]), 2.6); q.strokeStyle = "#8c9abb"; q.lineWidth = 2; q.beginPath(); q.moveTo(-28, -75); q.quadraticCurveTo(0, -63, 28, -75); q.moveTo(8, -72); q.quadraticCurveTo(3, -105, 9, -140); q.moveTo(-9, -72); q.quadraticCurveTo(-14, -95, -10, -118); q.stroke();
+      X.shape((c) => { c.moveTo(-21, -38); c.quadraticCurveTo(-26, -20, -23, -7); c.quadraticCurveTo(-21, 1, -12, 0); c.lineTo(13, 0); c.quadraticCurveTo(22, 0, 24, -8); c.quadraticCurveTo(26, -22, 20, -38); c.quadraticCurveTo(0, -46, -21, -38); c.closePath(); }, X.ball(-4, -22, 34, [0, "#fff0e0"], [.5, "#f9cba6"], [1, "#c9835c"]), 2.6);
+      q.strokeStyle = "#9c5a3c"; q.lineWidth = 1.8; q.beginPath(); [-11.5, 0, 11.5].forEach((d) => { q.moveTo(d, -1); q.quadraticCurveTo(d + 1, -8, d * .9, -14); }); q.stroke(); q.strokeStyle = "#ffffffb0"; q.beginPath(); [-17, -6, 6, 17].forEach((d) => { q.moveTo(d - 3, -15); q.quadraticCurveTo(d, -18, d + 3, -15); }); q.stroke();
+      X.shape((c) => { c.moveTo(-21, -33); c.quadraticCurveTo(-31, -24, -27, -13); c.quadraticCurveTo(-22, -7, -16, -12); c.quadraticCurveTo(-15, -24, -21, -33); c.closePath(); }, "#f6c39e", 2);
+    }
+    if (red > .02) { q.strokeStyle = "#ff3d2e"; q.globalAlpha = Math.min(1, red * 2); q.lineWidth = 3; q.lineCap = "round"; [-1, 1].forEach((s) => [0, 1, 2].forEach((i) => { const a = -.5 + i * .5; q.beginPath(); q.moveTo(s * (32 + Math.cos(a) * 2), -20 + Math.sin(a) * 16); q.lineTo(s * (42 + Math.cos(a) * 5), -20 + Math.sin(a) * 27); q.stroke(); })); } q.restore();
+  }
+  // 글러브(등 쪽에서 봄): x · y 는 가운데, z 크기
+  function glove(X, x, y, a, z, glow) {
+    const q = X.q, art = X.art("glove"); q.save(); q.translate(x, y); q.rotate(a); q.scale(z, z); if (glow) { const g = q.createRadialGradient(0, 0, 20, 0, 0, 74); g.addColorStop(0, "#ffd23ed0"); g.addColorStop(1, "#ffd23e00"); q.fillStyle = g; q.fillRect(-80, -80, 160, 160); }
+    if (art) { const w = 84, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -w / 2, -42, w, h); return q.restore(); }
+    X.shape((c) => { c.moveTo(-15, 50); c.lineTo(-22, 190); c.lineTo(28, 190); c.lineTo(17, 50); c.closePath(); }, X.grad(-20, 0, 24, 0, [0, "#ffe3cb"], [.6, "#f3bd97"], [1, "#c98a63"]), 2.6); X.shape((c) => c.roundRect(-23, 30, 47, 30, 6), X.grad(-23, 0, 24, 0, [0, "#ffffff"], [.6, "#e7ecf7"], [1, "#a9b4cc"]), 2.6); q.fillStyle = "#c02029"; q.fillRect(-21, 41, 43, 6);
+    X.shape((c) => { c.moveTo(-24, 33); c.bezierCurveTo(-40, 10, -37, -32, -12, -39); c.bezierCurveTo(10, -46, 36, -36, 36, -6); c.bezierCurveTo(36, 14, 30, 26, 25, 34); c.quadraticCurveTo(0, 40, -24, 33); c.closePath(); }, X.ball(0, -6, 44, [0, "#ff9a86"], [.4, "#e5352f"], [.8, "#b31a26"], [1, "#7b0f1c"]), 3); X.shape((c) => { c.moveTo(-27, 18); c.bezierCurveTo(-48, 10, -50, -17, -36, -20); c.bezierCurveTo(-25, -21, -23, -8, -21, 4); c.quadraticCurveTo(-21, 14, -27, 18); c.closePath(); }, X.ball(-36, -4, 20, [0, "#ff8a76"], [.5, "#dd2f2c"], [1, "#8f1420"]), 2.6);
+    q.strokeStyle = "#7b0f1ca0"; q.lineWidth = 2; q.beginPath(); q.moveTo(-14, -24); q.quadraticCurveTo(8, -32, 29, -18); q.stroke(); q.fillStyle = "#ffffff95"; q.beginPath(); q.ellipse(6, -27, 15, 4.5, .1, 0, 7); q.fill(); q.restore();
+  }
+  // 나무 칼: x · y 는 쥔 곳, a 기울기
+  function sword(X, x, y, a, tint) {
+    const q = X.q, art = !tint && X.art("sword"); q.save(); q.translate(x, y); q.rotate(a); if (art) { const w = 84, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -14, -h / 2, w, h); return q.restore(); }
+    X.shape((c) => { c.moveTo(-12, -2.6); c.lineTo(14, -2.6); c.quadraticCurveTo(44, -5, 68, -10); c.lineTo(70, -6.5); c.quadraticCurveTo(44, 1.5, 14, 3); c.lineTo(-12, 3); c.closePath(); }, tint || X.grad(0, -8, 0, 4, [0, "#e9b679"], [.5, "#b9793c"], [1, "#7c4a1e"]), tint ? 1 : 1.9); if (!tint) { X.shape((c) => c.roundRect(11, -5, 4, 10.5, 2), "#5d3615", 1.5); q.fillStyle = "#2a3c6e"; q.fillRect(-10, -1.9, 19, 4.2); } q.restore();
+  }
+
   const RUN = {
-    // 기와 격파: 막대가 오가고, 누르면 쌓인 기와 뒤에서 뛰어올라 내려찍음. 힘만큼 위에서부터 쩍쩍 갈라짐
+    // 기와 격파: 내 주먹이 위에서 기다리다가, 누르는 순간 내리꽂힘. 힘만큼 위에서부터 한 장씩 뚫고 내려감(사용자 2027-01-02 「격파는 캐릭터 나올 필요없을 것 같은데. 오히려 손이 나와야 재밌지」)
     kiwa(X, o) {
-      const { q, W } = X, cx = W / 2, N = 10, P = 5.1, HW = 80, BED = 151, top = (i) => BED - (N - i) * P, FEET = 161, TALL = 122, SWEEP = 600, LEAP = 330, DROP = 430, GAP = 38, r = rnd(o.seed + 7), jag = Array.from({ length: N }, () => [r() * 8 - 4, r() * 6 - 3, r() * 8 - 4, r()]); let hit = null, v = 0, n = 0, broke = 0, x = .5, down = false, soft = false; const at = [];
+      const { q, W } = X, cx = W / 2, N = 10, P = 7.5, HW = Math.min(104, W * .29), BED = 163, top = (i) => BED - (N - i) * P, SWEEP = 600, PRE = 70, HIT = 125, GAP = 42, r = rnd(o.seed + 7), jag = Array.from({ length: N }, () => [r() * 10 - 5, r() * 8 - 4, r() * 10 - 5, r()]), shard = ["#9aa8bb", "#5d6c83", "#39445a", "#b98b6a", "#d8b08a"]; let hit = null, v = 0, n = 0, broke = 0, x = .5, down = false, soft = false, sting = false, arm = null; const at = [], near = () => 1 - Math.abs(x - .5) * 2;
       // 기와 한 장(side 0) 또는 갈라진 반쪽(-1 왼쪽 · 1 오른쪽). 바깥 끝을 축으로 안쪽이 내려앉음
       const slab = (i, side, a = 0, dx = 0, dy = 0) => {
-        const y = top(i) + P, T = 7.6, B = 9, J = jag[i]; q.save(); q.translate(cx + side * HW + dx, y + dy); q.rotate(-side * a); q.translate(-side * HW, 0); const bow = (u) => -B * (1 - u * u) * .5, l = side > 0 ? J[0] : -HW, e = side < 0 ? J[0] : HW;
-        X.shape((p) => { p.moveTo(l, bow(l / HW) - T); p.quadraticCurveTo((l + e) / 2, 2 * bow((l + e) / 2 / HW) - (bow(l / HW) + bow(e / HW)) / 2 - T, e, bow(e / HW) - T); if (side < 0) { p.lineTo(J[1], bow(0) - T * .6); p.lineTo(J[2], bow(0) - T * .3); } p.lineTo(e, bow(e / HW)); p.quadraticCurveTo((l + e) / 2, 2 * bow((l + e) / 2 / HW) - (bow(l / HW) + bow(e / HW)) / 2, l, bow(l / HW)); if (side > 0) { p.lineTo(J[2], bow(0) - T * .3); p.lineTo(J[1], bow(0) - T * .6); } p.closePath(); }, X.grad(0, -B / 2 - T, 0, 1, [0, "#8c9bb0"], [.3, "#5d6c83"], [.62, "#3f4b60"], [1, "#272f40"]), 1.5);
-        q.strokeStyle = "#dfe9f580"; q.lineWidth = 1.1; q.beginPath(); q.moveTo(l + 4, bow((l + 4) / HW) - T + 1.9); q.quadraticCurveTo((l + e) / 2, 2 * bow((l + e) / 2 / HW) - (bow(l / HW) + bow(e / HW)) / 2 - T + 1.9, e - 4, bow((e - 4) / HW) - T + 1.9); q.stroke();
-        if (side) { q.strokeStyle = "#b98b6a"; q.lineWidth = 1.8; q.beginPath(); q.moveTo(J[0] - side * -1, bow(0) - T + 1.6); q.lineTo(J[1] + side, bow(0) - T * .6); q.lineTo(J[2] + side, bow(0) - 1.4); q.stroke(); } q.restore();
+        const T = P + 2.4, B = 11, J = jag[i], y = top(i) + P; q.save(); q.translate(cx + side * HW + dx, y + dy); q.rotate(-side * a); q.translate(-side * HW, 0); const art = X.art(side ? "tile-half" : "tile");
+        if (art) { const w = side ? HW : HW * 2, h = (side ? HW : HW * 2) * art.naturalHeight / art.naturalWidth; if (side < 0) q.scale(-1, 1); q.drawImage(art, side ? 0 : -HW, -h + 2, w, h); return q.restore(); }
+        const bow = (u) => -B * (1 - u * u) * .5, l = side > 0 ? J[0] : -HW, e = side < 0 ? J[0] : HW, arc = (k, c) => q.quadraticCurveTo((l + e) / 2, 2 * bow((l + e) / 2 / HW) - (bow(l / HW) + bow(e / HW)) / 2 - c, k, bow(k / HW) - c);
+        X.shape((p) => { p.moveTo(l, bow(l / HW) - T); arc(e, T); if (side < 0) { p.lineTo(J[1], bow(0) - T * .6); p.lineTo(J[2], bow(0) - T * .3); } p.lineTo(e, bow(e / HW)); arc(l, 0); if (side > 0) { p.lineTo(J[2], bow(0) - T * .3); p.lineTo(J[1], bow(0) - T * .6); } p.closePath(); }, X.grad(0, -B / 2 - T, 0, 1, [0, "#a3b1c4"], [.22, "#66758c"], [.6, "#434f65"], [1, "#272f40"]), 1.8);
+        q.strokeStyle = "#e9f1fb90"; q.lineWidth = 1.3; q.beginPath(); q.moveTo(l + 5, bow((l + 5) / HW) - T + 2.3); arc(e - 5, T - 2.3); q.stroke();
+        if (side) { q.strokeStyle = "#c89a76"; q.lineWidth = 3; q.beginPath(); q.moveTo(J[0] + side, bow(0) - T + 2); q.lineTo(J[1] + side * 1.6, bow(0) - T * .6); q.lineTo(J[2] + side * 1.6, bow(0) - 2); q.stroke(); } q.restore();
       };
-      const block = (bx) => { X.shade(bx, 170, 22); X.shape((p) => p.roundRect(bx - 15, BED - 2, 30, 20, 2), X.grad(0, BED, 0, 170, [0, "#d9d2c6"], [1, "#9c9284"]), 1.8); q.fillStyle = "#0000001f"; q.fillRect(bx - 14, BED + 5, 28, 5); };
-      const shard = ["#8c9bb0", "#5d6c83", "#39445a", "#b98b6a"];
+      const block = (bx) => { X.shade(bx, 184, 24); X.shape((p) => p.roundRect(bx - 17, BED, 34, 20, 2), X.grad(0, BED, 0, 184, [0, "#d9d2c6"], [1, "#9c9284"]), 2); q.fillStyle = "#0000001f"; q.fillRect(bx - 16, BED + 6, 32, 6); };
+      const close = Math.min(HW - 24, 78);
       return X.run({
         scene() {
           if (hit == null && X.on) { const u = (X.t / SWEEP) % 2; x = u < 1 ? u : 2 - u; if (X.t > LIMIT) { hit = -1; soft = true; o.snd("bad", .4); setTimeout(() => o.end(0), 700); } } else if (!X.on) x = .5 + Math.sin(X.i / 700) * .12;
-          const k = hit > 0 ? X.t - hit : 0, all = n === N, rest = down ? (all ? 169 : top(n) - 5) : 0;
-          const body = () => {
-            if (!hit || hit < 0) return X.man(o.me, cx, FEET, TALL, { sy: 1 + Math.sin(X.i / 260) * .012, r: soft ? .06 : 0 });
-            if (k < 90) return X.man(o.me, cx, FEET, TALL, { sy: 1 - .16 * out(k / 90), sx: 1 + .1 * out(k / 90) });
-            if (k < LEAP) { const u = out((k - 90) / (LEAP - 90)); return X.man(o.me, cx, FEET - 118 * u, TALL, { air: 1, sy: 1.1 - .1 * u, sx: .94 + .06 * u, glow: v > 84 ? "#ffd23e" : null }); }
-            if (k < DROP) { const u = (k - LEAP) / (DROP - LEAP), y = mix(FEET - 118, top(0) - 5, u * u); [3, 2, 1].forEach((g) => X.man(o.me, cx, y - g * 17 * u, TALL, { air: 1, a: .16, tint: v > 84 ? "#ffd23e" : "#ffffff", sy: 1.14 })); return X.man(o.me, cx, y, TALL, { air: 1, sy: 1.1, sx: .95, glow: v > 84 ? "#ffd23e" : null }); }
-            const land = clamp((k - DROP) / 200), y = Math.min(rest, top(broke) - 5 + (all && broke === N ? 20 * clamp((k - DROP - N * GAP) / 90) : 0)); X.man(o.me, cx, y, TALL, { air: !all, sy: 1 - .2 * (1 - out(land)), sx: 1 + .14 * (1 - out(land)) });
-          };
-          if (!down && (!hit || k < LEAP)) body();
-          block(cx - 64); block(cx + 64); X.shade(cx, 171, 78, .7);
-          if (k >= DROP && !down) { down = true; X.stop(v > 84 ? 95 : 55); X.shake(7 + v / 8); X.punch(1.08 + v / 900); X.look(1, cx); X.flash(v > 96 ? .5 : .22); X.star(cx, top(0) - 2, 22 + v * .26); X.ring(cx, top(0), 90 + v, .3, "#fff3c4"); X.lines(cx, top(0), 360, "#fff8e0"); o.snd("slam", .45 + v / 190); buzz(v > 84 ? [30, 30, 50] : 25); }
-          while (down && broke < n && k - DROP >= broke * GAP) { const y = top(broke); at[broke] = X.t; X.bits(cx, y, 9, shard, { v: 1 + v / 220, floor: 172, l: 1.4 }); X.puff(cx, y + 4, 2, "#cfc6b6", { w: 30 }); X.shake(5 + broke * .5); o.snd("knock", .5, .8 + broke * .07); broke++; if (broke === N) { X.shake(12); X.puff(cx, 168, 14, "#e2d3b8", { w: 70, v: 130 }); o.snd("thud", .6); } }
-          for (let i = N - 1; i >= 0; i--) { if (i >= broke) { slab(i, 0, 0, 0, down && i === broke ? -Math.abs(Math.sin((k - DROP) / 30)) * 1.4 * Math.exp(-(k - DROP) / 180) : 0); continue; } const u = (X.t - at[i]) / 240, b = u < 1 ? u * u : 1 - Math.sin(clamp((u - 1) * 1.6) * Math.PI) * .1, lean = all ? .205 : .035 + .02 * (n - i); [-1, 1].forEach((s) => slab(i, s, lean * b, s * b * (all ? 3 + jag[i][3] * 7 : 9 + (n - i) * 2.4 + jag[i][3] * 6), all ? 0 : -1)); }
-          if (down || (hit > 0 && k >= LEAP)) body();
-          if (hit > 0 && !down) { if (k < LEAP) X.look(1.12, cx, 60, .01); else X.look(1.16, cx, 110, .03); }
+          const k = hit > 0 ? X.t - hit : 0, all = n === N, c = near(), deep = down ? Math.min(n, (k - HIT) / GAP) : 0, rest = top(0) + deep * P + (all && deep >= N ? 6 : 0);
+          // 주먹 끝의 높이: 힘이 모일수록 높이 들고 떨림 → 당겼다가 → 꽂힘 → 뚫고 내려감(다 못 깨면 튕겨 나옴)
+          let fy, sy = 1, sx = 1, tx = 0, end = false; if (!hit || hit < 0) { fy = 66 - 16 * c + Math.sin(X.i / 260) * 1.5; if (X.on && c > .75 && !soft) { tx = Math.sin(X.i / 11) * 1.5 * c; } } else if (k < PRE) { fy = mix(50, 30, out(k / PRE)); sy = .94; sx = 1.05; } else if (k < HIT) { const u = (k - PRE) / (HIT - PRE); fy = mix(30, top(0), u * u); sy = 1.14; sx = .94; } else { const s = k - HIT - n * GAP; end = s >= 0; fy = rest - (end && !all ? Math.abs(Math.sin(clamp(s / 260) * Math.PI)) * 16 + 3 * clamp(s / 260) : 0) - (all ? 0 : 0); const b = Math.exp(-(k - HIT) / 70); sy = 1 - .1 * b; sx = 1 + .12 * b; if (end && !all) tx = Math.sin(s / 16) * 2.4 * Math.exp(-s / 260); }
+          block(cx - close); block(cx + close); X.shade(cx, 185, HW, .7);
+          if (k >= HIT && !down) {
+            down = true; X.stop(70 + v * .9); X.kick(0, 12 + v / 6); X.shake(5 + v / 12); X.punch(1.1 + v / 700); X.look(1, cx); X.flash(v > 84 ? .45 : .2); X.dark(cx, top(0), .7, 340); X.star(cx, top(0) + 2, 26 + v * .22); X.ring(cx, top(0), 90 + v, .34, "#fff3c4"); X.lines(cx, top(0), 380, v > 84 ? "#ffe9a0" : "#fff8e0"); o.snd("bash", .55 + v / 200); buzz(n ? [45, 25, ...Array.from({ length: n * 2 - 1 }, (_, i) => (i % 2 ? GAP - 18 : 18)), 40] : 60);
+          }
+          while (down && broke < n && k - HIT >= broke * GAP) { const y = top(broke); at[broke] = X.t; X.bits(cx, y, 12, shard, { v: 1.1 + v / 200, floor: 186, l: 1.4, r: 1.25 }); X.puff(cx, y + 4, 3, "#cfc6b6", { w: 30 }); X.kick(0, 4 + broke * .5); o.snd("tile", .55 + broke * .04, .86 + broke * .05); broke++; if (broke === N) { X.stop(80); X.slowmo(.35, 420); X.shake(14); X.kick(0, 16); X.flash(.3); X.puff(cx, 180, 18, "#e2d3b8", { w: 90, v: 150 }); X.bits(cx, 150, 26, shard, { v: 1.5, floor: 186, l: 1.8, r: 1.6 }); X.ring(cx, 182, 170, .2, "#fff3c4"); o.snd("crumble", .9); } }
+          if (end && !all && !sting) { sting = true; X.kick(0, -7); o.snd("thud", .55, 1.2); X.puff(cx, top(n), 3, "#cfc6b6", { w: 20 }); }
+          const back = () => { for (let i = N - 1; i >= 0; i--) { if (i >= broke) { slab(i, 0, 0, 0, down && i === broke ? Math.abs(Math.sin((k - HIT) / 26)) * 2 * Math.exp(-(k - HIT) / 160) : 0); continue; } const u = (X.t - at[i]) / 200, b = u < 1 ? out(u) : 1 - Math.sin(clamp((u - 1) * 1.6) * Math.PI) * .1, lean = all ? .2 + jag[i][3] * .05 : .05 + .012 * (n - i); [-1, 1].forEach((s) => slab(i, s, lean * b, s * b * (all ? 20 + jag[i][3] * 9 : 29 + (n - i) * 1.6 + jag[i][3] * 6), all ? 0 : -1)); } };
+          back(); if (!down && !soft) { const s = hit > 0 ? .5 + .5 * clamp(k / HIT) : .4 + .25 * c; q.globalAlpha = s; X.shade(cx, top(0) - 4, 15 + 9 * s); q.globalAlpha = 1; } // 주먹 그림자
+          arm = () => { if (hit > 0 && k >= PRE && k < HIT) [3, 2, 1].forEach((g) => { q.globalAlpha = .16; fist(X, cx, fy - g * 13, 1, 1.1); q.globalAlpha = 1; });
+          fist(X, cx + tx, fy, sx, sy, { glow: !soft && ((!hit && X.on && c > .84) || (hit > 0 && v > 84 && !down)), red: end && !all ? .5 * Math.abs(Math.sin((k - HIT) / 120)) * Math.exp(-(k - HIT - n * GAP) / 500) : 0 }); };
+          if (X.on && !hit) X.look(1 + .05 * c, cx, 96, .03);
         },
+        front() { arm(); },
         ui() {
           // 힘 막대: 가운데일수록 셈
-          const gw = Math.min(W * .62, 300), gx = cx - gw / 2, gy = 182; if (X.on) {
-            X.shape((p) => p.roundRect(gx - 5, gy - 5, gw + 10, 19, 9.5), "#12204a", 1.6); q.save(); q.beginPath(); q.roundRect(gx, gy, gw, 9, 4.5); q.clip(); q.fillStyle = X.grad(gx, 0, gx + gw, 0, [0, "#3f7fe0"], [.3, "#5fc6c0"], [.4, "#ffd23e"], [.46, "#ff8a2a"], [.485, "#ff3b3b"], [.515, "#ff3b3b"], [.54, "#ff8a2a"], [.6, "#ffd23e"], [.7, "#5fc6c0"], [1, "#3f7fe0"]); q.fillRect(gx, gy, gw, 9); q.fillStyle = "#ffffff4d"; q.fillRect(gx, gy, gw, 3); q.restore(); q.fillStyle = "#fff"; q.fillRect(cx - .8, gy - 2, 1.6, 13);
-            const m = gx + gw * x, done = hit > 0, z = done ? 1 + .5 * (1 - out((X.t - hit) / 200)) : 1; q.save(); q.translate(m, gy + 4.5); q.scale(z, z); X.shape((p) => { p.moveTo(-7, -17); p.lineTo(7, -17); p.lineTo(7, -12); p.lineTo(2.2, -6); p.lineTo(2.2, 8); p.lineTo(-2.2, 8); p.lineTo(-2.2, -6); p.lineTo(-7, -12); p.closePath(); }, X.grad(0, -17, 0, 8, [0, "#ffffff"], [1, done ? "#ffd23e" : "#cfe0ff"]), 1.8); q.restore();
+          const gw = Math.min(W * .62, 300), gx = cx - gw / 2, gy = 188; if (X.on) {
+            X.shape((p) => p.roundRect(gx - 5, gy - 5, gw + 10, 17, 8.5), "#12204a", 1.6); q.save(); q.beginPath(); q.roundRect(gx, gy, gw, 7, 3.5); q.clip(); q.fillStyle = X.grad(gx, 0, gx + gw, 0, [0, "#3f7fe0"], [.3, "#5fc6c0"], [.4, "#ffd23e"], [.46, "#ff8a2a"], [.485, "#ff3b3b"], [.515, "#ff3b3b"], [.54, "#ff8a2a"], [.6, "#ffd23e"], [.7, "#5fc6c0"], [1, "#3f7fe0"]); q.fillRect(gx, gy, gw, 7); q.fillStyle = "#ffffff4d"; q.fillRect(gx, gy, gw, 2.5); q.restore(); q.fillStyle = "#fff"; q.fillRect(cx - .8, gy - 2, 1.6, 11);
+            const m = gx + gw * x, done = hit > 0, z = done ? 1 + .6 * (1 - out((X.t - hit) / 200)) : 1; q.save(); q.translate(m, gy + 3.5); q.scale(z, z); X.shape((p) => { p.moveTo(-7, -16); p.lineTo(7, -16); p.lineTo(7, -11); p.lineTo(2.2, -5); p.lineTo(2.2, 7); p.lineTo(-2.2, 7); p.lineTo(-2.2, -5); p.lineTo(-7, -11); p.closePath(); }, X.grad(0, -16, 0, 7, [0, "#ffffff"], [1, done ? "#ffd23e" : "#cfe0ff"]), 1.8); q.restore();
           }
-          if (down) X.verdict(word(v), `${n}장!`, W * .5 + Math.min(W * .32, 138), 96, X.t - hit - DROP - n * GAP, v >= 85);
-          if (soft) X.say("시간이 지났어요!", cx, 50, 28);
+          if (down) X.verdict(word(v), n ? `${n}장!` : "0장", cx + Math.min(W * .32, 150), 62, X.t - hit - HIT - n * GAP - 60, v >= 85);
+          if (soft) X.say("시간이 지났어요!", cx, 110, 28);
         },
-      }), () => { if (hit != null) return; const u = (X.now() / SWEEP) % 2; x = u < 1 ? u : 2 - u; hit = X.t || 1; v = o.ease(Math.max(1, r1(100 - Math.abs(x - .5) * 200))); n = CM.games.tiles(v); o.snd("press", .5); setTimeout(() => o.snd("fly", .5, 1.2), 90); setTimeout(() => o.end(v), DROP + n * GAP + 1000); };
+      }), () => { if (hit != null) return; const u = (X.now() / SWEEP) % 2; x = u < 1 ? u : 2 - u; hit = X.t || 1; v = o.ease(Math.max(1, r1(100 - Math.abs(x - .5) * 200))); n = CM.games.tiles(v); o.snd("swing", .7, .9); o.end(v, HIT + n * GAP + 1450); };
     },
 
     // 순간 승부: 해 질 녘 부두에서 마주 보다가 느낌표가 뜨는 순간. 그 전에 누르면 실패
     duel(X, o) {
-      const { q, W } = X, r = rnd(o.seed), WAIT = 1100 + r() * 2300, L = W * .26, R = W * .74, G = 181, TALL = 96, CUT = 230, FALL = 470; let shown = 0, hit = null, v = 0, late = false, beat = 0, fell = false;
+      const { q, W } = X, r = rnd(o.seed), WAIT = 1100 + r() * 2300, L = W * .26, R = W * .74, G = 181, TALL = 96, CUT = 240, FALL = 620; let shown = 0, hit = null, v = 0, late = false, beat = 0, fell = false, split = false;
       const leaf = Array.from({ length: 13 }, () => [Math.random() * W, Math.random() * 170, .5 + Math.random(), Math.random() * 6, ["#e8542f", "#f4a13a", "#c93a3a"][Math.floor(Math.random() * 3)]]);
       return X.run({
         scene(dt) {
           const t = X.t, k = hit ? t - hit : 0, win = v > 0 && v <= 450;
           if (X.on && !hit) { X.look(1 + .2 * clamp(t / 3400), W / 2, 118, .02); if (!shown && t >= beat) { beat = t + 900; o.snd("heart", .45); } }
           // 벤 순간: 세상이 두 색만 남음
-          if (v && k < CUT) {
+          if (v && k < CUT) { if (k > CUT - 90) X.keep = true;
             q.fillStyle = X.grad(0, X.top, 0, 200, [0, "#b3142a"], [1, "#ea4a2c"]); q.fillRect(-60, X.top - 60, W + 120, 320 - X.top); q.fillStyle = "#ffe9b8"; q.beginPath(); q.arc(W / 2, 92, 62, 0, 7); q.fill(); q.fillStyle = "#1a1020"; q.fillRect(-60, G - 3, W + 120, 60);
-            X.man(o.foe, R, G, TALL, { tint: "#1a1020", flip: 1, air: 1, r: -.05 }); X.man(o.me, mix(R + 24, R + 50, out(k / CUT)), G, TALL, { tint: "#1a1020", air: 1, r: .24 });
+            X.man(o.foe, R, G, TALL, { tint: "#1a1020", flip: 1, air: 1, r: -.05 }); sword(X, R - 16, G - 32, -2.2, "#1a1020"); const mx = mix(R + 24, R + 50, out(k / CUT)); X.man(o.me, mx, G, TALL, { tint: "#1a1020", air: 1, r: .24 }); sword(X, mx + 20, G - 28, .5, "#1a1020");
             const u = out(k / 90), x1 = -20, x2 = mix(-20, W + 30, u), y = (x) => G - 30 - (x / W) * 40, th = 9 * (1 - k / CUT) + 1.5; q.fillStyle = "#fff"; q.beginPath(); q.moveTo(x1, y(x1)); q.quadraticCurveTo((x1 + x2) / 2, y((x1 + x2) / 2) - th, x2, y(x2)); q.quadraticCurveTo((x1 + x2) / 2, y((x1 + x2) / 2) + th, x1, y(x1)); q.fill(); return;
           }
+          if (v && !split) { split = true; X.split(G - 30, G - 70, 15, 430); o.snd("slash", .45, 1.35); }
           const calm = Math.sin(X.i / 300) * .012, hop = shown && !hit ? Math.sin(clamp((performance.now() - shown) / 180) * Math.PI) * 9 : 0, down = win ? clamp((k - FALL) / 300) : 0, lose = late ? clamp((k - 260) / 300) : 0, trip = hit && !v && !late ? clamp(k / 260) : 0;
-          if (win && down > 0 && !fell) { fell = true; X.star(R, G - 48, 42); X.stop(60); X.shake(12); o.snd("hit", .9, 1.05); setTimeout(() => { o.snd("thud", .7); X.puff(R - 50, G - 2, 9, "#d8a488", { w: 40, v: 100 }); X.shake(6); }, 260); buzz([20, 40, 40]); }
+          if (win && down > 0 && !fell) { fell = true; X.star(R, G - 48, 42); X.stop(90); X.shake(8); X.kick(12, 0); X.dark(R, G - 48, .6); o.snd("bash", .9, 1.1); setTimeout(() => { o.snd("thud", .7); X.puff(R - 50, G - 2, 9, "#d8a488", { w: 40, v: 100 }); X.shake(6); }, 260); buzz([20, 40, 40]); }
           const wob = v && !win ? Math.sin(k / 40) * .12 * Math.exp(-k / 400) : 0;
-          X.man(o.foe, late ? mix(R, L + 44, out(k / 120)) : R - down * 20, G, TALL, { flip: 1, sy: 1 - calm, dy: -hop - Math.sin(down * Math.PI) * 24, r: down ? -down * down * 1.45 : wob });
-          X.man(o.me, v ? R + 50 : L + trip * 22, G, TALL, { sy: 1 + calm, dy: -hop - Math.sin(lose * Math.PI) * 20, r: v ? .1 * (1 - clamp((k - CUT) / 200)) : lose ? -1.45 * lose * lose : trip ? 1.3 * trip * trip : 0 });
+          const fx = late ? mix(R, L + 44, out(k / 120)) : R - down * 20, mx = v ? R + 50 : L + trip * 22; if (!down) sword(X, fx - 17, G - 32 - hop, late ? -2.9 : -2.25 + calm * 3); X.man(o.foe, fx, G, TALL, { flip: 1, sy: 1 - calm, dy: -hop - Math.sin(down * Math.PI) * 24, r: down ? -down * down * 1.45 : wob });
+          if (!lose && !trip) sword(X, mx + 17, G - 32 - hop, v ? .45 : -.9 + calm * 3); X.man(o.me, mx, G, TALL, { sy: 1 + calm, dy: -hop - Math.sin(lose * Math.PI) * 20, r: v ? .1 * (1 - clamp((k - CUT) / 200)) : lose ? -1.45 * lose * lose : trip ? 1.3 * trip * trip : 0 });
           leaf.forEach((p) => { p[0] -= dt * .035 * p[2]; p[1] += dt * .018 * p[2]; p[3] += dt * .003; if (p[0] < -10) p[0] = W + 10; if (p[1] > 190) p[1] = X.top; q.save(); q.translate(p[0], p[1]); q.rotate(p[3]); q.scale(1, .4 + .6 * Math.abs(Math.sin(p[3] * 1.7))); q.fillStyle = p[4]; q.beginPath(); q.moveTo(-4 * p[2], 0); q.quadraticCurveTo(0, -4 * p[2], 5 * p[2], 0); q.quadraticCurveTo(0, 4 * p[2], -4 * p[2], 0); q.fill(); q.restore(); });
         },
         ui() {
@@ -85,7 +115,7 @@
           }
           if (v) X.verdict(word(v <= 250 ? 100 : v <= 330 ? 90 : v <= 450 ? 70 : 0), `${(v / 1000).toFixed(3)}초`, W * .36, 76, k - CUT - 40, v <= 330); else if (hit) X.say(late ? "늦었어요!" : "너무 빨랐어요!", W / 2, 66, 38, "ice", pop(k / 260));
         },
-      }), () => { if (hit) return; const ms = shown ? performance.now() - shown : 0; hit = X.t || 1; v = shown ? o.ease(Math.max(1, Math.round(ms))) : 0; if (v) { X.look(1, W / 2, 100, .05); X.shake(9); o.snd("fly", .8, 1.35); o.snd("catch", .5, 1.2); buzz(35); } else { X.look(1, W / 2); o.snd("nope", .5); setTimeout(() => { o.snd("thud", .5); X.puff(L + 40, G - 2, 6, "#d8a488"); X.shake(5); }, 240); } o.end(v, v ? 1750 : 1250); };
+      }), () => { if (hit) return; const ms = shown ? performance.now() - shown : 0; hit = X.t || 1; v = shown ? o.ease(Math.max(1, Math.round(ms))) : 0; if (v) { X.look(1, W / 2, 100, .05); X.shake(9); X.stop(45); X.kick(14, -4); o.snd("slash", 1); buzz([25, 30, 45]); } else { X.look(1, W / 2); o.snd("nope", .5); setTimeout(() => { o.snd("thud", .5); X.puff(L + 40, G - 2, 6, "#d8a488"); X.shake(5); }, 240); } o.end(v, v ? 2050 : 1250); };
     },
 
     // 홈런 치기: 타자 등 뒤에서 봄. 공이 다가와 고리가 겹치는 순간에 누름. 어긋난 만큼 덜 날아감
@@ -96,7 +126,7 @@
       const END = () => (v < 110 ? { x: B.x + side * W * .3, y: mix(168, 134, v / 110), up: 20 + v * .5 } : { x: B.x + side * W * .2 + lane * W * .12, y: 92, up: 70 + (v - 110) * .5 });
       const bat = (x, y, a, blur) => {
         if (blur > 0) { q.save(); q.globalAlpha = .7 * blur; q.fillStyle = "#fff8dc"; q.beginPath(); q.ellipse(x, y, 66, 40, 0, a - 1.5, a); q.ellipse(x, y, 34, 20, 0, a, a - 1.5, true); q.fill(); q.restore(); }
-        q.save(); q.translate(x, y); q.rotate(a); X.shape((p) => { p.moveTo(-9, -3.6); p.quadraticCurveTo(-12, 0, -9, 3.6); p.lineTo(-6, 2.3); p.lineTo(18, 3); p.quadraticCurveTo(40, 7.6, 60, 7); p.quadraticCurveTo(69, 0, 60, -7); p.quadraticCurveTo(40, -7.6, 18, -3); p.lineTo(-6, -2.3); p.closePath(); }, X.grad(0, -7, 0, 7, [0, "#f9d79b"], [.45, "#dd9f52"], [1, "#9a5f26"]), 2); q.fillStyle = "#7c4a1e"; q.fillRect(-4, -2.2, 15, 4.6); q.strokeStyle = "#fff3d0b0"; q.lineWidth = 1.5; q.beginPath(); q.moveTo(26, -3.4); q.lineTo(56, -4.4); q.stroke(); q.restore();
+        q.save(); q.translate(x, y); q.rotate(a); const art = X.art("bat"); if (art) { const w = 82, h = w * art.naturalHeight / art.naturalWidth; q.drawImage(art, -12, -h / 2, w, h); return q.restore(); } X.shape((p) => { p.moveTo(-9, -3.6); p.quadraticCurveTo(-12, 0, -9, 3.6); p.lineTo(-6, 2.3); p.lineTo(18, 3); p.quadraticCurveTo(40, 7.6, 60, 7); p.quadraticCurveTo(69, 0, 60, -7); p.quadraticCurveTo(40, -7.6, 18, -3); p.lineTo(-6, -2.3); p.closePath(); }, X.grad(0, -7, 0, 7, [0, "#f9d79b"], [.45, "#dd9f52"], [1, "#9a5f26"]), 2); q.fillStyle = "#7c4a1e"; q.fillRect(-4, -2.2, 15, 4.6); q.strokeStyle = "#fff3d0b0"; q.lineWidth = 1.5; q.beginPath(); q.moveTo(26, -3.4); q.lineTo(56, -4.4); q.stroke(); q.restore();
       };
       return X.run({
         scene() {
@@ -113,7 +143,7 @@
             if (f < 1 || v < 110) ball(x, y - (f >= 1 ? Math.abs(Math.sin((k - GO) / 90)) * 5 * Math.exp(-(k - GO) / 160) : 0), z, k / 40); X.look(v >= 110 ? 1.22 : 1.1, x, y + 14, .006); if (f >= 1 && !land) { land = true; if (v < 110) { X.puff(x, y, 4, "#cfe2a0", { w: 8, v: 30 }); o.snd("hop", .4); } } };
           if (far) fly();
           // 타자(뒷모습): 어깨 위에 든 방망이를 휘두름
-          const sw = hit ? out(k / 70) : 0, thru = hit ? out((k - 70) / 220) : 0, px = B.x - 62, py = 211, sway = hit ? 0 : Math.sin(X.i / 210) * .05, load = X.on && !hit ? clamp((t - WIND) / FLY) * .16 : 0, a = mix(-1.66 + sway - load, -.1, sw) + thru * .95, hx = mix(px + 31, px + 37, sw) + thru * 5, hy = mix(150, 136, sw) + thru * 8;
+          const sw = hit ? (v ? 1 : out(k / 70)) : 0, thru = hit ? out((k - 70) / 220) : 0, px = B.x - 62, py = 211, sway = hit ? 0 : Math.sin(X.i / 210) * .05, load = X.on && !hit ? clamp((t - WIND) / FLY) * .16 : 0, a = mix(-1.66 + sway - load, -.1, sw) + thru * .95, hx = mix(px + 31, px + 37, sw) + thru * 5, hy = mix(150, 136, sw) + thru * 8;
           X.man(o.me, px, py, 122, { back: 1, r: mix(-.03 - load * .3, .07, sw) + sway * .15, dx: -3 + 6 * sw }); if (a < -.9) bat(hx, hy, a, 0); X.arm(o.me, px + 16 + 5 * sw, 151, hx - 2, hy + 1, 10); if (a >= -.9) bat(hx, hy, a, hit ? 1 - clamp((k - 50) / 130) : 0); X.fist(hx - 3, hy + 1, 6); X.fist(hx + 5, hy - 1 + 3 * sway, 6);
           // 오는 공과 겹쳐야 할 고리
           if (u >= 0 && !gone) { const g = near(Math.min(u, 1.25)), x = mix(H.x + 20, B.x, g), y = mix(H.y - 6, B.y, g) - Math.sin(Math.PI * clamp(u)) * 7 + Math.max(0, u - 1) * 90; if (u < 1.3) { if (!hit && !over) { const c = mix(62, 15, clamp(u)); q.lineWidth = 3.4; q.strokeStyle = u > .86 && u < 1.14 ? "#ffd23e" : "#ffffffe0"; q.beginPath(); q.arc(B.x, B.y, Math.max(13, c), 0, 7); q.stroke(); } ball(x, y, mix(2.4, 11.5, g), t / 50); } }
@@ -126,41 +156,43 @@
           const k = hit ? X.t - hit : 0; if (v) X.verdict(v >= 120 ? "홈런!" : v >= 75 ? "멀리 갔어요!" : "안타!", `${(v * out(k / GO)).toFixed(1)}미터`, W * .5 + Math.min(W * .25, 112), 84, k - 260, v >= 120, W < 390 ? 33 : 40);
           if ((hit && !v) || over) X.say("헛스윙!", W / 2 + Math.min(W * .26, 110), 74, 38, "ice", pop((hit ? k - 60 : X.t - X.over) / 260));
         },
-      }), () => { if (hit || over || X.now() < 120) return; const err = X.now() - AT; hit = X.t || 1; side = clamp(err / 75, -1, 1); v = o.ease(CM.games.fly(Math.abs(err))); o.snd("fly", .6, 1.3); if (v) { X.stop(70 + v * .5); X.shake(7 + v / 9); X.punch(1.06); X.flash(v >= 120 ? .45 : .2); X.star(B.x, B.y, 24 + v * .17); X.ring(B.x, B.y, 60 + v * .6); X.lines(B.x, B.y, 340); X.bits(B.x, B.y, 14, ["#ffd23e", "#fff", "#ff9b3d"]); o.snd("hit", .5 + v / 250, 1.15); buzz(v >= 120 ? [30, 30, 60] : 25); } o.end(v, v ? GO + 650 : 1000); };
+      }), () => { if (hit || over || X.now() < 120) return; const err = X.now() - AT; hit = X.t || 1; side = clamp(err / 75, -1, 1); v = o.ease(CM.games.fly(Math.abs(err))); o.snd("swing", .8, 1.1); if (v) { X.stop(80 + v * .9); X.slowmo(.35, 200); X.kick(-(6 + v / 12), -(4 + v / 18)); X.shake(5 + v / 14); X.punch(1.1 + v / 900); X.dark(B.x, B.y, .65, 340); X.flash(v >= 120 ? .45 : .2); X.star(B.x, B.y, 24 + v * .17); X.ring(B.x, B.y, 60 + v * .6); X.lines(B.x, B.y, 340); X.bits(B.x, B.y, 14, ["#ffd23e", "#fff", "#ff9b3d"]); o.snd("bat", .55 + v / 220, v >= 120 ? .96 : 1.12); if (v >= 120) o.snd("slam", .4); buzz(v >= 120 ? [55, 30, 80] : 35); } o.end(v, v ? GO + 950 : 1000); };
     },
 
-    // 펀치 기계: 힘이 차올랐다가 끝에서 뚝 떨어짐. 갈수록 빨라짐. 글러브로 펀치볼을 침
+    // 펀치 기계: 내 눈으로 봄. 힘이 차올랐다가 끝에서 뚝 떨어짐. 갈수록 빨라짐. 글러브가 펀치볼에 꽂히면 볼이 저 뒤로 날아갔다 돌아옴
     punch(X, o) {
-      const { q, W } = X, bx = W * .57, LAPS = [1150, 950, 800, 700, 640, 640], HIT = 105, SEG = 15, px = bx - 92, gx = Math.min(W - 46, bx + 104); let hit = null, v = 0, p = 0, done = false, lit = 0, soft = false;
+      const { q, W } = X, bx = W * .5, LAPS = [1150, 950, 800, 700, 640, 640], HIT = 75, SEG = 15, gx = Math.min(W - 24, bx + 172); let hit = null, v = 0, p = 0, done = false, lit = 0, soft = false, arm = null;
       const power = (t) => { for (const n of LAPS) { if (t < n) return Math.min(1, Math.pow(t / (n - 45), 1.7)); t -= n; } return -1; };
-      const glove = (x, y, a, z = 1) => { q.save(); q.translate(x, y); q.rotate(a); q.scale(z, z); X.shape((c) => c.roundRect(-25, -8, 13, 16, 3), X.grad(0, -8, 0, 8, [0, "#ffffff"], [1, "#b9c3d6"]), 2); X.shape((c) => { c.moveTo(-13, -10); c.quadraticCurveTo(-2, -18, 11, -14); c.quadraticCurveTo(23, -9, 21, 3); c.quadraticCurveTo(18, 15, 2, 14); c.quadraticCurveTo(-9, 14, -13, 9); c.closePath(); }, X.ball(3, -2, 18, [0, "#ff9a86"], [.45, "#e5352f"], [1, "#8f1420"]), 2.2); X.shape((c) => { c.moveTo(-8, 1); c.quadraticCurveTo(2, -5, 9, 1); c.quadraticCurveTo(10, 8, 1, 8); c.quadraticCurveTo(-6, 8, -8, 1); }, "#d12a2b", 1.8); q.fillStyle = "#ffffff8c"; q.beginPath(); q.ellipse(4, -9.5, 7, 2.4, -.15, 0, 7); q.fill(); q.restore(); };
       // 숫자판: 켜진 획만 밝음
       const SEGS = ["1110111", "0010010", "1011101", "1011011", "0111010", "1101011", "1101111", "1010010", "1111111", "1111011"];
       const digit = (x, y, n, on) => { const w = 15, h = 13; [[2, 0, w, 0], [0, 2, 0, h], [w + 2, 2, w + 2, h], [2, h + 2, w, h + 2], [0, h + 4, 0, 2 * h + 2], [w + 2, h + 4, w + 2, 2 * h + 2], [2, 2 * h + 4, w, 2 * h + 4]].forEach(([a, b, c, d], i) => { const l = n != null && SEGS[n][i] === "1"; q.strokeStyle = l ? on : "#ffffff12"; q.lineWidth = 3.6; q.lineCap = "round"; q.beginPath(); q.moveTo(x + a, y + b); q.lineTo(x + c, y + d); q.stroke(); }); };
+      const ball = () => {
+        const art = X.art("punchball"); if (art) { const h = 112, w = h * art.naturalWidth / art.naturalHeight; q.drawImage(art, -w / 2, -58, w, h); return; }
+        X.shape((c) => { c.moveTo(-9, -50); c.bezierCurveTo(-18, -41, -42, -16, -42, 10); c.bezierCurveTo(-42, 37, -21, 52, 0, 52); c.bezierCurveTo(21, 52, 42, 37, 42, 10); c.bezierCurveTo(42, -16, 18, -41, 9, -50); c.closePath(); }, X.ball(-4, 4, 54, [0, "#ffb39c"], [.35, "#ee4a3a"], [.75, "#c02029"], [1, "#7b0f1c"]), 3); q.strokeStyle = "#5e0b16b0"; q.lineWidth = 1.7; q.beginPath(); q.moveTo(0, -49); q.bezierCurveTo(-19, -24, -19, 27, 0, 51); q.moveTo(0, -49); q.bezierCurveTo(19, -24, 19, 27, 0, 51); q.stroke(); q.fillStyle = "#ffffffa6"; q.beginPath(); q.ellipse(-18, -12, 6, 16, .42, 0, 7); q.fill(); X.shape((c) => c.roundRect(-12, -57, 24, 11, 3), "#39445f", 2.2);
+      };
       return X.run({
         scene() {
-          const t = X.t; if (X.on && hit == null) { p = power(t); if (p < 0) { p = 0; hit = -1; soft = true; o.snd("bad", .4); o.end(0, 700); } const s = Math.floor(p * 5); if (s > lit) o.snd("tick", .25, .8 + s * .12); lit = s; } else if (!X.on) p = .3 + .2 * Math.sin(X.i / 600);
-          const k = hit > 0 ? t - hit : 0, after = k > HIT ? (k - HIT) / 1000 : 0; if (X.on && hit == null) X.look(1 + .05 * p, mix(W / 2, bx, .3), 110, .02);
-          if (k >= HIT && !done) { done = true; X.stop(60 + v * .9); X.shake(7 + v / 6); X.punch(1.05 + v / 900); X.look(1, W / 2, 100, .005); X.flash(v > 90 ? .5 : .2); X.star(bx - 26, 120, 24 + v * .3); X.ring(bx - 20, 120, 60 + v); X.lines(bx - 22, 120, 360, v > 84 ? "#ffe9a0" : "#ffffff"); X.bits(bx - 22, 120, 8 + v / 6, ["#ffd23e", "#fff", "#ff6b5e"], { a: Math.PI, fan: 2.4, v: .7 + v / 120 }); o.snd(v > 60 ? "slam" : "hit", .5 + v / 190); buzz(v > 84 ? [30, 25, 70] : 30); }
-          // 펀치볼: 위의 빨간 몸통에 매달려 있다가 뒤로 젖혀짐
-          const sway = done ? Math.sin(after * 10.5) * Math.exp(-after * 1.9) * (.3 + v / 95) : Math.sin(X.i / 700) * .02, flat = done ? Math.exp(-after * 16) * (.1 + v / 330) : 0, top = Math.min(18, X.top + 18);
-          X.shade(bx, 178, 30, .8); q.save(); q.translate(bx, 30); q.rotate(-clamp(sway, -1.25, 1.25)); X.shape((c) => c.roundRect(-4, 0, 8, 34, 3), X.grad(-4, 0, 4, 0, [0, "#eef2f8"], [1, "#8893a8"]), 2); q.translate(0, 74); q.scale(1 - flat, 1 + flat * .4);
-          X.shape((c) => { c.moveTo(-8, -46); c.bezierCurveTo(-16, -38, -33, -14, -33, 8); c.bezierCurveTo(-33, 30, -17, 42, 0, 42); c.bezierCurveTo(17, 42, 33, 30, 33, 8); c.bezierCurveTo(33, -14, 16, -38, 8, -46); c.closePath(); }, X.ball(-3, 2, 44, [0, "#ffb39c"], [.35, "#ee4a3a"], [.75, "#c02029"], [1, "#7b0f1c"]), 2.6); q.strokeStyle = "#5e0b16b0"; q.lineWidth = 1.5; q.beginPath(); q.moveTo(0, -45); q.bezierCurveTo(-15, -22, -15, 22, 0, 41); q.moveTo(0, -45); q.bezierCurveTo(15, -22, 15, 22, 0, 41); q.stroke(); q.fillStyle = "#ffffffa6"; q.beginPath(); q.ellipse(-14, -11, 5, 13, .42, 0, 7); q.fill(); X.shape((c) => c.roundRect(-10, -51, 20, 9, 3), "#39445f", 2); q.restore();
-          X.shape((c) => c.roundRect(bx - 58, X.top - 70, 116, 104 - X.top, 12), X.grad(0, top - 20, 0, 34, [0, "#e03a34"], [1, "#a81622"]), 2.6); X.shape((c) => c.roundRect(bx - 20, 30, 40, 9, 4), "#39445f", 2.2); [-46, 46].forEach((d) => X.shape((c) => c.arc(bx + d, 25, 3, 0, 7), "#ffd88a", 1.3)); q.fillStyle = "#ffffff40"; q.fillRect(bx - 50, 30.5, 26, 1.6);
-          // 치는 사람: 뒤로 당겼다가 쭉
-          const pull = hit > 0 ? 1 - clamp(k / 45) : .35 + .65 * p, go = hit > 0 ? (k < HIT ? Math.pow(clamp(k / HIT), 2) : 1 - out(after / .5)) : 0, shakeX = !hit && X.on && p > .8 ? Math.sin(X.i / 14) * 1.4 : 0, hx = mix(px + 36 - pull * 20, bx - 36, go), hy = mix(139 + pull * 4, 121, go), body = px + 9 * go + shakeX - pull * 4;
-          if (go > .2 && k < HIT) [3, 2, 1].forEach((g) => { q.globalAlpha = .2; glove(hx - g * 15, hy + g * 2, -.12); q.globalAlpha = 1; });
-          X.man(o.me, body, 183, 108, { r: .16 * go - .07 * pull, sy: 1 - .04 * pull, glow: !hit && X.on && p > .86 ? "#ffd23e" : null }); X.arm(o.me, body + 14, 139, hx - 20, hy + 2, 10); glove(hx, hy, mix(.15, -.1, go), 1 + .25 * go);
+          const t = X.t; if (X.on && hit == null) { p = power(t); if (p < 0) { p = 0; hit = -1; soft = true; o.snd("bad", .4); o.end(0, 700); } const s = Math.floor(p * 6); if (s > lit) o.snd("tick", .3, .75 + s * .13); lit = s; } else if (!X.on) p = .3 + .2 * Math.sin(X.i / 600);
+          const k = hit > 0 ? t - hit : 0, after = k > HIT ? (k - HIT) / 1000 : 0; if (X.on && hit == null) X.look(1 + .09 * p, bx, 108, .02);
+          if (k >= HIT && !done) { done = true; X.stop(70 + v * 1.1); X.kick(-4, -(10 + v / 6)); X.shake(6 + v / 9); X.punch(1.12 + v / 600); X.look(1, W / 2, 100, .005); X.flash(v > 90 ? .45 : .18); X.dark(bx, 112, .75, 360); X.star(bx, 110, 30 + v * .36); X.ring(bx, 110, 70 + v * 1.1); X.lines(bx, 110, 400, v > 84 ? "#ffe9a0" : "#ffffff"); X.bits(bx, 112, 12 + v / 5, ["#ffd23e", "#fff", "#ff6b5e"], { v: .9 + v / 110 }); if (v > 84) setTimeout(() => X.slowmo(.4, 260), 0); o.snd("bash", .6 + v / 180, 1.08 - v / 700); if (v > 84) setTimeout(() => o.snd("slam", .5), 60); buzz(v > 84 ? [60, 30, 90] : [35]); }
+          // 볼: 저 뒤로 젖혀지면 작아지며 올라가고, 돌아올 때는 훅 커짐
+          const th = done ? Math.sin(after * 8.4) * Math.exp(-after * 1.7) * (.3 + v / 90) : 0, far = Math.max(0, th), nearer = Math.max(0, -th), flat = done ? Math.exp(-after * 20) * (.16 + v / 420) : 0, z = 1 - .42 * Math.min(1.15, far) + .2 * nearer, by = 96 - 44 * Math.min(1.2, far) + 10 * nearer, bax = bx + Math.sin(X.i / 700) * 1.4 + (done ? Math.sin(after * 15) * 5 * Math.exp(-after * 2) : 0);
+          X.shade(bx, 182, 36 * z, .8); q.lineCap = "round"; [["#221a2c", 11], ["#a9b3c6", 7]].forEach(([c, l]) => { q.strokeStyle = c; q.lineWidth = l; q.beginPath(); q.moveTo(bx, 18); q.lineTo(bax, by - 50 * z); q.stroke(); }); q.save(); q.translate(bax, by); q.scale(z * (1 + flat), z * (1 - flat * .8)); ball(); q.restore();
+          X.shape((c) => c.roundRect(bx - 66, X.top - 70, 132, 96 - X.top, 12), X.grad(0, -4, 0, 26, [0, "#e03a34"], [1, "#a81622"]), 2.8); X.shape((c) => c.roundRect(bx - 22, 22, 44, 9, 4), "#39445f", 2.2); [-52, 52].forEach((d) => X.shape((c) => c.arc(bx + d, 16, 3.2, 0, 7), "#ffd88a", 1.3)); q.fillStyle = "#ffffff40"; q.fillRect(bx - 58, 22.5, 30, 1.6);
+          // 글러브: 아래에서 힘이 찰수록 뒤로 당겨져 떨리고, 누르면 멀어지며 꽂힘
+          const go = hit > 0 ? (k < HIT ? Math.pow(k / HIT, 2.2) : 1 - out((after - .09) / .42)) : 0, pull = hit > 0 ? 1 - clamp(k / 30) : p, jx = X.on && !hit && p > .7 ? Math.sin(X.i / 12) * 2.2 * p : 0, at = (g) => [mix(bx + 70 + pull * 12 + jx, bx + 5, g), mix(136 + pull * 20 + Math.sin(X.i / 300) * 2, 104, g), mix(-.34, -.05, g), mix(1.12 + pull * .2, .86, g)];
+          arm = () => { if (go > .1 && k < HIT) [3, 2, 1].forEach((g) => { q.globalAlpha = .22; glove(X, ...at(Math.max(0, go - g * .16))); q.globalAlpha = 1; }); glove(X, ...at(go), X.on && !hit && p > .86); };
         },
+        front() { arm(); },
         ui() {
-          const f = hit > 0 ? v / 100 : p, y0 = 168, gh = 8.2, n = Math.round(f * SEG), k = hit > 0 ? X.t - hit - HIT : -1, sh = Math.round(v * 9.99 * out(k / 600)), face = k >= 0 ? sh : 0;
+          const f = hit > 0 ? v / 100 : p, y0 = 172, gh = 8.2, n = Math.round(f * SEG), k = hit > 0 ? X.t - hit - HIT : -1, sh = Math.round(v * 9.99 * out(k / 600)), face = k >= 0 ? sh : 0;
           // 힘 눈금
           X.shape((c) => c.roundRect(gx - 15, y0 - SEG * gh - 7, 30, SEG * gh + 13, 9), "#0c1330", 2.2); for (let i = 0; i < SEG; i++) { const c = i > 12 ? "#ff3d3d" : i > 8 ? "#ffb02e" : i > 4 ? "#ffe14d" : "#58c8ff"; q.globalAlpha = i < n ? 1 : .16; q.fillStyle = c; q.beginPath(); q.roundRect(gx - 10, y0 - (i + 1) * gh + 1.2, 20, gh - 2.4, 2); q.fill(); q.globalAlpha = 1; }
           // 점수판
-          const sx = Math.max(62, bx - 176), sy = W < 390 ? 26 : 50; if (X.on) { X.shape((c) => c.roundRect(sx - 42, sy - 14, 94, 52, 9), "#0c1330", 2.4); q.strokeStyle = "#ffc93c"; q.lineWidth = 1.6; q.beginPath(); q.roundRect(sx - 38.5, sy - 10.5, 87, 45, 7); q.stroke(); const blink = v > 90 && k > 620 && Math.floor(k / 110) % 2, on = v > 90 ? (blink ? "#fff3b0" : "#ffc93c") : "#ff5a4a"; for (let i = 0; i < 3; i++) digit(sx - 31 + i * 27, sy - 3, hit > 0 || !X.on ? Math.floor(face / Math.pow(10, 2 - i)) % 10 : null, on); }
-          if (k > 560) X.say(word(v), sx + 5, sy + 55, W < 390 ? 21 : 25, v >= 85 ? "hot" : "ice", pop((k - 560) / 240)); if (soft) X.say("시간이 지났어요!", W / 2, 60, 28);
+          const sx = Math.max(48, bx - 140), sy = 50; if (X.on) { X.shape((c) => c.roundRect(sx - 42, sy - 14, 94, 52, 9), "#0c1330", 2.4); q.strokeStyle = "#ffc93c"; q.lineWidth = 1.6; q.beginPath(); q.roundRect(sx - 38.5, sy - 10.5, 87, 45, 7); q.stroke(); const blink = v > 90 && k > 620 && Math.floor(k / 110) % 2, on = v > 90 ? (blink ? "#fff3b0" : "#ffc93c") : "#ff5a4a"; for (let i = 0; i < 3; i++) digit(sx - 31 + i * 27, sy - 3, hit > 0 || !X.on ? Math.floor(face / Math.pow(10, 2 - i)) % 10 : null, on); }
+          if (k > 560) X.say(word(v), sx + 5, sy + 58, W < 390 ? 23 : 27, v >= 85 ? "hot" : "ice", pop((k - 560) / 240)); if (soft) X.say("시간이 지났어요!", W / 2, 60, 28);
         },
-      }), () => { if (hit != null) return; p = Math.max(0, power(X.now())); hit = X.t || 1; v = o.ease(Math.max(1, Math.round(p * 1000) / 10)); o.snd("press", .4); o.snd("fly", .6, 1.1); setTimeout(() => o.snd("tally", .5), HIT + 200); o.end(v, 1750); };
+      }), () => { if (hit != null) return; p = Math.max(0, power(X.now())); hit = X.t || 1; v = o.ease(Math.max(1, Math.round(p * 1000) / 10)); o.snd("swing", .8, .85); setTimeout(() => o.snd("tally", .5), HIT + 360); o.end(v, 2050); };
     },
   };
 
@@ -180,7 +212,7 @@
   const marks = (box, q) => q.all.forEach((k) => { const e = box.querySelector(`.pl__p [data-p="${k}"] em`); if (e) e.textContent = state(q, k); }); // 다른 사람이 끝냄: 표시만 바꿈
   // 「시작」을 누르면 놀이가 흐르고, 그다음부터는 화면 어디를 눌러도 됨 → 끝나면 done(값)
   function run(box, q, o) { // o = { snd, me · foe { char, seat }, done }
-    const btn = box.querySelector(".pl__b"), pad = box.querySelector(".pl__t"); let over = false; S0.warm(o.me); S0.warm(o.foe); const X = S0(box.querySelector(".pl__s"), LOOK[q.game]);
+    const btn = box.querySelector(".pl__b"), pad = box.querySelector(".pl__t"); let over = false; S0.warm(o.me); S0.warm(o.foe); ART.forEach((n) => pic(`play/${n}.webp`)); const X = S0(box.querySelector(".pl__s"), LOOK[q.game]);
     const wide = ((q.wide || []).find((x) => x[0] === o.me.seat) || [0, 0])[1], end = (v, ms = 0) => { if (over) return; over = true; box.classList.add("is-over"); setTimeout(() => { if (box.isConnected) o.done(v); }, ms + 250); };
     const act = RUN[q.game](X, { ease: (v) => CM.games.ease(q.game, v, wide), seed: q.seed, snd: (...a) => { if (box.isConnected) o.snd(...a); }, me: o.me, foe: o.foe, end });
     btn.addEventListener("click", () => { if (X.on) return; o.snd("tap", .5); box.classList.add("is-go"); btn.blur(); X.go(); });
@@ -192,7 +224,7 @@
   const part = (id, v) => (!v ? 0 : id === "duel" ? clamp(1 - (v - 150) / 700, .06) : clamp(v / G0[id].max, .06));
   function result(s, e) {
     const g = G0[e.game], list = e.who.slice().sort((a, b) => (b.p === e.won) - (a.p === e.won) || g.score(b.v) - g.score(a.v)), w = e.won, last = list.length - 1;
-    return `<article class="cs rs${w == null ? " is-none" : ""}" style="--bg:url(${new URL(LOOK[e.game].bg, location.href)});--c:${w == null ? "#8fa3c4" : A.SEATS[w].color};--end:${last * .22 + .35}s">${w == null ? "" : `<img class="rs__w" src="${A.pose(s.players[w].char || "architect", "joy", w)}" alt="">`}<div class="rs__m"><header><small>${g.name}</small><h2>${w == null ? "아무도 못 이겼어요" : `${esc(s.players[w].name)}, 구슬 하나!`}</h2></header><ul>${list.map((x, n) => row(s, x.p, `<em>${g.fmt(x.v)}</em><i class="rs__b"><i></i></i>${marbles(s.players[x.p].marbles || 0, CM.victory.goal(s))}`, x.p === w ? "is-won" : "", `--v:${part(e.game, x.v)};--d:${(last - n) * .22}s`)).join("")}</ul></div></article>`;
+    return `<article class="cs rs${w == null ? " is-none" : ""}" style="--bg:url(${new URL(LOOK[e.game].bg, location.href)});--c:${w == null ? "#8fa3c4" : A.SEATS[w].color};--end:${last * .22 + .35}s">${w == null ? "" : `<img class="rs__w" src="${A.pose(s.players[w].char || "architect", "joy", w)}" alt="">`}<div class="rs__m"><header><small>${g.name}</small><h2>${w == null ? "아무도 못 이겼어요" : `${esc(s.players[w].name)}, 구슬 하나!`}</h2></header><ul>${list.map((x, n) => row(s, x.p, `<em>${g.fmt(x.v)}</em><i class="rs__b"><i></i></i>${marbles(s.players[x.p].marbles || 0)}`, x.p === w ? "is-won" : "", `--v:${part(e.game, x.v)};--d:${(last - n) * .22}s`)).join("")}</ul></div></article>`;
   }
   CM.play = { RUN, LIMIT, reel, spin, html, run, marks, result, marbles };
 })(globalThis);

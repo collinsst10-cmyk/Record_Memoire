@@ -22,14 +22,15 @@
     omen: ["omen", 1.4], zap: ["zap", 1.5], wind: ["wind", 1.6], germ: ["germ", 1.5], beam: ["beam", 1.3], quake: ["quake", 1.4], ufo: ["ufo", 1.1], ufoOff: ["ufo-off", 1.1],
     lift: [["lift-1", "lift-2", "lift-3"], 1], clang: [["clang-1", "clang-2"], 1.3], plate: ["plate", 1.5], // 헬스 404: 들 때 · 바닥에 닿을 때 · 원판이 꽂힐 때
     nope: ["nope", 1], knock: ["knock", 1.1], rise: ["rise", 1], free: ["free", 1.2], unlock: ["unlock", 1.3], boarding: ["boarding", 1.2], whistle: ["whistle", 1],
+    tile: [["tile-1", "tile-2"], 1.5], crumble: ["crumble", 1.8], bash: ["bash", 1.9], bat: ["bat", 1.8], swing: ["swing", 1.1], slash: ["slash", 1.5], // 미니게임
     levelup: ["levelup", 1.5], crown: ["crown", 1.4], catch: ["catch", 1.5], miss: ["miss", 1.2], half: ["half", 1.7], hot: ["hot", 1.4], alert: ["alert", 2],
     plane: ["plane", 1.4], fly: ["whoosh", 1.2], waves: ["waves", 1.3], olympics: ["olympics", 1.8], firework: ["firework", 1.3],
     heart: ["heart", 2.6], step: ["step", 1.2], step2: ["step2", 1.4], jackpot: ["jackpot", 1.8], sweep: ["sweep", 1.4],
     chase: ["chase", 1.7], chaseEnd: ["chase-end", 1.2], allin: ["allin", 1.6], bounty: ["bounty", 1.4], catchTop: ["catch-top", 1.7], tally: ["tally", 1.2], badge: ["badge", 1.2], join: ["join", 1.1], leave: ["leave", .9], ready: ["ready", 1], signal: ["signal", 1.1],
     win: ["win", 2.1], lose: ["lose", 1.6], bankrupt: ["bankrupt", 1.9],
   };
-  const VARY = { lift: .03, clang: .05, press: .03, release: .03, tap: .03, tick: .03, hop: .035, arrive: .04, coin: .06, coinBig: .03, pay: .04, card: .05, flip: .04, thud: .04, firework: .1, stamp: .04, count: 0 }; // 높이를 ±이만큼 — 기계처럼 똑같이 되풀이되지 않게
-  const ROOM = { clang: .14, plate: .2, slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, quake: .2, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
+  const VARY = { swing: .05, lift: .03, clang: .05, press: .03, release: .03, tap: .03, tick: .03, hop: .035, arrive: .04, coin: .06, coinBig: .03, pay: .04, card: .05, flip: .04, thud: .04, firework: .1, stamp: .04, count: 0 }; // 높이를 ±이만큼 — 기계처럼 똑같이 되풀이되지 않게
+  const ROOM = { crumble: .22, bash: .16, bat: .24, slash: .3, tile: .08, clang: .14, plate: .2, slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, quake: .2, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
   const PLAIN = { dice: 1, build: 1, landmark: 1, drop: 1, pop: 1 }; // 예전 소리 그대로 가운데에서
   // 곡: 처음부터 b 까지 가면 a 로 되돌아감(초 — sound.py 가 알려 준 값. 파일 뒤에 여유가 있어 mp3 여백만큼 밀려도 이음매가 안 들림)
   const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 } };
