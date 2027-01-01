@@ -79,7 +79,7 @@
     async book(e) { const p = D.players[e.p]; if (e.id !== "comic") p.books = (p.books || []).concat(e.id); drawPlates(); note(e.p, `${TW.name(e.id)} · ${TW.BOOKS[e.id][1]}`); snd("flip", .6); await TW.book({ id: e.id, who: p.name, color: color(e.p), ms: (short() ? 900 : 2100) / rate() }); },
     async nobook(e) { note(e.p, "읽을 책이 없음"); stamp(e.p, "책을 다 읽었다!", "star", "blue"); await sleep(600); },
     async read(e) { const p = D.players[e.p]; p.books = (p.books || []).filter((x) => x !== e.id); drawPlates(); note(e.p, `${TW.name(e.id)} 사용`); snd("good", .45); if (e.id === "hero") return shout("통행료 면제!", { sub: `${esc(p.name)}의 위인전`, ms: 1100 }); stamp(e.p, `${TW.name(e.id)} 사용!`, "star", "green"); await sleep(500); },
-    async gym(e) { note(e.p, `헬스 404 · ${e.taps}번 · 성공량 ${M(e.per)}`); snd(e.step > 2 ? "good" : "tick", .5); await shout(`${e.taps}번!`, { sub: `운동 성공량 ${M(e.per)}`, ms: 1100 }); },
+    async gym(e) { note(e.p, `헬스 404 · ${e.taps}번 · 성공량 ${M(e.per)}`); snd(e.step > 2 ? "good" : "tick", .5); if (performance.now() - TW.shown > 6000) await shout(`${e.taps}번!`, { sub: `운동 성공량 ${M(e.per)}`, ms: 1100 }); },
     // 용원의 새 칸(js/stall.js): 어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장. 통발의 자리는 놓은 사람에게만 보임
     async trap(e) { snd("press", .5); note(e.p, "통발을 몰래 놓음"); await shout("통발 놓기!", { sub: `${esc(name(e.p))} · 어디에 놓았을까요?`, ms: 1300 }); },
     async snare(e) { const [x, y] = scene.tileXY(e.t); snd("hit", .6); ST.shake(4); scene.burst(x, y, color(e.to), 18); note(e.p, `${esc(name(e.to))}의 통발에 걸림 · ${M(e.amt)}`); const cry = shout("통발에 걸렸다!", { sub: `${esc(name(e.to))}에게 ${M(e.amt)}`, ms: 1500 }); cash(e.p, -e.amt, "통발"); await scene.coins(...plateXY(e.p), ...plateXY(e.to), 14); cash(e.to, e.amt, "통발"); snd("coin", .45); await cry; },
@@ -503,7 +503,7 @@
     const q = S.pend, k = S.turn, o = { snd, sleep, T: TP, side: csOpt.side, now: net.now }; if (S.phase === "roll") return LV.see(k, S.rev, LV.gauge(S, k, mid, o)), true;
     if (q.k === "buy" || q.k === "build" || (q.k === "acquire" && (q.can || q.canLess))) { const c = LV.card(S, q, mid, o); return LV.see(k, S.rev, c.put, c.end), true; }
     if (q.k === "casino" && folded !== S.rev) { const c = MC.watch(S, q, open); return LV.see(k, S.rev, c.put, (e) => c.end(e, sleep)), true; }
-    if (q.k === "gym") { open(TW.gymHtml({ char: S.players[k].char, seat: k }), "is-gym"); return LV.see(k, S.rev, TW.watch($(".gy", layer), S.players[k].name, snd)), true; }
+    if (q.k === "gym") { open(TW.gymHtml({ char: S.players[k].char, seat: k }), "is-gym"); const c = TW.watch($(".gy", layer), S.players[k].name, snd); return LV.see(k, S.rev, c.put, c.end), true; }
     if (!["fly", "olympics", "develop", "debt"].includes(q.k) && q.k !== "flea" && !(q.k === "target" && q.pick !== "player")) return false; const f = peerPick(q, k); f("n"); return LV.see(k, S.rev, f), true;
   }
   function peerPick(q, k) {

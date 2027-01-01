@@ -8,7 +8,8 @@
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
 | `maps.js` | 맵(세계 여행 · 용원)마다의 칸(세계 40 · 용원 36). 경기 상태 `s.map` 으로 `board.js` 의 칸 이름을 바꿈. 새 맵은 LIST 에 한 덩어리 |
-| `town.js` · `css/town.css` | 용원 모서리 창: 도서관 책 · 헬스 404 연타. 그림은 `town/` |
+| `town.js` · `css/town.css` | 용원 모서리 창: 도서관 책. 그림은 `town/` |
+| `gym.js` · `css/gym.css` | 헬스 404 연타: 화면 전체가 헬스장, 역기는 캔버스에 그림. 배경 그림 자리 = `gym.js` 의 `BACK`(가로 2048 × 1152, 아래 23% 가 바닥) |
 | `yongwon.js` | 용원만의 규칙(순수 함수): 어시장 통발 · 갈매기, 인형뽑기, 문방구 아이템, 벼룩시장 |
 | `stall.js` · `css/stall.css` | 용원 새 칸의 창과 아이템 단추 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py`, 그림이 없는 칸은 `assets.js` 의 `BARE` |
 | `gacha.js` | 용원 문방구 뽑기 기계: 손잡이 돌리기 · 캡슐 떨어지기. 캡슐 이름과 설명은 `stall.js` 의 HERO · ITEMS, 숫자는 `economy.js` 의 items, 하는 일은 `yongwon.js` |
