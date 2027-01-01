@@ -23,17 +23,24 @@
   }
   const W = () => CM.assets.purse(), bundles = (cash) => { const w = W(); return cash > 0 ? Math.min(w.most, w.coins ? Math.floor(cash / w.one) : Math.ceil(cash / w.one)) : 0; }, small = (cash) => { const w = W(); return w.coins && cash > 0 ? Math.min(4, Math.ceil((cash % w.one) / w.coin - .01)) : 0; }; // small: 뭉치가 못 된 나머지 = 동전 더미 수(동전 그림이 있는 맵만)
   // 바닥에 놓을 자리 수: 넷 → 세 층이 차면 여덟
-  const stacks = (n, R = ROW) => { const f = n <= R ? n : n <= R * 3 ? R : R * 2; return Array.from({ length: f }, (_, i) => Math.floor(n / f) + (i < n % f ? 1 : 0)); };
-  const front = (c) => c[0] === "b", STEP = .14, FAN = .7, SETS = CARD[0] + .12, // 묶음 사이 · 펼친 폭의 한도 · 다 모은 묶음 자리
+  const sea = () => CM.maps.now === "yongwon"; // 용원: 바지선 한 척에 돈 한 줄 + 카드. 앞쪽 두 자리는 판 모서리 쪽부터 카드 → 돈(현황판 · 톱니를 비켜 감)
+  const stacks = (n, R = ROW) => { const f = n <= R || sea() ? Math.min(n, R) : n <= R * 3 ? R : R * 2; return Array.from({ length: f }, (_, i) => Math.floor(n / f) + (i < n % f ? 1 : 0)); };
+  const front = (c) => c[0] === "b", STEP = .14, fan = () => (sea() ? .24 : .7), // 묶음 사이 · 펼친 폭의 한도 · 다 모은 묶음 자리
      spot = (c, al, out) => { const { o, a, s } = SIDE[c]; return [s[0] + a[0] * al + o[0] * (EDGE + out), s[1] + a[1] * al + o[1] * (EDGE + out)]; };
   const flat = (p, U) => [(p[0] + p[1]) * KX * U, (p[0] - p[1]) * KY * U];
-  const wide = ROW * (WIDE + GAP), hand = CARD[0] + FAN + SETS, gap = (c) => wide + (front(c) ? .14 : .34), deep = 2 * (LONG + GAP);
+  const wide = ROW * (WIDE + GAP), hand = () => CARD[0] + (sea() ? .66 : .7 + CARD[0] + .12), deep = () => (sea() ? CARD[1] + .09 : 2 * (LONG + GAP)),
+    flip = (c) => sea() && front(c), gap = (c) => (flip(c) ? 0 : sea() ? wide + .1 : wide + (front(c) ? .14 : .34)), cashAt = (c) => (flip(c) ? hand() + .12 : 0);
 
   // 현황판과 겹치지 않는 시작 자리(모서리 칸 다음부터, 막히면 모서리 쪽으로)
   function place(c, m, plates) {
     const dy = front(c) ? WALL * m.U : 0, box = [...plates.children].map((e) => [e.offsetLeft - 6, e.offsetTop - 14, e.offsetLeft + e.offsetWidth + 6, e.offsetTop + e.offsetHeight + 13]);
+    if (sea()) { // 바지선 전체와 쌓인 돈의 윗선이 현황판 · 톱니 · 화면 끝에 닿지 않는 자리
+      const g = D.getElementById("gear"), b0 = plates.getBoundingClientRect(), b1 = g && g.getBoundingClientRect(), no = [...plates.children].map((e) => [e.offsetLeft - 3, e.offsetTop - 5, e.offsetLeft + e.offsetWidth + 3, e.offsetTop + e.offsetHeight + 5]); if (b1 && b1.width) no.push([b1.left - b0.left - 3, b1.top - b0.top - 3, b1.right - b0.left + 3, b1.bottom - b0.top + 3]);
+      const bad = (al) => { let n = 0; for (let i = 0; i <= 16; i++) for (const o of [.03, DEP() / 2, .03 + DEP()]) { const d = (LEN() * i) / 16, p = flat(spot(c, al - .15 + d, o), m.U), cash = d > .1 + cashAt(c) && d < .2 + cashAt(c) + wide; for (const h of cash ? [0, .35, .7] : [0, .2]) { const x = m.x + p[0], y = m.y + p[1] + dy - h * m.U; if (x < 3 || x > m.w - 3 || y > m.h - 2 || no.some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3])) n++; } } return n; };
+      const at = Array.from({ length: 45 }, (_, i) => (front(c) ? 2.6 : 3.2) - i * .1).filter((a) => front(c) || a > .2), ok = at.find((a) => !bad(a)); return ok ?? at.reduce((a, b) => (bad(b) < bad(a) ? b : a));
+    }
     const hit = (al, out) => [0, front(c) ? 0 : .55 * m.U].some((h) => { const p = flat(spot(c, al, out), m.U), x = m.x + p[0], y = m.y + p[1] + dy - h; return x < 2 || x > m.w - 2 || y > m.h || box.some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); });
-    const rows = (a0, a1, o1) => [0, .33, .67, 1].some((u) => [.08, o1 / 2, o1].some((o) => hit(a0 + (a1 - a0) * u, o))), free = (al) => { const c0 = al + gap(c); return !rows(al, al + wide, .08 + deep) && !rows(c0, c0 + hand, .1 + CARD[1]); };
+    const rows = (a0, a1, o1) => [0, .33, .67, 1].some((u) => [.08, o1 / 2, o1].some((o) => hit(a0 + (a1 - a0) * u, o))), free = (al) => { const c0 = al + gap(c); return !rows(al, al + wide, .08 + deep()) && !rows(c0, c0 + hand(), .1 + CARD[1]); };
     const list = front(c) ? [2.4, 2.1, 1.8, 1.5, 1.2, .9, .6, .3] : [2.4, 2.1, 1.8, 1.5, 2.7]; return list.find(free) ?? (front(c) ? .6 : 2.1);
   }
 
@@ -49,7 +56,7 @@
   function build(k, c, al, U, dpr) {
     const p = now.s.players[k], own = p.alive ? CM.engine.tilesOf(now.s, k).filter((i) => hold !== k + ":" + i) : [], [loose, sets] = sort(own), n = count(k, p.alive ? bundles(p.cash) : 0), w = W(), R4 = w.coins ? ROW - 1 : ROW, few = p.alive ? small(p.cash) : 0, chip = few ? load(w.coins) : null, rich = w.rich.filter((x) => p.cash >= x).length, raw = n && load(w.stack), cash = raw && (rich ? band(raw) : raw), pic = (g) => { const u = g && CM.assets.card(CM.engine.idOf(g[g.length - 1])); return u ? load(u) : null; }, top = pic(loose[loose.length - 1]), best = pic(sets[sets.length - 1]), gold = sets.length ? load("board/set-frame.webp") : null;
     const key = [n, few, rich, w.stack, !!chip, JSON.stringify([loose, sets]), c, al, U, dpr, !!cash, !!top, !!best, !!gold].join("|"), was = seats[k]; if (was && was.key === key) return was;
-    const mid = spot(c, al + (gap(c) + hand) / 2, deep / 2), R = 3.5 * U, [mx, my] = flat(mid, U), e = was ? was.e : D.createElement("canvas"), q = e.getContext("2d"); e.width = e.height = Math.ceil(R * 2 * dpr); q.scale(dpr, dpr); q.translate(R - mx, R - my); q.imageSmoothingQuality = "high";
+    const mid = spot(c, al + (Math.max(gap(c), cashAt(c)) + (flip(c) ? wide : hand())) / 2, deep() / 2), R = 3.5 * U, [mx, my] = flat(mid, U), e = was ? was.e : D.createElement("canvas"), q = e.getContext("2d"); e.width = e.height = Math.ceil(R * 2 * dpr); q.scale(dpr, dpr); q.translate(R - mx, R - my); q.imageSmoothingQuality = "high";
     const at = (x, y, z = 0) => { const v = flat([x, y], U); return [v[0], v[1] - z]; }, poly = (f, ...v) => { q.fillStyle = f; q.beginPath(); v.forEach((a, i) => q[i ? "lineTo" : "moveTo"](a[0], a[1])); q.closePath(); q.fill(); };
     const area = (al0, al1, o0, o1) => { const a = spot(c, al0, o0), b = spot(c, al1, o1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }; // 칸 단위 네모 [x0, y0, x1, y1]
     const soft = ([x0, y0, x1, y1]) => { q.save(); q.filter = `blur(${.06 * U * dpr}px)`; q.translate(.05 * U, .07 * U); poly("rgba(3,10,28,.6)", at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)); q.restore(); };
@@ -66,27 +73,27 @@
       });
     };
     const cards = () => {
-      const color = (i) => CM.places.GROUPS[CM.engine.place(i).group].color, step = Math.min(STEP, FAN / Math.max(1, loose.length - 1)); let under = 0;
-      const n = loose.length, set = () => { if (sets.length) { const all = sets.flat(); pile(n ? CARD[0] + (n - 1) * step + .14 : 0, all.flatMap((i) => [color(i), "#e9b440"]), .042, best, color(all[all.length - 1]), true); } };
+      const color = (i) => CM.places.GROUPS[CM.engine.place(i).group].color, step = Math.min(STEP, fan() / Math.max(1, loose.length - 1)); let under = 0;
+      const n = loose.length, set = () => { if (sets.length) { const all = sets.flat(); pile(n ? (sea() ? .66 : CARD[0] + (n - 1) * step + .14) : 0, all.flatMap((i) => [color(i), "#e9b440"]), .042, best, color(all[all.length - 1]), true); } };
       if (!front(c)) set(); loose.forEach((g, i) => { pile((front(c) ? i : n - 1 - i) * step, [...Array(under).fill("#d9ceb4"), ...g.map(color)], .06, i === n - 1 ? top : null, color(g[0])); under = Math.min(6, under + 1); }); if (front(c)) set(); // 뒤에서 앞으로: 방금 산 색이 맨 앞
     };
-    if (own.length && !front(c)) cards(); // 뒤쪽 변은 카드가 돈보다 뒤, 앞쪽 변은 앞
+    if (own.length && (!front(c) || flip(c))) cards(); // 뒤쪽 변은 카드가 돈보다 뒤, 앞쪽 변은 앞
     if (cash) { // 돈: 뒤에서 앞으로
-      const put = stacks(n, R4).map((h, i) => { const row = Math.floor(i / R4), a = (i % R4) * (WIDE + GAP), o = .08 + row * (LONG + GAP); return { h, r: area(al + a, al + a + WIDE, o, o + LONG) }; });
-      const f0 = put.length > R4 ? 2 : 1; if (rich > 1) glow(area(al, al + wide, .08, .08 + f0 * (LONG + GAP))); else soft(area(al, al + Math.min(put.length, R4) * (WIDE + GAP), .08, .08 + f0 * (LONG + GAP)));
+      const al1 = al + cashAt(c), put = stacks(n, R4).map((h, i) => { const row = Math.floor(i / R4), a = (i % R4) * (WIDE + GAP), o = .08 + row * (LONG + GAP); return { h, r: area(al1 + a, al1 + a + WIDE, o, o + LONG) }; });
+      const f0 = put.length > R4 ? 2 : 1; if (rich > 1) glow(area(al1, al1 + wide, .08, .08 + f0 * (LONG + GAP))); else soft(area(al1, al1 + Math.min(put.length, R4) * (WIDE + GAP), .08, .08 + f0 * (LONG + GAP)));
       const s = (LONG * KX * U) / 124.4, cell = c === "tl" || c === "br" ? 1 : 0, bx = cell ? 131.7 : 68.3;
       put.sort((a, b) => a.r[2] - a.r[1] - (b.r[2] - b.r[1])).forEach(({ h, r }) => { const v = at(r[2], r[1]); for (let j = 0; j < h; j++) q.drawImage(cash, cell * 200, 0, 200, 200, v[0] - bx * s, v[1] - 167.7 * s - j * THICK * U, 200 * s, 200 * s); });
     }
     if (chip) { // 동전: 돈 줄의 넷째 자리에 두 더미씩 두 줄. 그림 200 × 200, 더미 바닥 가운데 = (100, 150)
-      const z = .8 * U, a = al + R4 * (WIDE + GAP) + WIDE / 2; Array.from({ length: few }, (_, i) => at(...spot(c, a + (i % 2 ? .13 : -.13), .08 + LONG * (i < 2 ? .25 : .68)))).sort((m, k) => m[1] - k[1]).forEach((v) => { q.fillStyle = "rgba(3,10,28,.35)"; q.beginPath(); q.ellipse(v[0] + .03 * U, v[1] + .03 * U, .19 * U, .12 * U, 0, 0, 7); q.fill(); q.drawImage(chip, v[0] - z / 2, v[1] - z * .75, z, z); });
+      const z = .8 * U, a = al + cashAt(c) + R4 * (WIDE + GAP) + WIDE / 2; Array.from({ length: few }, (_, i) => at(...spot(c, a + (i % 2 ? .13 : -.13), .08 + LONG * (i < 2 ? .25 : .68)))).sort((m, k) => m[1] - k[1]).forEach((v) => { q.fillStyle = "rgba(3,10,28,.35)"; q.beginPath(); q.ellipse(v[0] + .03 * U, v[1] + .03 * U, .19 * U, .12 * U, 0, 0, 7); q.fill(); q.drawImage(chip, v[0] - z / 2, v[1] - z * .75, z, z); });
     }
-    if (own.length && front(c)) cards();
+    if (own.length && front(c) && !flip(c)) cards();
     return (seats[k] = { key, e, x: mx - R, y: my - R, R });
   }
 
   // 바지선: 돈 · 카드가 놓이는 평평한 배(용원). 그림 가운데 = 갑판 가운데, 한 칸 = 150점
-  const LEN = wide + .34 + hand + .3, DEP = deep + .2; function barge(q, c, al, v) {
-    if (CM.maps.now !== "yongwon") return; const im = load("board/yw-barge-" + (c === "tl" || c === "br" ? "y" : "x") + ".webp?v=1"); if (!im) return; const U = v.U, k = U / 150, p = flat(spot(c, al - .15 + LEN / 2, .03 + DEP / 2), U), x = v.x + p[0], y = v.y + p[1] + (front(c) ? WALL * U : 0);
+  const LEN = () => wide + .12 + hand() + .3, DEP = () => deep() + .1; function barge(q, c, al, v) {
+    if (CM.maps.now !== "yongwon") return; const im = load("board/yw-barge-" + (c === "tl" || c === "br" ? "y" : "x") + ".webp?v=2"); if (!im) return; const U = v.U, k = U / 150, p = flat(spot(c, al - .15 + LEN() / 2, .03 + DEP() / 2), U), x = v.x + p[0], y = v.y + p[1] + (front(c) ? WALL * U : 0);
     q.save(); if (!front(c)) { const e = EDGE * Math.SQRT2 * U; q.beginPath(); q.rect(0, 0, 9999, 9999); q.moveTo(v.x - e, v.y); q.lineTo(v.x, v.y - e * Math.sin(35 * Math.PI / 180)); q.lineTo(v.x + e, v.y); q.lineTo(v.x, v.y + e * Math.sin(35 * Math.PI / 180)); q.closePath(); q.clip("evenodd"); }
     q.drawImage(im, x - im.width / 2 * k, y - im.height / 2 * k, im.width * k, im.height * k); q.restore();
   }
@@ -103,7 +110,7 @@
   const fresh = new Set(); let hold = null, tm = 0;
   const wait = (k, t) => { now && Object.keys(now.s.own).forEach((i) => { if (now.s.own[i].o === k) fresh.delete(+i); }); fresh.add(t); hold = k + ":" + t; clearTimeout(tm); tm = setTimeout(land, 9000); wake(); }, land = () => { const had = hold; clearTimeout(tm); hold = null; if (had) wake(); return !!had; };
   const side = (k) => { const el = last && now && [...now.box.children].find((x) => +x.dataset.k === k), c = el && (el.className.match(/hp--(\w+)/) || [])[1]; return c && where[c] != null ? c : null; }, screen = (c, al, out) => { const v = last, p = flat(spot(c, where[c] + al, out), v.U); return [v.x + p[0], v.y + p[1] + (front(c) ? WALL * v.U : 0) - .15 * v.U, v.U]; };
-  function goal(k) { const c = side(k); if (!c) return null; const [loose] = sort(CM.engine.tilesOf(now.s, k)); return screen(c, gap(c) + (front(c) ? Math.min(FAN, Math.max(0, loose.length - 1) * STEP) : 0) + CARD[0] / 2, .1 + CARD[1] / 2); }
-  const money = (k) => { const c = side(k); return c && screen(c, wide / 2, deep / 2); };
+  function goal(k) { const c = side(k); if (!c) return null; const [loose] = sort(CM.engine.tilesOf(now.s, k)); return screen(c, gap(c) + (front(c) ? Math.min(fan(), Math.max(0, loose.length - 1) * STEP) : 0) + CARD[0] / 2, .1 + CARD[1] / 2); }
+  const money = (k) => { const c = side(k); return c && screen(c, cashAt(c) + wide / 2, deep() / 2); };
   CM.piles = { money, paint, wait, land, goal, bundles, stacks, onWake(f) { wake = f; } };
 })(globalThis);
