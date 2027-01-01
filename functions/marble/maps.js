@@ -25,7 +25,23 @@
       { name: "신나는 거리", tiles: [L("yw-gym", "olympics", "헬스 404", "GYM 404", "힘이 불끈", { type: "gym" }), "yw-gacha", L("gongcha", "paris", "공차", "GONG CHA", "쫀득한 펄"), L("paris-baguette", "london", "파리바게뜨", "PARIS BAGUETTE", "생일 케이크"), L("fish-market", null, "용원어시장", "FISH MARKET", "통발과 갈매기", { type: "market", short: "어시장" }),
         "yw-play", L("yw-pharm", "lucerne", "온누리약국", "ONNURI PHARMACY", "비타민 사탕"), L("yw-hani", "santorini", "성진한의원", "SEONGJIN CLINIC", "쑥 향기와 따뜻한 찜질"), L("yw-semyung", "new-york", "세명병원", "SEMYUNG HOSPITAL", "동네에서 가장 큰 병원")] },
     ] },
+    // 우주맵 「태양계 탐험」(사용자 2027-01-02 「태양계 탐험으로 해야됨. 애들 학습에도 도움이 되어야하니깐」 「기본적으로 사고, 이용료 내고 하는 형태는 유지해야함」 「행성 색에 맞추기」): 태양에서 출발해 가까운 차례로 한 바퀴. 계획은 프로젝트 폴더 우주맵/기획안.md
+    //   자리 · 값은 용원과 같은 36칸. 칸을 바꿀 때는 이 목록만(칸 수도 네 면이 같으면 됨). facts 도착하면 발견(js/space.js) · planet 행성 여덟(흰 테두리, 다섯을 모으면 승리) · more 화면 글 바꾸기. 시험판이라 TEST 를 켜야 고를 수 있음
+    space: { name: "태양계 탐험", hot: "", test: true, facts: true, note: "천체를 발견하고 사요. 행성 다섯을 모으면 승리!", free: true, coin: 10, salary: [1000, 1300, 1600, 2000], hues: { a1: "#6A3315", a2: "#1A2C9E", b1: "#C4102B", b2: "#FF9420", c1: "#FFE22E", c2: "#7CD9F8", d1: "#D82C86", d2: "#0E8A3E" }, inks: { a2: "#FFFFFF", b2: "#2A1200", c1: "#2A1F00", c2: "#03122C" }, money: { "땅 통행료": "빈 땅 이용료", "통행료": "이용료" }, groups: { a1: "태양 가까이", a2: "지구와 달", b1: "화성과 소행성대", b2: "목성 가족", c1: "토성 가족", c2: "먼 행성", d1: "해왕성 너머", d2: "태양계 끝" }, words: { "세계여행": "중력 도움", "도시": "땅", "찬스": "우주 상자" }, skip: ["olympic-tour", "olympic-host", "resort-escape"],
+      more: [["용원초등학교", "태양"], ["용원초", "태양"], ["학교로", "태양으로"], ["용돈", "월급"], ["캡슐뽑기", "우주 상자"], ["벼룩시장", "기지 교환소"], ["가게", "땅"], ["여행 시작", "탐험 시작"]], sides: [
+      { name: "안쪽 행성", tiles: [L("sun", "start", "태양", "SUN", "스스로 빛나는 별"), L("mercury", "shanghai", "수성", "MERCURY", "태양에서 첫 번째 행성", { planet: 1 }), L("venus", "taipei", "금성", "VENUS", "태양에서 두 번째 행성", { planet: 1 }), "sp-quiz", "sp-meteor",
+        L("earth", "osaka", "지구", "EARTH", "태양에서 세 번째 행성", { planet: 1 }), L("moon", "kyoto", "달", "THE MOON", "지구의 위성"), L("sp-trade", "tax", "기지 교환소", "TRADE POST", "땅을 맞바꿔요", { type: "flea" }), "sp-box"] },
+      { name: "화성에서 목성까지", tiles: [L("sp-scope", "resort", "우주 망원경", "TELESCOPE", "멀리서도 볼 수 있어요", { type: "scope" }), "sp-meteor", L("mars", "singapore", "화성", "MARS", "태양에서 네 번째 행성", { planet: 1, group: "b1" }), L("ceres", "tokyo", "세레스", "CERES", "화성과 목성 사이의 왜행성"), L("psyche", "istanbul", "프시케", "PSYCHE", "화성과 목성 사이의 소행성"),
+        L("jupiter", "athens", "목성", "JUPITER", "태양에서 다섯 번째 행성", { planet: 1 }), L("europa", "dubai", "유로파", "EUROPA", "목성의 위성"), L("ganymede", "sydney", "가니메데", "GANYMEDE", "목성의 위성"), "sp-box"] },
+      { name: "토성에서 해왕성까지", tiles: [L("sp-swing", "airport", "중력 도움", "GRAVITY ASSIST", "행성 옆을 스치며 더 빨리", { type: "swing" }), "sp-meteor", L("saturn", "prague", "토성", "SATURN", "태양에서 여섯 번째 행성", { planet: 1 }), L("titan", "vienna", "타이탄", "TITAN", "토성의 위성"), L("enceladus", "berlin", "엔셀라두스", "ENCELADUS", "토성의 위성"), "sp-box",
+        L("uranus", "rome", "천왕성", "URANUS", "태양에서 일곱 번째 행성", { planet: 1 }), L("neptune", "barcelona", "해왕성", "NEPTUNE", "태양에서 여덟 번째 행성", { planet: 1 }), L("triton", "amsterdam", "트리톤", "TRITON", "해왕성의 위성")] },
+      { name: "해왕성 너머", tiles: [L("sp-voyager", "olympics", "보이저 1호", "VOYAGER 1", "가장 멀리 간 탐사선", { type: "voyager" }), "sp-box", L("pluto", "paris", "명왕성", "PLUTO", "해왕성 너머의 왜행성"), L("arrokoth", "london", "아로코스", "ARROKOTH", "해왕성 너머의 작은 천체"), "sp-quiz", "sp-meteor",
+        L("eris", "lucerne", "에리스", "ERIS", "태양계 끝의 왜행성"), L("sedna", "santorini", "세드나", "SEDNA", "태양계 끝의 작은 천체"), L("oort", "new-york", "오르트 구름", "OORT CLOUD", "태양계를 둘러싼 구름", { short: "오르트구름" })] },
+    ] },
   };
+  P.PLACES["sp-box"] = { type: "capsule", name: "우주 상자", en: "SPACE BOX", mark: "상자 속에 뭐가 있을까", short: "우주상자", as: "sp-box" };
+  P.PLACES["sp-quiz"] = { type: "quiz", name: "태양계 퀴즈", en: "QUIZ", mark: "가장 먼저 맞혀요", short: "퀴즈", as: "sp-quiz" };
+  P.PLACES["sp-meteor"] = { type: "meteor", name: "운석", en: "METEOR", mark: "어디에 떨어질까", as: "sp-meteor" };
   // 새 장소를 places.js 에 등록
   const local = {}; // 맵 → { 세계 여행 칸 id: 그 맵에서 짝인 칸 id }
   P.PLACES["yw-gacha"] = { type: "capsule", name: "캡슐뽑기", en: "CAPSULE", mark: "캡슐 속에 뭐가 있을까", short: "뽑기" };
@@ -35,9 +51,9 @@
   }); }); });
   const heard = []; let now = "world";
   const pick = (id) => (Object.prototype.hasOwnProperty.call(LIST, id) ? id : "world");
-  const HUE = {}; Object.keys(P.GROUPS).forEach((g) => { HUE[g] = [P.GROUPS[g].color, P.GROUPS[g].ink]; }); // hues: 그 맵에서만 쓰는 가게 무리의 색(용원: 여덟 색이 서로 더 벌어지게), inks: 그 위의 짙은 글자색
+  const HUE = {}; Object.keys(P.GROUPS).forEach((g) => { HUE[g] = [P.GROUPS[g].color, P.GROUPS[g].ink, P.GROUPS[g].name]; }); // hues: 그 맵에서만 쓰는 가게 무리의 색(용원: 여덟 색이 서로 더 벌어지게), inks: 그 위의 짙은 글자색
   function use(id) {
-    id = pick(id); if (id === now) return false; now = id; E.on(id); Object.keys(HUE).forEach((g) => { const k = P.GROUPS[g], ink = (LIST[id].inks || {})[g] || HUE[g][1]; k.color = (LIST[id].hues || {})[g] || HUE[g][0]; if (ink) k.ink = ink; else delete k.ink; });
+    id = pick(id); if (id === now) return false; now = id; E.on(id); Object.keys(HUE).forEach((g) => { const k = P.GROUPS[g], ink = (LIST[id].inks || {})[g] || HUE[g][1]; k.color = (LIST[id].hues || {})[g] || HUE[g][0]; k.name = (LIST[id].groups || {})[g] || HUE[g][2]; if (ink) k.ink = ink; else delete k.ink; });
     LIST[id].sides.forEach((s, a) => { B.SIDES[a].name = s.name; B.SIDES[a].tiles.splice(0, B.SIDES[a].tiles.length, ...s.tiles); }); B.lay();
     Object.entries(local[id]).forEach(([w, t]) => { if (!(w in B.at)) B.at[w] = B.at[t]; }); // 세계 여행 이름으로도 짝인 칸을 찾음(찬스카드의 국세청 · 공항)
     heard.forEach((f) => f(id)); return true;
@@ -54,12 +70,14 @@
   const say = (t) => (now === "world" ? t : String(t).replace(/(마카오|국세청|가덕도 신공항|공항|리조트|올림픽|START|세계여행|도시|찬스)(으로|로)?/g, (_, w, r) => { const n = (LIST[now].words || {})[w] || (WORDS[w] ? P.PLACES[here(WORDS[w])].name : w); return n + (r ? ro(n) : ""); }));
   // 돈의 이름(통행료 → 이용료). 화면의 글은 lingo.js 가 모두 바꾸고, 캔버스에 그리는 글만 직접 부름
   const JOSA = { "은": "는", "이": "가", "을": "를", "과": "와" };
-  const money = (t) => { const w = LIST[now].money; return w ? String(t).replace(/땅 통행료|통행료|땅값|빈 땅(은|이|을|과)?(?![가-힣])/g, (x, j) => (j ? w["빈 땅"] + JOSA[j] : w[x])) : t; };
+  const money = (t) => { const w = LIST[now].money; return w ? String(t).replace(/땅 통행료|통행료|땅값|빈 땅(은|이|을|과)?(?![가-힣])/g, (x, j) => (j ? (w["빈 땅"] ? w["빈 땅"] + JOSA[j] : x) : w[x] || x)).replace(...more()) : t; };
+  // more: 용원 말로 적힌 글을 그 맵의 말로(가게는 → 땅은). 받침이 달라지면 뒤의 토씨도 바꿈
+  const FIT = { "는": "은", "가": "이", "를": "을", "와": "과", "로": "으로" }, END = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0, more = () => { const a = LIST[now].more; if (!a) return ["", ""]; const m = Object.fromEntries(a); return [new RegExp(`(${a.map((x) => x[0]).join("|")})(는|가|를|와|로)?(?![가-힣])|(${a.map((x) => x[0]).join("|")})`, "g"), (x, w, j, v) => (v ? m[v] : m[w] + (j ? (END(m[w]) && !END(w) ? FIT[j] : j) : ""))]; };
   // 돈의 크기는 화면에서만 다름: 계산은 어느 맵이나 만원 단위, won 이 있는 맵은 1만을 그만큼의 원으로 보여 줌(용원 50 = 월급 1,000만이 용돈 50,000원)
   //   coin = 가장 작은 돈(만원 단위): 용원은 2 = 100원. engine.js 의 won 이 모든 금액을 이 배수로 맞춤
   const coin = () => LIST[now].coin || 1, won = () => LIST[now].won || 0, cash = (t) => (won() ? String(t).replace(/(\d[\d,]*)만원?/g, (_, n) => (+n.replace(/,/g, "") * won()).toLocaleString("ko-KR") + "원") : t);
   const corner = (i) => { do i = (i + 1) % B.SIZE; while (!B.TILES[i].corner); return i; }; // i 다음 모서리
-  const X = { LIST, corner, ids: Object.keys(LIST), use, on, pick, key, here, tide, say, won, coin, cash, money, get now() { return now; }, info: (id) => LIST[pick(id)] };
+  const X = { LIST, corner, ids: Object.keys(LIST).filter((k) => !LIST[k].test || (root.CM && root.CM.TEST)), use, on, pick, key, here, tide, say, won, coin, cash, money, get now() { return now; }, info: (id) => LIST[pick(id)] };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).maps = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

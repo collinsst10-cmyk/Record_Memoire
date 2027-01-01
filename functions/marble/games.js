@@ -15,6 +15,8 @@
     homer: { name: "홈런 치기", how: "공이 방망이 앞에 올 때 눌러요!", max: 150, score: (v) => v, fmt: (v) => (v ? `${v.toFixed(1)}m` : "헛스윙"), bot: (rnd, h = HAND) => (rnd() < h.miss ? 0 : fly(Math.abs(norm(rnd)) * 65 * h.off)) },
     punch: { name: "펀치 기계", how: "힘이 가장 찼을 때 눌러요!", max: 100, score: (v) => v, fmt: (v) => (v ? `${Math.round(v * 9.99)}점` : "못 침"), bot: (rnd, h = HAND) => (rnd() < h.miss * 1.5 ? r1(3 + rnd() * 20) : Math.max(1, r1(100 - Math.abs(norm(rnd)) * 18 * h.off))) },
   };
+  // 우주맵의 태양계 퀴즈(js/space.js 가 문제를 만듦). 값 = 맞히기까지 걸린 시간(ms), 틀리거나 못 누르면 0. 고르는 놀이 목록(play.list)에는 넣지 않음
+  GAMES.quiz = { name: "태양계 퀴즈", how: "맞는 답을 가장 먼저 눌러요!", max: 9000, score: (v) => (v ? 9001 - v : 0), fmt: (v) => (v ? `정답 · ${(v / 1000).toFixed(1)}초` : "땡!"), bot: (rnd, h = HAND) => (rnd() < h.miss * 2.5 ? 0 : Math.round(Math.min(8500, 2300 + h.late * 2 + Math.abs(norm(rnd)) * 1100 * h.off))) };
   const has = (id) => Object.prototype.hasOwnProperty.call(GAMES, id), clean = (id, v) => (Number.isFinite(+v) && v != null ? Math.max(0, Math.min(GAMES[id].max, r1(+v))) : 0);
   // 성공 폭이 w 만큼 넓어짐(교실놀이부 · 에그박사): 가장 좋은 값에서 어긋난 만큼을 줄임. 실패(0)는 그대로
   const ease = (id, v, w) => (!v || !w ? v : id === "duel" ? Math.max(1, Math.round(v / (1 + w))) : r1(GAMES[id].max - (GAMES[id].max - v) / (1 + w)));

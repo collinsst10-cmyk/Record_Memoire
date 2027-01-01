@@ -12,11 +12,11 @@
   const node = typeof module === "object" && module.exports;
   const need = (n) => (node ? require("./" + n + ".js") : root.CM[n]);
   const G = need("engine"), E = need("economy"), D = need("dice"), W = need("com"), P = need("places"), B = need("board");
-  const TOP = 4; let N, BUY, COLORS, NATURE, LINES; // 맵마다 칸 수가 달라 맵이 바뀌면 새로
+  const TOP = 4; let N, BUY, COLORS, NATURE, LINES, STARS; // 맵마다 칸 수가 달라 맵이 바뀌면 새로
   const type = (i) => G.TILES[i].type, isCity = (i) => type(i) === "city";
   need("maps").on(() => {
     N = G.N; BUY = G.TILES.filter((t) => P.buyable(t.id)); COLORS = [...new Set(G.TILES.filter((t) => t.type === "city").map((t) => t.group))].map((g) => G.groupTiles(g).map((t) => t.i));
-    NATURE = BUY.filter((t) => t.type === "nature").map((t) => t.i); LINES = [0, 1, 2, 3].map((k) => BUY.filter((t) => t.side === k).map((t) => t.i));
+    NATURE = BUY.filter((t) => t.type === "nature").map((t) => t.i); LINES = [0, 1, 2, 3].map((k) => BUY.filter((t) => t.side === k).map((t) => t.i)); STARS = BUY.filter((t) => G.place(t.i).planet).map((t) => t.i); // 우주맵의 행성
   });
 
   // 소유 · 단계만 바꾼 가상 판
@@ -65,7 +65,8 @@
     }
     function goals(v, k) {
       const c = COLORS.map((g) => lack(v, k, g)).sort((a, b) => a - b), line = Math.min(...LINES.map((g) => lack(v, k, g)));
-      return near(c[0] + c[1] + c[2]) + near(lack(v, k, NATURE)) + near(line);
+      const star = STARS.length && E.space ? STARS.map((i) => lack(v, k, [i])).sort((a, b) => a - b).slice(0, E.space.goal).reduce((a, b) => a + b, 0) : 99; // 행성 여덟 가운데 모자란 것
+      return near(c[0] + c[1] + c[2]) + (NATURE.length || !STARS.length ? near(lack(v, k, NATURE)) : 0) + near(line) + near(star);
     }
     const mine = goals(s, seat), theirs = reps.map((k) => goals(s, k)), rich = s.players.map((p, k) => (p.alive ? G.worth(s, k) : 0)), mean = rich.reduce((a, b) => a + b, 0) / s.players.filter((p) => p.alive).length || 1;
     const balls = (k) => s.players.reduce((a, p) => a + (p.team === G.teamOf(s, k) ? p.marbles || 0 : 0), 0), GOAL = (E.play || {}).goal || 0;
@@ -82,7 +83,8 @@
     }
 
     /* ---------- 돈이 줄었을 때의 위험 ---------- */
-    const danger = (v, i) => { const o = v.own[i]; return o && foes.includes(o.o) ? G.fare(v, i, seat) : 0; };
+    const danger = (v, i) => { const j = G.sky.drag(v, i, seat); if (j != null) i = j; const o = v.own[i]; // 우주맵: 센 중력이 끌어가는 칸
+       return o && foes.includes(o.o) ? G.fare(v, i, seat) : 0; };
     const ahead = []; for (let n = 1; n <= 12; n++) ahead.push(danger(s, (me.pos + n) % N));
     const tolls = BUY.map((t) => [t.i, danger(s, t.i)]).filter((x) => x[1]), most = Math.max(0, ...tolls.map((x) => x[1])), sellable = G.tilesOf(s, seat).reduce((a, i) => a + G.sellValue(s, i), 0);
     function risk(cash) { // 현금이 cash 만 남았을 때 잃을 것으로 보는 돈
@@ -115,7 +117,7 @@
     const memo = {};
     // 그 칸에 서면 얼마나 이로운가(주사위 목표 · 공항 · 리조트가 같이 씀)
     function landing(i) {
-      if (i in memo) return memo[i]; const t = type(i), o = s.own[i]; let v = 0;
+      if (i in memo) return memo[i]; const pull = G.sky.drag(s, i, seat); if (pull != null) return (memo[i] = landing(pull)); const t = type(i), o = s.own[i]; let v = 0;
       if (P.buyable(G.idOf(i))) {
         if (!o) v = bestLevel(i, G.levels(s, i, seat, -1), -1)[0];
         else if (o.o === seat || (o.o === mate && E.team.share && E.team.joint)) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) + (G.canX2(s, i) ? (G.toll(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: 0 }) }), i) - G.toll(s, i)) * W.visit * foes.length : 0) : 0;
@@ -129,6 +131,10 @@
         const up = (k) => near(GOAL - balls(k) - 1) - near(GOAL - balls(k)), odd = 1 / s.players.filter((p) => p.alive).length; v = 40 + up(seat) * odd * L.win - foes.reduce((a, k) => a + up(k) * odd * L.deny, 0);
       } else if (deep && (t === "airport" || t === "bus")) { memo[i] = W.square[t]; const far = (x) => (G.place(x.i).type && me.cash > 0 ? landing(x.i) : 0); v = Math.max(W.square[t], .6 * Math.max(...BUY.map(far))); } // 다음 차례에 원하는 곳으로
       else v = W.square[t] || 0;
+      if (s.facts) { // 우주맵: 발견 상금의 어림, 햇빛 에너지, 가까이서 날아갈 곳
+        if (G.sky.foggy(s, i)) v += E.space.find * .6; else if (t === "start") v = G.tilesOf(s, seat).reduce((a, k) => a + E.space.sun[G.TILES[k].side], 0);
+        else if (t === "swing") { const [lo, hi] = E.space.swing; memo[i] = 0; let sum = 0; for (let n = lo; n <= hi; n++) sum += type((i + n) % N) === "swing" ? 0 : landing((i + n) % N); v = sum / (hi - lo + 1); } else if (t === "voyager") v = E.space.mail.cash * .9; else if (t === "scope") v = 200; else if (t === "quiz") v = E.space.quiz.win / s.players.length;
+      }
       if (sooner && (i === site.t || t === "start")) v += sooner;
       return (memo[i] = v);
     }
@@ -186,7 +192,7 @@
       ttakji: (c) => { const [v, to] = pickOf(c.who, (k) => ((s.players[k].items || []).length ? 170 : 15) + 15 * threat(k)); return [v, { to }]; },
       vbreak: (c) => { const [v, t] = pickOf(c.tiles, (i) => (s.own[i].lv === TOP ? weigh(i, 0) : gain(withOwn(s, i, seat, 0), i, s.own[i].o)) + (G.invested(i, s.own[i].lv) - G.price(i)) * .25 * threat(s.own[i].o)); return [v, { t }]; },
       vwipe: (c) => { const [v, side] = pickOf(c.sides, (x) => G.items.lines(s, seat, "vwipe", x).reduce((a, i) => { const lv = E.down(s.own[i].lv); return a + weigh(i, lv) + (G.buildCost(i, s.own[i].lv) - G.buildCost(i, lv)) * .25; }, 0)); return [v, { side }]; },
-      vcool: (c) => { const [v, side] = pickOf(c.sides, (x) => G.items.rowWho(s, seat, x).reduce((a, k) => a + 110 * threat(k) + tolls.reduce((b, [i, d]) => b + (s.own[i].o === k ? d * (keen ? trail(seat)[0][i] : W.visit / W.lapTurns) : 0), 0), 0)); return [v, { side }]; },
+      vcool: (c) => { const [v, side] = pickOf(c.sides, (x) => G.items.rowWho(s, seat, x).reduce((a, k) => a + 110 * threat(k) + tolls.reduce((b, [i, d]) => b + (s.own[i] && s.own[i].o === k ? d * (keen ? trail(seat)[0][i] : W.visit / W.lapTurns) : 0), 0), 0)); return [v, { side }]; },
       vsleep: (c) => { const [v, to] = pickOf(c.who, (k) => 110 * threat(k)); return [v, { to }]; }, vweb: (c) => { const [v, to] = pickOf(c.who, (k) => 45 * threat(k)); return [v, { to }]; },
       vleech: (c) => { const L1 = E.items.leech, [v, to] = pickOf(c.who, (k) => Math.min(s.players[k].cash, L1.turns * Math.max(L1.min, s.players[k].cash * L1.rate)) * (.9 + .1 * threat(k))); return [v, { to }]; },
       vban: (c) => { const [v, t] = pickOf(c.tiles, (i) => 30 * threat(s.own[i].o) + (G.toll(s, i, E.up(s.own[i].lv), s.own[i].o) - G.toll(s, i)) * W.visit * .5); return [v, { t }]; },
@@ -203,7 +209,7 @@
         mark: G.tilesOf(s, seat).filter((i) => s.own[i].lv === TOP).reduce((a, i) => a + G.due(s, i) * crowd(i), 0) * laps, aim: (Math.max(...gos) - gos.reduce((a, b) => a + b, 0) / 11) * turns * .5, more: Math.max(60, board()) * turns, deal: 500 * laps, sold: 200 * laps, play: 300 * laps, claw: 250 * laps, gym: 200 * laps, gold: 250 * laps, ward: 150 * laps };
       return u * (V[up] || 0);
     }
-    return { L, me, foes, mate, keen, deep, near, threat, soon, soonAll, lossOf, bar, aims, walk, after, lift, useValue, bookWorth, AIMS, turn, rich, aidWorth, wish, bestLevel, grow, takeOver, hostGain, landing, rollValue, go, pay, pain, sell, gain, goals };
+    return { L, me, foes, mate, keen, deep, near, threat, soon, soonAll, lossOf, bar, aims, walk, after, lift, buyAt, useValue, bookWorth, AIMS, turn, rich, aidWorth, wish, bestLevel, grow, takeOver, hostGain, landing, rollValue, go, pay, pain, sell, gain, goals };
   }
 
   const CM_CARD = (id) => need("chance").get(id);
@@ -222,6 +228,13 @@
     const q = s.pend, A = make(s, seat, level, style), { L, me } = A, wob = (v) => v * (1 + (rnd() * 2 - 1) * L.noise), top = (list, f) => { const a = list.map((x) => [wob(f(x)), x]).sort((a, b) => b[0] - a[0]); return a[a.length > 1 && L.slip && rnd() < L.slip ? 1 : 0]; }; // slip: 드물게 두 번째로 좋은 것을 고름
     if (s.phase === "roll") { const it = item(s, seat, A, rnd); if (it) return it; // 주사위 목표를 정하고, 사람처럼 손이 어긋남
       const v = A.aims(s.dbl), aim = top(A.AIMS, (n) => v[n - 2])[1]; return { k: "roll", aim: A.turn(aim + Math.round(L.hand.aim * norm(rnd))) };
+    }
+    if (q.k === "find") return { k: "find" }; if (q.k === "swing") { const [lo, hi] = E.space.swing; return { k: "swing", n: lo + Math.min(hi - lo, Math.floor(rnd() * (hi - lo + 1))) }; }
+    if (q.k === "scope") { const star = (i) => (G.place(i).planet ? 60 : 0); return { k: "scope", t: top(q.tiles, (i) => (G.price(i) <= me.cash ? Math.max(0, A.buyAt(i, 0, G.price(i))) : 0) + star(i) + 1)[1] }; }
+    if (q.k === "signal") { const up = G.growable(s, seat).map(A.grow), v = { cash: E.space.mail.cash, build: up.length ? Math.max(...up) * .8 : 0, box: (me.items || []).length < 2 ? 170 : 0 }; return { k: "signal", what: top(q.see, (x) => v[x])[1] }; }
+    if (q.k === "meteor") { // 상대의 높은 건물을 겨누지만 손이 어긋나 옆 칸에 떨어지기도 함
+      const t = top(BUY.map((x) => x.i), (i) => { const o = s.own[i]; return !o || !A.foes.includes(o.o) || o.lv < 1 || o.lv > 3 ? 0 : (G.toll(s, i) - G.toll(withOwn(s, i, o.o, E.down(o.lv)), i)) * A.threat(o.o); }), side = G.TILES[t[1]].side, row = G.TILES.filter((x) => x.side === side && !x.corner).map((x) => x.i); if (t[0] <= 0) return { k: "pass" };
+      const at = row.indexOf(t[1]) + Math.round(norm(rnd) * L.hand.aim * .7); return { k: "meteor", t: row[Math.max(0, Math.min(row.length - 1, at))] };
     }
     if (q.k === "buy" || q.k === "build") {
       const from = q.k === "buy" ? -1 : s.own[q.t].lv, b = A.bestLevel(q.t, q.lv.map((x) => Object.assign({}, x)), from), of = G.aidOffer(s), lv = of.length ? A.wish(of, b[0], from, q.t) : null; if (lv != null) return { k: "helpAid", lv };

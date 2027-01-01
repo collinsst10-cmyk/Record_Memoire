@@ -33,7 +33,11 @@
       price: { shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300, prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 500, lucerne: 540, santorini: 580, "new-york": 600 },
       build: [0, .35, .7, 1.5, 2.8], toll: [.2, .45, .9, 1.8, 3.5], tollPair: [.2, .6, 1.3, 2.5, 4.8], tollBase: { flat: 80, slope: .95, unit: 10 } /* 공통보다 비싼 가게 쪽으로: 싼 가게만 너무 빨리 본전을 뽑지 않게 */, unit: 20, sell: { land: 1, build: .5 },
       // surge: 누군가 그 바퀴 수를 마치면 모두의 이용료에 곱함(뒤로 갈수록 무서워지게, 모두에게 똑같이) · hotAfter: 누군가 이만큼 바퀴를 마친 다음 라운드부터 핫플레이스가 생김(초반에 2배로 무너지지 않게). 사용자 2027-01-01 「개선해봐」 「완벽한 밸런스를 원해」
-      surge: [[5, 1.5], [7, 2]], hotAfter: 2 } },
+      surge: [[5, 1.5], [7, 2]], hotAfter: 2 },
+      // 우주맵: 돈 표는 용원과 같은 모양(기획안 4장), 단계 이름만 다름. 화면의 돈은 만원 그대로
+      space: { levels: ["빈 땅", "탐사선", "관측 기지", "우주 도시", "랜드마크"], levelsEn: ["LAND", "PROBE", "STATION", "SPACE CITY", "LANDMARK"],
+        price: { shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300, prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 500, lucerne: 540, santorini: 580, "new-york": 600 },
+        build: [0, .35, .7, 1.5, 2.8], toll: [.2, .45, .9, 1.8, 3.5], tollPair: [.2, .6, 1.3, 2.5, 4.8], tollBase: { flat: 80, slope: .95, unit: 10 }, unit: 20, sell: { land: 1, build: .5 }, surge: [[5, 1.5], [7, 2]] } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -106,6 +110,8 @@
       take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [100, 4] },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
     play: { list: ["kiwa", "duel", "homer", "punch"], goal: 7 /* 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01(그 전 4) */, sec: 20 },
+    // 우주맵(js/space.js) [모두 제안값, 시험 전]: goal 모으면 이기는 행성 수(여덟 가운데) · rate 폭풍 · 뜨거움의 이용료 배수 · find 새 발견 상금 · empty 망원경으로 볼 곳이 남지 않았을 때 · sun 태양에 딱 멈추면 내 땅 하나마다(면 차례) · swing 중력 도움으로 날아가는 칸 수 · mail 보이저 답장 { cash, wait 몇 차례 뒤 } · quiz { win 가장 먼저 맞힌 사람의 상금, sec 온라인에서 기다리는 시간 }
+    space: { goal: 5, rate: 1.5, find: 200, empty: 200, sun: [100, 50, 20, 10], swing: [2, 12], mail: { cash: 300, wait: 2 }, quiz: { win: 300, sec: 20 } },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,

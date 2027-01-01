@@ -88,17 +88,21 @@
     function match(s, q) {
       q.wait = q.wait.filter((k) => s.players[k].alive); if (q.wait.length) { q.seat = q.wait[0]; return ask(s, q); }
       const g = PG.GAMES[q.game], who = q.all.filter((k) => s.players[k].alive).map((k) => ({ p: k, v: q.got[k] || 0 })), top = who.reduce((a, b) => (g.score(b.v) > g.score(a.v) ? b : a)), won = g.score(top.v) > 0 ? top.p : null;
-      s.pend = null; if (won != null) s.players[won].marbles = (s.players[won].marbles || 0) + 1; log(s, "match", { p: s.turn, game: q.game, who, won, ...(won != null && { got: s.players[won].marbles }) }); if (won != null && h.perk(s, won, "steal")) filch(s, won); done(s);
+      s.pend = null; if (won != null) { if (q.prize) give(s, won, q.prize); else s.players[won].marbles = (s.players[won].marbles || 0) + 1; } log(s, "match", { p: s.turn, game: q.game, who, won, ...(q.quiz && { quiz: q.quiz }), ...(won != null && (q.prize ? { amt: q.prize } : { got: s.players[won].marbles })) }); if (won != null && h.perk(s, won, "steal")) filch(s, won); done(s);
     }
 
+    // 놀이 하나를 모두 함께 시작. more: 우주맵 퀴즈의 문제와 상금 { quiz, prize, sec }
+    function begin(s, game, more) {
+      const n = s.players.length, all = s.players.map((_, i) => (s.turn + i) % n).filter((k) => s.players[k].alive), got = {}, com = (k) => s.players[k].kind === "com";
+        all.filter(com).forEach((k) => { got[k] = PG.clean(game, PG.ease(game, PG.GAMES[game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play), wide(s, k, "play"))); }); match(s, { k: "match", game: game, sec: PL().sec, id: s.seq, seed: Math.floor(s.rnd() * 1e6), all, wait: all.filter((k) => !com(k)), got, ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }), ...more });
+    }
     const LAND = {
       market, capsule, flea, play,
       claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = wide(s, s.turn, "claw"); ask(s, { k: "claw", cost: E.claw.cost, ...(w && { wide: w }) }); },
     };
     const ACT = {
       play(s, m) {
-        const q = s.pend, n = s.players.length; if (!q.list.includes(m.game)) bad("놀이를 하나 골라 주세요."); const all = s.players.map((_, i) => (s.turn + i) % n).filter((k) => s.players[k].alive), got = {}, com = (k) => s.players[k].kind === "com";
-        all.filter(com).forEach((k) => { got[k] = PG.clean(m.game, PG.ease(m.game, PG.GAMES[m.game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play), wide(s, k, "play"))); }); log(s, "play", { p: s.turn, game: m.game }); match(s, { k: "match", game: m.game, sec: PL().sec, id: s.seq, seed: Math.floor(s.rnd() * 1e6), all, wait: all.filter((k) => !com(k)), got, ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }) });
+        const q = s.pend; if (!q.list.includes(m.game)) bad("놀이를 하나 골라 주세요."); log(s, "play", { p: s.turn, game: m.game }); begin(s, m.game);
       },
       match(s, m, rnd, seat, late) { // late: 시간이 지남 → 아직 안 한 사람은 0
         const q = s.pend; if (late) { q.wait = []; return match(s, q); } q.got[seat] = PG.clean(q.game, m.v); q.wait = q.wait.filter((k) => k !== seat); match(s, q);
@@ -214,7 +218,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
+    return { begin, digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;
