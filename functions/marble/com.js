@@ -17,7 +17,7 @@
       master: { name: "매우 어려움", see: 3, laps: 3.6, noise: 0, slip: 0, risk: 1.1, win: 1.1, deny: 1.1, lead: .5, acquire: 1, hit: .6, mate: .9, ask: 40, save: .5, wait: 1, hand: { aim: .8, tap: [32, 4], claw: 15, rich: 400, play: { off: .7, late: 275, miss: .04 } } },
     },
     ahead: 3,              // 매우 어려움이 내다보는 차례 수(bot.js 의 trail)
-    again2: 1,             // 통발: 그 뒤로 더 지나갈 바퀴 수의 어림
+    again2: 2,             // 통발: 그 뒤로 더 지나갈 바퀴 수의 어림
     ruin: .5,              // 땅을 다 팔아도 못 낼 통행료를 만날 때 잃는 것으로 보는 총자산의 몫
     then: .35,             // 매우 어려움: 다음 차례의 값을 지금에 견주어 보는 비율
     trick: 110,            // 이보다 덜 좋은 캡슐은 속여서 건넬 수 있으면 건넴(items 의 값)
