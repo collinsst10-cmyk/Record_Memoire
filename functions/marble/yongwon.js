@@ -86,8 +86,8 @@
     /* ---------- 미니게임 ---------- */
     function play(s) { begin(s, one(s, PL().list)); } // 놀이는 고르지 않고 뽑음(사용자 2027-01-02 「미니게임은 고르는게 아니고 랜덤으로 정해지게 해줘」)
     function begin(s, game) {
-      const n = s.players.length, all = s.players.map((_, i) => (s.turn + i) % n).filter((k) => s.players[k].alive), got = {}, com = (k) => s.players[k].kind === "com";
-      all.filter(com).forEach((k) => { got[k] = PG.clean(game, PG.ease(game, PG.GAMES[game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play), wide(s, k, "play"))); }); log(s, "play", { p: s.turn, game }); match(s, { k: "match", game, sec: PL().sec, id: s.seq, seed: Math.floor(s.rnd() * 1e6), all, wait: all.filter((k) => !com(k)), got, ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }) });
+      const n = s.players.length, all = s.players.map((_, i) => (s.turn + i) % n).filter((k) => s.players[k].alive), got = {}, seed = Math.floor(s.rnd() * 1e6), com = (k) => s.players[k].kind === "com";
+      all.filter(com).forEach((k) => { got[k] = PG.clean(game, PG.ease(game, PG.GAMES[game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play, seed), wide(s, k, "play"))); }); log(s, "play", { p: s.turn, game }); match(s, { k: "match", game, sec: PL().sec, id: s.seq, seed, all, wait: all.filter((k) => !com(k)), got, ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }) });
     }
     // 컴퓨터는 바로 하고, 사람을 기다림. 다 끝나면 가장 잘한 한 사람(같으면 멈춘 사람부터 차례 순서로 앞)이 구슬을 받음
     function match(s, q) {
