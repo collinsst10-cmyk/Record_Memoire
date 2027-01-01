@@ -61,7 +61,7 @@
       q.save(); poly([[0, 0], [size, 0], [size, by - (size - bx) * SY], [bx, by + .8], [0, by - bx * SY]]); q.clip(); put(); q.restore();
       // 땅의 모서리를 판의 칸처럼 둥글림(뒤쪽 가장자리 위로 솟은 건물은 그대로)
       const o = document.createElement("canvas"); o.width = o.height = size; const w = o.getContext("2d"), ty = by - 2 * hy, up = (x) => ty + Math.abs(x - bx) * SY; w.beginPath(); w.moveTo(0, 0); w.lineTo(size, 0); w.lineTo(size, up(size)); w.lineTo(bx, ty); w.lineTo(0, up(0)); w.fill();
-      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); const s = BESIDE[t.id]; if (s) { q.globalCompositeOperation = "source-over"; q.save(); q.beginPath(); q.rect(bx + (s[0] - 320) * m, by + (s[1] - from.bot) * fy * m, s[2] * m, s[3] * fy * m); q.clip(); put(); q.restore(); } return c;
+      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); if (CM.maps.now === "space" && !t.corner) w.fillRect(0, 0, .1, .1); /* 뒤 꼭짓점을 가리는 큰 공에 세모 구멍이 나지 않게 */ q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); const s = BESIDE[t.id]; if (s) { q.globalCompositeOperation = "source-over"; q.save(); q.beginPath(); q.rect(bx + (s[0] - 320) * m, by + (s[1] - from.bot) * fy * m, s[2] * m, s[3] * fy * m); q.clip(); put(); q.restore(); } return c;
     }
     // 다른 맵의 그림: 그 맵을 고르거나 그 맵의 경기에 들어올 때 받음(이미 있으면 그대로)
     function warm(id) { gears(); CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || flat(id)) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
@@ -160,7 +160,7 @@
         const w = FW(t); slab(q, t); q.save(); q.clip();
         if (art) q.drawImage(art, -w / 2, -FH / 2, w, FH); else { q.fillStyle = own || mono && mono[0] || (grp ? mix(grp.color, "#ffffff", .7) : type === "market" ? MARKET : (FLAT[type] || ["", "", "#24406b"])[2]); q.fillRect(-w / 2, -FH / 2, w, FH); const fl = slot("floor-" + (p.group || type)); if (fl) q.drawImage(fl, -w / 2, -FH / 2, w, FH); }
         if (type !== "chance") { if (!own) band(q, t, mono ? mono[1] : DARK[type] || (grp ? grp.color : "#24406b")); }
-        if (ICON[type] && flat(t.id)) { q.save(); q.translate(0, -BAND * 50); ICON[type](q, t); q.restore(); }
+        if (ICON[type] && flat(t.id) && !((type === "quiz" || type === "meteor") && slot("floor-" + type))) { q.save(); q.translate(0, -BAND * 50); ICON[type](q, t); q.restore(); }
         q.restore(); if (img.rim) q.drawImage(img.rim, -w / 2, -FH / 2, w, FH);
         if (p.planet) { q.strokeStyle = "#ffffff"; q.lineWidth = 5; q.beginPath(); q.roundRect(-w / 2 + 2.5, -FH / 2 + 2.5, w - 5, FH - 5, FR0 - 1); q.stroke(); } // 우주맵: 행성 여덟은 흰 테두리
       });
@@ -185,7 +185,7 @@
       tags = sheet(tags, "tags", size + "|" + document.fonts.status + "|" + multKey, (l) => T.forEach((t) => label(l, t)));
     }
     /* 용원의 바깥 배경: 신항 바다 · 바다색 판 틀 · 돈 놓는 바지선(js/piles.js). 그림 너비 = 26칸, 판 가운데 = 그림의 가로 50% · 세로 7.45/14.625 — 화면 크기에 맞춰 늘리면 부두가 돈과 겹침. 판 안쪽 바다도 같은 그림을 이어 그림. 용원일 때만 받고, 받기 전에는 세계 여행의 것 */
-    const PORT = { yongwon: { ywPort: "board/yw-port.webp?v=1", ywBase: "board/yw-base.webp?v=1" }, space: { spPort: "board/sp-port.webp?v=1", spBase: "board/sp-base.webp?v=1", spOrbit: "board/sp-orbit.webp?v=1" } }, airless = () => CM.maps.now === "space"; // airless: 물결 · 구름이 없는 맵
+    const PORT = { yongwon: { ywPort: "board/yw-port.webp?v=1", ywBase: "board/yw-base.webp?v=1" }, space: { spPort: "board/sp-port.webp?v=2", spBase: "board/sp-base.webp?v=2", spOrbit: "board/sp-orbit.webp?v=2" } }, airless = () => CM.maps.now === "space"; // airless: 물결 · 구름이 없는 맵
     const port = () => { const P1 = PORT[CM.maps.now]; if (!P1) return false; for (const k in P1) if (!(k in img) && !wait[k]) { wait[k] = 1; load(P1[k]).then((im) => { img[k] = im; dirty = true; ask(); }); } const [a, b] = Object.keys(P1); return !!(img[a] && img[b]); }, sky = () => img[airless() ? "spPort" : "ywPort"];
     // 우주맵: 아직 발견하지 않은 천체는 안개에 싸여 있음
     function mist(q, t) { plane(q, t, 0, 0, (q) => { const w = FW(t), h = FH - BAND * 100; slab(q, t); q.clip(); q.beginPath(); q.rect(-w / 2, -FH / 2, w, h); q.clip(); q.fillStyle = "rgba(38,40,92,.5)"; q.fillRect(-w / 2, -FH / 2, w, h); for (let k = 0; k < 9; k++) { const x = (seeded(t.i, k) - .5) * w, y = -FH / 2 + seeded(t.i, k + 20) * h, r = 20 + seeded(t.i, k + 40) * 22, g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(226,230,255,.62)"); g.addColorStop(1, "rgba(226,230,255,0)"); q.fillStyle = g; q.fillRect(x - r, y - r, r * 2, r * 2); } }); }
@@ -547,7 +547,7 @@
     function middle(q) {
       if (midKind === "map") return; const R = (H - DEEP - .12) * Math.SQRT2, dia = (r) => { q.beginPath(); q.moveTo(-r, 0); q.lineTo(0, -r); q.lineTo(r, 0); q.lineTo(0, r); q.closePath(); };
       q.save(); q.transform(U, 0, 0, SY * U, cx, cy); // 판 바닥 평면(가로세로는 화면 방향 그대로)
-      if (midKind === "art" && port()) { dia(R); q.restore(); q.save(); q.clip(); water(q); q.transform(U, 0, 0, SY * U, cx, cy); // 판 안쪽도 바깥과 이어진 같은 바다(등대 · 방파제 · 어선은 뺌)
+      if (midKind === "art" && port()) { dia(R); q.restore(); q.save(); q.clip(); water(q); q.transform(U, 0, 0, SY * U, cx, cy); { const c = slot("center"); if (c) { q.save(); q.rotate(Math.PI / 4); q.drawImage(c, -R * K, -R * K, R * K * 2, R * K * 2); q.restore(); } } // 판 안쪽도 바깥과 이어진 같은 바다(등대 · 방파제 · 어선은 뺌)
         q.beginPath(); q.moveTo(-R, 0); q.lineTo(0, -R); q.lineTo(R, 0); q.shadowColor = 'rgba(4,40,66,.6)'; q.shadowBlur = .5 * U * dpr; q.shadowOffsetX = .1 * U * dpr; q.shadowOffsetY = .2 * U * dpr; q.strokeStyle = airless() ? '#0d0b2c' : '#1b4a66'; q.lineWidth = .12; q.stroke(); q.restore(); if (airless()) { q.save(); q.transform(U, 0, 0, SY * U, cx, cy); dia(R); q.restore(); q.save(); q.clip(); orbits(q, amb); q.restore(); }
         q.save(); q.transform(U, 0, 0, SY * U, cx, cy); q.strokeStyle = 'rgba(217,177,90,.75)'; q.lineWidth = .04; q.lineJoin = 'round'; dia(R - .02); q.stroke(); q.restore(); return; }
       if (midKind === "art") { if (img.center) { q.save(); dia(R); q.clip(); q.drawImage(img.center, -R, -R, R * 2, R * 2); q.restore(); q.strokeStyle = "rgba(217,177,90,.75)"; q.lineWidth = .04; q.lineJoin = "round"; dia(R - .02); q.stroke(); } q.restore(); return; }
