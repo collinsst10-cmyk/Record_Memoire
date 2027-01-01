@@ -59,6 +59,8 @@
     const v = E.tollStack === "add" ? 1 + list.reduce((a, r) => a + r - 1, 0) : E.tollStack === "max" ? Math.max(1, ...list) : list.reduce((a, r) => a * r, 1);
     return Math.min(v, E.tollCap);
   }
+  // 용원: 누군가 마친 바퀴 수에 따라 모두의 통행료에 곱하는 수(없으면 1)
+  const farthest = (s) => Math.max(...s.players.map((p) => p.laps)), surgeAt = (n) => (E.step("surge") || []).reduce((v, [lap, rate]) => (n >= lap ? rate : v), 1), surge = (s) => surgeAt(farthest(s));
   // lv · seat 을 주면 「지으면 얼마」 미리 보기
   function toll(s, i, lv, seat) {
     if (seat != null) return toll(Object.assign({}, s, { own: Object.assign({}, s.own, { [i]: { o: seat, lv: lv || 0 } }) }), i); // 산 뒤의 모습으로 계산(독점 완성까지)
@@ -69,7 +71,7 @@
     }
     if (type === "premium") { const g = E.premium.growthById[keyOf(i)] || E.premium.growth; return won(E.premium.toll[keyOf(i)] * g[premiumStage(s, i)]); }
     if (type !== "city") return 0;
-    return won(tidy(tollBase(i) * rule(s, "toll")[L]) * stack(effects(s, i).map((x) => x.rate)) * (1 + (who == null ? 0 : lift(s, i, who, L)))); // 도깨비방망이(도서관 책)는 배수를 다 합친 뒤에
+    return won(tidy(tollBase(i) * rule(s, "toll")[L]) * stack(effects(s, i).map((x) => x.rate)) * (1 + (who == null ? 0 : lift(s, i, who, L))) * surge(s)); // 도깨비방망이(도서관 책)는 배수를 다 합친 뒤에
   }
   // 도시에 걸린 통행료 효과(계산과 화면의 상세 안내가 같은 목록을 씀)
   function effects(s, i) {
@@ -158,7 +160,7 @@
       v: 6, id: opt.id || Math.floor(rnd() * 1e9).toString(36), at: now, rev: 1, seq: 0, log: [],
       opt: { mode, team: !!opt.team, timer: !!opt.timer },
       players: ps.map((p, i) => Object.assign({ name: String(p.name || "여행자 " + (i + 1)).slice(0, 10), team: opt.team ? i % 2 : i, cash: purse(ps.length).startCash || E.startCash, pos: 0, laps: 0, alive: true, rest: 0, fly: false, card: null, away: 0, char: CH.has(p.char) ? p.char : null }, opt.team ? { aids: E.team.aidUses } : {}, com(p))),
-      own: {}, visits: {}, x2: {}, hot: MP.info(map).hot ? HOT.open(CITIES, rnd) : { t: [], next: 1e9 }, oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(MP.info(map).skip), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
+      own: {}, visits: {}, x2: {}, hot: MP.info(map).hot && !E.step("hotAfter") ? HOT.open(CITIES, rnd) : { t: [], next: 1e9 }, oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(MP.info(map).skip), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
     };
     if (map !== "world") s.map = map; // 없으면 세계 여행(예전 경기도)
     s.turn = s.first = Math.floor(rnd() * ps.length);
@@ -191,7 +193,7 @@
     let i = s.turn; delete s.players[i].dash;
     do {
       i = after(s, i);
-      if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); Y.finish(s); const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); const w = tideOf(s); if (w && w.high !== MP.tide(s.map, s.round - 1).high) log(s, "tide", { high: w.high }); }
+      if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); Y.finish(s); if (MP.info(s.map).hot && s.hot.next > 1e8 && farthest(s) >= (E.step("hotAfter") || 0)) s.hot.next = s.round; const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); const w = tideOf(s); if (w && w.high !== MP.tide(s.map, s.round - 1).high) log(s, "tide", { high: w.high }); }
     } while (!s.players[i].alive);
     if (judge(s)) return;
     s.turn = i; chase(s); startTurn(s);
@@ -261,12 +263,13 @@
   const bonus = (s, seat, amt, why) => { if (amt > 0) { give(s, seat, amt); log(s, "bonus", { p: seat, amt, why }); } }; // 만렙 능력으로 받는 돈
   // 월급 + 바퀴 수 + 건설 단계 해금(한 묶음 — 출발점을 지나는 모든 길이 여기로)
   function salary(s, seat) {
-    const p = s.players[seat], was = lapOf(s, seat); p.laps++; const lap = was + 1, pay = salaryOf(s, seat, lap), base = p.nopay ? 0 : pay.base, extra = p.nopay ? 0 : pay.extra, amt = base + extra; // 마친 바퀴의 월급 → 레벨 → 건물 해금
+    const p = s.players[seat], was = lapOf(s, seat), calm = surge(s); p.laps++; const lap = was + 1, pay = salaryOf(s, seat, lap), base = p.nopay ? 0 : pay.base, extra = p.nopay ? 0 : pay.extra, amt = base + extra; // 마친 바퀴의 월급 → 레벨 → 건물 해금
     give(s, seat, amt); log(s, "salary", Object.assign({ p: seat, amt, lap }, extra ? { extra } : {}, p.nopay ? { none: 1 } : {})); delete p.nopay; // 용원 무잔: 월급을 한 번 못 받음(바퀴와 해금은 그대로)
     if (perk(s, seat, "agenda") || perk(s, seat, "robot")) p.vote = 1; const rich = perk(s, seat, "interest"), had = p.cash - amt;
     if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
     if (rich) bonus(s, seat, Math.min(E.interestMax, won(had * rich)), "interest"); // 투자자: 월급을 받기 전 현금의 이자
     const lv = E.step("unlockLap").lastIndexOf(lap); if (lv > 0) log(s, "unlock", { p: seat, lv, lap });
+    if (surge(s) > calm) log(s, "surge", { p: seat, rate: surge(s), laps: p.laps }); // 이용료 상승: 모두에게 똑같이
     if (perk(s, seat, "extend")) { // 건축가 만렙: 월급날 우리 도시 하나(무작위)가 공짜로 한 단계. 랜드마크로는 올라가지 않음(사용자 2026-12-31)
       const a = ourTiles(s, seat).filter((t) => isCity(t) && E.up(s.own[t].lv) < 4 && !Y.banned(s, t) && unlocked(s, seat, E.up(s.own[t].lv))); if (a.length) { const t = a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))]; s.own[t].lv = E.up(s.own[t].lv); log(s, "rise", { p: seat, t, lv: s.own[t].lv, job: 1, ...(s.own[t].o !== seat && { to: s.own[t].o }) }); }
     }
@@ -580,7 +583,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
+  const X = { surge, lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

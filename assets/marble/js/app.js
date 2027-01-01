@@ -94,6 +94,10 @@
     async hot(e) { if (!layer.hidden) shut(); D.hot = { t: e.to, next: e.next }; await trend(e.from, e.to, false); },
     async turn(e) { overtake = null; HUD.settle(D); await overtake; await CM.alert.moment({ rate: rate() }); /* 새로 승리 직전이 된 사람이 있으면 한 장면(js/alert.js) */ D.turn = e.p; D.phase = "roll"; D.players[e.p].fly = false; scene.speed(rate()); scene.clearDice(); scene.focus(null); scene.redraw(D); drawPlates(); snd("turn", .22); if (net.mine === e.p) await shout("내 차례!", { small: true, ms: TP.mine }); else if (act1(e)) { chase(e.p); await sleep(TP.comTurn); } },
     async round(e) { D.round = e.r; drawPlates(); Object.keys(D.x2).forEach((i) => { if (D.x2[i] && D.x2[i] <= e.r) delete D.x2[i]; }); D.oly = D.oly.filter((x) => !x.until || x.until > e.r); D.cuts = D.cuts.filter((c) => !c.until || c.until > e.r); scene.redraw(D); if (D.digs && D.digs.length) await lampsOn(1); },
+    async surge(e) { // 용원 후반: 누군가 정해진 바퀴를 마치면 모두의 이용료가 오름(economy.js 의 surge). 지금 배수는 왼쪽 위 알림표(drawTide)에 남음
+      if (!layer.hidden && !setting()) shut(); scene.redraw(D); drawPlates(); note(null, `모든 가게 이용료 ${e.rate}배`); snd("chase", .6); if (!short()) ST.shake(4);
+      await shout(`이용료 ${e.rate}배!`, { sub: `${esc(name(e.p))} ${e.laps}바퀴 완주 · 지금부터 모든 가게`, ms: short() ? 1100 : 2000 });
+    },
     async tide(e) { if (!layer.hidden && !setting()) shut(); await tideCut(e.high); },
     // 용원의 모서리(js/town.js): 도서관 책 · 헬스 404
     async book(e) { const p = D.players[e.p]; p.books = (p.books || []).concat(e.id); drawPlates(); note(e.p, `${TW.name(e.id)} · ${TW.up(e.id)}`); snd("flip", .6); setTimeout(() => snd("good", .5), 320 / rate()); await TW.book({ id: e.id, who: meSeat() === e.p ? "" : p.name, color: color(e.p), ms: (short() ? 1000 : 2300) / rate() }); },
@@ -349,9 +353,9 @@
   }
   const WAVE = (high) => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${high ? "#1f8fd6" : "#d9a44a"}"/><path d="M3 ${high ? 12 : 17}q2.2-2.6 4.5 0t4.5 0 4.5 0 4.5 0A10 10 0 0 1 3 ${high ? 12 : 17}z" fill="${high ? "#9be0ff" : "#4db4e6"}"/><path d="${high ? "M12 9V3.6M9.6 6 12 3.6 14.4 6" : "M12 5.5V12M9.6 9.6 12 12l2.4-2.4"}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function drawTide() {
-    let e = $("#tide"); const w = D && G.tideOf(D); if (!w || D.phase === "end") { if (e) e.hidden = true; return; } if (!e) { e = document.createElement("div"); e.id = "tide"; hud.append(e); }
+    let e = $("#tide"); const w = D && G.tideOf(D), up = D && D.phase !== "end" ? G.surge(D) : 1; if (up > 1 && !w) { if (!e) { e = document.createElement("div"); e.id = "tide"; hud.append(e); } const nx = (E.step("surge") || []).find((x) => x[1] > up); e.hidden = false; e.className = "is-surge"; e.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3l9 10h-5.500v9h-7v-9H4z"/></svg><p><b>이용료 ×${up}</b><small>${nx ? `${nx[0]}바퀴를 돌면 ×${nx[1]}` : "모든 가게"}</small></p>`; return; } if (!w || D.phase === "end") { if (e) e.hidden = true; return; } if (!e) { e = document.createElement("div"); e.id = "tide"; hud.append(e); }
     const b = [...plates.querySelectorAll("[data-k]")].map((x) => x.getBoundingClientRect()).find((r) => r.width && r.top < innerHeight / 4 && r.left < innerWidth / 4); e.style.left = b ? b.right + 8 + "px" : ""; // 왼쪽 위에 현황판이 있으면 그 옆에
-    e.hidden = false; e.innerHTML = `${WAVE(w.high)}<p><b>${w.high ? "밀물" : "썰물"}</b><small>${w.left}라운드 뒤 ${w.high ? "썰물" : "밀물"}</small></p><span role="img" aria-label="통행료 ${E.tide.rate}배인 색: ${w.groups.map((k) => P.GROUPS[k].name).join(", ")}">${w.groups.map((k) => `<i style="background:${P.GROUPS[k].color}"></i>`).join("")}</span>`;
+    e.hidden = false; e.className = ""; e.innerHTML = `${WAVE(w.high)}<p><b>${w.high ? "밀물" : "썰물"}</b><small>${w.left}라운드 뒤 ${w.high ? "썰물" : "밀물"}</small></p><span role="img" aria-label="통행료 ${E.tide.rate}배인 색: ${w.groups.map((k) => P.GROUPS[k].name).join(", ")}">${w.groups.map((k) => `<i style="background:${P.GROUPS[k].color}"></i>`).join("")}</span>`;
   }
   // 중간 크기: 그 칸으로 다가가 1초쯤. act 가 칸에서 일어나는 일
   // 말 따라가기: 내 차례는 가까이, 상대 · 컴퓨터 차례는 살짝. 설정 「화면 따라가기」에서 내 차례만 · 끄기
