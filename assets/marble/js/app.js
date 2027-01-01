@@ -56,7 +56,12 @@
     const on = D.phase !== "end" && G.late(D), was = half.id === D.id ? half.on : null; half = { id: D.id, on }; if (was !== false || !on) return;
     const more = [E.late.gold && "황금카드가 쏟아져요", E.late.allIn && !D.map && "마카오 올인 가능"].filter(Boolean).join(" · "); note(null, `후반전 시작${more ? ` · ${more}` : ""}`); snd("half", .65); CM.sound.cry("half"); await shout("후반전!", { sub: more, ms: 1500 });
   }
-  let overtake = null; addEventListener("cm:rank", (e) => { if (S && D && D.round >= 3 && !document.hidden) CM.sound.cry("top"), overtake = shout("역전!", { sub: `${esc(name(e.detail.seat))} 1위`, ms: 900 }); });
+  let overtake = null; addEventListener("cm:rank", (e) => { if (S && D && D.round >= 3 && !document.hidden) CM.sound.cry("top"), overtake = D.opt.team ? upset(e.detail.seat) : shout("역전!", { sub: `${esc(name(e.detail.seat))} 1위`, ms: 900 }); });
+  // 팀전: 이기는 팀이 바뀌면 큰 장면(js/flip.js). 연출 끄기이거나 방금 나왔으면 작은 글자만
+  function upset(seat) {
+    const win = D.players[seat].team, sum = new Map(G.standing(D)), lab = (t) => CM.teamUI.name(t); if (short() || !CM.flip.due(D.id, D.round)) return shout("역전!", { sub: `${lab(win)} 팀 1위`, ms: 900 });
+    return CM.flip({ win, ms: cutMs("flip"), snd, teams: [0, 1].map((t) => ({ name: lab(t), worth: M(sum.get(t) || 0), who: D.players.flatMap((p, k) => (p.team !== t || p.out ? [] : [{ joy: A.pose(p.char || "architect", "joy", k), sad: A.pose(p.char || "architect", "sad", k) }])) })) });
+  }
   const bought = (e) => BUY.play(D, e, { to: cardXY(e.k === "build" && e.to != null ? e.to : e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) * (e.k === "build" ? TP.buildCard : 1) / rate(), snd, shut });
 
   // 랜덤으로 고른 사람(온라인에서 안 고른 사람도)에게 어떤 직업이 됐는지 출발할 때 보여 줌 — 사용자 2026-12-31 「랜덤은 게임 시작하면 어떤 직업 골라졌는지 알게하자」
