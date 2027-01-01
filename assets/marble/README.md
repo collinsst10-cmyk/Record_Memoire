@@ -8,9 +8,16 @@
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
 | `maps.js` | 맵(세계 여행 · 용원)마다의 칸(세계 40 · 용원 36). 경기 상태 `s.map` 으로 `board.js` 의 칸 이름을 바꿈. 새 맵은 LIST 에 한 덩어리 |
-| `town.js` · `css/town.css` | 용원 모서리 창: 도서관 책 · 헬스 404 연타. 그림은 `town/` |
+| `town.js` · `css/town.css` | 용원 모서리 창: 도서관 책. 그림은 `town/` |
+| `gym.js` · `css/gym.css` | 헬스 404 연타: 화면 전체가 헬스장, 역기는 캔버스에 그림. 배경 그림 자리 = `gym.js` 의 `BACK`(가로 2048 × 1152, 아래 23% 가 바닥) |
 | `yongwon.js` | 용원만의 규칙(순수 함수): 어시장 통발 · 갈매기, 인형뽑기, 문방구 아이템, 벼룩시장 |
 | `stall.js` · `css/stall.css` | 용원 새 칸의 창과 아이템 단추 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py`, 그림이 없는 칸은 `assets.js` 의 `BARE` |
+| `lingo.js` | 용원에서 통행료 → 이용료, 땅값 → 가게 사는 값(사용자 2027-01-01 「이용료로 하자」). 낱말은 `maps.js` 의 money, 코드에는 그대로 「통행료」로 씀 |
+| `gacha.js` | 용원 문방구 뽑기 기계: 손잡이 돌리기 · 캡슐 떨어지기. 캡슐 이름과 설명은 `stall.js` 의 HERO · ITEMS, 숫자는 `economy.js` 의 items, 하는 일은 `yongwon.js`. 그림: 기계 `town/gacha*.webp`, 캡슐 `items/orbs/{아이디}.webp`(원본에서 `scripts/marble/orbart.py` 로 오림) |
+| `cast.js` | 캡슐을 쓸 때 가운데 뜨는 이름표와 말이 움직일 때의 꼬리 |
+| `strike.js` · `blow.js` | 캡슐을 쓰는 순간 판 위의 연출 27가지: 틀과 젠이츠 · 아카자 · 도우마 / 나머지 23가지(코드로 그림) |
+| `summon.js` | 캡슐을 뽑을 때의 속성 연출(뒤 효과는 코드, 앞 그림은 `items/`, 인물 없음). 이름을 바꾸면 붓글씨 글꼴을 `scripts/marble/brushfont.py` 로 다시 추림 |
+| `games.js` · `play.js` · `css/play.css` | 용원 미니게임: `games.js` 는 이름 · 점수 셈(온라인 함수와 같이 씀), `play.js` 는 고르기 · 놀이(RUN) · 결과 · 구슬. 놀이를 더하려면 두 곳에 한 덩어리씩, `economy.js` 의 `play.list` 에 이름 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
 | `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 |
 | `macau-fx.js` | 마카오 연출(canvas): 던지는 주사위(정해진 눈에서 거꾸로 셈) · 쌓이는 원화 뭉치 · 불꽃 |
@@ -65,6 +72,7 @@
 - **나와 상관없는 컴퓨터 차례(2026-12-28)**: 셋 이상일 때만 `tempo.js` 의 `crowd` 배로 빠르게, 내가 파산한 뒤에는 `out` 배. 내 땅에 서거나 나와 돈 · 땅이 오가는 일은 원래 박자(`app.js` 의 `pace`).
 - **컴퓨터 차례(사용자 2026-12-26 「일반 플레이어처럼」)**: `js/comshow.js` — 이미 정해진 기록(log)을 보고 단추 누르기 · 고민을 흉내만 냄. 한 기기 · 온라인이 같은 길이라 판단(`bot.js`)에는 손대지 않음. 연출 「짧게」 · 「끄기」면 건너뜀. 온라인 첫 판은 `opening` 으로 START 부터 보여 줌
 - **빛살**: `effects/rays.webp`(사용자 그림, 굽기 `scripts/marble/raysart.py`)를 배경으로 얹거나 mask 로 써서 색을 칠함. 레벨 업은 두 겹을 반대로 돌림. `repeating-conic-gradient` 빛살은 가장자리가 깨져 보이니 새로 만들지 말 것.
+- **맵마다 다른 돈(용원 = 천 원 지폐 · 동전, 사용자 2027-01-01)**: `assets.js` 의 `PURSE` 에 주소를 적으면 판 옆 더미 · 날아가는 돈 · 현황판 아이콘이 함께 바뀜(그림이 오기 전까지는 원화 뭉치 그대로, 단위만 용원 것). 용원은 천 원 열 장 묶음 하나 = 10,000원, 천 원이 못 된 나머지는 500원 · 100원 동전(`cents`). 용원 맵의 주사위 버튼 · 세기 막대 · 주사위 · 시계 · 버스도 `PURSE.yongwon` 에, 동아리 여덟 명 그림은 `characters/club/{직업 아이디}`(옷 색은 `scripts/marble/seatart.py club/…`). 규격: `stack` 400 × 200(200 칸 둘 = 오른쪽 위 · 왼쪽 위로 누운 묶음, `cash-stack.webp` 와 같은 자리) · `coins` 두 장 [500원, 100원] 각 192 × 192(정면에서 본 둥근 앞면, 눕히기 · 옆면 · 쌓기는 `piles.js` 의 disc, 없으면 코드로 그린 동전) · `fly` 160 칸 16개 한 줄(22.5도씩 도는 모습) · `icon` 96 × 96
 - **낱말 그림**: `words/*.webp`(사용자 제작, 자르기 `scripts/marble/wordfile.py`)는 `assets.js` 의 WORDS 에 적고 `CM.assets.word(이름, 글)` 또는 `CM.pop.shout(금액, { word: 이름 })` 로 씀. 금액은 늘 코드 글자.
 - **월급 · 카드 이동**: 월급은 START 에서 원화 뭉치가 솟아 현황판으로(`js/wage.js`), 카드로 옮길 때는 말이 판을 직접 달려감(`scene.run`) — 건너뛰지 말 것. START 를 밟는 순간 월급이 시작되고 말은 계속 감(app.js `payday`).
 - **레벨 업 장면**: `js/levelup.js` · `css/levelup.css`(내 레벨 업만, 다른 사람은 현황판만 빛남). 같은 때 풀린 건물은 app.js 가 다음 기록(`unlock`)을 미리 찾아 함께 보여 줌. 레벨이 오를수록 `is-t2 · t3 · t4` 로 화려해짐. 글자 그림 `words/levelup.webp` 는 사용자 제작(`scripts/marble/wordfile.py`), 숫자 `lv-1~4.webp` 는 `wordart.py`.

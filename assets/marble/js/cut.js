@@ -116,7 +116,7 @@
   }
 
   /** o = { kind, small, title: [줄], pills: [글], cards: [{ src 미니어처, name }], badge, who: [연 사람 전신], hero: [1등 전신], foes: [{ src, name, tint }], names 1등 이름, tint: [자리 색], rate 도장의 배수, ms, beats: [[시각, f]] } */
-  async function cut(o) {
+  async function cut(o) { const say = CM.maps.money; o = { ...o, small: say(o.small || ""), title: o.title.map(say), pills: (o.pills || []).map(say) };
     const D = document, ST = CM.stage; if (D.hidden) return ST.wait(500); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return CM.pop.shout(o.title.join(" "), { sub: [o.small, ...o.pills].map(CM.cards.esc).join(" · "), ms: 1300 });
     const get = (src) => { const m = new Image(); m.src = src; return m.decode().then(() => m, () => null); }, all = (a) => Promise.all((a || []).map(get)), late = new Promise((r) => setTimeout(r, 1200));
     const [minis, stage, badge, who, hero, foes] = await Promise.race([Promise.all([all((o.cards || []).map((c) => c.src)), get(STAGE[o.kind]), o.badge && get(o.badge), all(o.who), all(o.hero), all((o.foes || []).map((f) => f.src)), CM.fxart && CM.fxart.ready(), D.fonts ? Promise.all([`40px ${SHOW}`, `40px ${FACE}`, `40px ${NAME}`].map((f) => D.fonts.load(f, o.title.join("") + o.small + "현상금×1.5"))).catch(() => {}) : 0]), late.then(() => [])]);

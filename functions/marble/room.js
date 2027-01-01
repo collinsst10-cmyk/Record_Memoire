@@ -12,7 +12,7 @@
  *   손님은 방장이 되지 않음(대기실에 손님만 남으면 방이 닫힘 · 하던 판은 끝까지). 손님을 내보내면 열쇠가 바뀌어 옛 링크로는 다시 못 들어옴
  * 화면은 방을 읽기만 하고(규칙에서 쓰기 금지) 모든 변경은 handle() 한 곳에서. 주사위 · 카드는 서버 씨앗으로 뽑음
  * 컴퓨터 차례는 서버가 같은 트랜잭션에서 이어서 둠(drive). 한 번에 너무 길면 멈추고, 화면이 시간이 지났다고 알리면(timeout) 이어 감 → 방장이 나가도 계속됨
- * 자리 비움: 처음 시간을 넘기면 가장 무난한 수, 이어서 또 비우면 컴퓨터(NORMAL)가 대신 둠. 방어카드는 대신 쓰지 않음. 돌아오면(back · 다시 접속) 그 수부터 본인
+ * 자리 비움: 처음 시간을 넘기면 가장 무난한 수, 이어서 또 비우면 컴퓨터(보통)가 대신 둠. 방어카드는 대신 쓰지 않음. 돌아오면(back · 다시 접속) 그 수부터 본인
  * 순서 보장: 요청마다 rev(화면이 본 게임 번호)와 cid(요청 번호) — 늦은 요청은 stale, 같은 요청 두 번은 한 번만
  */
 const G = require("./engine.js"), E = require("./economy.js"), B = require("./bot.js"), W = require("./com.js"), CH = require("./characters.js"), O = require("./order.js"), K = require("./pack.js"), MP = require("./maps.js");
@@ -157,7 +157,7 @@ function judge(node, uid, p, now, seed) {
     }
     case "act": {
       if (r.status !== "play") fail("rule", "진행 중인 게임이 아니에요.");
-      const same = p.m && p.m.k === "parity" && r.game.pend && r.game.pend.wait && r.game.pend.wait.includes(seat); // 다 함께 고르는 중에는 남이 먼저 골라 rev 가 올라도 받음
+      const same = p.m && ["parity", "match"].includes(p.m.k) && r.game.pend && r.game.pend.wait && r.game.pend.wait.includes(seat); // 다 함께 고르는 중에는 남이 먼저 골라 rev 가 올라도 받음
       if (p.rev !== r.game.rev && !same) fail("stale", "방금 판이 바뀌었어요."); const seq0 = r.game.seq;
       if (p.m && p.m.k === "timeout" && G.isCom(r.game)) { if (now < r.game.due) fail("early", "아직 시간이 남았어요."); } else {
         const g = r.game, auto = p.m && p.m.k === "timeout" && g.due && now >= g.due ? proxy(g, G.actor(g), G.rng(Math.floor(rnd() * 4294967296))) : null;

@@ -20,6 +20,15 @@ WEAR = {
     'lawyer': ((.25, .47, .27, .13), (.22, .50, .16, .07)),    # 초록 코트
     'gambler': ((.080, .125, .66, .42), (.066, .135, .60, .24)),  # 겨자색 점퍼
     'fortuneteller': ((.54, .62, .45, .16), (.51, .645, .22, .08)),  # 파란 망토
+    # 용원 맵의 동아리 여덟(사용자가 만든 그림, 2027-01-01). 경로는 characters/club/{직업 아이디}
+    'club/architect': ((.47, .535, .36, .44), (.455, .55, .26, .27)),      # 청록 집업
+    'club/investor': ((.030, .062, .58, .40), (.015, .070, .50, .22)),   # 적갈색 집업
+    'club/traveler': ((.035, .085, .70, .55), (.015, .095, .62, .30)),   # 주황 점퍼
+    'club/strategist': ((.55, .62, .38, .42), (.54, .64, .30, .26)),     # 하늘색 니트
+    'club/negotiator': ((.965, 1.022, .60, .40), (.955, 1.028, .55, .22)),  # 빨간 맨투맨
+    'club/lawyer': ((.58, .66, .42, .28), (.57, .68, .34, .15)),         # 파란 점퍼
+    'club/gambler': ((.095, .135, .55, .60), (.070, .150, .42, .26)),    # 노란 후드
+    'club/fortuneteller': ((.60, .68, .33, .34), (.58, .70, .26, .20)),  # 남색 집업
 }
 FILES = ('token', 'token-back', 'portrait', 'joy', 'sad')
 # 건축가 그림에서 옷이 아닌 곳(얼굴 · 목 · 손 · 허리띠 아래)
@@ -57,6 +66,8 @@ def masks(char, name, a):
         x0, y0, x1, y1 = STRIPE[name]; box = np.zeros_like(m); box[y0:y1, x0:x1] = True
         return [tidy(m, 300), tidy(pick(h, s, v, (.02, .12, .28, .3)) & box & on)]
     m = nd.binary_propagation(nd.binary_opening(pick(h, s, v, core) & on), mask=pick(h, s, v, soft) & on); out = [tidy(m, 200)]
+    if char.startswith('club/'):  # 눈동자 · 모자 띠 · 바퀴처럼 옷과 떨어진 작은 조각은 원래 색 그대로
+        lab, _ = nd.label(out[0]); size = np.bincount(lab.ravel()); size[0] = 0; out = [(size >= size.max() * .035)[lab]]
     if char == 'traveler' and name == 'token-back': out.append(tidy(pick(h, s, v, (.07, .13, .3, .42)) & poly(m.shape, BAG)))
     return out
 

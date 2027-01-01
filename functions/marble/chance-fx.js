@@ -82,7 +82,7 @@
     } };
     // 무료 건설: 내 도시 하나를 한 단계. 그랜드 호텔이면 랜드마크(바퀴 수로 잠긴 단계도 됨). 낸 돈이 없어 취득원가는 그대로
     FX.rise = { aim: (s, seat) => ({ pick: "tile", tiles: h.ourTiles(s, seat).filter((i) => h.isCity(i) && s.own[i].lv < TOP) }), run(s, x) {
-      const o = s.own[x.t]; o.lv++; h.log(s, "rise", { p: x.seat, t: x.t, lv: o.lv, ...(o.o !== x.seat && { to: o.o }) }); h.done(s);
+      const o = s.own[x.t]; o.lv = E.up(o.lv); h.log(s, "rise", { p: x.seat, t: x.t, lv: o.lv, ...(o.o !== x.seat && { to: o.o }) }); h.done(s);
     } };
     const die = (s) => 1 + Math.floor(s.rnd() * 6), coin = (s) => (s.rnd() < .5 ? 0 : 1); // 0 홀 · 1 짝(마카오와 같음)
     function parity(s, q) {
@@ -97,7 +97,7 @@
       return (top.length ? top.sort((a, b) => far(a) - far(b)) : own.sort((a, b) => h.due(s, b) - h.due(s, a) || far(a) - far(b)))[0];
     }
     // 건물 한 단계 내리기
-    function fall(s, x) { hitBy(s, x).forEach((i) => { const o = s.own[i]; o.lv--; h.log(s, "fall", { p: x.seat, t: i, lv: o.lv, id: x.id }); }); h.done(s); }
+    function fall(s, x) { hitBy(s, x).forEach((i) => { const o = s.own[i]; o.lv = E.down(o.lv); h.log(s, "fall", { p: x.seat, t: i, lv: o.lv, id: x.id }); }); h.done(s); }
     // 통행료 줄이기: rounds 가 있으면 이번 라운드의 남은 차례 + 다음 rounds 라운드 전체, 없으면 다음에 상대가 낼 통행료 한 번
     function slump(s, x) {
       const f = fxOf(x.id), tiles = hitBy(s, x), until = f.rounds ? s.round + f.rounds + 1 : 0; if (!tiles.length) return h.done(s);

@@ -33,7 +33,7 @@ body.is-play #board { background: radial-gradient(72% 82% at 50% 50%, #0000 50%,
 .hp__f { inset: -1.35em -.12em -.02em; border-radius: 0 0 2.8em 2.8em; }
 .hp.is-on .hp__o { background: radial-gradient(circle at 50% 26%, #fff, color-mix(in oklab, var(--c) 48%, #fff) 74%) padding-box, var(--rim-on) border-box; box-shadow: inset 0 0 0 .2em var(--c), inset 0 .35em .5em .1em #06122e33, 0 0 1.3em .35em #ffcf57b3; }
 .hp__n b { text-shadow: 0 1px 2px #06122e; } .hp__n span { color: #dbe5f5; } .hp__m { text-shadow: 0 .06em .1em #06122ecc; } .hp.is-on .hp__m { color: #ffe9a3; }
-.hp__m::before { content: ""; display: inline-block; width: .78em; height: .78em; margin-right: .18em; vertical-align: -.06em; background: url(../ui/coin.webp?v=1) center / contain no-repeat; } .hp.is-out .hp__m::before { display: none; } .hp:not(.is-on) .hp__m::before { filter: saturate(.7) brightness(.92); }
+.hp__m::before { content: ""; display: inline-block; width: .78em; height: .78em; margin-right: .18em; vertical-align: -.06em; background: var(--coin, url(../ui/coin.webp?v=1)) center / contain no-repeat; } .hp.is-out .hp__m::before { display: none; } .hp:not(.is-on) .hp__m::before { filter: saturate(.7) brightness(.92); }
 .hp.is-pay .hp__m { color: #ffb0a3; } .hp.is-gain .hp__m { color: #a5f0b8; } .hp.is-danger .hp__m { color: #ffb3a5; }
 .hp__x { color: #dbe5f5; }
 .hp__l { background: #0c2047; box-shadow: 0 0 0 1px #c9a25a; font-weight: 600; } .hp.is-on .hp__l { background: linear-gradient(#ffe48a, #f0a624); color: #472c00; box-shadow: 0 0 0 1px #8a5510; }

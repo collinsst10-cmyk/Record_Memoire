@@ -31,7 +31,7 @@ run("a", { op: "leave" }); A.equal(R().host, "b"); A.ok(!R().game.players[0].ali
 run("c", { op: "again" }); A.equal(R().status, "lobby"); run("c", { op: "leave" }); A.equal(node, null);
 // 컴퓨터 자리: 방장만 · 빈자리만, 성향은 비공개 자리에만, 서버가 이어서 두고 사람 차례에서 멈춤
 run("a", { op: "create", code: "123456", name: "가" }); join("b", { name: "나" }); A.equal(code(() => run("b", { op: "com", seat: 2 })), "forbidden"); A.equal(code(() => run("a", { op: "com", seat: 1 })), "rule");
-run("a", { op: "com", seat: 2, level: "smart" }); run("a", { op: "com", seat: 3, level: "easy" }); A.deepEqual(R().seats.map((x) => x.com), [undefined, undefined, "smart", "normal"]); A.deepEqual(Object.keys(node.m), ["a", "b"]);
+run("a", { op: "com", seat: 2, level: "master" }); A.equal(R().seats[2].com, "master"); run("a", { op: "com", seat: 2, level: "smart" }); run("a", { op: "com", seat: 3, level: "easy" }); A.deepEqual(R().seats.map((x) => x.com), [undefined, undefined, "smart", "normal"]); A.deepEqual(Object.keys(node.m), ["a", "b"]);
 A.equal(code(() => run("b", { op: "char", char: "wizard" })), "rule"); run("a", { op: "char", char: "traveler" }); run("b", { op: "char", char: "traveler" });
 run("b", { op: "char", char: "random" }); A.equal(R().seats[1].char, undefined); A.equal(R().seats[1].any, 1); run("b", { op: "char", char: "traveler" }); A.equal(R().seats[1].any, undefined); // 랜덤은 시작할 때까지 아무 직업도 적히지 않음
 start(); { const c = R().game.players.map((x) => x.char); A.deepEqual(c.slice(0, 2), ["traveler", "traveler"]); A.ok(c.every(Boolean)); A.equal(code(() => run("a", { op: "char", char: "investor" })), "started"); } const G = require("../marble/engine.js"), W = require("../marble/com.js"); A.deepEqual(Object.keys(node.x), ["2", "3"]); Object.values(node.x).forEach((v) => { A.ok(W.STYLES[v]); A.ok(!node.j.replace(/"char":"\w+"/g, "").includes(v)); });
@@ -89,5 +89,10 @@ run("a", { op: "create", code: "123456", name: "가", opt: { map: "yongwon" } })
   const at = C.TILES.find((x) => x.id === "chance").i; let s = null; for (let k = 0; !s && k < 4000; k++) { g.players[0].pos = (at - 7 + C.TILES.length) % C.TILES.length; const v = E.apply(g, 0, { k: "roll", aim: 7 }, { rnd: E.rng(k), now }); if (v.pend && v.pend.k === "parity") s = v; }
   r.game = s; node.j = JSON.stringify(r); const rev = s.rev, pick = (u, v) => run(u, { op: "act", m: { k: "parity", pick: v }, rev });
   pick("c", 0); pick("a", 1); A.deepEqual(R().game.pend.wait, [1]); A.equal(code(() => run("b", { op: "act", m: { k: "roll" }, rev })), "stale"); A.equal(code(() => pick("a", 0)), "stale"); pick("b", 0); const e = R().game.log.find((x) => x.k === "cast"); A.equal(e.who.length, 3); A.ok(e.n <= R().game.seq);
+}
+{ // 용원 미니게임: 두 사람이 같은 순간에 끝내도(같은 rev) 둘 다 받고, 이긴 사람이 구슬 하나
+  run("a", { op: "leave" }); run("b", { op: "leave" }); run("c", { op: "leave" }); run("a", { op: "create", code: "123456", opt: { map: "yongwon" } }); join("b"); start(); const r = R(), g = r.game; g.turn = 0; g.phase = "ask"; g.pend = { k: "play", list: ["kiwa", "duel", "homer", "punch"] }; node.j = JSON.stringify(r);
+  A.equal(code(() => act("b", { k: "play", game: "duel" })), "turn"); act("a", { k: "play", game: "duel" }); const rev = R().game.rev, end = (u, v) => run(u, { op: "act", m: { k: "match", v }, rev });
+  end("b", 250); A.equal(code(() => end("b", 100)), "stale"); end("a", 300); A.deepEqual(R().game.players.map((p) => p.marbles || 0), [0, 1]); A.equal(R().game.log.find((x) => x.k === "match").won, 1);
 }
 console.log("CREW MARBLE 방 판정 시험 통과");

@@ -22,6 +22,7 @@
       const gs = Object.values(byGroup), full = gs.filter((a) => !miss(a, t).length).length, one = gs.filter((a) => miss(a, t).length === 1);
       if (full === need - 1 && one.length) out.push({ side: t, kind: "color", text: "컬러", need: one.map((a) => miss(a, t)[0].i), set: gs.filter((a) => !miss(a, t).length).map((a) => a[a.length - 1].i) });
       if (nature.length && miss(nature, t).length === 1) out.push({ side: t, kind: "tour", text: "관광지", need: [miss(nature, t)[0].i], set: have(nature, t) });
+      const mb = CM.maps.now === "world" ? 0 : s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0), goal = CM.victory.RULES.marble.cfg.goal; if (mb === goal - 1) out.push({ side: t, kind: "marble", text: "구슬", need: [], set: Array(mb).fill("marble") });
       lines.forEach((a) => { if (a.length && miss(a, t).length === 1) out.push({ side: t, kind: "line", text: "라인", need: [miss(a, t)[0].i], set: have(a, t) }); });
     });
     return out;
@@ -43,8 +44,8 @@
     s.players.forEach((p, k) => {
       const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return;
       const l = p.alive ? list.filter((a) => a.side === p.team) : [], old = el.querySelector(".hp__v"), on = l.length > 0;
-      el.classList.toggle("is-near", on); el.classList.toggle("is-mynear", on && p.team === mine); if (!on) { if (old) old.remove(); return; }
-      const v = old || D.createElement("div"), h = `${CUP}<b>${kindsOf(l)} 승리 직전</b><span class="hp__q">${"<i></i>".repeat(most(l).set.length)}<i class="is-last"></i></span>`; if (!old) { v.className = "hp__v"; el.append(v); } if (v.dataset.v !== h) { v.dataset.v = h; v.innerHTML = h; }
+      el.classList.toggle("is-near", on); el.classList.toggle("is-slim", on && CM.maps.now === "yongwon"); el.classList.toggle("is-mynear", on && p.team === mine); if (!on) { if (old) old.remove(); return; }
+      const v = old || D.createElement("div"), h = `${CUP}<b><u>${kindsOf(l)} </u>승리 직전</b><span class="hp__q">${"<i></i>".repeat(most(l).set.length)}<i class="is-last"></i></span>`; if (!old) { v.className = "hp__v"; el.append(v); } if (v.dataset.v !== h) { v.dataset.v = h; v.innerHTML = h; }
       if (fresh.some((a) => a.side === p.team)) { v.classList.remove("is-new"); void v.offsetWidth; v.classList.add("is-new"); }
     });
     edge(s, list); if (!list.length && marked.length && CM.sound && CM.sound.mood) CM.sound.mood(null); marked = list;
@@ -65,7 +66,7 @@
     for (const t of [...new Set(list.map((a) => a.side))]) {
       const l = list.filter((a) => a.side === t), a = most(l), who = s.players.filter((p) => p.alive && p.team === t).map((p) => CM.cards.esc(p.name)).join(" · "), n = a.set.length, gap = Math.min(130, 520 / n);
       D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout match ${t === mine ? "is-mine" : "is-foe"}`; e.setAttribute("role", "status"); e.style.setProperty("--n", n + 1); e.style.setProperty("--gap", gap + "ms");
-      e.innerHTML = `<div class="match__s" aria-hidden="true">${a.set.map((i, k) => `<i style="--k:${k}"><img src="${CM.assets.mini(B.TILES[i].id).src}" alt=""></i>`).join("")}<i class="is-last" style="--k:${n}"><img src="ui/guide-win.webp?v=1" alt=""></i></div><div>${word(kindsOf(l) + " 승리 직전!")}</div><small>${who}</small>`;
+      e.innerHTML = `<div class="match__s" aria-hidden="true">${a.set.map((i, k) => `<i style="--k:${k}">${i === "marble" ? `<u class="mb is-on"></u>` : `<img src="${CM.assets.mini(B.TILES[i].id).src}" alt="">`}</i>`).join("")}<i class="is-last" style="--k:${n}"><img src="ui/guide-win.webp?v=1" alt=""></i></div><div>${word(kindsOf(l) + " 승리 직전!")}</div><small>${who}</small>`;
       D.body.append(e); const beat = (ms, name, v, p) => setTimeout(() => { if (e.isConnected && CM.sound) CM.sound.play(name, v, p); }, ms / rate); a.set.forEach((_, k) => beat(120 + k * gap, "card", .45, 1 + k * .08)); beat(160 + n * gap, "hit", .5); beat(380 + n * gap, "heart", .8);
       await CM.stage.wait(CM.tempo.match / rate); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
     }

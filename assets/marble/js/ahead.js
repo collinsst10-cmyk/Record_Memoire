@@ -14,7 +14,7 @@
 
     // from 칸에서 steps 칸 앞이 목적지. text 가 비면 명패 없이 칸만
     function show(seat, from, steps, text, tone = "plain") {
-      if (steps < 1) return; go = { col: s.seats[seat].color, to: (from + steps) % T.length, from, steps, done: 0, text, tone, t0: performance.now(), off: 0, plates: [...document.querySelectorAll("#plates .hp")].map((e) => e.getBoundingClientRect()) }; s.ask();
+      if (steps < 1) return; go = { col: s.seats[seat].color, to: (from + steps) % T.length, from, steps, done: 0, text: CM.maps.money(text), tone, t0: performance.now(), off: 0, plates: [...document.querySelectorAll("#plates .hp")].map((e) => e.getBoundingClientRect()) }; s.ask();
     }
     const pass = (left) => { if (go) { go.done = go.steps - left; if (left <= 0) hide(); } }, hide = () => { if (go && !go.off) { go.off = performance.now(); s.ask(); } }, drop = () => { go = null; };
 

@@ -150,7 +150,7 @@ ok("카드로 줄어든 통행료 · 쿠폰 · 소유권 바꾸기", () => {
   s = game(); put(s, 1, "berlin", 1); s.players[0].card = "takeover-coupon"; s = at(s, "berlin"); A.equal(s.pend.less, 405); s = go(s, { k: "acquire", card: true }); A.equal(s.players[0].cash, 1500 - 180 - 405); A.equal(s.own[B.at.berlin].o, 0);
 });
 ok("컴퓨터: 고른 수가 늘 규칙에 맞음 · 덱을 보지 않음 · 사람과 같은 돈 · 성향이 상태에 없음", () => {
-  A.deepEqual(Object.keys(W.LEVELS), ["normal", "smart"]); A.equal(Object.keys(W.STYLES).length, 4);
+  A.deepEqual(Object.keys(W.LEVELS), ["normal", "smart", "master"]); A.equal(Object.keys(W.STYLES).length, 4);
   for (let seed = 1; seed <= 6; seed++) {
     const r = G.rng(seed), st = BOT.styles(4, G.rng(seed + 50)); let s = G.create({ players: ["smart", "normal", "smart", "normal"].map((level) => ({ kind: "com", level })), mode: "QUICK" }, r, 0), k = 0; s.players.forEach((p) => A.equal(p.cash, 1500)); st.forEach((v) => A.ok(!JSON.stringify(s).includes(v)));
     while (s.phase !== "end") { A.ok(++k < 3000); const seat = G.actor(s), x = BOT.choose(s, seat, s.players[seat].level, st[seat], G.rng(k)), blind = Object.assign({}, s, { deck: null, log: null }); A.deepEqual(BOT.choose(blind, seat, s.players[seat].level, st[seat], G.rng(k)), x); s = G.apply(s, seat, x, { rnd: r, now: k * 6000 }); s.players.forEach((p) => A.ok(p.cash >= 0 && Number.isInteger(p.cash))); A.ok(s.oly.length <= 1); }

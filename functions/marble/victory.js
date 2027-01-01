@@ -13,6 +13,7 @@
     bankrupt: { name: "마지막 생존", check: (s, h) => (h.sides.length === 1 ? h.sides[0] : null) },
     color: { name: "컬러 독점", cfg: { groups: E.win.colorGroups }, check: (s, h, c) => h.sides.find((t) => h.groups(t) >= c.groups) ?? null },
     tour: { name: "관광지 독점", check: (s, h) => h.sides.find((t) => holds(h, t, h.tiles.filter((x) => x.type === "nature"))) ?? null },
+    marble: { name: "구슬 완성", cfg: { goal: E.play.goal }, check: (s, h, c) => (h.marbles && h.sides.find((t) => h.marbles(t) >= c.goal)) ?? null }, // 용원 미니게임(「4개 모으면 끝!」 2027-01-01). 팀전은 둘의 구슬을 합침
     line: { name: "라인 독점", check: (s, h) => h.sides.find((t) => [0, 1, 2, 3].some((side) => holds(h, t, h.tiles.filter((x) => x.side === side && BUY.includes(x.type))))) ?? null },
     asset: { name: "자산 승리", // 시간이 끝난 라운드 뒤: 총자산 → 현금 → 랜드마크 수 → 소유 지역 수 → 공동 승리
       check(s, h) {

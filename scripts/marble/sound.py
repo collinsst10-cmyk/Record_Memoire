@@ -56,6 +56,13 @@ SFX = {
     "hop-3": [L(C + "chip-lay-3.ogg", .8), L(I + "impactWood_light_004.ogg", .45, 0, 1.1)],
     "arrive": [L(I + "impactWood_medium_001.ogg", .7), L(I + "impactSoft_medium_000.ogg", .7), L(pizz(8), .35, .03)],
     "turn": [L(pizz(8), .8, 0, RISE)],
+    # 헬스 404 — 들 때마다 나므로 짧게, 쇠와 쇠가 부딪히는 소리
+    "lift-1": [L(I + "impactMetal_medium_001.ogg", .7), L(I + "impactSoft_medium_000.ogg", .5), L(I + "impactMetal_light_000.ogg", .22, .01, cut=(0, .12), fade=(0, .08))],
+    "lift-2": [L(I + "impactMetal_medium_002.ogg", .7), L(I + "impactSoft_medium_001.ogg", .5), L(I + "impactMetal_light_001.ogg", .22, .01, cut=(0, .12), fade=(0, .08))],
+    "lift-3": [L(I + "impactMetal_heavy_002.ogg", .7), L(I + "impactSoft_medium_002.ogg", .5), L(I + "impactMetal_light_002.ogg", .22, .01, cut=(0, .12), fade=(0, .08))],
+    "clang-1": [L(I + "impactPlate_heavy_000.ogg", .9, 0, .82), L(I + "impactMetal_heavy_001.ogg", .6, .004, .8), L(I + "impactPlate_medium_000.ogg", .35, .05, .9)],
+    "clang-2": [L(I + "impactPlate_heavy_002.ogg", .9, 0, .8), L(I + "impactMetal_heavy_000.ogg", .7, .004, .8), L(I + "impactPlate_medium_002.ogg", .35, .06, .88)],
+    "plate": [L(R + "metalLatch.ogg", .45, 0, .9), L(I + "impactPlate_heavy_001.ogg", 1, .08, .78), L(I + "impactBell_heavy_000.ogg", .28, .08, .8, cut=(0, .9), fade=(0, .7)), L(I + "impactSoft_heavy_000.ogg", .6, .08)],
     # 돈
     "coin-1": [L(R + "handleCoins.ogg", .9), L(C + "chips-stack-1.ogg", .4, .1)],
     "coin-2": [L(R + "handleCoins2.ogg", .9), L(C + "chips-stack-3.ogg", .4, .1)],

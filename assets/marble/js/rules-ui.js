@@ -5,7 +5,7 @@
 (function (root) {
   const CM = root.CM, G = CM.engine, E = CM.economy, W = CM.com, M = CM.money, P = CM.places;
   const MODES = { QUICK: "20분", HALF: "30분", STANDARD: "40분", LONG: "60분", UNLIMITED: "제한 없음" }, SWEEP = 1000; // 게이지가 2에서 12까지 갔다가 돌아오는 시간(ms). 1500 은 너무 쉬움(사용자 2026-12-26)
-  const LEVELS = ["human", "normal", "smart"], levelName = (k) => (k === "human" ? "사람" : W.LEVELS[k].name);
+  const COMS = Object.keys(W.LEVELS), LEVELS = ["human", ...COMS], levelOf = (k) => W.LEVELS[k] || W.LEVELS.normal, levelName = (k) => (k === "human" ? "사람" : levelOf(k).name); // 난이도는 com.js 에 적은 순서대로
 
   /* 주사위 게이지: 누르는 동안 막대가 차올랐다 내려가고(2~12), 놓은 자리가 목표 — 숫자는 보여 주지 않음. 짧게 톡 누르면 목표 없이 보통 주사위 */
   const DIE = (x, r, pips) => `<g transform="translate(${x} 0) rotate(${r} 15 15)"><rect width="30" height="30" rx="7"/>${pips.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.7"/>`).join("")}</g>`;
@@ -45,8 +45,9 @@
     return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${free - q.nth > 1 ? `못 나가도 다음 차례에는 ${M(CM.engine.resortFee(s, s.turn, q.nth + 1))}` : "못 나가도 다음 차례에는 무료"}</small></button><button class="bt${q.ticket ? "" : " bt--go"}" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
   }
   // 끝난 뒤 컴퓨터 성향 공개
-  const style = (s, styles, k) => (styles && styles[k] && s.players[k].kind === "com" ? `<small class="sty">${W.LEVELS[s.players[k].level].name} · ${W.STYLES[styles[k]].name}</small>` : "");
-  const badge = (p) => (p.kind === "com" ? `<em class="com">${W.LEVELS[p.level].name}</em>` : "");
+  const style = (s, styles, k) => (styles && styles[k] && s.players[k].kind === "com" ? `<small class="sty">${levelName(s.players[k].level)} · ${W.STYLES[styles[k]].name}</small>` : "");
+  const badge = (p) => (p.kind === "com" ? `<em class="com">${levelName(p.level)}</em>` : "");
   const next = (k) => LEVELS[(LEVELS.indexOf(k) + 1) % LEVELS.length];
-  CM.rulesUI = { MODES, gaugeHtml, gauge, sweep, clock, pot, resort, style, badge, next, levelName };
+  const nextCom = (k) => COMS[(COMS.indexOf(k) + 1) % COMS.length]; // 컴퓨터끼리만 돌림(빈 자리면 첫 난이도부터)
+  CM.rulesUI = { MODES, gaugeHtml, gauge, sweep, clock, pot, resort, style, badge, next, nextCom, levelName };
 })(globalThis);

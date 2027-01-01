@@ -14,7 +14,7 @@
   const title = (g, city) => esc(P.GROUPS[g].name) + (city ? " 그룹" : "");
   // 그룹 현황: 완성은 엔진의 독점 판정 그대로
   function count(s, g, seat) {
-    const all = tilesIn(g), mine = all.filter((i) => s.own[i] && s.own[i].o === seat), city = G.place(all[0]).type === "city";
+    const all = tilesIn(g), mine = all.filter((i) => s.own[i] && s.own[i].o === seat), city = !!all.length && G.place(all[0]).type === "city"; // 용원에는 없는 그룹(관광지)이 있음
     return { all, mine, city, full: mine.length > 0 && (city ? G.monopoly(s, mine[0]) : mine.length === all.length) };
   }
 
@@ -50,8 +50,8 @@
   setTimeout(() => { new Image().src = "board/lands.webp?v=1"; }, 3000); // 처음 누를 때도 바로 보이게
   function item(s, i, seat) {
     const id = G.idOf(i), pl = G.place(i), lv = s.own[i].lv, city = pl.type === "city", name = esc(pl.name), pay = M(G.toll(s, i));
-    const pic = city && lv ? `<img class="bk__b" src="${lv === 4 ? A.mini(id).src : A.piece(lv, seat)}" data-lv="${lv}" alt="">` : "";
-    return `<button class="bk__i" data-tile="${i}" aria-label="${name}${city ? ` ${esc(E.levels[lv])}` : ""} 통행료 ${pay}"><i class="bk__a${pic ? " is-built" : ""}" style="${pl.as ? "background:" + P.GROUPS[pl.group].color + "55" : `--at:${ART.indexOf(id)}`}">${pic || (pl.as ? `<img class="bk__b" src="${A.mini(id).src}" data-lv="4" alt="">` : "")}</i><span><b>${esc(pl.short || pl.name)}</b><em>${pay}</em></span></button>`;
+    const pic = city && lv ? `<img class="bk__b" src="${lv === 4 ? A.mini(id).src : A.piece(lv, seat, id)}" data-lv="${lv}" alt="">` : "";
+    return `<button class="bk__i" data-tile="${i}" aria-label="${name}${city ? ` ${esc(E.step("levels")[lv])}` : ""} 통행료 ${pay}"><i class="bk__a${pic ? " is-built" : ""}" style="${pl.as ? "background:" + P.GROUPS[pl.group].color + "55" : `--at:${ART.indexOf(id)}`}">${pic || (pl.as ? `<img class="bk__b" src="${A.mini(id).src}" data-lv="4" alt="">` : "")}</i><span><b>${esc(pl.short || pl.name)}</b><em>${pay}</em></span></button>`;
   }
   // 그룹의 땅마다 점 하나: 가진 사람 색, 빈 동그라미 = 주인 없음
   const dots = (s, all) => `<i class="bk__d" aria-hidden="true">${all.map((i) => `<u${s.own[i] ? ` style="--o:${color(s.own[i].o)}"` : ""}></u>`).join("")}</i>`;
@@ -59,7 +59,7 @@
     const p = s.players[seat], own = G.tilesOf(s, seat), gs = Object.keys(P.GROUPS).map((g) => [g, count(s, g, seat)]).filter(([, c]) => c.mine.length);
     gs.sort((a, b) => b[1].full - a[1].full || b[1].mine.length / b[1].all.length - a[1].mine.length / a[1].all.length); // 완성 · 완성에 가까운 순
     const full = gs.filter(([, c]) => c.full).length;
-    return `<article class="bk" style="--c:${color(seat)}"><header><i>${A.face(seat, p.char)}</i><h2>${esc(p.name)}</h2><p>${own.length}곳${full ? ` · 완성 ${full}` : ""}</p>${CM.crewUI.plate(s, seat)}${p.card ? `<p class="bk__c">${CM.sees(seat) ? esc(CM.chance.get(p.card).title) : "덮어 둔 카드 1장"}</p>` : ""}${(p.books || []).map((b) => `<p class="bk__c">${CM.town.name(b)}</p>`).join("")}${(p.items || []).map((id) => `<p class="bk__c">${CM.stall.name(id)}</p>`).join("")}<button class="bt" data-x>닫기</button></header>${gs.length
+    return `<article class="bk" style="--c:${color(seat)}"><header><i>${A.face(seat, p.char)}</i><h2>${esc(p.name)}</h2><p>${own.length}곳${full ? ` · 완성 ${full}` : ""}</p>${CM.crewUI.plate(s, seat)}${p.card ? `<p class="bk__c">${CM.sees(seat) ? esc(CM.chance.get(p.card).title) : "덮어 둔 카드 1장"}</p>` : ""}${(p.items || []).map((id) => `<p class="bk__c">${CM.stall.name(id)}</p>`).join("")}<button class="bt" data-x>닫기</button></header>${((a) => (a.length ? `<ul class="bk__up" aria-label="책으로 오른 능력치">${a.map(([n, v]) => `<li>${n}<b>${v}</b></li>`).join("")}</ul>` : ""))(CM.town.gains(s, seat))}${gs.length
       ? `<div class="bk__g">${gs.map(([g, c]) => `<section class="${c.full ? "is-full" : ""}" style="--g:${P.GROUPS[g].color}"><h3>${esc(P.GROUPS[g].name)}${dots(s, c.all)}<b>${c.full ? "완성!" : `${c.mine.length}/${c.all.length}`}</b></h3><div>${c.mine.map((i) => item(s, i, seat)).join("")}</div></section>`).join("")}</div>`
       : `<p class="bk__e">아직 가진 부동산이 없어요</p>`}</article>`;
   }
