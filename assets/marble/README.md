@@ -12,7 +12,7 @@
 | `yongwon.js` | 용원만의 규칙(순수 함수): 어시장 통발 · 갈매기, 인형뽑기, 문방구 아이템, 벼룩시장 |
 | `stall.js` · `css/stall.css` | 용원 새 칸의 창과 아이템 단추 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py`, 그림이 없는 칸은 `assets.js` 의 `BARE` |
 | `gacha.js` | 용원 문방구 뽑기 기계: 손잡이 돌리기 · 캡슐 떨어지기. 캡슐 이름과 설명은 `stall.js` 의 HERO · ITEMS, 숫자는 `economy.js` 의 items, 하는 일은 `yongwon.js` |
-| `summon.js` | 캡슐을 뽑을 때와 쓸 때의 속성 연출(코드로 그림, 인물 없음). 이름을 바꾸면 붓글씨 글꼴을 `scripts/marble/brushfont.py` 로 다시 추림 |
+| `summon.js` | 캡슐을 뽑을 때와 쓸 때의 속성 연출(뒤 효과는 코드, 앞 그림은 `items/`, 인물 없음). 이름을 바꾸면 붓글씨 글꼴을 `scripts/marble/brushfont.py` 로 다시 추림 |
 | `games.js` · `play.js` · `css/play.css` | 용원 미니게임: `games.js` 는 이름 · 점수 셈(온라인 함수와 같이 씀), `play.js` 는 고르기 · 놀이(RUN) · 결과 · 구슬. 놀이를 더하려면 두 곳에 한 덩어리씩, `economy.js` 의 `play.list` 에 이름 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
 | `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 |

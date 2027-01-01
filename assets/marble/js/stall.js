@@ -45,7 +45,7 @@
     vbreak: ["아카자", "와르르 부수기!"], vcool: ["도우마", "꽁꽁 얼리기!"], vswap: ["나키메", "자리 바꾸기!"], vweb: ["루이", "거미줄 치기!"], vhalf: ["무잔", "월급 반 토막!"],
     vsleep: ["엔무", "스르르 잠들기!"], vleech: ["규타로", "야금야금 빼앗기!"], vban: ["다키", "꽁꽁 묶기!"], vrain: ["한텐구", "모두 내놔!"], vwipe: ["코쿠시보", "싹둑 없애기!"],
   };
-  const ART = []; // 무기와 효과 그림이 오면 items/{아이템}.webp(정사각형 · 투명 바탕)로 넣고 여기에 이름을 적음 → 뽑는 장면 · 가방 · 쓰는 창이 그림으로 바뀜
+  const ART = Object.keys(HERO); // 그림(사용자가 고른 견본대로 만든 26장, 2027-01-01): items/{캡슐}.webp, 640 정사각형 · 투명 바탕. 바꾸면 art 의 ?v= 를 올릴 것
   const art = (id) => `items/${id}.webp?v=1`, gold = (id) => I.gold.includes(id), evil = (id) => id[0] === "v", name = (id) => HERO[id][0], who = (id) => `${evil(id) ? "빌런 " : ""}${name(id)}`, icon = (id) => `<i class="im${ART.includes(id) ? " is-art" : ""}" style="--i:${ITEMS[id][2]}">${ART.includes(id) ? `<img src="${art(id)}" alt="">` : ITEMS[id][3]}</i>`;
 
   /* 어시장: 둘 중 하나 */
