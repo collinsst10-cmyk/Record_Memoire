@@ -37,11 +37,12 @@
   // 바닥에 놓을 자리 수: 넷 → 세 층이 차면 여덟
   const sea = () => CM.maps.now === "yongwon"; // 용원: 바지선 한 척에 돈 한 줄 + 카드. 앞쪽 두 자리는 판 모서리 쪽부터 카드 → 돈(현황판 · 톱니를 비켜 감)
   const stacks = (n, R = ROW) => { const f = n <= R || sea() ? Math.min(n, R) : n <= R * 3 ? R : R * 2; return Array.from({ length: f }, (_, i) => Math.floor(n / f) + (i < n % f ? 1 : 0)); };
-  const front = (c) => c[0] === "b", STEP = .14, fan = () => (sea() ? .24 : .7), // 묶음 사이 · 펼친 폭의 한도 · 다 모은 묶음 자리
-     spot = (c, al, out) => { const { o, a, s } = SIDE[c]; return [s[0] + a[0] * al + o[0] * (EDGE + out), s[1] + a[1] * al + o[1] * (EDGE + out)]; };
+  const front = (c) => c[0] === "b", far = (c) => (sea() && !front(c) ? .3 : 0), SMALL = () => (sea() ? .86 : 1), // far: 뒤쪽 바지선은 깃발에 덜 가리게 판에서 조금 더 바깥 · SMALL: 용원 돈 묶음은 조금 작게(동전 자리를 넓게)
+     STEP = .14, fan = () => (sea() ? .24 : .7), // 묶음 사이 · 펼친 폭의 한도 · 다 모은 묶음 자리
+     spot = (c, al, out) => { const { o, a, s } = SIDE[c]; return [s[0] + a[0] * al + o[0] * (EDGE + far(c) + out), s[1] + a[1] * al + o[1] * (EDGE + far(c) + out)]; };
   const flat = (p, U) => [(p[0] + p[1]) * KX * U, (p[0] - p[1]) * KY * U];
   const wide = ROW * (WIDE + GAP), hand = () => CARD[0] + (sea() ? .66 : .7 + CARD[0] + .12), deep = () => (sea() ? CARD[1] + .09 : 2 * (LONG + GAP)),
-    flip = (c) => sea() && front(c), gap = (c) => (flip(c) ? 0 : sea() ? wide + .1 : wide + (front(c) ? .14 : .34)), cashAt = (c) => (flip(c) ? hand() + .12 : 0);
+    flip = (c) => sea() && front(c), gap = (c) => (flip(c) ? 0 : sea() ? wide + .24 : wide + (front(c) ? .14 : .34)), cashAt = (c) => (flip(c) ? hand() + .12 : 0);
 
   // 현황판과 겹치지 않는 시작 자리(모서리 칸 다음부터, 막히면 모서리 쪽으로)
   function place(c, m, plates) {
@@ -91,14 +92,15 @@
     };
     if (own.length && (!front(c) || flip(c))) cards(); // 뒤쪽 변은 카드가 돈보다 뒤, 앞쪽 변은 앞
     if (cash) { // 돈: 뒤에서 앞으로
-      const al1 = al + cashAt(c), put = stacks(n, R4).map((h, i) => { const row = Math.floor(i / R4), a = (i % R4) * (WIDE + GAP), o = .08 + row * (LONG + GAP); return { h, r: area(al1 + a, al1 + a + WIDE, o, o + LONG) }; });
-      const f0 = put.length > R4 ? 2 : 1; if (rich > 1) glow(area(al1, al1 + wide, .08, .08 + f0 * (LONG + GAP))); else soft(area(al1, al1 + Math.min(put.length, R4) * (WIDE + GAP), .08, .08 + f0 * (LONG + GAP)));
-      const s = (LONG * KX * U) / 124.4, cell = c === "tl" || c === "br" ? 1 : 0, bx = cell ? 131.7 : 68.3;
-      put.sort((a, b) => a.r[2] - a.r[1] - (b.r[2] - b.r[1])).forEach(({ h, r }) => { const v = at(r[2], r[1]); for (let j = 0; j < h; j++) q.drawImage(cash, cell * 200, 0, 200, 200, v[0] - bx * s, v[1] - 167.7 * s - j * THICK * U, 200 * s, 200 * s); });
+      const Z = SMALL(), al1 = al + cashAt(c), put = stacks(n, R4).map((h, i) => { const row = Math.floor(i / R4), a = (i % R4) * (WIDE * Z + GAP), o = .08 + row * (LONG + GAP) + (LONG * (1 - Z)) / 2; return { h, r: area(al1 + a, al1 + a + WIDE * Z, o, o + LONG * Z) }; });
+      const f0 = put.length > R4 ? 2 : 1; if (rich > 1) glow(area(al1, al1 + wide, .08, .08 + f0 * (LONG + GAP))); else soft(area(al1, al1 + Math.min(put.length, R4) * (WIDE * Z + GAP), .08, .08 + f0 * (LONG + GAP)));
+      const s = (LONG * Z * KX * U) / 124.4, cell = c === "tl" || c === "br" ? 1 : 0, bx = cell ? 131.7 : 68.3;
+      put.sort((a, b) => a.r[2] - a.r[1] - (b.r[2] - b.r[1])).forEach(({ h, r }) => { const v = at(r[2], r[1]); for (let j = 0; j < h; j++) q.drawImage(cash, cell * 200, 0, 200, 200, v[0] - bx * s, v[1] - 167.7 * s - j * THICK * Z * U, 200 * s, 200 * s); });
     }
-    if (few[0] + few[1]) { // 동전: 돈 줄의 넷째 자리에 500원 한 줄, 100원 한 줄. 뒤에 있는 더미부터
-      const a = al + cashAt(c) + R4 * (WIDE + GAP) + WIDE / 2; [[few[0], .2, "500", chip[0], .25], [few[1], .18, "100", chip[1], .7]].filter((x) => x[0]).map((x) => [at(...spot(c, a, .08 + LONG * x[4])), ...x]).sort((m, k) => m[0][1] - k[0][1]).forEach(([v, n, r, t, im]) => {
-        q.fillStyle = "rgba(3,10,28,.38)"; q.beginPath(); q.ellipse(v[0] + .04 * U, v[1] + .04 * U, r * 1.06 * U, r * .62 * U, 0, 0, 7); q.fill(); for (let m = 0; m < n; m++) disc(q, v[0] + ((m * 5) % 3 - 1) * .012 * U * (n > 1), v[1] - m * .062 * U, r * U, .062 * U, t, im); });
+    if (few[0] + few[1]) { // 동전: 돈 · 카드와 떨어진 자리에 500원 한 줄, 100원 한 줄. 앞쪽 변은 화면에서 좌우로, 뒤쪽 변은 앞뒤로 놓아 서로도 가리지 않음. [개수, 반지름, 숫자, 그림, 변을 따라, 바깥으로]
+      const a = al + cashAt(c) + R4 * (WIDE * SMALL() + GAP), T = .05, spotAt = front(c) ? [[.34, .62], [.62, .34]] : [[.45, .22], [.7, .47]];
+      [[few[0], .19, "500", chip[0]], [few[1], .175, "100", chip[1]]].map((x, i) => [at(...spot(c, a + spotAt[i][0], spotAt[i][1])), ...x]).filter((x) => x[1]).sort((m, k) => m[0][1] - k[0][1]).forEach(([v, n, r, t, im]) => {
+        q.fillStyle = "rgba(3,10,28,.38)"; q.beginPath(); q.ellipse(v[0] + .04 * U, v[1] + .04 * U, r * 1.06 * U, r * .62 * U, 0, 0, 7); q.fill(); for (let m = 0; m < n; m++) disc(q, v[0] + ((m * 5) % 3 - 1) * .01 * U * (n > 1), v[1] - m * T * U, r * U, T * U, t, im); });
     }
     if (own.length && front(c) && !flip(c)) cards();
     return (seats[k] = { key, e, x: mx - R, y: my - R, R });

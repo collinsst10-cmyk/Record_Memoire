@@ -49,29 +49,55 @@
   const ART = Object.keys(HERO); // 그림(사용자가 고른 견본대로 만든 26장, 2027-01-01): items/{캡슐}.webp, 640 정사각형 · 투명 바탕. 바꾸면 art 의 ?v= 를 올릴 것
   const art = (id) => `items/${id}.webp?v=1`, orb = (id) => `items/orbs/${id}.webp?v=1`, gold = (id) => I.gold.includes(id), dark = (id) => I.dark.includes(id), evil = (id) => id[0] === "v", name = (id) => HERO[id][0], who = (id) => `${evil(id) ? "빌런 " : ""}${name(id)}`, icon = (id) => `<i class="im is-orb"><img src="${orb(id)}" alt=""></i>`;
 
+  /* 누르면 아이폰도 「톡」: 웹에서 진동을 부를 수 없어 단추 위에 투명한 스위치를 덮고 손가락이 스위치를 직접 누르게 함(심야 승강기와 같은 방법, 사용자 아이폰에서 확인).
+     hit(단추) = 단추 + 스위치 한 상자. 눌림 모양은 feel.js, 누른 일은 단추의 click 으로 넘김. 상자에서 pointerdown 의 preventDefault 를 부르지 말 것(스위치가 안 눌림) */
+  const TAP = !navigator.vibrate && navigator.maxTouchPoints > 0 ? '<input class="tap" type="checkbox" switch tabindex="-1" aria-hidden="true">' : "", hit = (b) => `<span class="kpad">${b}${TAP}</span>`;
+  document.addEventListener("click", (e) => { const t = e.target; if (!t.matches || !t.matches("input.tap")) return; e.stopPropagation(); t.previousElementSibling.click(); }, true);
+
   /* 어시장: 둘 중 하나 */
+  const T = (n) => `town/${n}.webp?v=1`, DOLL = ["doll-big", "doll-mid", "doll-small"];
   function market(s) {
     const g = s.gull, mine = (s.traps || []).some((x) => x.o === s.turn), sum = F.gull.reduce((a, b) => a + b, 0);
     return `<article class="cs fs"><span class="clk"></span><header><small>용원어시장</small><h2>무엇을 할까요?</h2></header><div class="fs__c">
-      <button data-fish="trap"><b>통발 놓기</b><strong>${M(F.trap)}</strong><span>아무 칸에나 몰래 놓아요. 상대가 멈추면 돈을 줘요</span>${mine ? "<em>먼저 놓은 통발은 거둬요</em>" : ""}</button>
-      <button data-fish="gull"><b>갈매기 보내기</b><strong>${M(F.gull[0])}부터 ${M(F.gull[F.gull.length - 1])}까지</strong><span>상대 차례마다 돈을 물어 와요. ${F.gull.length}번이면 모두 ${M(sum)}</span>${g ? "<em>지금 있는 갈매기는 떠나요</em>" : ""}</button></div></article>`;
+      ${hit(`<button class="ps" data-fish="trap"><img src="${T("trap-set")}" alt=""><b>통발 놓기</b><strong>${M(F.trap)}</strong><span>${mine ? "먼저 놓은 통발은 거둬요" : "멈춘 상대가 줘요"}</span></button>`)}
+      ${hit(`<button class="ps" data-fish="gull"><i class="gul is-cash"></i><b>갈매기 보내기</b><strong>모두 ${M(sum)}</strong><span>${g ? "지금 있는 갈매기는 떠나요" : `${F.gull.length}번 물어 와요`}</span></button>`)}</div></article>`;
   }
-  const person = (s, k, attr, sub) => `<button class="vt__p" ${attr}="${k}" style="--c:${A.SEATS[k].color}"><span class="vt__f">${A.face(k, s.players[k].char)}</span><b>${esc(s.players[k].name)}</b><small>${sub}</small></button>`;
+  const person = (s, k, attr, sub) => hit(`<button class="vt__p ps" ${attr}="${k}" style="--c:${A.SEATS[k].color}"><span class="vt__f">${A.face(k, s.players[k].char)}</span><b>${esc(s.players[k].name)}</b><small>${sub}</small></button>`);
   const gullTo = (s, q) => `<article class="cs vt"><span class="clk"></span><header><small>갈매기 보내기</small><h2>누구에게 보낼까요?</h2></header><div class="vt__c">${q.who.map((k) => person(s, k, "data-gull", `현금 ${M(s.players[k].cash)}`)).join("")}</div><button class="bt" data-fish="back">다시 고르기</button></article>`;
 
-  /* 인형뽑기: 집게가 좌우로 오가고, 누르면 그 자리에서 내려감 */
-  const C = E.claw, zone = (w, v, k) => `<i class="kw__z kw__z--${k}" style="--w:${w}%"></i>`;
-  const claw = (q) => ((f) => `<article class="cs kw"><span class="clk"></span><header><small>인형뽑기 · 한 번에 ${M(q.cost)}</small><h2>가운데에서 멈추면 큰 인형!</h2></header><div class="kw__b"><div class="kw__r"><div class="kw__a"><u></u>${svg('<path d="M12 1v6M7 8h10l3 6-3.5 7M17 8M7 8l-3 6 3.5 7M12 8v7"/>')}</div></div><div class="kw__f">${C.steps.slice().reverse().map(([w, v], k) => zone(Math.min(100, w * f), v, C.steps.length - 1 - k)).join("")}</div></div><ul>${C.steps.map(([, v], k) => `<li class="kw__l--${k}">${M(v)}</li>`).join("")}</ul><div class="two"><button class="bt" data-m="pass">안 할래요</button><button class="bt bt--go" data-claw>지금 뽑기</button></div></article>`)(1 + (q.wide || 0)); // wide: 교실놀이부와 책이 넓혀 준 폭
-  function sweep(box, o) { // o = { done(어긋남 0~100), snd }
-    const a = box.querySelector(".kw__a"), b = box.querySelector("[data-claw]"), t0 = performance.now(); let x = 0, over = false;
-    const at = () => { const u = ((performance.now() - t0) / C.sweep) % 2; return u < 1 ? u : 2 - u; }; // 한쪽 끝에서 다른 끝까지 C.sweep 밀리초
-    (function run() { if (over || !box.isConnected) return; x = at(); a.style.left = x * 100 + "%"; requestAnimationFrame(run); })();
-    const stop = (e) => { if (over) return; e.preventDefault(); over = true; /* x = 화면에 마지막으로 그린 자리(본 그대로) */ b.disabled = true; box.querySelector("[data-m]").disabled = true; a.classList.add("is-down"); o.snd("press", .5); setTimeout(() => { if (box.isConnected) o.done(Math.round(Math.abs(x - .5) * 200)); }, 620); };
-    b.addEventListener("pointerdown", stop); b.addEventListener("click", stop);
+  /* 인형뽑기: 집게가 들쭉날쭉한 빠르기로 좌우를 오가고, 누르면 그 자리에서 내려가 집어 올림. 맞는 곳은 아래 막대가 기준 */
+  const C = E.claw, zone = (w, k) => `<i class="kw__z kw__z--${k}" style="--w:${w}%"></i>`;
+  const claw = (q) => ((f) => `<article class="cs kw"><span class="clk"></span><header><h2>가운데에서 멈춰요!</h2><ul>${C.steps.map(([, v], k) => `<li class="kw__l--${k}"><img src="${T(DOLL[k])}" alt="">${M(v)}</li>`).reverse().join("")}</ul></header>
+    <div class="kw__m"><div class="kw__r"><div class="kw__n"><div class="kw__a"><u></u><img class="kw__d" alt="" hidden><img src="${T("claw-open")}" alt=""><img src="${T("claw-shut")}" alt="" hidden></div><div class="kw__f">${C.steps.map(([w], k) => zone(Math.min(100, w * f), k)).reverse().join("")}<b></b></div></div></div>
+    <div class="kw__s">${hit(`<button class="kw__b" data-claw aria-label="${M(q.cost)} 내고 뽑기"><i>뽑기</i></button>`)}<b>${M(q.cost)}</b><button class="bt" data-m="pass">안 할래요</button></div></div></article>`)(1 + (q.wide || 0)); // wide: 교실놀이부와 책이 넓혀 준 폭
+  function sweep(box, o) { // o = { done(어긋남 0~100), snd, wide, left() 남은 시간(ms) }
+    const $ = (q) => box.querySelector(q), a = $(".kw__a"), b = $("[data-claw]"), [open, shut] = a.querySelectorAll("img:not(.kw__d)"), doll = $(".kw__d"), pin = $(".kw__f b"), t0 = performance.now(), R = Math.random, TAU = Math.PI * 2; let x = 0, over = false;
+    // 빠르기 = 1 + 두 물결. 자리는 그 적분이라 튀지 않고, 평균 빠르기는 늘 같음
+    const W = [[1500 + R() * 500, C.sway || 0, R() * TAU], [560 + R() * 240, (C.sway || 0) * .55, R() * TAU]], run = (t) => t + W.reduce((n, [T, k, f]) => n + k * T / TAU * (Math.cos(f) - Math.cos(f + t / T * TAU)), 0);
+    const at = () => { const u = (run(performance.now() - t0) / C.sweep) % 2; return u < 1 ? u : 2 - u; }, put = (y, r = 0) => { a.style.transform = `translateY(calc(var(--h) * ${y.toFixed(4)})) rotate(${r.toFixed(2)}deg)`; }, TOP = .07, LOW = .25, UP = -.15;
+    DOLL.forEach((n) => { new Image().src = T(n); }); put(TOP);
+    (function go() { if (over || !box.isConnected) return; x = at(); a.style.left = pin.style.left = x * 100 + "%"; requestAnimationFrame(go); })();
+    const stop = () => {
+      if (over) return; over = true; b.classList.add("is-in"); setTimeout(() => b.classList.remove("is-in"), 190); try { navigator.vibrate && navigator.vibrate(14); } catch (err) {} /* x = 화면에 마지막으로 그린 자리(본 그대로) */ b.disabled = true; $("[data-m]").disabled = true; pin.classList.add("is-hit"); o.snd("press", .6); const off = Math.round(Math.abs(x - .5) * 200), k = C.steps.findIndex(([w]) => off <= w * (1 + (o.wide || 0))), end = () => box.isConnected && o.done(off);
+      if (o.left && o.left() < 3200) return setTimeout(end, 200); // 시간이 얼마 없으면 움직임 없이 바로
+      const slip = k < 0 && off < 45, kind = k < 0 ? 2 : k, D1 = 380, D2 = 150, D3 = k < 0 ? 620 : 900, s0 = performance.now(); let held = 0;
+      (function move() {
+        if (!box.isConnected) return; const t = performance.now() - s0;
+        if (t < D1) put(TOP + (LOW - TOP) * (t / D1) ** 2);
+        else if (t < D1 + D2) { if (!held) { held = 1; o.snd("hit", .5); try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} if (k >= 0 || slip) { doll.src = T(DOLL[kind]); doll.className = "kw__d is-" + kind; doll.hidden = false; } else { open.hidden = true; shut.hidden = false; } } put(LOW + .012 * Math.sin((t - D1) / D2 * Math.PI)); }
+        else {
+          const u = Math.min(1, (t - D1 - D2) / D3), e = u * u * (3 - 2 * u), sw = Math.sin(u * 15) * (k < 0 ? 5 : 7 * (1 - u)); put(LOW + ((k < 0 ? TOP : UP) - LOW) * e, sw);
+          if (slip && u > .42) { const f = (u - .42) / .58; if (held < 2) { held = 2; open.hidden = true; shut.hidden = false; o.snd("bad", .3); } doll.style.transform = `translate(-50%, calc(var(--h) * ${(f * f * 1.5).toFixed(3)})) rotate(${(f * 50).toFixed(1)}deg)`; }
+          if (u >= 1) return setTimeout(end, k < 0 ? 60 : 260);
+        }
+        requestAnimationFrame(move);
+      })();
+    };
+    b.parentNode.addEventListener("pointerdown", stop); b.addEventListener("click", stop);
   }
 
   /* 캡슐뽑기: 기계는 gacha.js. 이 창은 점술가에게 속이 보이는 캡슐 셋이 나왔을 때만 */
-  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "캡슐뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
+  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "캡슐뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button class="ps" data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
   /* 아이템 가방: 주사위 옆 단추 → 쓰는 창 */
   const SWAP = svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>'), bag = (list, trick) => `<div class="bag">${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기${trick ? " · 바꿔치기" : ""}">${icon(id)}${trick ? `<i class="bag__s">${SWAP}</i>` : ""}<b>${name(id)}</b></button>`).join("")}</div>`; // trick = 마술공연부 만렙: 누르면 뜨는 창에 「바꿔치기」가 함께 나옴(app.js)
   // 판 네 줄 가운데 어디인지: 마름모 판에서 그 변만 굵게(0 = 출발점 다음 줄)
@@ -92,5 +118,5 @@
   const twice = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("twice")} · 주사위 골라 가기</small><h2>어느 쪽으로 갈까요?</h2></header><div class="tw__c">${q.see.map((d, k) => { const n = s.players[s.turn].web ? Math.ceil((d[0] + d[1]) * I.web) : d[0] + d[1]; return `<button data-twice="${k}"><span>${die(d[0])}${die(d[1])}</span><b>${n}칸</b><small>${esc(G.place((s.players[s.turn].pos + n) % G.N).name)}${d[0] === d[1] ? " · 더블" : ""}</small></button>`; }).join("")}</div></article>`;
   /* 오바나이: 앞뒤 한 칸 가운데 하나. 그 칸에서 낼 통행료도 보여 줌 */
   const dodge = (s, q) => `<article class="cs tw"><span class="clk"></span><header><small>${name("slip")} · 통행료 피해 가기</small><h2>어느 쪽으로 빠져나갈까요?</h2></header><div class="tw__c">${(q.slip > 1 ? [-1, 1] : [1]).map((by) => { const t = (s.players[s.turn].pos + by + G.N) % G.N, o = s.own[t], foe = o && G.teamOf(s, o.o) !== G.teamOf(s, s.turn); return `<button data-dodge="${by}"><b>${by < 0 ? "뒤로" : "앞으로"} 한 칸</b><small>${esc(G.place(t).name)}</small><small class="${foe ? "is-foe" : ""}">${foe ? `통행료 ${M(G.fare(s, t, s.turn))}` : "통행료 없음"}</small></button>`; }).join("")}</div><button class="bt" data-dodge="0" data-back="1">돌아가기</button></article>`;
-  CM.stall = { ITEMS, HERO, ART, art, orb, gold, dark, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, trick, use, make, twice, dodge };
+  CM.stall = { pic: T, DOLL, ITEMS, HERO, ART, art, orb, gold, dark, evil, who, name, icon, market, gullTo, claw, sweep, capsule, bag, trick, use, make, twice, dodge };
 })(globalThis);

@@ -40,3 +40,6 @@
 .hm__n { margin: 0; color: #fff; text-align: center; text-shadow: 0 1px 4px #050f22; } .hm nav a.bt { text-decoration: none; }
 body .hm a.hm__b { color: #fff; }
 #hud #pot { z-index: 2; pointer-events: none; } /* 전략가 보정 글이 뜨면 주사위 단추가 내려와 환급금을 가리던 것 */
+
+/* 용원: 바지선의 돈과 떨어지게 현황판을 조금 작게(사용자 2027-01-01 「현황판하고 안 겹치게. 현황판을 조금 줄일까」). 글자 크기는 그대로 두고 빈 곳만 줄임 */
+.is-sea .hp__p { width: 11.3em; height: 5em; gap: 0; padding-top: .2em; padding-bottom: .15em; } .is-sea .is-l .hp__p { padding-right: .35em; } .is-sea .is-r .hp__p { padding-left: .35em; } .is-sea .hp__n { gap: .35em; } .is-sea .hp:has(.hp__g:not([hidden])) .hp__p { height: 5.2em; padding-bottom: .7em; } .is-sea .hp__o { scale: .93; } .is-sea .is-l .hp__o { transform-origin: 0 100%; } .is-sea .is-r .hp__o { transform-origin: 100% 100%; }
