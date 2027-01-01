@@ -376,6 +376,7 @@
         q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
       }
       if (bare === t.i) { if (razing[t.i]) smalls(q, t, o, razing[t.i].n, now); return; }
+      const jb = o && jobOf(t.i); if (jb && jb.dig) { delete pulse[t.i]; return; } // 공사 중에는 건물 대신 공사장만(사용자 2027-01-01 「게임판에 있는거랑 겹쳐지지 않나」)
       if (!shown(t)) {
         if (o && lv) { smalls(q, t, o, lv, now); } else if (o) { had[t.i] = 0; if (pulse[t.i] && now - pulse[t.i] > 520) delete pulse[t.i]; }
         return;
@@ -387,9 +388,9 @@
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } { const w = sway(t.i, now); stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx: sx * (1 - w * .3), sy: sy * (1 + w * .6) }); } }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, amb); spark(CM.sights.front[t.id]);
     }
-    /* 로봇 공사 · 방송 홍보(사용자 2027-01-01): 칸 뒤쪽 변에 가벽이 솟고, 앞쪽 낮은 난간 위의 작은 경고등이 남은 기간을 알림. 글자 · 숫자 없이, 꺼진 등도 늘 보임. 등을 크게 키우거나 로봇을 코드로 그리지 말 것.
+    /* 로봇 공사 · 방송 홍보(사용자 2027-01-01): 칸 뒤쪽 변에 가벽이 솟음. 공사 칸은 건물 대신 로봇과 경고등 난간만, 홍보 칸은 건물을 그대로 두고 앞 테두리에 작은 등. 글자 · 숫자 없이, 꺼진 등도 늘 보임. 등을 크게 키우거나 로봇을 코드로 그리지 말 것.
        공사는 한 라운드마다 하나씩 켜지고 다 켜지면 완성, 홍보는 모두 켜진 채 시작해 하나씩 꺼짐. 모형 = scripts/marble/workart.py, [너비, 높이, 그림 가운데의 바닥 위 높이](칸 단위)도 거기 값 */
-    const WORK = { fence: [1, .9, .2], board: [1, .9, .2], rail: [1, .7, .05], post: [1, .7, .05], lamp: [.24, .24, .05], robot: [1, 1, .3], horn: [.7, .7, .2] }, rose = {};
+    const WORK = { fence: [1, .9, .2], board: [1, .9, .2], rail: [1, .7, .05], lamp: [.24, .24, .05], robot: [1, 1, .3] }, rose = {};
     function work(q, n, v, x, y, { z = 0, s = 1, m = 0, e = 1 } = {}) { // m = 바닥 선의 기울기, e = 솟은 정도
       const k = "w:" + n + v; if (!(k in img)) { if (!wait[k]) { wait[k] = 1; load(`board/work/${n}${v}.webp?v=2`).then((im) => { img[k] = im; dirty = true; ask(); }); } return; } if (!img[k]) return;
       const [w, h, up] = WORK[n].map((c) => c * U * s), [sx, sy0] = pt(x, y), sy = sy0 - z * SZ * U, c = pre(k, Math.max(w, h)); q.save(); q.transform(1, (1 - e) * m, 0, e, 0, (1 - e) * (sy0 - m * sx)); q.drawImage(c, sx - w / 2, sy - up - h / 2, w, h); q.restore();
@@ -403,12 +404,11 @@
     function fence(q, t) { const j = jobOf(t.i); if (!j) { delete rose[t.i]; return; } const e = risen(t.i), [v, m] = axis(t); if (!hotAt(t.i) && !olyAt(t.i)) work(q, j.dig ? "fence" : "board", v, ...at(t, 0, DEEP / 2 - .05), { m, e: e * (LOW(t) ? .55 : 1) }); }
     function works(q, now) {
       T.forEach((t) => { const j = jobOf(t.i); if (!j) return; const e = risen(t.i), [v, m] = axis(t);
-        const row = (n, aw, { all, on }) => { const s = all > 3 ? 1.05 : 1.3, gap = Math.min(.28, .76 / (all - 1 || 1)); work(q, n, v, ...at(t, 0, aw), { m, e });
-          if (e > .9) for (let k = 0; k < all; k++) { const c = at(t, (k - (all - 1) / 2) * gap * (t.d[0] + t.d[1] < 0 ? -1 : 1), aw), lit = k < on; work(q, "lamp", lit ? "-on" : "-off", ...c, { z: .16, s });
-            if (lit) { const [x, y] = pt(...c), r = U * .15 * s; beam(q, x, y - .22 * SZ * U, r, calm() ? .35 : .3 + .25 * Math.sin(now / 420 + k), ["#ffc23acc", "#ffb00000"]); q.globalAlpha = 1; } } };
-        const back = j.ad && j.dig ? .28 : .11, stood = (n, v, al, s) => { const c = at(t, al, back), [x, y] = pt(...c); q.fillStyle = "#0a1c3a4d"; q.beginPath(); q.ellipse(x + U * .03, y, U * .24 * s * e, U * .11 * s * e, 0, 0, 7); q.fill(); work(q, n, v, ...c, { s, e }); };
-        if (j.dig) stood("robot", calm() || Math.sin(now / 260) < 0 ? "-0" : "-1", j.ad ? .2 : 0, .78); if (j.ad) stood("horn", "", j.dig ? -.28 : .24, .85);
-        if (j.dig) row("rail", j.ad ? .12 : -.09, j.dig); if (j.ad) row("post", -.09, j.ad); });
+        const row = (aw, z, { all, on }, n) => { const s = all > 3 ? 1.05 : 1.3, gap = Math.min(.28, .76 / (all - 1 || 1)); if (n) work(q, n, v, ...at(t, 0, aw), { m, e });
+          if (e > .9) for (let k = 0; k < all; k++) { const c = at(t, (k - (all - 1) / 2) * gap * (t.d[0] + t.d[1] < 0 ? -1 : 1), aw), lit = k < on; work(q, "lamp", lit ? "-on" : "-off", ...c, { z, s });
+            if (lit) { const [x, y] = pt(...c), r = U * .15 * s; beam(q, x, y - (z + .06) * SZ * U, r, calm() ? .35 : .3 + .25 * Math.sin(now / 420 + k), ["#ffc23acc", "#ffb00000"]); q.globalAlpha = 1; } } };
+        if (j.dig) { const s = LOW(t) ? .7 : .9, c = at(t, 0, .34), [x, y] = pt(...c); q.fillStyle = "#0a1c3a4d"; q.beginPath(); q.ellipse(x + U * .03, y, U * .26 * s * e, U * .12 * s * e, 0, 0, 7); q.fill(); work(q, "robot", calm() || Math.sin(now / 260) < 0 ? "-0" : "-1", ...c, { s, e }); row(-.09, .16, j.dig, "rail"); }
+        if (j.ad) row(-.05 - DEEP / 2, 0, j.ad); }); // 홍보의 등은 칸 앞 테두리 위: 건물 · 이름과 겹치지 않음
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
     let GROUP; CM.maps.on(() => { GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); }); });
