@@ -29,9 +29,9 @@
     //   한 단계를 비우는 맵은 hole 에 그 단계를, 1:1 의 통행료 배율은 tollPair 에
     stages: { yongwon: { levels: ["빈 가게", "1호점", "2호점", "3호점", "랜드마크"], levelsEn: ["LAND", "FIRST SHOP", "SECOND SHOP", "THIRD SHOP", "LANDMARK"],
       // 용원만의 돈(사용자 2027-01-01 「부동산 구입, 건축비, 용돈 기타 등등 돈 부분 밸런스 … 재정비하자」): 용돈이 네 바퀴에 두 배가 되는 만큼 값 · 건축비 · 큰 건물 이용료를 올림. 1만 = 50원, 20 = 1,000원
-      //   price 는 짝인 세계 여행 칸 이름으로 · unit 건축비와 이용료를 맞추는 단위 · sell 팔 때 받는 몫(land 가게 값 · build 건물). 없으면 공통 숫자(모두 sellRate)
+      //   price 는 짝인 세계 여행 칸 이름으로 · unit 건축비와 이용료를 맞추는 단위 · sell 팔 때 받는 몫(land 가게 값 · build 건물) · tollBase 이용료의 기준. 없으면 공통 숫자
       price: { shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300, prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 500, lucerne: 540, santorini: 580, "new-york": 600 },
-      build: [0, .35, .7, 1.5, 2.8], toll: [.2, .5, 1, 2.2, 5], tollPair: [.2, .6, 1.3, 2.6, 5.5], unit: 20, sell: { land: 1, build: .5 } } },
+      build: [0, .35, .7, 1.5, 2.8], toll: [.2, .5, 1, 2.2, 5], tollPair: [.2, .6, 1.3, 2.6, 5.5], unit: 20, sell: { land: 1, build: .5 }, tollBase: { flat: 176, slope: .715, unit: 10 } } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -50,12 +50,14 @@
     toll: [.2, .5, 1.1, 2.4, 4.5],     // 단계별 기본 통행료 = tollBase × 배율(3 · 4명, 팀전). 돈을 늘린 만큼 큰 건물만 올려 경기가 늘어지지 않게(그 전 1 · 2 · 3.5)
     // 도시 통행료의 기준 = flat + 땅값 × slope. 「너무 3,4면 쪽에만 통행료가 몰빵이야」 「1,2면 도시들 통행료 좀 올리자」 2026-12-28 → 싼 도시도 무섭게(그 전 땅값 그대로)
     //   「통행료를 전반적으로 10프로 올리자」 2026-12-31 → 기준과 관광지를 모두 1.1배(그 전 160 · .65, 우유니 180 ~ 로포텐 380, 료칸 220 ~ 디즈니랜드 440)
-    tollBase: { flat: 176, slope: .715, unit: 10 }, // unit: 단계별 통행료를 이 단위로 맞춤
+    //   「2, 3번 하자」 2027-01-01(비싼 땅도 노릴 만하게) → 싼 도시는 그대로, 비쌀수록 더(뉴욕 +14%. 그 전 176 · .715). 크기는 Claude 가 정함, 세계 여행만
+    tollBase: { flat: 162, slope: .9, unit: 10 }, // unit: 단계별 통행료를 이 단위로 맞춤
     acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 150%(그 전 120%, 「인수비용 좀 더 올려」 2026-12-28)(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
     // [확정 2026-12-26] 부동산의 값은 셋(engine.js): base 기본 가치(땅값 + 단계) | paid 실제 취득원가(지금 주인이 낸 돈) | min 둘 중 낮은 값
     //   asset 총자산 · sell 매각 기준가 · acquire 인수 가격의 기준. swap: 도시 교환 뒤 취득원가 — land 땅을 따라감(사용자 확정 2026-12-26) | owner 저마다 내준 땅의 취득원가를 이어받음(총자산이 그대로)
     basis: { asset: "paid", sell: "min", acquire: "base", swap: "land" },
-    sellRate: .5,                      // 매각 대금 = 매각 기준가의 절반(은행 매각 · 강제 매각)
+    sell: { land: 1, build: .5 },      // 매각 대금(은행 매각 · 강제 매각 · 파산 정산): 땅값은 제값, 건물은 반값 — 크게 맞은 뒤 다시 일어설 수 있게 「2, 3번 하자」 2027-01-01(그 전 모두 반값)
+    sellRate: .5,                      // sell 이 없는 예전 경기: 매각 기준가의 절반
     bankrupt: { toCreditor: true, sellFirst: true }, // [확정] 땅은 주인 없는 상태로, 남은 현금은 받을 사람에게. [미정] sellFirst: 남은 현금에 매각 대금을 넣을지
 
     // 통행료 특수 효과. stack: add(합산: 2배+2배=3배) | multiply(곱) | max(가장 큰 것만) · 일반 도시에만
