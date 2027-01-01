@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=53";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=54";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials" };
   // 맵마다 다른 돈 그림. 없는 것은 원화 뭉치 그대로. one = 한 뭉치(만원) · coin = 남은 돈 이만큼마다 동전 한 더미 · rich = 금빛 띠지 · 번짐
@@ -36,7 +36,7 @@
   ]);
   Object.keys(P).forEach((id) => { if (P[id].as && !TWIN[id] && !BARE.has(id)) READY.add(dir(id) + "/mini"); }); // 용원처럼 maps.js 가 더한 장소: 미니어처만 있고 카드는 화면에서 합성(카드 그림이 오면 READY 에)
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
-  const TUNE = { "corners/yw-gym/mini": { scale: .84, anchor: [.5, .665] } }; // 헬스 404: 뒷벽이 옆 칸(도미노피자)을 가려 벽 양 끝을 비스듬히 자르고 조금 작게
+  const TUNE = {}; // 그림마다의 크기 · 기준점 보정(용원 모서리는 scripts/marble/cornerart.py 가 그림 안에서 맞춤)
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)
   // 임시 그림에만 얹는 움직임(최종 그림이 오면 READY 로 저절로 꺼짐 — 계속 쓰려면 KEEP_FX 에). 관광지마다의 특수 효과는 sights.js
   const FX = { "attractions/lofoten": "aurora", "attractions/jungfrau": "train", "attractions/uyuni": "mirror", "attractions/universal-studios": "spin", "corners/start": "petals", "attractions/ryokan": "steam" };
