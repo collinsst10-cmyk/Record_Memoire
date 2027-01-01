@@ -123,15 +123,15 @@
   }
   function add(o) { if (!cv) { cv = D.createElement("canvas"); cv.className = "cast__c"; q = cv.getContext("2d"); D.body.append(cv); } list.push(o); if (!on) { on = true; loop(); } return o; }
   const wait = (ms) => new Promise((done) => { if (fast) return done(); const w = { done: () => { clearTimeout(id); waits.delete(w); done(); } }, id = setTimeout(w.done, ms); waits.add(w); });
-  const skip = () => { if (!bar) return; fast = true; list = list.filter((o) => o.tail); [...waits].forEach((w) => w.done()); shut(); }; // 누르면 남은 연출을 건너뜀
+  const skip = () => { if (!bar) return; fast = true; list = list.filter((o) => o.tail); [...waits].forEach((w) => w.done()); CM.strike.end(); shut(); }; // 누르면 남은 연출을 건너뜀
   addEventListener("pointerdown", skip, true);
-  function shut() { clearTimeout(barT); if (!bar) return; const b = bar; bar = null; b.classList.add("is-off"); setTimeout(() => b.remove(), 200); }
+  function shut() { clearTimeout(barT); if (!bar) return; CM.strike.end(); const b = bar; bar = null; b.classList.add("is-off"); setTimeout(() => b.remove(), 200); }
   const keep = (ms) => { clearTimeout(barT); barT = setTimeout(shut, ms / R8); };
   async function open(o) {
-    shut(); fast = false; R8 = o.rate || 1; plain = !!o.plain || still && still.matches; const SL = CM.stall, id = o.id, [name] = SL.HERO[id], b = bar = D.createElement("div"); b.className = `cast${SL.gold(id) ? " is-gold" : SL.dark(id) ? " is-dark" : SL.evil(id) ? " is-bad" : ""}`; b.setAttribute("role", "status"); b.style.setProperty("--k", 1 / R8); b.innerHTML = `<img src="${SL.art(id)}" alt=""><div><small>${o.who || ""}</small><strong${name.length > 4 ? ' class="is-long"' : ""}>${name}</strong><p>${o.sub || SL.ITEMS[id][0]}</p></div>`; D.body.append(b); keep(1900); await wait((o.ms || 380) / R8);
+    shut(); fast = false; R8 = o.rate || 1; plain = !!o.plain || still && still.matches; const SL = CM.stall, id = o.id, [name] = SL.HERO[id], b = bar = D.createElement("div"); b.className = `cast${o.big ? " is-big" : ""}${SL.gold(id) ? " is-gold" : SL.dark(id) ? " is-dark" : SL.evil(id) ? " is-bad" : ""}`; b.setAttribute("role", "status"); b.style.setProperty("--k", 1 / R8); b.innerHTML = `<img src="${SL.art(id)}" alt=""><div><small>${o.who || ""}</small><strong${name.length > 4 ? ' class="is-long"' : ""}>${name}</strong><p>${o.sub || SL.ITEMS[id][0]}</p></div>`; D.body.append(b); keep(o.big ? 2600 : 1900); await wait((o.ms || (o.big ? 480 : 380)) / R8); if (o.big) { b.classList.add("is-past"); await wait(110 / R8); }
   }
   function fx(kind, o) { if (fast || plain || D.hidden) return wait(plain ? 250 : 0); const ms = (o.ms || MS[kind] || 1000) / R8; keep(Math.max(1100, (o.ms || MS[kind] || 1000) * .9)); add({ kind, ...o, r: rnd(60, (o.seed || 0) + kind.length * 7 + 3), ms, t0: performance.now() }); return wait(ms * HIT[kind]); }
   function trail(kind, at, u) { if (plain || still && still.matches || D.hidden) return () => {}; const o = add({ tail: true, kind, at, u, p: [], last: 0 }); return () => { o.done = true; }; }
-  const say = (t) => { if (!bar) return false; bar.querySelector("p").innerHTML = t; keep(1300); return true; };
+  const say = (t) => { if (!bar) return false; const big = bar.classList.contains("is-big"); bar.querySelector("p").innerHTML = t; if (big) bar.classList.add("is-line"); keep(1300); return true; };
   CM.cast = { open, fx, trail, say, wait, shut, get on() { return !!bar; }, E, HIT };
 })(globalThis);

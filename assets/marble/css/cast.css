@@ -8,6 +8,10 @@
 .cast strong { display: block; font: 400 clamp(44px, calc(var(--u, 40px) * 1.9), 92px)/.9 "Dokdo Brush", "Black Han Sans", sans-serif; white-space: nowrap; -webkit-text-stroke: 5px #04122a; paint-order: stroke fill; } .cast.is-gold strong { color: #ffdc5e; -webkit-text-stroke-color: #3a1c02; } .cast.is-bad strong { color: #f0dcff; -webkit-text-stroke-color: #1a0626; } .cast.is-dark strong { color: #ff98a4; -webkit-text-stroke-color: #1c0208; }
 .cast .is-long { font-size: clamp(36px, calc(var(--u, 40px) * 1.5), 74px); }
 .cast p { margin: 4px 0 0; max-width: 15em; font-size: 14px; font-weight: 700; line-height: 1.25; text-wrap: balance; text-shadow: 0 1px 3px #000c; }
+/* 큰 한 방(js/strike.js): 이름이 먼저 크게 떴다가 비키고, 결과 한 줄만 아래에 */
+.cast.is-big { left: 50%; top: 50%; z-index: 28; } .cast.is-big::before { inset: -100vh -60vw; background: linear-gradient(90deg, #04071400, #040714e8 30%, #040714e8 70%, #04071400); } .cast.is-big img { width: clamp(120px, 44vh, 260px); } .cast.is-big strong { font-size: clamp(64px, 24vh, 150px); } .cast.is-big p { font-size: 15px; }
+.cast.is-past { animation: cast-past .16s ease-in both; } .cast.is-past.is-line { animation: cast-line .2s ease-out both; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); translate: -50% 0; } .cast.is-line :is(img, strong, small) { display: none; } .cast.is-big.is-line::before { inset: -10px -70px; background: linear-gradient(90deg, #04071400, #040714d9 22%, #040714d9 78%, #04071400); } .cast.is-big.is-line p { margin: 0; max-width: none; font-size: 18px; white-space: nowrap; }
+@keyframes cast-past { to { opacity: 0; transform: scale(1.35); filter: blur(4px); } } @keyframes cast-line { from { opacity: 0; transform: translateY(10px); } }
 .cast.is-off { opacity: 0; transition: opacity .18s; }
 @keyframes cast-in { from { opacity: 0; transform: scale(.7); } } @keyframes cast-pic { from { opacity: 0; transform: translateY(30%) scale(.3) rotate(-14deg); } }
 @media (prefers-reduced-motion: reduce) { .cast, .cast img { animation: none; } }
