@@ -2,7 +2,7 @@
 /**
  * CREW MARBLE — 용원 미니게임의 놀이 목록 (순수 함수, 판정 서버도 씀). 사용자 2027-01-01 「미니게임으로 하자」 「이기면 구슬을 모으는거야. 그럼 4개 모으면 끝!」 「간단한 미니게임으로 하자. 너무 오래걸리면 안되니」
  *   놀이 하나 = { name 이름 · how 하는 법 한 줄 · max 보낼 수 있는 가장 큰 값 · score(값) 높을수록 이김, 0 이면 실패 · fmt(값) 결과에 적을 기록 · bot(rnd, h) 컴퓨터의 값(h 는 난이도마다의 손 솜씨, com.js 의 hand.play) }
- *   값(v)은 화면이 재어 보냄(js/play.js 의 RUN 에 같은 이름으로 화면 하나). 한 번에 끝나는 5초 안팎의 놀이만. 고를 수 있는 놀이는 economy.js 의 play.list
+ *   값(v)은 화면이 재어 보냄(js/play.js 의 RUN 에 같은 이름으로 화면 하나). 한 번에 끝나는 5초 안팎의 놀이만. 나올 수 있는 놀이는 economy.js 의 play.list(저절로 뽑힘)
  */
 (function (root) {
   const norm = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()), r1 = (v) => Math.round(v * 10) / 10;
@@ -12,7 +12,7 @@
     // 모두 딱 한 번 누르는 타이밍 놀이(사용자 2027-01-01 「옛날에 유명한 타격이 느껴지는 미니게임」 「타이밍 게임 4개로 하자」). bot 의 퍼짐은 사람이 어긋나는 만큼으로 어림한 초기값
     kiwa: { name: "기와 격파", how: "막대가 가운데 올 때 눌러요!", max: 100, score: (v) => v, fmt: (v) => (v ? `기와 ${tiles(v)}장 · 힘 ${v.toFixed(1)}` : "못 침"), bot: (rnd, h = HAND) => (rnd() < h.miss ? r1(20 + rnd() * 25) : Math.max(1, r1(100 - Math.abs(norm(rnd)) * 20 * h.off))) },
     duel: { name: "순간 승부", how: "느낌표가 뜨면 바로 눌러요!", max: 3000, score: (v) => (v ? 3001 - v : 0), fmt: (v) => (v ? `${(v / 1000).toFixed(3)}초` : "실패"), bot: (rnd, h = HAND) => (rnd() < h.miss ? 0 : Math.round(h.late + Math.abs(norm(rnd)) * 90 * h.off)) }, // 값 = 저마다의 기기에서 잰 반응 시간(ms)
-    homer: { name: "홈런 치기", how: "공이 방망이 앞에 올 때 눌러요!", max: 150, score: (v) => v, fmt: (v) => (v ? `${v.toFixed(1)}m` : "헛스윙"), bot: (rnd, h = HAND) => (rnd() < h.miss ? 0 : fly(Math.abs(norm(rnd)) * 65 * h.off)) },
+    homer: { name: "홈런 치기", how: "공이 방망이 앞에 올 때 눌러요!", max: 150, score: (v) => v, fmt: (v) => (v ? `${v.toFixed(1)}미터` : "헛스윙"), bot: (rnd, h = HAND) => (rnd() < h.miss ? 0 : fly(Math.abs(norm(rnd)) * 65 * h.off)) },
     punch: { name: "펀치 기계", how: "힘이 가장 찼을 때 눌러요!", max: 100, score: (v) => v, fmt: (v) => (v ? `${Math.round(v * 9.99)}점` : "못 침"), bot: (rnd, h = HAND) => (rnd() < h.miss * 1.5 ? r1(3 + rnd() * 20) : Math.max(1, r1(100 - Math.abs(norm(rnd)) * 18 * h.off))) },
   };
   const has = (id) => Object.prototype.hasOwnProperty.call(GAMES, id), clean = (id, v) => (Number.isFinite(+v) && v != null ? Math.max(0, Math.min(GAMES[id].max, r1(+v))) : 0);

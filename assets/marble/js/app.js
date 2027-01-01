@@ -109,7 +109,7 @@
     async gull(e) { D.gull = { on: e.to, by: e.p, left: E.fish.gull.length }; drawPlates(); snd("waves", .5); note(e.p, `${esc(name(e.to))}에게 갈매기를 보냄`); scene.gull(SL.pic("gull"), ...scene.tokenXY(e.p), ...plateXY(e.to), false, 1300); await shout("갈매기 출동!", { sub: `${esc(name(e.to))}에게 날아갔어요`, ms: 1300 }); },
     async gullmove(e) { if (D.gull) D.gull.on = e.p; drawPlates(); note(e.p, `갈매기가 ${esc(name(e.from))}에게서 옮겨 옴`); snd("waves", .5); scene.gull(SL.pic("gull"), ...plateXY(e.from), ...plateXY(e.p), false, 1300); await shout("갈매기가 옮겨 왔다!", { sub: `${esc(name(e.from))}에게서 ${esc(name(e.p))}에게`, ms: 1300 }); },
     async gullbite(e) { note(e.p, `갈매기가 ${M(e.amt)} 물어 감`); snd("bad", .35); cash(e.p, -e.amt, "갈매기"); await scene.gull(SL.pic("gull"), ...plateXY(e.p), ...plateXY(e.to), true); cash(e.to, e.amt, "갈매기"); snd("coin", .4); if (D.gull) { D.gull.left = e.left; if (!e.left) { delete D.gull; stamp(e.p, "갈매기가 떠났다!", "star", "blue"); } } drawPlates(); await sleep(400); },
-    async play(e) { note(e.p, `미니게임 · ${PG.GAMES[e.game].name}`); snd("good", .5); await shout(PG.GAMES[e.game].name + "!", { sub: "다 같이 겨뤄요", ms: 1000 }); },
+    async play(e) { note(e.p, `미니게임 · ${PG.GAMES[e.game].name}`); mid.innerHTML = ""; open(PL.reel(E.play.list), "is-odd"); await PL.spin($(".rl", layer), e.game, { snd, rate: rate(), brief: short() }); },
     async match(e) { // 결과를 보여 주고, 이긴 사람의 현황판에 구슬 하나
       if (e.won != null) D.players[e.won].marbles = e.got; mid.innerHTML = ""; open(PL.result(D, e), "is-odd"); const me = meSeat(); snd(e.won == null ? "bad" : me < 0 || e.won === me ? "win" : "good", .5); note(e.won == null ? e.p : e.won, `${PG.GAMES[e.game].name} · ${e.won == null ? "이긴 사람 없음" : `구슬 ${e.got}개`}`); await sleep(2600); shut(); drawPlates(); if (e.won != null) stamp(e.won, `구슬 ${e.got}개!`, "star", "blue");
     },
@@ -514,9 +514,9 @@
     if (q.k === "capsule") { CM.summonWarm(); open(CM.gacha.html(), "is-odd"); return CM.gacha.run($(".gm", layer), { snd, done: () => { if (!S || !S.pend || S.pend.k !== "capsule") return; if (q.see) open(SL.capsule(q), "is-odd"); else act({ k: "capsule", pick: 0 }); } }); }
     if (q.k === "claw") { open(SL.claw(q), "is-odd"); return SL.sweep($(".kw", layer), { snd, wide: q.wide, left: () => (S && S.due ? S.due - net.now() : 1e9), done: (off) => { if (S && S.pend && S.pend.k === "claw") act({ k: "claw", off }); } }); }
     if (q.k === "flea") return aim();
-    if (q.k === "play") return open(PL.choose(q), "is-odd");
+    if (q.k === "play") return act({ k: "play", game: q.list[Math.floor(Math.random() * q.list.length)] }); // 고르던 때에 시작한 판만(지금은 규칙이 뽑음)
     if (q.k === "match") { // 다 같이 하는 미니게임. 한 번 끝낸 놀이(played)는 기다리는 사이 다시 열리지 않음
-      const k = net.mine == null ? q.seat : net.mine; open(PL.html(S, q, k, net.mine == null && S.players.filter((p) => p.alive && p.kind !== "com").length > 1), "is-odd");
+      const k = net.mine == null ? q.seat : net.mine; open(PL.html(S, q, k, net.mine == null && S.players.filter((p) => p.alive && p.kind !== "com").length > 1), "is-play");
       return PL.run($(".pl", layer), q, { snd, me: { char: S.players[k].char, seat: k }, foe: ((f) => ({ char: S.players[f].char, seat: f }))(q.all.find((x) => x !== k && S.players[x].alive && G.teamOf(S, x) !== G.teamOf(S, k)) ?? k), done: (v) => { if (S && S.pend && S.pend.k === "match" && S.pend.id === q.id) { played = q.id; act({ k: "match", v }); } } });
     }
     if (q.k === "resort") return open(U.resort(S, q, A.mini("resort").src));
@@ -647,7 +647,7 @@
     if ("board" in b.dataset) { folded = S.rev; MC.drop(); shut(); return decide(); }
     if (b.dataset.crew) { if (layer.hidden && !running && D) open(X.info(D, +b.dataset.crew), "is-info"); return; } if (b.dataset.odd) return act({ k: "casino", pick: +b.dataset.odd, bet: S.pend && !S.pend.step ? MC.bet : undefined }); /* 0 홀 · 1 짝 */
     if (b.dataset.fish) { const w = b.dataset.fish, q = S.pend; snd("tap", .4); choice = null; bar.hidden = true; scene.pick(null); if (w === "back") return open(SL.market(S), "is-odd"); if (w === "trap") { shut(); ST.free(); return lay(); } if (q.who.length === 1) return act({ k: "fish", how: "gull", to: q.who[0] }); return open(SL.gullTo(S, q), "is-odd"); }
-    if (b.dataset.gull) return act({ k: "fish", how: "gull", to: +b.dataset.gull }); if (b.dataset.play) return act({ k: "play", game: b.dataset.play }); if (b.dataset.dodge) { const by = +b.dataset.dodge; if (by) return act({ k: "toll", slip: by }); snd("tap", .4); return b.dataset.back ? decide() : open(SL.dodge(S, S.pend), "is-odd"); } if (b.dataset.twice) return act({ k: "twice", pick: +b.dataset.twice }); if (b.dataset.cap) return act({ k: "capsule", pick: +b.dataset.cap });
+    if (b.dataset.gull) return act({ k: "fish", how: "gull", to: +b.dataset.gull }); if (b.dataset.dodge) { const by = +b.dataset.dodge; if (by) return act({ k: "toll", slip: by }); snd("tap", .4); return b.dataset.back ? decide() : open(SL.dodge(S, S.pend), "is-odd"); } if (b.dataset.twice) return act({ k: "twice", pick: +b.dataset.twice }); if (b.dataset.cap) return act({ k: "capsule", pick: +b.dataset.cap });
     if (b.dataset.shelf) return TW.pick(b).then((ok) => { if (ok) act({ k: "shelf", pick: +b.dataset.shelf }); });
     if (b.dataset.agenda) { const id = b.dataset.agenda; if (S.pend.out && id !== "gift") { snd("tap", .4); return open(TW.join(id), "is-odd"); } return act({ k: "agenda", id }); } if (b.dataset.join) return act({ k: "agenda", id: b.dataset.join, ...(b.dataset.out && { out: 1 }) }); if ("agendas" in b.dataset) return decide();
     if ("trick" in b.dataset) { snd("tap", .4); return open(SL.trick(S, S.turn, b.dataset.trick || S.players[S.turn].items[0]), "is-odd"); } if (b.dataset.trickto) return act({ k: "trick", id: b.closest("[data-id]").dataset.id, to: +b.dataset.trickto });

@@ -3,7 +3,7 @@
  * CREW MARBLE — 용원 맵만의 규칙 (순수 함수, engine.js 가 자기 계산 함수 h 를 넘겨 만듦). 숫자는 economy.js, 칸은 maps.js, 화면은 town.js · app.js, 결정과 까닭은 docs/marble/RULES.md
  *   market 용원어시장: 통발(판 위 한 칸에 놓음)과 갈매기(상대 한 명에게 보냄) 중 하나 · s.traps = [{ o 주인, t 칸 }] · s.gull = { on 따라다니는 사람, by 보낸 사람, left 남은 차례 }
  *   claw 인형뽑기: 화면이 잰 집게의 어긋남(off 0~100)으로 상금 · capsule 캡슐뽑기: 화면에서 손잡이를 돌리면 아이템 하나(점술가 능력이 나오면 속이 보이는 셋 중 하나) → p.items(두 개까지, 빈 목록은 두지 않음) · flea 벼룩시장: 가게를 맞바꾸고 차액을 주고받음
- *   play 미니게임: 멈춘 사람이 놀이를 고르고(k play) 살아 있는 모두가 함께 겨룸(k match · wait 아직 안 한 사람 · got 저마다의 값). 1등이 구슬 하나(p.marbles), economy.js 의 play.goal 개면 승리(victory.js 의 marble)
+ *   play 미니게임: 놀이 하나가 저절로 뽑히고(기록 play) 살아 있는 모두가 함께 겨룸(k match · wait 아직 안 한 사람 · got 저마다의 값). 1등이 구슬 하나(p.marbles), economy.js 의 play.goal 개면 승리(victory.js 의 marble)
  *   아이템은 내 차례에 주사위를 던지기 전에 씀(우산만 통행료를 낼 때). s.locks = [{ t, o 주인, until }](주인이 바뀌면 풀림)
  *   통발의 자리는 상태에 그대로 있고 화면이 주인에게만 보여 줌(engine.js 처럼 숨길 정보를 따로 두지 않음)
  */
@@ -84,7 +84,11 @@
     const sold = (s, to, amt) => { const up = won(amt * h.gain(s, to, "sold")); if (up > 0) { give(s, to, up); log(s, "bonus", { p: to, amt: up, why: "sold" }); } }; // 와니니: 은행이 더 줌
 
     /* ---------- 미니게임 ---------- */
-    function play(s) { ask(s, { k: "play", list: PL().list.slice() }); }
+    function play(s) { begin(s, one(s, PL().list)); } // 놀이는 고르지 않고 뽑음(사용자 2027-01-02 「미니게임은 고르는게 아니고 랜덤으로 정해지게 해줘」)
+    function begin(s, game) {
+      const n = s.players.length, all = s.players.map((_, i) => (s.turn + i) % n).filter((k) => s.players[k].alive), got = {}, com = (k) => s.players[k].kind === "com";
+      all.filter(com).forEach((k) => { got[k] = PG.clean(game, PG.ease(game, PG.GAMES[game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play), wide(s, k, "play"))); }); log(s, "play", { p: s.turn, game }); match(s, { k: "match", game, sec: PL().sec, id: s.seq, seed: Math.floor(s.rnd() * 1e6), all, wait: all.filter((k) => !com(k)), got, ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }) });
+    }
     // 컴퓨터는 바로 하고, 사람을 기다림. 다 끝나면 가장 잘한 한 사람(같으면 멈춘 사람부터 차례 순서로 앞)이 구슬을 받음
     function match(s, q) {
       q.wait = q.wait.filter((k) => s.players[k].alive); if (q.wait.length) { q.seat = q.wait[0]; return ask(s, q); }
@@ -97,10 +101,7 @@
       claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = wide(s, s.turn, "claw"); ask(s, { k: "claw", cost: E.claw.cost, ...(w && { wide: w }) }); },
     };
     const ACT = {
-      play(s, m) {
-        const q = s.pend, n = s.players.length; if (!q.list.includes(m.game)) bad("놀이를 하나 골라 주세요."); const all = s.players.map((_, i) => (s.turn + i) % n).filter((k) => s.players[k].alive), got = {}, com = (k) => s.players[k].kind === "com";
-        all.filter(com).forEach((k) => { got[k] = PG.clean(m.game, PG.ease(m.game, PG.GAMES[m.game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play), wide(s, k, "play"))); }); log(s, "play", { p: s.turn, game: m.game }); match(s, { k: "match", game: m.game, sec: PL().sec, id: s.seq, seed: Math.floor(s.rnd() * 1e6), all, wait: all.filter((k) => !com(k)), got, ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }) });
-      },
+      play(s, m) { if (!s.pend.list.includes(m.game)) bad("놀이를 하나 골라 주세요."); begin(s, m.game); }, // 고르던 때에 시작해 묻는 중이던 판만
       match(s, m, rnd, seat, late) { // late: 시간이 지남 → 아직 안 한 사람은 0
         const q = s.pend; if (late) { q.wait = []; return match(s, q); } q.got[seat] = PG.clean(q.game, m.v); q.wait = q.wait.filter((k) => k !== seat); match(s, q);
       },

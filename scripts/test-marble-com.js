@@ -25,7 +25,7 @@ ok("만든 판 140개 · 두 맵: 세 난이도 모두 규칙에 맞는 수만 �
   const kinds = new Set(); let count = 0; for (const [map, s, r] of boards) { M.use(map); for (const lv of LV) {
     const a = ask(copy(keep(s)), lv, count + 1); G.apply(s, s.turn, a, { rnd: G.rng(3), now: 1000 }); count++;
     for (let j = 0; j < 4; j++) { let t; try { t = put(copy(keep(s)), Math.floor(r() * G.N)); } catch (e) { continue; } for (let q = 0; q < 3 && t.pend && t.phase === "ask"; q++) { kinds.add(t.pend.k); const m = ask(t, lv, count); t = G.apply(t, G.actor(t), m, { rnd: G.rng(count), now: 1000 }); count++; } }
-  } } ["buy", "build", "toll", "acquire", "casino", "olympics", "capsule", "fish", "claw", "flea", "gym", "play", "shelf", "develop"].forEach((k) => A.ok(kinds.has(k), k)); A.ok(count > 1000);
+  } } ["buy", "build", "toll", "acquire", "casino", "olympics", "capsule", "fish", "claw", "flea", "gym", "shelf", "develop"].forEach((k) => A.ok(kinds.has(k), k)); A.ok(count > 1000);
 });
 ok("숨은 정보를 보지 않음: 덱 · 기록 · 남의 통발 · 남이 가진 카드와 캡슐의 종류를 바꿔도 같은 수", () => {
   for (const [map, s] of boards) { M.use(map); for (const lv of LV) for (const t0 of [null, 5, 12, 21, 30]) {
