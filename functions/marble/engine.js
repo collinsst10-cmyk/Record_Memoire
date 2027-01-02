@@ -167,7 +167,7 @@
     if (map === "horror") s.jar = E.horror.jar; // 심야괴담회의 상금
     s.turn = s.first = Math.floor(rnd() * ps.length);
     if (opt.duel) { s.order = opt.duel.order.slice(); s.turn = s.first = s.order[0]; } // 선공 카드(order.js). 없으면 자리 순서대로
-    s.rnd = rnd; Y.open(s); delete s.rnd; // 학생자치회의 첫 정책
+    s.rnd = rnd; delete s.rnd;
     log(s, "begin", Object.assign({ first: s.first, hot: s.hot.t }, opt.duel || {}));
     log(s, "turn", { p: s.turn });
     arm(s, now); return s;
@@ -271,7 +271,7 @@
     give(s, seat, amt); log(s, "salary", Object.assign({ p: seat, amt, lap }, extra ? { extra } : {}, p.nopay ? { none: 1 } : {})); delete p.nopay; // 용원 무잔: 월급을 한 번 못 받음(바퀴와 해금은 그대로)
     if (perk(s, seat, "robot")) p.vote = 1; Y.pocket(s, seat); const rich = perk(s, seat, "interest"), had = p.cash - amt;
     if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
-    if (perk(s, seat, "agenda")) Y.deal(s, seat); // 학생자치회: 한 바퀴마다 새 정책 둘
+    if (perk(s, seat, "agenda")) Y.lap(s, seat); // 학생자치회: 한 바퀴마다 정책 하나
     if (rich) bonus(s, seat, Math.min(E.interestMax, won(had * rich)), "interest"); // 투자자: 월급을 받기 전 현금의 이자
     const lv = E.step("unlockLap").lastIndexOf(lap); if (lv > 0) log(s, "unlock", { p: seat, lv, lap });
     if (surge(s) > calm) log(s, "surge", { p: seat, rate: surge(s), laps: p.laps }); // 이용료 상승: 모두에게 똑같이
@@ -592,7 +592,7 @@
       s.draw = (x) => F.draw(x, rnd);
       if (m.k === "roll") ACT.roll(s, m, rnd);
       else if (m.k === "pass") pass(s);
-      else if (m.k === "item") Y.useItem(s, m); else if (m.k === "trick") Y.trick(s, m); else if (m.k === "policy") Y.policy(s, m);
+      else if (m.k === "item") Y.useItem(s, m); else if (m.k === "trick") Y.trick(s, m);
       else { if (!s.pend || (s.pend.k !== m.k && !HELP[m.k]) || !ACT[m.k]) bad("지금은 할 수 없는 일이에요."); ACT[m.k](s, m, rnd, seat, out); }
       delete s.draw;
       if (s.phase !== "end") judge(s);

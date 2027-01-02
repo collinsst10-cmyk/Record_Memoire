@@ -2,7 +2,7 @@
 (function (root) {
   const CM = root.CM, D = document; let css = null;
   CM.maps.on((k) => {
-    if (k === "horror" && !css) { css = D.createElement("link"); css.rel = "stylesheet"; css.href = "css/horror-skin.css?v=20270103-hz1"; D.body.append(css); }
+    if (k === "horror" && !css) { css = D.createElement("link"); css.rel = "stylesheet"; css.href = "css/horror-skin.css?v=20270103-v9130"; D.body.append(css); }
     if (css) css.disabled = k !== "horror";
   });
 })(globalThis);

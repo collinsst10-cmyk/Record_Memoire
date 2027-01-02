@@ -15,12 +15,13 @@
     return ROWS.map(([y, n], r) => `<div class="kw__p" style="z-index:${r < 2 ? 1 : 4}">${Array.from({ length: n }, (_, i) => { if (!bag.length) bag = shuffle(kinds); const k = r === 2 && i === gold ? "pig" : r === 1 && i === star ? "teacher" : bag.pop(), x = (i + .5 + (Math.random() - .5) * .35) / n * 88 - 1; return `<img data-x="${x.toFixed(1)}" src="${src(k, orbs[(r * 8 + i) % orbs.length])}" alt="" style="left:${x.toFixed(1)}%;height:${tall(k) * 100}%;bottom:${((y + (Math.random() - .5) * .05) * 100).toFixed(1)}%;rotate:${Math.round((Math.random() - .5) * 56)}deg">`; }).join("")}</div>`).join("");
   }
   function html(q, o = {}) {
-    return `<article class="cs kw${o.mine ? "" : " is-watch"}"><span class="clk"></span><header><h2>${o.mine ? "무엇이 올라올까요?" : `${CM.cards.esc(o.name || "")} 인형뽑기`}</h2></header>
+    return `<article class="cs kw${o.mine ? "" : " is-watch"}"><span class="clk"></span><header><h2>${o.mine ? `무엇이 올라올까요?${q.rare ? `<small>★★ 이상 +${Math.round(q.rare * 100)}%</small>` : ""}` : `${CM.cards.esc(o.name || "")} 인형뽑기`}</h2></header>
     <div class="kw__m"><div class="kw__r">${pile()}<div class="kw__a"><u></u><img src="${SL.pic("claw-open")}" alt=""><img src="${SL.pic("claw-shut")}" alt="" hidden></div><div class="kw__x"></div><b class="kw__g"></b></div>
     <div class="kw__s"><b class="kw__l">${M(q.cost)}</b>${SL.hit(`<button class="kw__b" ${o.mine ? "data-claw" : "disabled"} aria-label="${M(q.cost)} 내고 인형 뽑기"><i>뽑기!</i></button>`)}${o.mine ? `<button class="kw__n" data-m="pass">안 할래요</button>` : ""}<div class="kw__f"><i></i></div></div></div></article>`;
   }
 
   function open(box, q, o) {
+    CM.grade.warm();
     const $ = (x) => box.querySelector(x), room = $(".kw__r"), a = $(".kw__a"), [wide, shut] = a.querySelectorAll("img"), dolls = [...box.querySelectorAll(".kw__p img")], btn = $(".kw__b"), skip = $(".kw__n"), flap = $(".kw__f"), H = room.clientHeight, W = room.clientWidth, TOP = H * -.05, LOW = H * .46, TIP = H * .49;
     let x = 42, swing = 0, y = TOP, state = "idle", held = null, dive = null; const t0 = performance.now();
     const put = () => { a.style.left = x + "%"; a.style.transform = `translateY(${y.toFixed(1)}px) rotate(${swing.toFixed(2)}deg)`; if (!held) return; const r = swing * Math.PI / 180; if (!held.free) { held.px = x / 100 * W - Math.sin(r) * TIP * 1.3; held.py = y + TIP * .76; held.rot = swing * .8 + held.lean; } held.im.style.transform = `translate(${held.px.toFixed(1)}px, ${held.py.toFixed(1)}px) translateX(-50%) rotate(${held.rot.toFixed(1)}deg)`; };
@@ -50,8 +51,11 @@
       held.im.style.zIndex = 6; const x1 = x; await tween(300 + (EXIT - x1) * 7, (u) => { swing = -8 * Math.sin(u * Math.PI); x = mix(x1, EXIT, ease(u)); });
       held.free = true; const f = held.py; shut.hidden = true; wide.hidden = false; await tween(330, (u) => { held.py = mix(f, H * 1.05, u * u); });
       if (!box.isConnected) return; held.im.style.visibility = "hidden"; o.snd("land", .5); if (mine) buzz([20, 40, 30]); flap.insertAdjacentHTML("afterbegin", `<img src="${src(kind, e.id)}" alt="">`); flap.classList.add("is-in"); await tween(620, () => {}); // 통로로 떨어져 아래 문을 밀고 나옴
-      // 4. 뽑은 것이 앞으로 크게
-      const w = document.createElement("div"); w.className = "kw__w" + (kind === "teacher" ? " is-star" : ""); w.innerHTML = `<i></i><span><img src="${src(kind, e.id)}" alt=""></span>${kind === "teacher" ? "<em>선생님을 뽑았다!</em>" : ""}<b>${cap ? `${SL.name(e.id)} 캡슐!` : `+${M(e.amt)}`}</b>`; $(".kw__g").className = "kw__g"; room.append(w); o.snd(big ? "win" : "coin", .45); return tween(kind === "teacher" ? 2400 : big ? 1500 : 1150, () => {});
+      // 4. 뽑은 것이 앞으로 크게 → 잠깐 뜸 → 등급이 도장처럼 쾅 → 상금(캡슐의 등급은 이어지는 캡슐 장면에서)
+      const g = C[kind][3], w = document.createElement("div"); w.className = "kw__w" + (kind === "teacher" ? " is-star" : ""); w.innerHTML = `<i></i><span><img src="${src(kind, e.id)}" alt=""></span><em>${kind === "teacher" ? "선생님을 뽑았다!" : cap ? "" : C[kind][0]}</em><b>${cap ? `${SL.name(e.id)} 캡슐!` : `+${M(e.amt)}`}</b>`; $(".kw__g").className = "kw__g"; room.append(w);
+      if (!g || !CM.grade) { o.snd(big ? "win" : "coin", .45); return tween(big ? 1500 : 1150, () => {}); }
+      w.classList.add("is-wait"); o.snd("hop", .4); await CM.grade.stamp(w.querySelector("span"), g, { snd: o.snd, mine, climb: 1 }); if (!box.isConnected) return; w.classList.replace("is-wait", "gr-" + g); w.classList.add("is-open");
+      await tween(140, () => {}); o.snd(big ? "win" : "coin", .45); return tween({ n: 900, r: 1050, e: 1500, l: 2300 }[g], () => {});
     }
     const tap = () => { btn.classList.add("is-in"); setTimeout(() => btn.classList.remove("is-in"), 190); };
     function press() { if (state !== "idle") return; tap(); btn.disabled = true; skip.disabled = true; buzz(14); o.snd("press", .6); o.tell("d" + Math.round(x)); dive = down(); o.drop(); }

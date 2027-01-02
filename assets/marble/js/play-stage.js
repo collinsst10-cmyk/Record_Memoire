@@ -22,7 +22,7 @@
     const cv = document.createElement("canvas"), q = cv.getContext("2d"), w = el.clientWidth, h = el.clientHeight, U = Math.min(h / 200, w / 330), d = Math.min(2, root.devicePixelRatio || 1), W = w / U, H = h / U, TOP = 200 - H, MID = 200 - H / 2;
     cv.width = Math.round(w * d); cv.height = Math.round(h * d); el.replaceChildren(cv); pic(bg);
     const cam = { z: 1, x: W / 2, y: MID, r: 0 }, eye = { z: 1, x: W / 2, y: MID, r: 0, k: .012 }; let last = performance.now(), slow = 0, held = 1, lag = 0, rate = 1, kx = 0, ky = 0, kt = 1e4, dim = null, cut = null, shot = null, amp = 0, white = 0, stars = [], rings = [], bits = [], fog = [], ray = null;
-    const X = { q, W, top: TOP, INK, t: 0, i: 0, on: false, still: !!(still && still.matches) };
+    const X = { q, W, sl: (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sl")) || 0) / U, top: TOP, INK, t: 0, i: 0, on: false, still: !!(still && still.matches) };
     X.go = () => { X.on = true; X.t = 0; last = performance.now(); };
     X.now = () => X.t + (slow > 0 ? 0 : Math.min(50, performance.now() - last) * (lag > 0 ? rate : 1));
     X.kick = (x, y) => { if (!X.still) { kx = x; ky = y; kt = 0; } }; X.slowmo = (v, ms) => { rate = v; lag = ms; }; X.dark = (x, y, a = .6, ms = 260) => { if (!X.still) dim = { x, y, a, ms, t: 0 }; }; X.art = (n) => pics[`play/${n}.webp`] && pic(`play/${n}.webp`);

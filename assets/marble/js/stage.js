@@ -16,7 +16,7 @@
   X.skip = () => { if (!live || rush) return; rush = true; if (X.scene) X.scene.rush(true); [...waits].forEach((f) => f()); };
   X.next = (on) => { live = on; nth++; if (!rush) return; rush = false; if (X.scene) X.scene.rush(false); }; // 일 하나가 시작 · 끝날 때마다 app.js 가 부름
   X.guard = (ms) => { X.next(false); const n = nth; setTimeout(() => { if (n === nth) live = true; }, ms); }; // 창 · 카드를 닫으며 한 번 더 누른 것이 다음 일을 통째로 넘기지 않게 잠깐만 막음
-  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".mm, .cut, .look, .slam, .shout, .lit"))) X.skip(); });
+  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".mm, .cut, .look, .slam, .shout"))) X.skip(); });
 
   /* ---------- 구름 지나기 ----------
      구름이 모여 화면을 덮으면 swap() 으로 화면을 바꾸고, 다시 갈라짐. down = 판으로 내려감, up = 하늘로 올라감 */
@@ -119,10 +119,10 @@
     const z = o.zoom || 1.35, tx = keep((innerWidth / 2 - x) * .45, (x - innerWidth) * (z - 1), x * (z - 1)), ty = keep((innerHeight * .52 - y) * .55, (y - innerHeight) * (z - 1), y * (z - 1)); view(x, y, z, tx, ty); e.style.setProperty("--tx", tx + "px"); e.style.setProperty("--ty", ty + "px");
     let done = false; return () => { if (done) return; done = true; e.classList.add("is-out"); put(""); D.body.classList.remove("is-look"); setTimeout(() => e.remove(), 320); };
   }
-  function star(k, ms = 1500, tag = "") { // 현황판 하나를 비춤(기다리지 않아도 됨)
-    const p = hud.querySelector(`#plates [data-k="${k}"]`); if (!p || off()) return X.wait(200); const r = p.getBoundingClientRect(), dim = D.createElement("div"); dim.className = "look look--p"; cv.after(dim);
-    const b = add("lit", `<i></i>${tag ? `<b>${tag}</b>` : ""}`); b.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${CM.assets.SEATS[k].color}`; b.classList.toggle("is-low", r.top > innerHeight / 2); b.classList.toggle("is-right", r.left > innerWidth / 2);
-    const end = () => { dim.classList.add("is-out"); b.classList.add("is-out"); setTimeout(() => { dim.remove(); b.remove(); }, 320); }; return X.wait(ms).then(end);
+  // 현황판 하나를 비춤(기다리지 않아도 됨): 현황판의 테 자체가 금빛으로 켜짐(css/stage.css 의 is-lit). 위에 네모 테를 따로 얹지 말 것(사용자 2027-01-03 「현황판 테두리 뜰때야. 이상하지?」)
+  function star(k, ms = 1500) {
+    const p = hud.querySelector(`#plates [data-k="${k}"]`); if (!p || off()) return X.wait(200); const dim = D.createElement("div"); dim.className = "look look--p"; cv.after(dim); p.classList.add("is-lit");
+    return X.wait(ms).then(() => { dim.classList.add("is-out"); p.classList.remove("is-lit"); setTimeout(() => dim.remove(), 320); });
   }
   function title(small, text, color) { const t = add("mtitle", `<small>${small}</small><b>${text}</b>`); t.style.setProperty("--c", color); return () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); }; }
 
@@ -135,6 +135,6 @@
   let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get(CM.assets.vic() ? "board/yw-victory.webp" : CM.assets.fx("board/victory")); Object.values(CM.moment.art).forEach((a) => get(a.src)); ["board/landmark-stage", "effects/impact"].forEach((n) => get(CM.assets.fx(n))); get("effects/impact-dust.webp"); [1, 2, 3, 4].forEach((n) => get(CM.assets.rank(n))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤(팀전은 총자산 명판에서 터지므로 빼고 — flip.js). 진행을 멈추지 않음
-  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".mm, .sky, .lit, .sco")) star(d.seat, 1500); });
+  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".mm, .sky, .hp.is-lit, .sco")) star(d.seat, 1500); });
   CM.stage = Object.assign(X, { through, shake, follow, free, view, look, star, title, get busy() { return !!going || !!ld; } });
 })(globalThis);
