@@ -111,7 +111,7 @@
       const next = JSON.parse(v.val()); if (next.status !== "lobby" && next.ver && !K.has(next.ver)) { try { await rule(next); } catch (e) { X.close(); return o.onLost("경기 규칙을 불러오지 못했어요. 다시 들어와 주세요."); } if (dead || (room && room.rev > next.rev)) return; } else rule(next);
       room = next; if (X.mine < 0) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방에서 나왔어요."); }
       if (room.game && room.game.v !== 6) { X.close(); localStorage.removeItem(ROOM); return o.onLost("게임판이 새로 바뀌어 이 경기는 이어서 할 수 없어요. 방을 새로 만들어 주세요."); } // 칸 순서가 바뀌면(engine.js 의 v) 옛 경기의 칸 번호를 읽을 수 없음
-      hear(room.status !== "lobby" && room.game && room.game.opt.team ? "br"[room.game.players[X.mine].team] : null); if (!sees) watchLive(); o.onRoom(room, here); if (room.game) o.onState(room.game, room); clock();
+      hear(room.status !== "lobby" && room.game && room.game.opt.team ? "br"[room.game.players[X.mine].team] : null); if (!sees) watchLive(); try { o.onRoom(room, here); } catch (e) { console.error("방 화면", e); } /* 대기실 쪽 오류로 판이 안 열리지 않게 */ if (room.game) o.onState(room.game, room); clock();
     }, () => { if (!dead) { X.close(); o.onLost("방을 볼 수 없어요."); } });
     on.on("value", (v) => { here = v.val() || {}; if (room && !dead) o.onRoom(room, here); }, () => {});
     const linkCb = link.on("value", (v) => { o.onLink && o.onLink(!!v.val()); if (!v.val()) cut = true; else if (cut) { cut = false; back(); } if (v.val() && !dead) me.onDisconnect().remove().then(() => { if (!dead) me.set(true).catch(() => {}); }); });

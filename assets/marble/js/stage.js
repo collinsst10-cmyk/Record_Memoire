@@ -63,6 +63,32 @@
     await nap(Math.max(0, t0 + ALL - 160 * k - performance.now())); setTimeout(() => w.remove(), 220);
   }
 
+  /* ---------- 판 여는 로딩 화면 ----------
+     시작 신호를 받는 즉시 화면을 덮고(뒤의 대기방을 가림), 판이 다 그려지고 모두 준비되면 구름이 갈라지며 판으로(사용자 2027-01-02 「화면 차라리 로딩중을 넣어. 지금은 대기방 화면이 멈춰있다」).
+     비행기 · 점은 transform · opacity 로만 움직여(css/stage.css) 판을 그리느라 스크립트가 멈춰도 계속 움직임 — left · margin 으로 바꾸지 말 것. 구름만 덮는 through 로 되돌리지 말 것 */
+  let ld = null, ldT = [];
+  X.load = {
+    open(text) { X.load.drop(); ldT = []; ld = add("ld", `<div class="ld__s"><i></i>${SKY.map(([n, x, y, s]) => `<img src="effects/cloud-${n}.webp" alt="" style="left:${x}vw;top:${y}vh;width:${s}vw">`).join("")}</div><div class="ld__b" role="status">${X.boot("")}<span class="ld__d"><s></s><s></s><s></s></span></div>`); X.load.say(text); return ld; },
+    say(text) { const b = ld && ld.querySelector(".boot b"); if (b && b.textContent !== text) b.textContent = text; },
+    step(name, wait) { const t = performance.now(), v = ldT[ldT.length - 1]; if (v) v.ms = t - v.t; if (name) ldT.push({ name, t, ms: 0, wait }); note(name && !wait ? name : null); }, // 어느 단계가 얼마나 걸렸는지(다른 사람을 기다린 시간은 빼고 셈)
+    get took() { return ldT.map((v) => `${v.name} ${(v.ms / 1000).toFixed(1)}초`).join(" · "); },
+    drop() { if (ld) ld.remove(); ld = null; note(null); },
+    async close() { // 구름이 갈라지고 판이 다가옴
+      if (!ld) return; const e = ld; ld = null; X.load.step(null); const mine = ldT.filter((v) => !v.wait), all = mine.reduce((n, v) => n + v.ms, 0); if (all > 8000 && !D.hidden) dispatchEvent(new CustomEvent("cm:slow", { detail: X.load.took }));
+      e.style.pointerEvents = "none"; if (D.hidden) return e.remove(); const soft = off(), ms = soft ? 220 : 760 * (X.mode() === "short" ? .7 : 1); setTimeout(() => e.remove(), ms + 60); // 아래에서 오류가 나도 꼭 치워짐
+      try {
+      e.querySelector(".ld__b").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "both" });
+      if (soft) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "both" });
+      else {
+        if (CM.sound) CM.sound.play("fly", .45, .85); e.querySelectorAll(".ld__s img").forEach((c, i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; c.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx * 2.4 + Math.sign(dx || 1) * 45}vw, ${dy * 1.5}vh) scale(2.1)`, opacity: 0 }], { duration: ms, easing: "cubic-bezier(.5, 0, .75, .5)", fill: "both" }); });
+        e.querySelector(".ld__s i").animate([{ opacity: 1 }, { opacity: .3, offset: .36 }, { opacity: 0, offset: .8 }, { opacity: 0 }], { duration: ms, fill: "both" }); cv.animate([{ scale: .74 }, { scale: 1 }], { duration: ms + 200, easing: "cubic-bezier(.15, .75, .25, 1)" });
+      }
+      } catch (x) { console.error("로딩 걷기", x); } await nap(ms * .8);
+    },
+  };
+  // 판이 다 그려질 때까지: 가벼운 장면이 이어서 세 번 나오면 끝(길어도 max)
+  X.calm = (max = 1500) => Promise.race([nap(max), new Promise((ok) => { let n = 0, t = performance.now(); const go = (now) => { n = now - t < 120 ? n + 1 : 0; t = now; if (n >= 3) ok(); else requestAnimationFrame(go); }; requestAnimationFrame(go); })]);
+
   /* ---------- 중간: 칸 · 현황판으로 시선 ---------- */
   function shake(px) { if (!still.matches && px > .5) [cv, sea].forEach((e) => e.animate([0, 1, -.62, .34, -.16, 0].map((v, i) => ({ translate: `${i % 2 ? px * .35 * v : 0}px ${px * v}px` })), { duration: 250, easing: "ease-out" })); }
   // 판 그림을 옮기고 키움(화면 px). 판을 다시 그리지 않고 그림째 움직여 가벼움
@@ -104,5 +130,5 @@
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤(팀전은 총자산 명판에서 터지므로 빼고 — flip.js). 진행을 멈추지 않음
   addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".mm, .sky, .lit, .sco")) star(d.seat, 1500); });
-  CM.stage = Object.assign(X, { through, shake, follow, free, view, look, star, title, get busy() { return !!going; } });
+  CM.stage = Object.assign(X, { through, shake, follow, free, view, look, star, title, get busy() { return !!going || !!ld; } });
 })(globalThis);

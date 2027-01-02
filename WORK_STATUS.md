@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-7yy1a5 | **v9.12.12** CREW MARBLE 판 여는 로딩 화면(`stage.js` 의 load · `app.js` 의 enter) · 온라인은 모두 준비된 뒤 시작(`functions/marble/room.js` 의 load · begin, 함수도 함께 배포) | a5fb4b62 | PR #436 · #437 과 버전 · 소식 줄 | `handoff/HANDOFF_FROM_CLAUDE_20270101_marble-cloud-stuck.md` 끝 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-ywp20x | **v9.12.10** CREW MARBLE 용원 1:1 승률: 학생자치회 활동비(`policy.wage` · `wagePair`, `yongwon.js` 의 actFee) · 마술공연부 1:1 캡슐 확률(`pocketPair`) | a39e0cc9 | 없음 | 승률 재는 법은 동아리 하나를 고정하고 200판 |
 | Claude | 병합 · 배포(PR #434) | claude/project-thread-ywp20x | **v9.12.9** CREW MARBLE 용원 동아리 만렙 셋: 에코드림부(`scoop`) · 교실놀이부(`prize`) · 마술공연부 바꿔치기(`yongwon.js` 의 trick → `offer`, 창 `stall.js` 의 offer) | 2e4a9abf | PR #433 과 같은 파일 | `docs/marble/RULES.md` 동아리 표 |
 | Claude | 병합 · 배포 (PR #433) | claude/project-thread-els0ro | **v9.12.8** CREW MARBLE 용원 학생자치회 정책: `yongwon.js`(deal · policies · policy · enact) · `engine.js` 의 quote · `economy.js` 의 `clubs.policy` · `town.js`(AGENDA · policy) · `decree.js`(실시 장면) · `app.js`(drawBag · drawRule) · `bot.js`(bill · policy). 온라인 함수도 함께 배포 | cecb4d4 | #431 · #432 와 버전 · 소식 줄 | 규칙은 `docs/marble/RULES.md` |
