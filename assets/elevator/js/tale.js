@@ -7,7 +7,7 @@
 window.EV = window.EV || {};
 EV.tale = (function () {
   /* 그림에서 잰 값 {그림: {w 너비/키, c 몸 가운데, neck 목 높이, k 처음 그림에 대한 키}}. scripts/elevator/tale.py 가 적음 */
-  const SIZE = /*SIZE*/{"dulla": {"w": 0.416, "c": 0.588, "neck": 0.845, "k": 1}, "dulla-z": {"w": 0.476, "c": 0.588, "neck": 0.967, "k": 0.873}, "bolong": {"w": 0.211, "c": 0.541, "neck": 0.845, "k": 1}, "bolong-b": {"w": 0.314, "c": 0.487, "neck": 0.845, "k": 1.0}, "chang": {"w": 0.336, "c": 0.545, "neck": 0.845, "k": 1}, "chang-t0": {"w": 0.697, "c": 0.5, "neck": 0.95, "k": 1.379}, "chang-r0": {"w": 0.694, "c": 0.5, "neck": 0.95, "k": 1.379}}/*SIZE*/;
+  const SIZE = /*SIZE*/{"dulla": {"w": 0.416, "c": 0.588, "neck": 0.845, "k": 1}, "dulla-z": {"w": 0.476, "c": 0.588, "neck": 0.967, "k": 0.873}, "bolong": {"w": 0.211, "c": 0.541, "neck": 0.845, "k": 1}, "bolong-b": {"w": 0.314, "c": 0.487, "neck": 0.845, "k": 1.0}, "chang": {"w": 0.336, "c": 0.545, "neck": 0.845, "k": 1}, "chang-t0": {"w": 0.697, "c": 0.5, "neck": 0.95, "k": 1.379}, "chang-r0": {"w": 0.694, "c": 0.5, "neck": 0.95, "k": 1.379}, "chang-j": {"w": 0.758, "c": 0.5, "neck": 0.95, "k": 1}, "slim": {"w": 0.322, "c": 0.505, "neck": 0.845, "k": 1}, "slim-l": {"w": 0.783, "c": 0.495, "neck": 0.845, "k": 0.844}, "vamp": {"w": 0.327, "c": 0.456, "neck": 0.845, "k": 1}, "vamp-z": {"w": 0.353, "c": 0.46, "neck": 0.845, "k": 1.0}, "medu": {"w": 0.314, "c": 0.507, "neck": 0.845, "k": 1}, "medu-z": {"w": 0.459, "c": 0.507, "neck": 0.845, "k": 1.0}, "wolf": {"w": 0.375, "c": 0.477, "neck": 0.845, "k": 1}, "wolf-z": {"w": 0.482, "c": 0.483, "neck": 0.845, "k": 0.995}}/*SIZE*/;
   /* face 처음 그림에서 얼굴의 가로 자리 · end 결과 화면에 크게 보일 곳 [가로, 세로, 높이](변한 그림에 대한 비율)
      to 변한 그림 · h 키(m) · leg 다리가 걷는 그림(나머지는 한 장 그대로 미끄러짐) · wall 벽에 붙어 옴 · x 오는 줄(창귀는 발이 그림 가운데라 몸이 왼쪽으로 치우친 만큼) · tug 한 번 끌리거나 디디는 초
      clue 태웠을 때 보여 줄 한 줄 · rule 근무 수칙 번호(글이면 새 수칙으로 맨 끝에 붙음) · hand 닫히는 문을 잡는 손(js/finger.js GRABS)
@@ -23,7 +23,7 @@ EV.tale = (function () {
       clue: "발끝이 바닥에 끌리고 있었다.", rule: 9,
       hand: { free: true, tone: "#afaba4", gray: .64, hands: [{ s: 1, z: 1.24, way: "clench" }] } },
     /* 서양 괴물 넷(콜린스 2027-01-02 「슬렌더라던지 흡혈귀라던지 서양 괴물 귀신도 추가하자」). 그림 글은 elevator/characters/서양괴물_프롬프트.md (501~508). 걸음은 다른 주민과 같음 */
-    slim: { name: "옷이 작아진 청년", to: "slim-z", face: .5, end: [.5, .42, .5], h: 1.76, leg: ["slim"], how: ["", "sil", "near"], not: [],
+    slim: { name: "옷이 작아진 청년", to: "slim-l", face: .5, end: [.5, .42, .5], h: 1.76, leg: ["slim"], skit: true, how: ["", "sil", "near"], not: [],
       clue: "소매도 바지도 몸보다 짧았다.", rule: "옷이 몸에 맞는지 본다. 팔다리가 소매 밖으로 길게 나와 있으면 태우지 않는다.",
       hand: { free: true, tone: "#beb8b1", gray: .6, hands: [{ s: -1, z: 1.1, way: "seep" }, { s: 1, z: 1.3, way: "seep" }] } },
     vamp: { name: "코피를 막고 온 청년", to: "vamp-z", face: .5, end: [.5, .18, .42], h: 1.77, leg: ["vamp", "vamp-z"], how: ["", "near"], not: ["mask"],
@@ -37,13 +37,13 @@ EV.tale = (function () {
       hand: { free: true, tone: "#6d675f", gray: .7, hands: [{ s: 1, z: 1.3, way: "clench" }] } },
   };
   /* 변하기 시작해 문턱까지(초). 위 · 가운데 · 아래 층(plan/로그라이크.md 2번: 2.6 · 2.3 · 2.1 이상보다 조금 넉넉하게) */
-  const HEM = { dulla: .402, "bolong-b": .396 };                         // 몸 조각의 아래 끝. 내린 손이 다 들어가야 손이 늘어지지 않음(손끝 바로 아래)
+  const HEM = { dulla: .402, "bolong-b": .396, slim: .39, vamp: .39, "vamp-z": .39, medu: .36, "medu-z": .36, wolf: .355, "wolf-z": .335 };                         // 몸 조각의 아래 끝. 내린 손이 다 들어가야 손이 늘어지지 않음(손끝 바로 아래)
   const LEAD = [[3, 2.75], [11, 2.5], [99, 2.35]];
   /* 창귀와 호랑이. 콜린스 2027-01-02 「호랑이에 물린 사람은 사람인 것 같은 실루엣을 보이다가 호랑이가 보이면서 호랑이만 엘베로 빠르게 뛰어와야지」 「장산범 같은 컨셉」(사람인 척 꾀어내는 원리만)
      사람의 검은 윤곽(dim)으로 옴 → 등이 꺼졌다 켜지면 어둠 속의 눈 둘과 물려 있는 사람 → 다시 꺼졌다 켜지면 사람은 없고 호랑이만 몸을 낮춤 → 마지막에 뛰어옴
-     HOP [변한 뒤 몇 초(lead 에 대한 비율), 그때 남은 길의 비율, 그림, 밝기] · run 뛰기 시작하는 때(lead 에 대한 비율) · leaps 뜀 수 · hop 뛰어오르는 높이(m) · off 등이 꺼지는 초 · jaw 입을 벌린 그림(500, 있으면 마지막 뜀에) */
-  const HOP = [[0, .9, "chang-t1", 2.6], [.36, .84, "chang-r0", 2.8]], PAW = { off: .15, creep: .04, run: .58, leaps: 3, hop: .2, jaw: "chang-j" };
-  if (SIZE["chang-t0"]) SIZE["chang-t1"] = SIZE["chang-t0"]; if (SIZE["chang-r0"]) SIZE["chang-r1"] = SIZE["chang-r0"]; const PAWS = ["chang-t1", "chang-r0", "chang-r1", PAW.jaw].filter((n) => SIZE[n]);
+     HOP [변한 뒤 몇 초(lead 에 대한 비율), 그때 남은 길의 비율, 그림, 밝기] · run 뛰기 시작하는 때(lead 에 대한 비율) · leaps 뜀 수 · hop 뛰어오르는 높이(m) · off 등이 꺼지는 초 · jaw 뛰는 그림 · tall 그때의 키(m) */
+  const HOP = [[0, .9, "chang-t1", 2.6], [.36, .84, "chang-r0", 2.8]], PAW = { off: .15, creep: .04, run: .58, leaps: 3, hop: .2, jaw: "chang-j", tall: 2.25 };
+  if (SIZE["chang-t0"]) SIZE["chang-t1"] = SIZE["chang-t0"]; const PAWS = ["chang-t1", "chang-r0", PAW.jaw].filter((n) => SIZE[n]);
   const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, E = EV.EASY, list = Object.keys(K).filter((k) => SIZE[k] && SIZE[K[k].to]);
   for (const k of list) {
     const t = K[k]; for (const n of [k, t.to, ...(t.paw ? PAWS : [])]) { EV.RIG[n] = SIZE[n]; if (!E.looks.includes(n)) E.looks.push(n); if (t.leg.includes(n)) EV.body.CUT[n] = { c: SIZE[n].c, neck: SIZE[n].neck, hem: HEM[n] || .46, arm: 9, hide: 1 }; }
@@ -67,16 +67,18 @@ EV.tale = (function () {
     if (t.wall) { const s = Math.random() < .5 ? -1 : 1, T = EV.stage; f.side = s; f.turn = -s; f.x = f.tx = s * (T.WALL - SIZE[k].w * t.h / 2 / T.KX); } else f.x = f.tx = t.x || 0;          // 그림은 등이 왼쪽. 오른쪽 벽이면 뒤집음
     return f;
   }
+  /** 네 팔다리로 짚고 오는 것(길어진 주민): 온 거리에 맞춰 이쪽저쪽으로 무게를 옮기며 뚝뚝 끊겨 옴 */
+  function skit(f, foot) { const d = f.y / .3, n = Math.floor(d), q = d - n; f.tilt = (n % 2 ? 1 : -1) * .035 * (1 - ss(q / .35) * .2); f.lift = .05 * Math.sin(Math.PI * q); if (f.ski != null && n !== f.ski && f.y > 0) foot(f); f.ski = n; }
   /** 걷는 동안 game.js step 이 부름: 디디고 끌리는 소리 */
-  function tick(f, foot, jolt) { if (f.paws != null) return pad(f, jolt); if (!f.path || !K[f.tale].tug || f.turned != null && K[f.tale].wall) return; const p = f.path(f.pt || 0); f.lift = p.lift; if (f.beat != null && p.beat > f.beat && f.y > 0) foot(f); f.beat = p.beat; }
+  function tick(f, foot, jolt) { if (f.paws != null) return pad(f, jolt); if (K[f.tale].skit && f.swapped) return skit(f, foot); if (!f.path || !K[f.tale].tug || f.turned != null && K[f.tale].wall) return; const p = f.path(f.pt || 0); f.lift = p.lift; if (f.beat != null && p.beat > f.beat && f.y > 0) foot(f); f.beat = p.beat; }
   /** 호랑이: 때가 되면 등을 잠깐 끄고 그 어둠 속에서 바뀜. 뛸 때는 앞발이 닿을 때마다 낮은 소리와 흔들림 */
   function pad(f, jolt) {
-    const q = (f.turned || 0) / f.lead, near = Math.max(0, 1 - Math.max(0, f.y) / 5), hit = (k) => { if (jolt) jolt(k * (.35 + .6 * near)); EV.sound.play("body" + (1 + f.paws % 2), { vol: k * (.34 + .4 * near), rate: .62, pan: f.x, lp: 500 + 900 * near }); }, bare = (j) => { f.who = j && SIZE[PAW.jaw] ? PAW.jaw : "chang-r1"; f.glow = 1.35; };
-    if (f.rush || !f.path) { if (!f.dashed) { f.dashed = true; f.lift = f.tilt = 0; bare(true); } return; }          // 닫히는 문으로 달려들 때
+    const q = (f.turned || 0) / f.lead, near = Math.max(0, 1 - Math.max(0, f.y) / 5), hit = (k) => { if (jolt) jolt(k * (.35 + .6 * near)); EV.sound.play("body" + (1 + f.paws % 2), { vol: k * (.34 + .4 * near), rate: .62, pan: f.x, lp: 500 + 900 * near }); }, bare = () => { f.who = PAW.jaw; f.h = PAW.tall; f.glow = 1.35; };
+    if (f.rush || !f.path) { if (!f.dashed) { f.dashed = true; f.lift = f.tilt = 0; bare(); } return; }          // 닫히는 문으로 달려들 때
     const n = HOP.filter((h) => q >= h[0] - PAW.off * .5 / f.lead).length; if (n > f.paws) { f.paws = n; EV.turn.dark(PAW.off, 1); f.next = f.turned + PAW.off * .5; }
     if (f.next != null && f.turned >= f.next) { const h = HOP[f.paws - 1]; f.next = null; f.who = h[2]; f.glow = h[3]; hit(.5); }
     if (q < PAW.run) { f.lift = -.05 * ss((q - PAW.run + .12) / .12) + .008 * Math.sin(EV.stage.st.t * 2.6); return; }          // 뛰기 직전에 몸을 낮춤
-    const z = Math.min(1, (q - PAW.run) / (1 - PAW.run)) * PAW.leaps, i = Math.min(PAW.leaps - 1, Math.floor(z)), u = Math.min(1, z - i); if (i !== f.leap1) { f.leap1 = i; f.paws++; bare(i === PAW.leaps - 1); hit(1); }
+    const z = Math.min(1, (q - PAW.run) / (1 - PAW.run)) * PAW.leaps, i = Math.min(PAW.leaps - 1, Math.floor(z)), u = Math.min(1, z - i); if (i !== f.leap1) { f.leap1 = i; f.paws++; bare(); hit(1); }
     f.lift = PAW.hop * 4 * u * (1 - u); f.tilt = (i % 2 ? -1 : 1) * .05 * Math.sin(Math.PI * u);
   }
   /** 등이 꺼진 사이 바뀜(js/turn.js) */

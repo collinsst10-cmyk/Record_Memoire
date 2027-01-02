@@ -5,7 +5,7 @@ import sys, re, json, pathlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-R = pathlib.Path(__file__).resolve().parents[2] / 'assets/elevator'; TO = {'dulla': 'dulla-z', 'bolong': 'bolong-b', 'chang': 'chang-z', 'slim': 'slim-z', 'vamp': 'vamp-z', 'medu': 'medu-z', 'wolf': 'wolf-z'}; H = 640
+R = pathlib.Path(__file__).resolve().parents[2] / 'assets/elevator'; TO = {'dulla': 'dulla-z', 'bolong': 'bolong-b', 'chang': 'chang-z', 'slim': 'slim-l', 'vamp': 'vamp-z', 'medu': 'medu-z', 'wolf': 'wolf-z'}; H = 640
 def mask(p):
     a = np.asarray(Image.open(p).convert('RGB')).astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.minimum(r, b) - g < 60; m = nd.binary_opening(m, iterations=2); l, n = nd.label(m)
     m = l == 1 + np.argmax(nd.sum(m, l, range(1, n + 1))); m = nd.binary_erosion(m, iterations=max(1, round(2 * a.shape[0] / 1200)), border_value=1); i = nd.distance_transform_edt(~nd.binary_erosion(m, iterations=2, border_value=1), return_distances=False, return_indices=True); return a[i[0], i[1]], m
@@ -20,7 +20,7 @@ def cut(a, m, cx, half, scale):
     x0 = int(round(cx - half)) + P; x1 = int(round(cx + half)) + P; a = a[t:b, x0:x1]; al = al[t:b, x0:x1]; W, HH = max(1, round((x1 - x0) * scale)), round((b - t) * scale)
     d = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((W, HH), Image.BOX)); q = d(al); c = np.dstack([d(a[..., i] * al) for i in range(3)]) / np.maximum(q, .02)[..., None]
     z = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 8; c[z] = c[z][:, 1:2]                  # 가장자리에 묻은 자홍
-    M = q > .5; c = np.asarray(Image.fromarray((np.clip(c, 0, 255) * M[..., None]).astype(np.uint8)).quantize(96, dither=0).convert('RGB')); return Image.fromarray(np.dstack([c, M.astype(np.uint8) * 255]))
+    M = q > .5; o = np.clip(c, 0, 255) * M[..., None]; c = np.asarray(Image.fromarray(o.astype(np.uint8)).quantize(96, dither=0).convert('RGB')).copy(); v = o[..., 0] > 1.45 * np.maximum(o[..., 1], o[..., 2]) + 14; c[v] = np.clip(o[v] * (1.35, .8, .8), 0, 235).astype(np.uint8); return Image.fromarray(np.dstack([c, M.astype(np.uint8) * 255]))
 def main(k, p1, p2, neck=.845):
     a, m = mask(p1); b, n = mask(p2)
     if b.shape != a.shape: s = a.shape[0] / b.shape[0]; W = round(b.shape[1] * s); b = np.dstack([np.asarray(Image.fromarray(b[..., i]).resize((W, a.shape[0]))) for i in range(3)]); n = np.asarray(Image.fromarray(n).resize((W, a.shape[0])))
@@ -56,7 +56,7 @@ def tiger(p1, p2, tall=640):
             d = np.hypot(x - cx * W, (y - cy * H) * 1.25) / (R0 * H); o = d < 1; A[o, :3] = (np.array([236, 226, 176]) * eye * (1 - .25 * d[o, None])).astype(np.uint8); A[(d < .36)] = (6, 6, 5, 255)          # 어둠 속에서 되비치는 눈
         im = Image.fromarray(A); im.save(R / f'img/who/chang-t{i}.webp', lossless=True, method=6)
     size({'chang-t0': {'w': round(im.width / im.height, 3), 'c': .5, 'neck': .95, 'k': round(TIGER, 3)}}); print(im.size)
-# 사람을 놓고 호랑이만 뛰어옴(콜린스 2027-01-02 「호랑이가 보이면서 호랑이만 엘베로 빠르게 뛰어와야지」 「장산범 같은 컨셉」): 493-2 에서 사람을 지우고 그늘진 가슴 털로 메움. 입을 벌린 500 이 오면 chang-j 로 마지막에 씀
+# 사람을 놓고 호랑이만 뛰어옴(콜린스 2027-01-02 「호랑이가 보이면서 호랑이만 엘베로 빠르게 뛰어와야지」 「장산범 같은 컨셉」): 493-2 에서 사람을 지우고 그늘진 가슴 털로 메움. 뛰는 모습은 500(jaw)
 GONE = [(172, 236), (200, 226), (226, 240), (238, 262), (243, 286), (268, 296), (286, 288), (306, 292), (322, 284), (340, 282), (364, 288), (366, 318), (350, 346), (318, 350), (306, 368), (306, 405), (324, 560), (326, 632), (232, 632), (222, 520), (200, 476), (168, 476), (168, 404), (176, 340), (190, 312), (174, 284)]          # 493-2 의 사람(너비 500 자리)
 BELLY = [(150, 180), (380, 180), (380, 330), (322, 384), (300, 404), (262, 414), (210, 410), (176, 392), (150, 360)]          # 그 자리에 있어야 할 가슴과 배
 def alone(p, tall=640):
@@ -69,13 +69,19 @@ def alone(p, tall=640):
     f /= np.maximum(k, 1e-3)[..., None]; d = nd.distance_transform_edt(G & B)[..., None] / z; L = a.mean(-1); hp = L - nd.gaussian_filter(L, 9 * z / 3.5); dx = int(112 * z); tex = np.roll(hp, dx, 1); tex[~np.roll(src, dx, 1)] = 0
     low = np.clip((yy / z - 285) / 120, 0, 1)[..., None]; red0 = (f[..., 0] - f[..., 1])[..., None]; f = np.where(red0 > 6, f[..., 1:2], f); fill = f * (.95 - .35 * np.clip(d / 24, 0, 1)) * (1 - .35 * low) + 1.1 * tex[..., None]; a = np.where((G & B)[..., None], np.clip(fill, 3, 255), a)
     t, b = span(m, 1); l, r = span(M, 0); s = tall / (b - t)
-    for name, fur, face, eye in (('chang-r0', .1, .34, 1), ('chang-r1', .3, 1.3, .95)):
+    for name, fur, face, eye in (('chang-r0', .1, .34, 1),):
         u, v = (xx - l) / (r - l), (yy - t) / (b - t); q = np.clip(1.5 - np.hypot((u - .47) / .24, (v - .29) / .19), 0, 1); red = np.clip((a[..., 0] - 1.6 * np.maximum(a[..., 1], a[..., 2]) - 8) / 25, 0, 1); c = np.clip(a * ((fur + (face - fur) * q) * (1 - red) + 1.15 * red)[..., None], 0, 255)
         im = cut2(c[t:b, l:r], M[t:b, l:r], s); A = np.asarray(im).copy(); H, W = A.shape[:2]; y, x = np.mgrid[:H, :W]
         for cx, cy, R0 in EYE:
             e = np.hypot(x - cx * W, (y - cy * H) * 1.25) / (R0 * H); o = e < 1; A[o, :3] = (np.array([236, 226, 176]) * eye * (1 - .25 * e[o, None])).astype(np.uint8); A[e < .36] = (6, 6, 5, 255)
         im = Image.fromarray(A); im.save(R / f'img/who/{name}.webp', lossless=True, method=6)
     size({'chang-r0': {'w': round(im.width / im.height, 3), 'c': .5, 'neck': .95, 'k': round(TIGER, 3)}}); print(im.size)
+def jaw(p, tall=640):
+    """입을 벌리고 뛰어오는 호랑이(500): 얼굴과 입은 밝게, 몸은 어둠에. 눈은 어둠 속에서 되비침"""
+    a, m = mask(p); h, w = m.shape; t, b = span(m, 1); l, r = span(m, 0); yy, xx = np.mgrid[:h, :w]; u, v = (xx - l) / (r - l), (yy - t) / (b - t); q = np.clip(1.6 - np.hypot((u - .5) / .3, (v - .4) / .28), 0, 1); paw = np.clip(1.4 - np.hypot((np.abs(u - .5) - .37) / .16, (v - .76) / .14), 0, 1)
+    red = np.clip((a[..., 0] - 1.5 * np.maximum(a[..., 1], a[..., 2]) - 12) / 30, 0, 1); k = .3 + .62 * np.maximum(q, .55 * paw); c = np.clip(a * (k * (1 - red) + 1.15 * red)[..., None], 0, 255); L = a.mean(-1)
+    for cx, cy in ((.4, .295), (.622, .295)): e = (np.hypot((u - cx) / .05, (v - cy) / .03) < 1) & (L > 95); c[e] = np.clip(a[e] * 1.35, 0, 255)
+    im = cut2(c[t:b, l:r], m[t:b, l:r], tall / (b - t)); im.save(R / 'img/who/chang-j.webp', lossless=True, method=6); size({'chang-j': {'w': round(im.width / im.height, 3), 'c': .5, 'neck': .95, 'k': 1}})
 def size(S): f = R / 'js/tale.js'; x = f.read_text(); old = json.loads(re.search(r'/\*SIZE\*/(.*?)/\*SIZE\*/', x, re.S).group(1)); old.update(S); f.write_text(re.sub(r'/\*SIZE\*/.*?/\*SIZE\*/', lambda _: '/*SIZE*/' + json.dumps(old) + '/*SIZE*/', x, flags=re.S)); print(S)
 def stand(k, p, deg):
     """기운 그림을 통째로 돌려 바로 세움(비틀지 않음). 창귀: 멀리서는 평범한 청년이고 발끝만 바닥에 끌림"""
@@ -85,6 +91,7 @@ def cut2(a, m, s):
     al = m.astype(np.float32); W, HH = round(m.shape[1] * s), round(m.shape[0] * s); d = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((W, HH), Image.BOX)); q = d(al); c = np.dstack([d(a[..., i] * al) for i in range(3)]) / np.maximum(q, .02)[..., None]
     z = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 8; c[z] = c[z][:, 1:2]; M = q > .5; o = np.clip(c, 0, 255) * M[..., None]; c = np.asarray(Image.fromarray(o.astype(np.uint8)).quantize(96, dither=0).convert('RGB')).copy(); v = o[..., 0] > 1.6 * np.maximum(o[..., 1], o[..., 2]) + 10; c[v] = (np.round(o[v] / 12) * 12).astype(np.uint8); return Image.fromarray(np.dstack([c, M.astype(np.uint8) * 255]))
 if __name__ == '__main__' and sys.argv[1] == 'tiger': tiger(*sys.argv[2:4])
+elif __name__ == '__main__' and sys.argv[1] == 'jaw': jaw(sys.argv[2])
 elif __name__ == '__main__' and sys.argv[1] == 'alone': alone(sys.argv[2])
 elif __name__ == '__main__' and sys.argv[1] == 'stand': stand(*sys.argv[2:5])
 elif __name__ == '__main__': main(*sys.argv[1:4], *map(float, sys.argv[4:5]))
