@@ -16,6 +16,7 @@
 | `gacha.js` | 용원 문방구 뽑기 기계: 손잡이 돌리기 · 캡슐 떨어지기. 캡슐 이름과 설명은 `stall.js` 의 HERO · ITEMS, 숫자는 `economy.js` 의 items, 하는 일은 `yongwon.js`. 그림: 기계 `town/gacha*.webp`, 캡슐 `items/orbs/{아이디}.webp`(원본에서 `scripts/marble/orbart.py` 로 오림) |
 | `cast.js` | 캡슐을 쓸 때 가운데 뜨는 이름표와 말이 움직일 때의 꼬리 |
 | `strike.js` · `blow.js` | 캡슐을 쓰는 순간 판 위의 연출 27가지: 틀과 젠이츠 · 아카자 · 도우마 / 나머지 23가지(코드로 그림) |
+| `castle.js` | 무한성 캡슐의 큰 장면(약 4.5초): 발밑 문이 열려 아래로 성이 내려다보임 → 첫 구멍으로 빨려 들어가 성 사이로 떨어짐(`effects/castle/` 64장, 입체로 구움 `scripts/marble/castle`) → 큰 문 → 등불 켜진 마루에 내려앉음. 소리는 `app.js` 의 `castle` 이 `cues` 로 넘김 |
 | `summon.js` | 캡슐을 뽑을 때의 속성 연출(뒤 효과는 코드, 앞 그림은 `items/`, 인물 없음). 이름을 바꾸면 붓글씨 글꼴을 `scripts/marble/brushfont.py` 로 다시 추림 |
 | `games.js` · `play-stage.js` · `play.js` · `css/play.css` | 용원 미니게임: `games.js` 는 이름 · 점수 셈(온라인 함수와 같이 씀), `play-stage.js` 는 화면 가득한 그림판(카메라 · 흔들림 · 불똥 · 몸과 팔 그리기), `play.js` 는 놀이 뽑기(reel · spin) · 놀이(RUN, 손놀림은 run 이 down · move · up 으로 넘김) · 결과 · 구슬. 맞는 순간의 크기는 `boom` 한 곳(잘했을 때만 크게). 순간 승부의 가짜 신호는 games.js 의 `cues`. 놀이는 사람이 고르지 않고 규칙(`yongwon.js` 의 play)이 뽑음. 놀이를 더하려면 두 곳에 한 덩어리씩, `economy.js` 의 `play.list` 에 이름 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |

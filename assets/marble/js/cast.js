@@ -51,5 +51,5 @@
   }
   function trail(kind, at, u) { if (plain || still && still.matches || D.hidden) return () => {}; const o = add({ tail: true, kind, at, u, p: [], last: 0 }); return () => { o.done = true; }; }
   const say = (t) => { if (!bar) return false; const big = bar.classList.contains("is-big"); bar.querySelector("p").innerHTML = t; if (big) bar.classList.add("is-line"); keep(1300); return true; };
-  CM.cast = { open, trail, say, wait, shut, get on() { return !!bar; } };
+  CM.cast = { open, trail, say, wait, shut, stay: (ms) => { if (bar) keep(ms * R8); } /* 긴 장면 동안 누르면 건너뛰기가 살아 있게 */, get on() { return !!bar; } };
 })(globalThis);
