@@ -6,7 +6,7 @@
 import re, colorsys, pathlib, tinycss2
 from tinycss2.color3 import parse_color
 css = pathlib.Path(__file__).resolve().parents[2] / "assets/marble/css"; html = (css.parent / "index.html").read_text()
-SKIP = {"haunt", "casefile", "horror-skin", "summon", "cast", "strike", "deed", "macau", "orb", "yongwon", "stall", "town", "play", "flea", "claw", "gacha", "strings"}
+SKIP = {"haunt", "casefile", "claim", "horror-skin", "summon", "cast", "strike", "deed", "macau", "orb", "yongwon", "stall", "town", "play", "flea", "claw", "gacha", "strings"}
 files = [f for f in re.findall(r'css/([a-z0-9-]+)\.css', html) if f not in SKIP and (css / f"{f}.css").exists()]; files = list(dict.fromkeys(files))
 W, W2 = ':where(html[data-world="horror"])', ':where([data-world="horror"])'
 PAIR = ["effects/rays", "effects/mult", "effects/impact", "effects/fx-bits", "effects/digits", "rank/1", "rank/2", "rank/3", "rank/4", "board/victory"]  # 짝이 있는 그림
