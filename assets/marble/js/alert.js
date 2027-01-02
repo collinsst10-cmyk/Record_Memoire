@@ -66,7 +66,7 @@
     for (const t of [...new Set(list.map((a) => a.side))]) {
       const l = list.filter((a) => a.side === t), a = most(l), who = s.players.filter((p) => p.alive && p.team === t).map((p) => CM.cards.esc(p.name)).join(" · "), n = a.set.length, gap = Math.min(130, 520 / n);
       D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout match ${t === mine ? "is-mine" : "is-foe"}`; e.setAttribute("role", "status"); e.style.setProperty("--n", n + 1); e.style.setProperty("--gap", gap + "ms");
-      e.innerHTML = `<div class="match__s" aria-hidden="true">${a.set.map((i, k) => `<i style="--k:${k}">${i === "marble" ? `<u class="mb is-on"></u>` : `<img src="${CM.assets.mini(B.TILES[i].id).src}" alt="">`}</i>`).join("")}<i class="is-last" style="--k:${n}"><img src="ui/guide-win.webp?v=1" alt=""></i></div><div>${word(kindsOf(l) + " 승리 직전!")}</div><small>${who}</small>`;
+      e.innerHTML = `<div class="match__s" aria-hidden="true">${a.set.map((i, k) => `<i style="--k:${k}">${i === "marble" ? `<u class="mb is-on"></u>` : `<img src="${CM.assets.mini(B.TILES[i].id).src}" alt="">`}</i>`).join("")}<i class="is-last" style="--k:${n}"><img src="ui/guide-win.webp?v=1" alt=""></i></div><div>${word(CM.maps.money(kindsOf(l) + " 승리 직전!"))}</div><small>${who}</small>`;
       D.body.append(e); const beat = (ms, name, v, p) => setTimeout(() => { if (e.isConnected && CM.sound) CM.sound.play(name, v, p); }, ms / rate); a.set.forEach((_, k) => beat(120 + k * gap, "card", .45, 1 + k * .08)); beat(160 + n * gap, "hit", .5); beat(380 + n * gap, "heart", .8);
       await CM.stage.wait(CM.tempo.match / rate); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
     }

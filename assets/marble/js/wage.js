@@ -8,7 +8,7 @@
   async function wage(o) {
     const wait = (ms) => CM.stage.wait(ms / o.rate), el = D.querySelector(`#plates [data-k="${o.seat}"]`), u = parseFloat(getComputedStyle(D.documentElement).getPropertyValue("--u")) || 40, [x0, y0] = o.at, [x1, y1] = o.to; let paid = false;
     const land = () => { if (paid) return; paid = true; o.land(); o.snd("coinBig", .55); if (el) { el.classList.add("is-wage"); setTimeout(() => el.classList.remove("is-wage"), 1100); } };
-    if (D.hidden || still.matches) { land(); return wait(300); }
+    if (CM.maps.now === "horror") CM.hauntfx.midnight(o.at, o.big); if (D.hidden || still.matches) { land(); return wait(300); }
     const n = Math.min(26, (o.big ? 9 : 5) + o.lap * (o.big ? 4 : 2)), box = D.createElement("div"); box.className = "coins wg"; box.style.cssText = `--s:${Math.max(32, u * .92)}px;--x:${x0}px;--y:${y0}px;--w:${u * 2.2}px`; box.innerHTML = '<u class="wg__p"></u><u class="wg__r"></u><u class="wg__r"></u>'; D.body.append(box); o.snd("coin", .6);
     const UP = 430, FLY = 620, gap = Math.min(36, 420 / n), side = Math.sign(x1 - x0) || 1;
     for (let i = 0; i < n; i++) { // 솟구침(부채꼴) → 잠깐 떠 있음 → 현황판으로 빨려 듦

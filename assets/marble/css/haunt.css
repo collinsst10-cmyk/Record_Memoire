@@ -1,5 +1,5 @@
 /* CREW MARBLE — 공포맵의 특별한 칸 창(js/haunt.js). 색은 아래 변수 한 곳에서만: 밤의 먹색 바탕, 흐린 청록 선, 병든 형광등 하나(--hz-lamp) */
-.hz, #haunt { --hz-dark: #05090b; --hz-night: #0c1518; --hz-wall: #1d2b2e; --hz-edge: #8fa3a4; --hz-line: #0a1114; --hz-bone: #d9ddcc; --hz-ink: #e9efe6; --hz-sub: #a9bab8; --hz-lamp: #e3ea9c; }
+.hz, .hx, #haunt { --hz-dark: #05090b; --hz-night: #0c1518; --hz-wall: #1d2b2e; --hz-edge: #8fa3a4; --hz-line: #0a1114; --hz-bone: #d9ddcc; --hz-ink: #e9efe6; --hz-sub: #a9bab8; --hz-lamp: #e3ea9c; }
 #layer:has(.hz) { background: radial-gradient(80% 90% at 50% 45%, #050b0dcc, #020506f2); } #layer.is-cut > .hz { animation: none; } #layer.is-sent .hz__b { opacity: .5; }
 #layer .cs.hz > * { width: 100%; } #layer .cs.hz { max-width: calc(100vw - var(--sl) - var(--sr) - 24px); width: min(94vw, 660px); max-height: calc(100dvh - 16px); padding: clamp(10px, 3.2vh, 20px) clamp(14px, 3vw, 24px) clamp(12px, 3.6vh, 20px); gap: clamp(6px, 2vh, 14px); overflow: hidden; border: 0; border-radius: 10px; color: var(--hz-ink); background: radial-gradient(70% 62% at 50% 52%, #2b3c3c, #0000 78%), linear-gradient(var(--hz-wall), var(--hz-night)); box-shadow: 0 0 0 1.5px var(--hz-edge), 0 0 0 6px var(--hz-dark), 0 0 0 7px #8fa3a466, 0 24px 60px #000c; } .cs.hz::before { display: none; }
 /* 낡은 자국: 번진 얼룩 · 흘러내린 물때 · 종이 결. 너무 깔끔하면 무섭지 않음(사용자 2027-01-02) */
