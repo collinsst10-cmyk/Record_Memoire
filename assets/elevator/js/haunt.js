@@ -19,14 +19,25 @@ EV.haunt = (function () {
     spider: { at: .58, claw: [.55, .95, 1.2], step: [[1.45, .16], [1.62, .3], [2.05, .42], [2.17, .58]], face: 2.85, drop: 3.3, end: 3.95 },          // step [초, 머리가 창 위 끝에서 내려온 만큼(창 높이 비율)]
   };
   /** run 의 사람. near [가까운 그림, 높이 m, 위 끝 m, 가운데에서 비낀 만큼]: 유리에 닿은 뒤의 한 장(팔까지 이어진 그림) · k 밝기 */
-  const LOOK = { mask: { who: "mask-grab", rig: "mask", h: 1.68, near: ["mask", 1.12, 1.7, 0], k: .95, legs: true }, zombie: { who: "z-check", rig: "z-check", h: 1.74, near: ["zglass", 1.34, 1.72, .045], k: 1.45 } };
+  /* 달려오는 사람. who 온몸 그림 · near 코앞 그림(같은 사람): h 높이 · top 위 끝의 높이(m, 유리에 붙었을 때) · from 이 거리부터 온몸 대신 씀 · hand 손이 오르내리는 폭(그림의 점) · jaw 턱이 더 벌어지는 만큼 */
+  const LOOK = { mask: { who: "mask-run", rig: "mask", h: 1.68, near: { pic: "mask", h: 1.12, top: 1.7, from: 1.5, k: .95, hand: 105, jaw: 46 } } };
   const KINDS = ["run", "fall", "cling", "crowd", "spider"], LONG = { crowd: 3 };                      // 몇 층 이상이어야 하는지(없으면 2)
   const LIT = [.1, .35, .7, .95, 1.2, 1.2], NONE = [0, 0, 0, 0, 0, 0];
   const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; }, load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=7`; });
   const size = {};
+  /* 코앞 그림을 살아 움직이게: 열마다 아래위로 밀어 두 손이 따로 오르내리고 턱이 벌어짐, 줄마다 옆으로 밀어 고개를 흔듦. 자른 자리가 없어 이음매가 없음 */
+  let NEAR = null, c1 = null, c2 = null;
+  function pose(l, r, jaw, sway) {
+    const W = NEAR.width, H = NEAR.height, D = 3; if (!c1) { c1 = mk(W, H, () => 0); c2 = mk(W, H, () => 0); } const a = c1.getContext("2d"), b = c2.getContext("2d"), R = Math.round; a.imageSmoothingEnabled = b.imageSmoothingEnabled = false; a.clearRect(0, 0, W, H); b.clearRect(0, 0, W, H);
+    for (let x = 0; x < W; x += D) {
+      const dy = R(l * ss((150 - x) / 95) + r * ss((x - W + 150) / 95)), j = R(jaw * ss(Math.min(x - 165, 385 - x) / 45)); if (!j) { a.drawImage(NEAR, x, 0, D, H, x, dy, D, H); continue; }
+      a.drawImage(NEAR, x, 0, D, 212, x, 0, D, 212); a.drawImage(NEAR, x, 212, D, 138, x, 212, D, 138 + j); a.drawImage(NEAR, x, 350, D, 250, x, 350 + j, D, 250 - j); a.drawImage(NEAR, x, 600, D, H - 600, x, 600, D, H - 600);
+    }
+    for (let y = 0; y < H; y += D) b.drawImage(c1, 0, y, W, D, R(sway * ss((430 - y) / 260)), y, W, D); S.patch("h:mask", c2);
+  }
   async function looks() {
     const [A, B, C, D, E, H] = await Promise.all(["sliver", "sliver-face", "crawl-reach", "drag", "pass-crawl", "glass-palm"].map(load)), put = (n, c) => { size[n] = c.width / c.height; S.put("h:" + n, c); }, one = (I) => mk(I.width, I.height, (g) => g.drawImage(I, 0, 0));
-    const [M, W] = await Promise.all(["../pounce/mask", "z-glass"].map(load)); put("mask", one(M)); put("zglass", one(W));
+    NEAR = await load("../pounce/mask"); put("mask", one(NEAR));
     put("stand", one(A)); put("gape", one(B)); put("climb", one(C)); put("dark", mk(4, 4, (g) => { g.fillStyle = "#020303"; g.fillRect(0, 0, 4, 4); }));
     put("body", mk(D.width, D.height, (g) => { g.translate(D.width / 2, D.height / 2); g.rotate(2.6); g.drawImage(D, -D.width / 2, -D.height / 2); }));
     /* 벽을 기어 내려오는 여자: 디딜 때마다 좌우를 바꿈. 들이미는 얼굴은 같은 사람의 가까운 그림 */
@@ -57,23 +68,24 @@ EV.haunt = (function () {
       const C = T.run, k = n - 1, r = haul(n, k + C.at, C), tk = r.grab, when = (q) => { let u = 0; while (u < r.d && r.at(u) < q) u += .01; return u; }, LEN = S.TOP + EV.door.GAP, E0 = 1.9, lane = (y) => side * EV.fx.win().x * (E0 + y) / E0;          // lane: 그 거리에서 창 한쪽의 한가운데로 보이는 자리. 달려오는 동안 문틀 뒤로 숨지 않음
       const gait = EV.gait.dart({ from: C.from, time: C.sec }), first = EV.gait.dart({ from: C.stand, time: C.sec * .9 }), t1 = k > 1 ? when(k - 1 + C.see) : 0, t0 = tk - C.sec, tr = when(k + C.roof), K = LOOK[C.who], man = () => fig(K.who, K.rig, K.h, 0, 9, { hand: K.hand, noLit: false, glow: C.glow, step: null }), a = man(), b = man();
       const press = (m, o) => { EV.fx.hands(b, m, Object.assign({ at: side > 0 ? [[-.05, .1, -.16], [.07, -.2, .22]] : [[-.07, -.2, -.22], [.05, .1, .16]] }, o)); if (b.palms) for (const h of b.palms) h.k *= .8; };          // 한 손은 위, 한 손은 아래: 두 손이 얼굴을 가리지 않음
+      const N = K.near, near = (y, p) => { const g = (1.9 + .1) / (1.9 + y); pose(p.l, p.r, N.jaw * p.jaw, p.sway); b.palms = null; b.noArm = true; const h = N.h * g * (p.big || 1); st.glass = [glass(N.pic, side * EV.fx.win().x, 1.4 + (N.top - 1.4) * g + (p.up || 0) + (h - N.h * g) * .3, h, N.k * (.55 + .45 * ss((g - .6) / .4)))]; };          // 눈높이 1.4m 를 가운데로 거리만큼 커짐: 온몸에서 코앞 그림으로 넘어갈 때 크기가 튀지 않음
       const KEY = ["y", "ph", "amp", "run", "crouch", "pitch", "lean", "tilt", "style"], put = (f, p) => { for (const c of KEY) f[c] = p[c]; };
       return Object.assign(A0(r.d, r.at, (P, u, q) => {
         rock(); st.glass = null; const e = u - tk;
         if (k > 1) { const v = u - t1; if (v <= 0) Object.assign(a, { y: C.stand, x: lane(C.stand), amp: 0, step: 0, tilt: .1 * side * ss((v + .25) / .2) }); else { put(a, first(v)); a.step = null; a.x = lane(a.y); } P[k - 1] = { light: LIT, figs: [a] }; }
-        if (e < 0 || soft) { put(b, gait(Math.max(0, u - t0))); if (soft) b.y = Math.max(2.2, b.y); b.x = lane(Math.max(0, b.y)); if (!soft) { const m = ss((1.7 - b.y) / 1.2); if (m > .02) press(m, { off: [1, 1] }); } }
+        if (e < 0 || soft) { put(b, gait(Math.max(0, u - t0))); if (soft) b.y = Math.max(2.2, b.y); b.x = lane(Math.max(0, b.y)); if (!soft) { const m = ss((1.7 - b.y) / 1.2); if (N && b.y < N.from) { const c = 1 - b.y / N.from; near(Math.max(.1, b.y), { up: (q - k - C.at) * LEN + .2 * (1 - c), l: -N.hand * ss(c * 2), r: -N.hand * .8 * ss(c * 2), jaw: .15 + .3 * c, sway: 12 * Math.sin(u * 20) }); } else if (m > .02) press(m, { off: [1, 1] }); } }
         else {          /* 부딪힘 → 손은 유리에 붙은 채 층만 올라감: 손이 유리를 긁으며 끌려 올라가고, 눈을 놓치지 않으려고 몸을 낮춤 */
           const up = Math.max(0, q - k - C.at) * LEN, back = .09 * Math.sin(Math.min(1, e / .3) * Math.PI), v = e - C.pound, wind = v > -.3 && v < 0 ? (v < -.07 ? ss((v + .3) / .18) : -v / .07) : 0, off = v > -.3 && v < 0 ? 1 : 0, s = side > 0 ? 1 : 0, two = (x) => s ? [0, x] : [x, 0];
           const z = gait(C.sec), m = Math.exp(-e * 13), to = { y: .1 + back, run: 0, amp: 0, pitch: .1 * ss((e - .25) / .4), lean: .03 * side * Math.sin(e * 5), crouch: .1 * ss(e / .3), tilt: .07 * side * Math.exp(-e * 8) * Math.sin(e * 26) + .17 * side * ss((e - .22) / .35) };          // m: 달려온 몸이 부딪힌 몸으로 이어지는 만큼(한 장 만에 바뀌지 않게)
           for (const c in to) b[c] = to[c] + (z[c] - to[c]) * m; Object.assign(b, { x: lane(0), neck: -.03 * ss((e - .2) / .4), breath: .014 * Math.sin(e * 11), loom: .1 * (1 - m) });
           press(1, { off: two(off), wind: two(wind), drop: Math.min(.5, up * .6), k: 1 });
-          if (K.near) { const [pic, tall, top, dx] = K.near, j = Math.exp(-e * 9) * Math.sin(e * 34); st.glass = [Object.assign(glass(pic, lane(0) + dx, top + up + .03 * j - .035 * ss(wind), tall * (1 + .03 * Math.exp(-e * 10)), K.k), { rot: 0 })]; b.near = true; b.y = .2; b.palms = null; b.noArm = true; }
+          if (N) { const hit = v > 0 ? v : e, j = Math.exp(-hit * 9) * Math.sin(hit * 34), drag = Math.min(95, up * 780 / N.h), up1 = (i) => off && i !== s ? -N.hand * wind : drag; near(.1, { up, l: up1(0), r: up1(1), jaw: .55 + .45 * Math.exp(-hit * 3) + .1 * Math.sin(e * 31), sway: 15 * side * Math.sin(e * 15) * ss(e / .12) * (1 - .5 * ss((e - 1) / .5)) - 14 * side * wind, big: 1 + .035 * j - .05 * wind }); b.y = .2; }
         }
-        P[k] = { light: LIT, figs: b.near && !K.legs ? [] : [b] }; const t = u - tr; st.cab = t > 0 && t < .5 && !G.calm && !soft ? (t < .07 || t > .16 && t < .2 ? .35 : .8) : 1;
+        P[k] = { light: LIT, figs: N && e < 0 && !soft && b.y < N.from ? [] : [b] }; const t = u - tr; st.cab = t > 0 && t < .5 && !G.calm && !soft ? (t < .07 || t > .16 && t < .2 ? .35 : .8) : 1;
       }, async (A, at) => {
         const steps = async (from, y0, y1, sec, n) => { for (let i = 0; i < n; i++) { if (!await at(from + i * sec / n)) return false; A.dash ? A.dash(y0 + (y1 - y0) * i / n, { shoe: "shoe", x: side * .3 }) : A.step(2, { run: true }); } return true; };
         if (k > 1 && !await steps(t1 + .1, C.stand, C.stand - 3.2, .75, 4)) return false; if (!await steps(Math.max(t0 + .1, t1 + .95), C.from, 0, tk - Math.max(t0 + .1, t1 + .95) - .05, 6)) return false; if (!await at(tk)) return false;
-        if (!soft) { A.slam(2, .1, "noface"); A.palm && A.palm(); hit(.9, side); if (!await at(tk + .2)) return false; A.claw && A.claw(.9, side * .4); if (!await at(tk + C.pound)) return false; A.slam(1, .15, "noface"); hit(.55, side); if (!await at(tk + C.hold)) return false; G.jolt(.5); if (!await at(tr)) return false; A.inside && A.inside("roof1"); hit(.7, 0); } return true; }), { k });
+        if (!soft) { A.slam(2, .1, "noface"); A.palm && A.palm(); hit(.9, side); A.leave && A.leave(C.who, 0); if (!await at(tk + .2)) return false; A.claw && A.claw(.9, side * .4); if (!await at(tk + C.pound)) return false; A.slam(1, .15, "noface"); hit(.55, side); if (!await at(tk + C.hold)) return false; G.jolt(.5); if (!await at(tr)) return false; A.inside && A.inside("roof1"); hit(.7, 0); } return true; }), { k });
     }
     if (kind === "fall") {
       const C = T.fall, r = road([[n - 2 + C.at, go(n - 2 + C.at), .1], [null, soft ? 2.2 : C.end], [n, go(1.4)]]), [, H, DOWN] = r.L;
