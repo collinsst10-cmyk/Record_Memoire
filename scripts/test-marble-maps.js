@@ -116,12 +116,12 @@ ok("어시장 통발: 상대가 멈추면 가진 만큼만 내고 사라짐, 내
   let s = at(game(), "fish-market"); A.equal(s.pend.k, "fish"); A.throws(() => go(s, { k: "fish", how: "trap", t: 0 })); const t = B.at["kfc"], [t2, t3, t4] = s.pend.tiles.filter((i) => i !== t); A.throws(() => go(s, { k: "fish", how: "trap", tiles: [t, t2, t3, t4] })); A.deepEqual(go(s, { k: "fish", how: "trap", tiles: [t, t] }).traps.length, 1); A.equal(go(s, { k: "fish", how: "trap", tiles: [t, t2, t3] }).traps.length, 3); s = go(s, { k: "fish", how: "trap", t }); A.deepEqual(s.traps, [{ o: 0, t }]); A.ok(!("t" in last(s, "trap")) && !("tiles" in last(s, "trap"))); // 기록에는 자리를 남기지 않음
   const me = copy(s); me.turn = 0; A.ok(at(me, "kfc").traps); let f = copy(s); f.turn = 1; f.players[1].cash = 300; f = at(f, "kfc"); A.deepEqual(cash(f).slice(0, 2), [5300, 0]); A.ok(!f.traps); A.ok(f.players[1].alive); const r = copy(s); r.turn = 1; A.equal(last(at(r, "kfc"), "snare").amt, E.fish.trap);
 });
-ok("통발 값: 1:1 은 40,000원, 3 · 4명과 2대2 는 30,000원", () => {
-  const fee = (k, o) => G.items.trapFee(game(k, o)); A.deepEqual([fee(2), fee(3), fee(4), fee(4, { team: true })], [800, 600, 600, 600]); A.ok(G.items.trapFee({ players: [1, 2] }) === E.fish.trapPair);
-  let s = at(game(2), "fish-market"); s = go(s, { k: "fish", how: "trap", t: B.at["kfc"] }); s = copy(s); s.turn = 1; s = at(s, "kfc"); A.equal(last(s, "snare").amt, 800);
+ok("통발 값: 1:1 35,000원, 3명과 2대2 25,000원, 4명 20,000원", () => {
+  const fee = (k, o) => G.items.trapFee(game(k, o)); A.deepEqual([fee(2), fee(3), fee(4), fee(4, { team: true })], [700, 500, 400, 500]); A.ok(G.items.trapFee({ players: [1, 2] }) === E.fish.trapPair);
+  let s = at(game(2), "fish-market"); s = go(s, { k: "fish", how: "trap", t: B.at["kfc"] }); s = copy(s); s.turn = 1; s = at(s, "kfc"); A.equal(last(s, "snare").amt, 700);
 });
-ok("갈매기 값: 네 명 개인전만 따로, 4명 후반 이용료는 1.5 · 3 · 5배", () => {
-  A.equal(G.items.gullFee(game(4)), E.fish.gullQuad); for (const s of [game(2), game(3), game(4, { team: true })]) A.equal(G.items.gullFee(s), E.fish.gull);
+ok("갈매기 값: 모두 40,000원, 4명 후반 이용료는 1.5 · 3 · 5배", () => {
+  A.equal(E.fish.gull.reduce((a, b) => a + b), 800); for (const s of [game(2), game(3), game(4), game(4, { team: true })]) A.equal(G.items.gullFee(s), E.fish.gull);
   const at2 = (s, n) => { s.players[1].laps = n; return G.surge(s); }; A.deepEqual([4, 5, 7, 9].map((n) => at2(game(4), n)), [1, 1.5, 3, 5]); A.deepEqual([4, 5, 7, 9].map((n) => at2(game(4, { team: true }), n)), [1, 1.5, 2, 2]);
 });
 ok("파산한 사람도 미니게임: 이기면 팀원이 구슬을 받고, 혼자면 구슬을 막음. 나간 사람 · 자리를 비운 사람은 안 기다림", () => {
@@ -268,7 +268,7 @@ ok("용원은 어떤 금액이나 100원 단위이고 책 한 권의 효과가 �
   const same = (k, who, set, f) => shops.forEach((i) => [0, 1, 2, 3, 4].forEach((lv) => { const v = [0, 1].map((n) => { const s = g0(); set(s, i, lv); s.players[who].books = Array(n).fill(book(k)); return f(s, i, lv); }); if (v[0] == null) return; v.forEach((x) => A.equal(x % 2, 0, k)); A.notEqual(v[0], v[1], `${k} ${G.place(i).name} ${lv}`); }));
   const his = (o) => (s, i, lv) => { s.own[i] = { o, lv, paid: 100 }; }; same("take", 1, his(1), (s, i) => G.toll(s, i)); same("give", 0, his(1), (s, i) => G.fare(s, i, 0)); same("deal", 0, his(1), (s, i, lv) => (lv < 4 ? G.takeCost(s, i, 0) : null));
   same("land", 0, () => 0, (s, i, lv) => (lv ? null : G.levels(s, i, 0, -1)[0].cost)); same("build", 0, his(0), (s, i, lv) => (lv < 4 ? G.levels(s, i, 0, lv)[0].cost : null));
-  const odd = []; JSON.stringify([E.salary, E.pair.salary, E.quad.salary, E.startCash, E.fish.trap, E.fish.trapPair, E.fish.gull, E.fish.gullQuad, E.items.full, E.items.leech.min, E.items.rain[0], E.clubs.fund, E.claw.cost, E.claw.prize, E.gym.steps.map((x) => x[1]), E.team.aidMax, E.team.meet, E.catch.max], (k, v) => { if (typeof v === "number" && v % 2) odd.push(v); return v; }); A.deepEqual(odd, []);
+  const odd = []; JSON.stringify([E.salary, E.pair.salary, E.quad.salary, E.startCash, E.fish.trap, E.fish.trapPair, E.fish.trapQuad, E.fish.gull, E.items.full, E.items.leech.min, E.items.rain[0], E.clubs.fund, E.claw.cost, E.claw.prize, E.gym.steps.map((x) => x[1]), E.team.aidMax, E.team.meet, E.catch.max], (k, v) => { if (typeof v === "number" && v % 2) odd.push(v); return v; }); A.deepEqual(odd, []);
   MP.use("world"); A.equal(MP.coin(), 1); MP.use("yongwon");
 });
 ok("용원에서는 통행료를 이용료로, 세계 여행은 그대로", () => {

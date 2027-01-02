@@ -18,8 +18,8 @@
     const spots = (s) => h.TILES.map((t) => t.i).filter((i) => !h.TILES[i].corner && i !== s.players[s.turn].pos);
     function market(s) { ask(s, { k: "fish", tiles: spots(s), who: foes(s, s.turn) }); }
     // 도착한 칸의 통발. 가진 만큼만 내고 파산하지 않음
-    const trapFee = (s) => (s.players.length === 2 && E.fish.trapPair) || E.fish.trap; // 통발 하나에 받는 돈
-    const gullFee = (s) => (s.players.length === 4 && !s.opt.team && E.fish.gullQuad) || E.fish.gull; // 갈매기가 차례마다 물어 오는 돈
+    const trapFee = (s) => (s.players.length === 2 ? E.fish.trapPair : s.players.length === 4 && !s.opt.team ? E.fish.trapQuad : 0) || E.fish.trap; // 통발 하나에 받는 돈
+    const gullFee = () => E.fish.gull; // 갈매기가 차례마다 물어 오는 돈
     function snare(s, k = s.turn) {
       const p = s.players[k], x = (s.traps || []).find((v) => v.t === p.pos && s.players[v.o].alive && h.teamOf(s, v.o) !== h.teamOf(s, k)); if (!x) return;
       s.traps = s.traps.filter((v) => v !== x); if (!s.traps.length) delete s.traps; const amt = Math.min(p.cash, trapFee(s)); give(s, k, -amt); give(s, x.o, amt); log(s, "snare", { p: k, to: x.o, t: x.t, amt });

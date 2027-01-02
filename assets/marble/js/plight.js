@@ -53,11 +53,12 @@
     }
     if (st.toxin) moths(q, t, true); q.restore();
   }
-  // 갈매기: 머리 위를 좌우로 오가며 맴돎. 돈을 무는 순간에는 내려꽂힘
-  let bird = null;
-  function gull(q, k, x, y, R, t, top) {
-    if (!bird) { bird = new Image(); bird.src = CM.stall.pic("gull"); } if (!bird.complete || !bird.naturalWidth) return; const cw = bird.naturalWidth / 4, ch = bird.naturalHeight, a = t * 1.25, dir = -Math.sin(a), e = sore(k), W = R * .62, H = W * ch / cw, turn = (Math.sign(dir) || 1) * Math.max(.45, Math.min(1, Math.abs(dir) * 7)), f = [0, 1, 2, 1][Math.floor(t * 7) % 4];
-    q.save(); q.fillStyle = "rgba(12,26,52,.22)"; q.beginPath(); q.ellipse(x + Math.cos(a) * R * .34, y, R * .15, R * .05, 0, 0, TAU); q.fill(); q.translate(x + Math.cos(a) * R * .34, y - R * 1.02 - top + Math.sin(a * 2) * R * .05 + e * R * .4); q.scale(-turn, 1); q.rotate(-.06 + Math.sin(a * 2) * .07); q.imageSmoothingQuality = "high"; q.drawImage(bird, f * cw, 0, cw, ch, -W / 2, -H / 2, W, H); q.restore();
+  // 갈매기: 날개를 편 채 머리 위를 작게 빙글빙글 돎(사용자 2027-01-02 「말 위를 빙글빙글 돌게하자. 작게해서. 돈 뺏어갈때만 모션을 취하고」). side < 0 = 말 뒤로 도는 반 바퀴, > 0 = 앞으로 도는 반 바퀴. 내려꽂히는 것은 scene.js 의 dive(at 에서 이어짐)
+  let bird = null; const at = {};
+  function gull(q, k, x, y, R, t, side) {
+    const a = t * 1.9, near = Math.sin(a); if ((near < 0) !== (side < 0)) return;
+    if (!bird) { bird = new Image(); bird.src = CM.stall.pic("gull"); } if (!bird.complete || !bird.naturalWidth) return; const cw = bird.naturalWidth / 4, ch = bird.naturalHeight, dir = -near, W = R * .5 * (1 + .14 * near), H = W * ch / cw, px = x + Math.cos(a) * R * .4, py = y - R * .86 + near * R * .13, turn = (Math.sign(dir) || 1) * Math.max(.4, Math.min(1, Math.abs(dir) * 1.7)); at[k] = [px, py];
+    q.save(); q.fillStyle = "rgba(12,26,52,.2)"; q.beginPath(); q.ellipse(px, y + near * R * .1, R * .09, R * .035, 0, 0, TAU); q.fill(); q.translate(px, py); q.scale(-turn, 1); q.rotate(-.1); q.imageSmoothingQuality = "high"; q.drawImage(bird, cw, 0, cw, ch, -W / 2, -H / 2, W, H); q.restore();
   }
   const tilt = (st, t) => (st.ice ? { rot: 0, sq: 0 } : st.nap ? { rot: .24 + .04 * Math.sin(t * 2.2), sq: .22 + .2 * Math.sin(t * 2.2) } : null);
   // 다키의 띠: 가게를 가로질러 묶은 분홍 오비. s = 가게 그림 너비
@@ -83,5 +84,5 @@
      q.save(); q.translate(x, y); q.scale(S, S); [[-1, 0], [1, .09]].forEach(([d, at]) => { const g = clamp((h - at) / .09); if (g <= 0) return; brush(q, curve((u) => [d * (-1.75 + 3.5 * u * g), -1.45 + 2.9 * u * g + Math.sin(u * 3) * .12], 16), (u) => .34 * clamp(u * 7 + .25) * (1 - u) ** .55 * (1 + .12 * Math.sin(u * 23)), col[0], col[1], .09); }); q.restore(); }
   let warm = 0; // 처음 쓸 때 늦지 않게 미리 받기(캡슐은 용원에만)
   const of = (s, k) => { if (!warm && s && s.map) { warm = 1; ["deny-x", "deny-guard", "plight-ice", "plight-nopay", "plight-toxin", "plight-leech", "bus-stop"].forEach(pic); } const p = s && s.players[k]; if (!p || !p.alive) return null; const o = { nap: p.nap, ice: p.ice, web: p.web, leech: p.leech, toxin: p.toxin, nopay: p.nopay, gull: s.gull && s.gull.on === k }; return Object.values(o).some(Boolean) ? o : null; };
-  CM.plight = { back, front, gull, tilt, sash, flames, motif, cross, guard, pic, kick, of };
+  CM.plight = { back, front, gull, at, tilt, sash, flames, motif, cross, guard, pic, kick, of };
 })(globalThis);
