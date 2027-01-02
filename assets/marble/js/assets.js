@@ -65,7 +65,7 @@
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
     pieceFit: () => X.PIECE, // 판 위 작은 건물의 크기 · 바닥 가운데
     piece: (lv, seat) => sky(lv, seat) || (shops() && lv ? `buildings/cut-store-${shop(lv)}-${hue(seat)}.webp` + V : `buildings/cut-${BUILD[lv]}-${hue(seat)}.webp` + V), lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
-    building: (id, lv, seat) => sky(lv, seat) || (root.CM.maps && root.CM.maps.now === "space" && lv === 0 && `buildings/sp-0-${hue(seat)}.webp?v=1`) || (shops() && lv ? `buildings/store-${shop(lv)}-${hue(seat)}.webp` + V : `buildings/${BUILD[lv]}-${hue(seat)}.webp` + V),
+    building: (id, lv, seat) => sky(lv, seat) || (root.CM.maps && root.CM.maps.now === "space" && lv === 0 && `buildings/sp-0-${hue(seat)}.webp?v=2`) || (shops() && lv ? `buildings/store-${shop(lv)}-${hue(seat)}.webp` + V : `buildings/${BUILD[lv]}-${hue(seat)}.webp` + V),
     // 옷을 자리 색으로 물들인 그림(사용자 2026-12-28 「캐릭터도 색이 확실히 구분되게해」, 굽기 scripts/marble/seatart.py). 자리를 넘기면 이것을, 안 넘기면(캐릭터 고르기 · 설명) 원래 옷
     dyed: (char, f, seat) => `characters/${at(body(char), f)}/seat/${f}-${hue(seat)}.webp` + V,
     portrait(id, seat) { if (seat != null) id = body(id); const a = `characters/${at(id, "portrait")}/portrait`; if (seat != null && READY.has(a) && !over[a]) return X.dyed(id, "portrait", seat); return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
