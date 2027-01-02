@@ -11,10 +11,11 @@
   const PHOTO = Object.fromEntries("hz-it insidious annabelle the-nun conjuring train-busan walking-dead daruma red-mask jangsan dracula diablo jayuro hostel amityville kisaragi inunaki salmokji oksu".split(" ").map((id) => [id, 1])); // 그림이 한 장뿐인 땅(scripts/marble/horrorcase.py): 단계마다 조금씩 밝아지고 영상 · 실체에 사람 그림자
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), on = () => CM.maps.now === "horror", say = (t) => CM.maps.say(t);
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M4 10h16v11H4z" fill="currentColor"/></svg>';
+  const WHO = new Set("".split(" ")); // 주인공이 그려진 땅(장소가 아닌 이름, 사용자 2027-01-03 「드라큘라면 드라큘라가 보여야지」): 사람 그림자를 얹지 않고, 단계가 오를수록 어둠에서 드러나 다가옴
   const art = (id, k, strip) => `art/casefile/${id}-${strip ? "s" : ""}${k}.webp?v=${DRAWN[id]}`;
   const thumb = (id) => (DRAWN[id] ? art(id, 0, true) : PHOTO[id] ? `art/casefile/${id}.webp?v=${PHOTO[id]}` : A.mini(id).src);
   // 그림 한 장: k = 단계 0~4. 그림이 없는 땅은 단계마다 불빛이 커지고 실체에서 뒤에 누가 섬
-  const scene = (id, k, strip) => (DRAWN[id] ? `<img class="hc__i" src="${art(id, k, strip)}" alt="">` : `<span class="hc__x${strip ? " is-s" : ""}${PHOTO[id] ? " is-pic" : ""}" data-k="${k}"><i></i>${k > 2 ? CM.haunt.art("figure") : ""}<img src="${thumb(id)}" alt=""></span>`);
+  const scene = (id, k, strip) => (DRAWN[id] ? `<img class="hc__i" src="${art(id, k, strip)}" alt="">` : `<span class="hc__x${strip ? " is-s" : ""}${PHOTO[id] ? " is-pic" : ""}${WHO.has(id) ? " is-who" : ""}" data-k="${k}"><i></i>${k > 2 && !WHO.has(id) ? CM.haunt.art("figure") : ""}<img src="${thumb(id)}" alt=""></span>`);
   const KIND = { city: "", nature: "SCP" };
   function card(id, k, o) { // o = { name, color } 주인
     const p = P.get(id), g = P.GROUPS[p.group], n = p.name.length;
