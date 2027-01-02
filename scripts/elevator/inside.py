@@ -10,6 +10,18 @@ if sys.argv[2:] == ["rider"]:
     y, x = np.mgrid[:h, :w]; red = a[..., 0] > a[..., 1] * 2.2; a = a * np.where(red, 1, np.interp(y / h, [.04, .2, .3, .55, .95], [.8, .84, .74, .62, .5]))[..., None]                 # 등이 위에 있으므로 아래로 갈수록 어둡게. 피는 그대로
     ys, xs = np.where(al > 0); i = Image.fromarray((np.dstack([a, al]) * 255).round().astype("uint8"), "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
     i = i.convert("RGBa").resize((round(i.width * 900 / i.height), 900), Image.LANCZOS).convert("RGBA"); i.save(f"{OUT}/rider.webp", quality=90, method=6); print("rider", i.size, os.path.getsize(f"{OUT}/rider.webp")); sys.exit()
+if sys.argv[2:] == ["hands"]:          # 495-4.png 두 손이 빈 택배 기사 → img/who/parcel-e.webp. 바탕이 회녹색이라 가장자리에서부터 이어진 바탕만 지우고, 상자를 든 그림(parcel.webp)처럼 아래를 어둡게
+    i = Image.open(sys.argv[1]).convert("RGB"); i = i.resize((720, round(720 * i.height / i.width)), Image.BOX); d = ImageDraw.Draw(i); d.rectangle((0, 0, 70, 70), fill=i.getpixel((20, 200))); a = np.asarray(i).astype(float); h, w = a.shape[:2]
+    bg = np.median(np.concatenate([a[:, :30], a[:, -30:]], 1), 1)[:, None]; like = np.abs(a - bg).max(-1) < 13
+    def flood(ok, seeds):          # 씨앗에서 이어진 칸
+        m = np.zeros_like(ok); [m.__setitem__(q, True) for q in seeds]; m &= ok
+        while True:
+            n = m.copy(); n[1:] |= m[:-1]; n[:-1] |= m[1:]; n[:, 1:] |= m[:, :-1]; n[:, :-1] |= m[:, 1:]; n &= ok
+            if (n == m).all(): return m
+            m = n
+    al = ~flood(like, [(2, 2), (2, w - 3), (round(h * .85), w // 2), (h - 3, w // 2)]); e = al.copy(); e[1:] &= al[:-1]; e[:-1] &= al[1:]; e[:, 1:] &= al[:, :-1]; e[:, :-1] &= al[:, 1:]; al = flood(e, [(round(h * .35), w // 2)]); ys, xs = np.where(al)          # 한 점 안쪽까지 깎고 몸과 이어진 것만
+    a = a * np.interp(np.arange(h) / h, [0, .5, .58, .7, 1], [1, .95, .62, .5, .42])[:, None, None]; c = Image.fromarray(np.dstack([a, al * 255]).round().astype("uint8"), "RGBA").crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)); c = c.convert("RGBa").resize((round(c.width * 640 / c.height), 640), Image.LANCZOS).convert("RGBA")
+    f = f"{OUT}/../who/parcel-e.webp"; c.save(f, quality=90, method=6); print("parcel-e", c.size, os.path.getsize(f)); sys.exit()
 if sys.argv[2:] == ["rear"]:          # 490-2.png 뒤돌아본 안쪽 벽. 천장에 가려지는 위쪽을 잘라 내고, 점을 굵게 줄이고, 문 쪽 철판만큼 어둡고 색을 뺌
     i = Image.open(sys.argv[1]).convert("RGB"); w, h = i.size; i = i.crop((0, round(h * .1), w, h)).resize((396, round(396 * h * .9 / w)), Image.BOX); a = np.asarray(i).astype(float) / 255; h, w = a.shape[:2]; y, x = np.mgrid[:h, :w]; y = y / h; x = np.abs(x / w - .5) * 2
     g = a @ np.array([.3, .59, .11]); a = g[..., None] + (a - g[..., None]) * .8; q = np.interp(y, [0, .12, .4, .52, .8, .84, 1], [.4, .5, .47, .36, .24, .36, .3]) * (1 - .5 * np.clip((x - .35) / .65, 0, 1) ** 1.6); a = np.clip(a * 1.12 - .04, 0, 1) * q[..., None]
