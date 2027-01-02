@@ -33,7 +33,7 @@
   };
   const club = () => E.map() === "yongwon" && !!E.clubs, NIGHT = { // 공포맵: 마카오 · 찬스가 없는 칸에서 쓰는 능력만 글을 바꿈(값은 같은 목록)
     gambler: { ...CHARS.gambler, ability: "백룸 탈출 · 따라잡기 확률", top: { kind: "invite", name: "심야의 초대장", text: "첫 차례엔 꼭, 그 뒤 20%로 심야괴담회 초대" }, text: "백룸의 문과 따라잡기에서 더 잘 이겨 한 번에 뒤집어요." },
-    fortuneteller: { ...CHARS.fortuneteller, field: "톡투미", ability: "귀신 미리 볼 확률", top: { kind: "vision", name: "예언", text: "첫 차례엔 꼭, 그 뒤 20%로 톡투미 초대" }, text: "손을 잡기 전에 어떤 귀신인지 보고 정해요." },
+    fortuneteller: { ...CHARS.fortuneteller, field: "강령술", ability: "귀신 미리 볼 확률", top: { kind: "vision", name: "예언", text: "첫 차례엔 꼭, 그 뒤 20%로 강령술 초대" }, text: "손을 잡기 전에 어떤 귀신인지 보고 정해요." },
   }, of = (id) => (E.map() === "horror" && Object.prototype.hasOwnProperty.call(NIGHT, id) ? NIGHT[id] : (club() ? CLUBS : CHARS)[id]); // 지금 맵의 캐릭터. 화면과 규칙은 모두 이것으로 읽음
   const RULE = {
     dup: true, // [확정] 한 판에서 같은 캐릭터를 여러 명이 고를 수 있음

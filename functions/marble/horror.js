@@ -1,7 +1,7 @@
 // 복사본 — 고치지 말 것. 원본: assets/marble/js/horror.js · node scripts/sync-marble.mjs
 /**
  * CREW MARBLE — 공포맵만의 규칙 (순수 함수, engine.js 가 자기 계산 함수 h 를 넘겨 만듦). 숫자는 economy.js 의 horror, 칸은 maps.js, 화면은 haunt.js, 결정과 까닭은 docs/marble/HORROR.md
- *   hand 톡투미: 손을 잡으면 아직 안 나온 귀신 하나가 빙의해 대신 움직임(지나가도 됨) · s.ghosts = 나온 귀신들(다 나오면 처음부터)
+ *   hand 강령술: 손을 잡으면 아직 안 나온 귀신 하나가 빙의해 대신 움직임(지나가도 됨) · s.ghosts = 나온 귀신들(다 나오면 처음부터)
  *   backroom 백룸: 도착하면 문 다섯, 틀리면 갇힘(p.rest = 몇 번째 묶인 차례). 다음부터 문 셋이나 돈 · tales 심야괴담회: 땅 · SCP 로 이동하거나 상금(s.jar) · doll 저주 인형: 한 사람이 돈을 잃음(s.stared = 지난번 사람)
  *   freddy 프레디: 모두가 감시 화면을 보고 가장 먼저 누른 한 사람이 상금(k cam · wait · got 저마다의 밀리초) · live 흉가체험: 들키기 전에 끄면 쌓인 돈
  *   사람에게 걸린 것: p.one 다음 주사위 하나 · p.twin 다음 이동 두 배 · p.skip 한 차례 쉼 · p.veil 다음 통행료 공짜 · p.fame 다음 받을 통행료 두 배
@@ -33,7 +33,7 @@
     const near = (s, k, f) => grabs().filter(f).sort((a, b) => dist(s, k, a) - dist(s, k, b))[0];
     const drag = (s, to) => { const p = me(s), from = p.pos; p.pos = to; log(s, "jump", { p: s.turn, from, to, steps: 0 }); h.land(s); }, walk = (s, to) => h.walk(s, dist(s, s.turn, to), "jump"); // drag 끌려감(월급 없음) · walk 걸어감(자정을 지나면 월급)
 
-    /* ---------- 톡투미 ---------- */
+    /* ---------- 강령술 ---------- */
     const lower = (s, k) => near(s, k, (i) => s.own[i] && s.own[i].o === k && s.own[i].lv > 0), higher = (s, k) => near(s, k, (i) => h.isCity(i) && s.own[i] && s.own[i].o === k && s.own[i].lv < 3 && h.unlocked(s, k, E.up(s.own[i].lv)));
     const others = (s, k) => foes(s, k).sort((a, b) => s.players[b].cash - s.players[a].cash), apart = (s, k, i) => Math.min(dist(s, k, i), N() - dist(s, k, i) || N()), swapee = (s, k) => live(s).filter((i) => i !== k && !stuck(s, i) && s.players[i].pos !== s.players[k].pos).sort((a, b) => apart(s, k, s.players[b].pos) - apart(s, k, s.players[a].pos))[0];
     // 지금 할 일이 있는 귀신만 나옴(없는 것은 늘 됨)

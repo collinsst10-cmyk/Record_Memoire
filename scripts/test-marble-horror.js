@@ -1,4 +1,4 @@
-// CREW MARBLE 공포맵(36칸 · 톡투미 · 백룸 · 심야괴담회 · 저주 인형 · 프레디 · 흉가체험 · SCP) 시험 — node scripts/test-marble-horror.js
+// CREW MARBLE 공포맵(36칸 · 강령술 · 백룸 · 심야괴담회 · 저주 인형 · 프레디 · 흉가체험 · SCP) 시험 — node scripts/test-marble-horror.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), MP = require(D + "maps.js"), G = require(D + "engine.js"), BOT = require(D + "bot.js"), CH = require(D + "characters.js"), H = require(D + "horror.js");
 let n = 0; const ok = (name, f) => { try { f(); n++; } catch (e) { console.error("실패: " + name); throw e; } }, K = E.horror;
@@ -13,7 +13,7 @@ const grab = (s, id, ...r) => { s = at(s, 8); s.pend.see = id; return go(s, { k:
 
 ok("칸: 36칸의 차례와 값이 정한 그대로", () => {
   MP.use("horror"); const price = (i) => (["city", "nature"].includes(P.get(B.TILES[i].id).type) ? G.price(i) : 0), name = (i) => P.get(B.TILES[i].id).short || P.get(B.TILES[i].id).name;
-  A.deepEqual(B.TILES.map((_, i) => name(i) + (price(i) || "")), ["자정", "주온100", "그것120", "인시디어스140", "SCP-999250", "애나벨160", "더 넌200", "컨저링220", "톡투미", "백룸", "SCP-049300", "부산행240", "워킹데드260", "SCP-096350", "다루마280", "빨간마스크300", "장산범320", "톡투미", "심야괴담회", "피자가게", "SCP-173450", "드라큘라340", "디아블로360", "톡투미", "자유로380", "호스텔400", "아미티빌420", "저주 인형", "톡투미", "키사라기역460", "이누나키500", "SCP-682550", "흉가체험", "살목지540", "옥수역580", "곤지암600"]);
+  A.deepEqual(B.TILES.map((_, i) => name(i) + (price(i) || "")), ["자정", "주온100", "그것120", "인시디어스140", "SCP-999250", "애나벨160", "더 넌200", "컨저링220", "강령술", "백룸", "SCP-049300", "부산행240", "워킹데드260", "SCP-096350", "다루마280", "빨간마스크300", "장산범320", "강령술", "심야괴담회", "피자가게", "SCP-173450", "드라큘라340", "디아블로360", "강령술", "자유로380", "호스텔400", "아미티빌420", "저주 인형", "강령술", "키사라기역460", "이누나키500", "SCP-682550", "흉가체험", "살목지540", "옥수역580", "곤지암600"]);
   B.TILES.forEach((t) => A.ok((P.get(t.id).short || P.get(t.id).name).replace(/[ -]/g, "").length <= 6)); const g = {}; B.TILES.forEach((t) => { const p = P.get(t.id); if (p.type === "city") g[p.group] = (g[p.group] || 0) + 1; }); A.deepEqual(Object.values(g).sort(), [2, 2, 2, 3, 3, 3, 3, 3]);
   MP.use("world"); A.equal(B.SIZE, 40); A.equal(E.step("nature").toll["lake-louise"] > 0 || Object.keys(E.nature.toll).length, E.nature.toll["lake-louise"] > 0 || Object.keys(E.nature.toll).length); MP.use("horror");
 });
@@ -24,7 +24,7 @@ ok("SCP: 모을수록 통행료가 커지고 다섯을 모으면 승리", () => 
   const scp = B.TILES.map((t, i) => i).filter((i) => P.get(B.TILES[i].id).type === "nature"); A.equal(scp.length, 5); let s = game(); const t = []; scp.slice(0, 4).forEach((i) => { own(s, i, 0); t.push(G.toll(s, scp[0])); }); A.deepEqual(t, [200, 360, 600, 600]);
   s = at(s, scp[4]); s = go(s, { k: "buy", lv: 0 }); A.equal(s.phase, "end"); A.equal(s.win.why, "tour"); 
 });
-ok("톡투미: 지나가도 되고, 스물네 귀신과 빈손이 모두 한 번씩 멈추지 않고 일함", () => {
+ok("강령술: 지나가도 되고, 스물네 귀신과 빈손이 모두 한 번씩 멈추지 않고 일함", () => {
   let s = at(game(), 8); A.equal(s.pend.k, "hand"); const c = copy(s.players); s = go(s, { k: "hand", no: 1 }); A.deepEqual(s.players, c); A.equal(Object.keys(H.GHOSTS).length, 25);
   const base = () => own(own(own(game(), 1, 0, 2), 5, 1, 1), 35, 0, 1), L = (id, ...r) => grab(base(), id, ...r), cash = (x) => x.players.map((p) => p.cash - 5000);
   s = L("saja"); A.deepEqual([s.pend.k, s.pend.ride], ["tales", 1]); A.throws(() => go(s, { k: "tales", prize: 1 })); s = go(s, { k: "tales", t: 35 }); A.equal(s.players[0].pos, 35);
@@ -35,7 +35,7 @@ ok("톡투미: 지나가도 되고, 스물네 귀신과 빈손이 모두 한 번
   s = base(); s.players[1].pos = 12; s.players[2].pos = 25; s = grab(s, "chucky"); A.deepEqual(s.players.map((p) => p.pos), [25, 12, 8]); s = L("ghostface"); A.deepEqual([s.players[0].pos, s.pend.k, s.pend.jar], [18, "tales", 444]);
   A.equal(L("dementor").players[0].skip, 1); s = L("demogorgon"); A.deepEqual([s.players[0].pos, s.pend.k], [9, "door"]); A.equal(L("valak").players[0].pos, 35); s = L("pennywise"); A.equal(s.players[0].pos, 11); s = L("jason"); A.equal(s.players[0].pos, 0); A.ok(last(s, "salary")); A.deepEqual(cash(L("megan")), [200, -100, -100]); A.equal(L("venom").players[0].twin, 1); A.deepEqual(cash(L("empty")), [0, 0, 0]);
 });
-ok("톡투미: 나온 귀신은 다 나올 때까지 다시 안 나오고, 할 일이 없는 귀신은 건너뜀", () => {
+ok("강령술: 나온 귀신은 다 나올 때까지 다시 안 나오고, 할 일이 없는 귀신은 건너뜀", () => {
   let s = game(), ids = Object.keys(H.GHOSTS).filter((x) => x !== "empty"); s.ghosts = ids.slice(1).concat("empty", "empty"); s = go(at(s, 8), { k: "hand" }); A.equal(last(s, "ghost").id, ids[0]); s = copy(s); s.turn = 0; s.ghosts = ids.slice(); s = go(at(s, 8), { k: "hand" }, seq(.01)); A.equal(s.ghosts.length, 1);
   for (let r = 0; r < 60; r++) { const e = last(go(at(game(), 8), { k: "hand" }, seq(r / 60)), "ghost"); A.ok(!["grim", "hanako", "valak"].includes(e.id)); }
 });
