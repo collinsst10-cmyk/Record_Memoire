@@ -105,13 +105,14 @@
       while (s / 2 > px) { const h = document.createElement("canvas"); h.width = h.height = s / 2; const e = pen(h); e.imageSmoothingQuality = "high"; e.drawImage(src, 0, 0, s / 2, s / 2); if (src !== im) toss(src); src = h; s /= 2; }
       q.drawImage(src, 0, 0, px, px); if (src !== im) toss(src); return (small[key] = c);
     }
+    function snip(k, size) { const key = k + "@" + Math.max(8, Math.round(size * dpr)), c = small[key + "-"]; if (c) return c; const s = pre(k, size); if (!s) return null; delete small[key]; return (small[key + "-"] = trim(s)); } // 둘레의 빈 곳을 뺀 그림
     function shade(k, size) { const key = "s" + k + "@" + Math.round(size * dpr); if (small[key]) return small[key]; const s = pre(k, size); if (!s) return null; const c = document.createElement("canvas"); c.width = s.width; c.height = s.height; const q = pen(c); q.drawImage(s, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#1b2b4a"; q.fillRect(0, 0, c.width, c.height); return (small[key] = c); }
     function sil(im, c) { const m = im.sil || (im.sil = {}); if (m[c]) return m[c]; const o = document.createElement("canvas"); o.width = im.width; o.height = im.height; const q = pen(o); q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, o.width, o.height); return (m[c] = o); } // 그림 윤곽을 한 색으로
     let dark = 0; // 정전된 칸: 그림 모양 그대로 어둡게(js/chance-show.js 의 dark)
     // 바닥 (x, y) 에 그림 세우기. span = 그림 한 변이 몇 칸
     function stand(q, k, x, y, span, o = {}) {
-      const size = span * U, s = pre(k, size); if (!s) return; const an = o.anchor || [.5, .82], [px, py] = pt(x, y, o.z || 0);
-      q.save(); q.translate(px, py); if (o.alpha != null) q.globalAlpha = o.alpha; if (o.rot) q.rotate(o.rot); if (o.sx) q.scale(o.sx, o.sy || 1); q.drawImage(s, -size * an[0], -size * an[1], size, size); if (dark) { q.globalAlpha *= dark; q.drawImage(shade(k, size), -size * an[0], -size * an[1], size, size); } q.restore();
+      const size = span * U, s = snip(k, size); if (!s) return; const an = o.anchor || [.5, .82], [px, py] = pt(x, y, o.z || 0);
+      q.save(); q.translate(px, py); if (o.alpha != null) q.globalAlpha = o.alpha; if (o.rot) q.rotate(o.rot); if (o.sx) q.scale(o.sx, o.sy || 1); lay1(q, s, -size * an[0], -size * an[1], size); if (dark) { q.globalAlpha *= dark; q.drawImage(shade(k, size), -size * an[0], -size * an[1], size, size); } q.restore();
     }
     function shadow(q, k, x, y, span, an = [.5, .82], al = .2) {
       const size = span * U, s = shade(k, size); if (!s) return; const [px, py] = pt(x, y);
@@ -180,15 +181,15 @@
     const SIGHT = { nature: 1, premium: 1 };
     /* 판 바탕은 세 겹으로 나눠 바뀐 것만 다시 그림(사용자 「버벅거리는거 개선」 2026-12-29: 차례가 넘어갈 때마다 40칸을 모두 다시 그려 멈칫했음)
        ground = 아무도 사지 않은 판(크기 · 확대 · 그림이 바뀔 때만), base = 그 위에 산 칸의 건물 자리와 건물 그림자, tags = 이름표. key 가 같으면 그대로 씀 — 바탕 모양에 새로 영향을 주는 값이 생기면 key 에도 넣을 것 */
-    let multKey = ""; const keys = {}, sheet = (c, n, key, draw) => { if (c && keys[n] === key) return c; keys[n] = key; if (!c) c = document.createElement("canvas"); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const q = pen(c); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high"; draw(q); return c; };
+    let multKey = "", mid = null; const keys = {}, sheet = (c, n, key, draw) => { if (c && keys[n] === key) return c; keys[n] = key; if (!c) c = document.createElement("canvas"); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const q = pen(c); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high"; draw(q); return c; };
     CM.maps.on((id) => { Object.keys(keys).forEach((k) => delete keys[k]); Object.keys(small).forEach((k) => { if (/^[hf]\d/.test(k)) delete small[k]; }); dirty = true; if (ground) warm(id); }); // 칸 모양대로 구워 둔 빛 · 테두리도 새로
     function drawBase() {
-      const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !t.corner && !POPUP[P.get(t.id).type]), land = size + ["board", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("") + port();
+      const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !t.corner && !POPUP[P.get(t.id).type]), land = size + ["board", "center", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("") + port();
       ground = sheet(ground, "ground", land, drawGround);
       base = sheet(base, "base", land + "|" + T.map((t) => { const o = own[t.i]; return o ? (o.lv < 4 ? "a" : "b") : "-"; }).join("") + "|" + casts.map((t) => t.i + (img[lotKey(t)] ? "" : "?")).join() + "|" + multKey, (q) => {
         q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(ground, 0, 0); q.restore();
         T.forEach((t) => { const p = place(t.i), o = own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner) return; if (multOf(t)) strip(q, t); if (!o) return; if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); if (o.lv === 4 && CM.maps.now === "yongwon") yard(q, t); });
-        casts.forEach((t) => shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)));
+        casts.forEach((t) => shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t))); mid = sheet(mid, "mid", land, middle); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(mid, 0, 0); q.restore(); // 가운데 바다도 바탕에: 매 장면 그림자를 새로 번지게 하지 않음
       });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       tags = sheet(tags, "tags", size + "|" + document.fonts.status + "|" + multKey, (l) => T.forEach((t) => label(l, t)));
@@ -287,13 +288,19 @@
     }
     const shape = (q, t, out, o) => { q.beginPath(); fit(q, t, out, o); }, round = (t) => { const [w, h, r] = sizeOf(t); return U * K * Math.sqrt(1 + SY * SY) * (2 * (w + h) - 1.72 * r); }; // round = 칸 둘레(px)
     // 바깥으로만 번지는 빛: 칸 · 색 · 굵기마다 한 번만 흐리게 구워 두고(shadowBlur 는 매 장면 쓰기에 무거움) 그 그림을 얹음
+    // 구워 둔 그림에서 실제로 칠해진 자리만 남김: 빈 곳까지 매 장면 겹쳐 그리면 배수 걸린 칸이 많은 후반에 화면이 버벅거렸음(2027-01-02). 돌려주는 x · y 는 원래 그림 안의 자리
+    function trim(c) {
+      const W = c.width, H = c.height, d = pen(c).getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1; for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (d[i] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+      const w = Math.max(1, x1 - x0 + 1), h = Math.max(1, y1 - y0 + 1), o = document.createElement("canvas"); if (x1 < 0) x0 = y0 = 0; o.width = w; o.height = h; pen(o).drawImage(c, -x0, -y0); toss(c); return { c: o, x: x0, y: y0, w, h, full: W };
+    }
+    const lay1 = (q, s, left, top, size) => { const k = size / s.full; q.drawImage(s.c, left + s.x * k, top + s.y * k, s.w * k, s.h * k); };
     function halo(q, t, c, w, al) {
       const key = "h" + [t.i, c, w.toFixed(2), dpr], z = U * 2.4, [mx, my] = pt(...t.c); let s = small[key];
       if (!s) {
-        s = small[key] = document.createElement("canvas"); s.width = s.height = Math.ceil(z * 2 * dpr); const o = pen(s), f = new Path2D(); o.setTransform(dpr, 0, 0, dpr, (z - mx) * dpr, (z - my) * dpr);
-        f.rect(mx - z, my - z, z * 2, z * 2); fit(f, t); o.clip(f, "evenodd"); o.shadowColor = o.fillStyle = c; shape(o, t); [.7, .3].forEach((k) => { o.shadowBlur = U * w * k * dpr; o.fill(); });
+        s = document.createElement("canvas"); s.width = s.height = Math.ceil(z * 2 * dpr); const o = pen(s), f = new Path2D(); o.setTransform(dpr, 0, 0, dpr, (z - mx) * dpr, (z - my) * dpr);
+        f.rect(mx - z, my - z, z * 2, z * 2); fit(f, t); o.clip(f, "evenodd"); o.shadowColor = o.fillStyle = c; shape(o, t); [.7, .3].forEach((k) => { o.shadowBlur = U * w * k * dpr; o.fill(); }); s = small[key] = trim(s);
       }
-      q.save(); q.globalAlpha = Math.min(1, al); q.drawImage(s, mx - z, my - z, z * 2, z * 2); q.restore();
+      q.save(); q.globalAlpha = Math.min(1, al); lay1(q, s, mx - z, my - z, z * 2); q.restore();
     }
     // 한 가지 모양의 테두리: 번지는 빛 → 색 줄 → 안쪽 가는 밝은 줄. 줄은 칸 안쪽에 딱 붙어 옆 칸을 덮지 않음
     function edge(q, t, c, on = 1, core = "#fffdf0") {
@@ -310,15 +317,18 @@
         const [w, h] = sizeOf(t), out = .02, a = w / 2 + out, b = h / 2 + out, P0 = (x, y) => pt(...at(t, x, y)), O = P0(0, 0), X = P0(1, 0), Y = P0(0, 1), kx = a * 2 / FRM.w, ky = b * 2 / FRM.h, cw = FRM.w + FRM.pad * 2, ch = FRM.h + FRM.pad * 2;
         const e = 2, big = document.createElement("canvas"); big.width = big.height = Math.ceil(z * 2 * dpr) * e; const o = pen(big); o.imageSmoothingQuality = "high"; o.setTransform(dpr * e, 0, 0, dpr * e, (z - mx) * dpr * e, (z - my) * dpr * e); // 두 배로 눕힌 뒤 반으로 줄여 가장자리를 매끈하게
         o.transform((X[0] - O[0]) * kx, (X[1] - O[1]) * kx, (Y[0] - O[0]) * ky, (Y[1] - O[1]) * ky, O[0], O[1]); o.drawImage(im, n * cw, 0, cw, ch, -cw / 2, -ch / 2, cw, ch);
-        s = small[key] = document.createElement("canvas"); s.width = s.height = big.width / e; const c = pen(s); c.imageSmoothingQuality = "high"; c.drawImage(big, 0, 0, s.width, s.height); toss(big);
+        s = document.createElement("canvas"); s.width = s.height = big.width / e; const c = pen(s); c.imageSmoothingQuality = "high"; c.drawImage(big, 0, 0, s.width, s.height); toss(big); s = small[key] = trim(s);
       }
-      if (run && pen(s).createConicGradient) { // 테두리 그림 가운데 달리는 자리만 남김: 빛 · 불길이 칸 둘레를 따라 돎
-        if (!lap) lap = document.createElement("canvas"); if (lap.width !== s.width) lap.width = lap.height = s.width; const c = lap.getContext("2d"), m = s.width / 2, [u, count, tail, low] = run; c.globalCompositeOperation = "copy"; c.drawImage(s, 0, 0); c.globalCompositeOperation = "destination-in";
-        const g = c.createConicGradient(u * 6.2832, m, m); for (let k = 0; k < count; k++) { const a = k / count, w = 1 / count; g.addColorStop(a, `rgba(0,0,0,${low})`); g.addColorStop(a + w * (1 - tail), `rgba(0,0,0,${low})`); g.addColorStop(a + w * .95, "#000"); } g.addColorStop(1, `rgba(0,0,0,${low})`); c.fillStyle = g; c.fillRect(0, 0, lap.width, lap.height); s = lap;
+      if (run && pen(s.c).createConicGradient) { // 테두리 그림 가운데 달리는 자리만 남김: 빛 · 불길이 칸 둘레를 따라 돎. 한 바퀴(뭉치 사이)를 LAPS 장으로 한 번만 구워 차례로 보여 줌 — 매 장면 새로 만들면 후반에 제일 무거웠음
+        const [u, count, tail, low] = run, L = s.laps || (s.laps = []), at = Math.floor(((u * count) % 1) * LAPS); let n1 = at; if (!L[at]) { if (lapAt !== last || !L.length) { lapAt = last; L[at] = spun(s, at / LAPS / count, count, tail, low); } else for (let d = 1; d < LAPS && !L[n1]; d++) n1 = (at + LAPS - d) % LAPS; } s = L[n1]; // 한 장면에 한 장씩만 구움
       }
-      q.save(); q.globalAlpha *= Math.min(1, al); q.drawImage(s, mx - z, my - z, z * 2, z * 2); if (run && run[4]) { q.globalCompositeOperation = "lighter"; q.globalAlpha = run[4]; q.drawImage(s, mx - z, my - z, z * 2, z * 2); } q.restore(); // run[4]: 같은 장을 한 번 더 더해 빛나게
+      q.save(); q.globalAlpha *= Math.min(1, al); lay1(q, s, mx - z, my - z, z * 2); if (run && run[4]) { q.globalCompositeOperation = "lighter"; q.globalAlpha = run[4]; lay1(q, s, mx - z, my - z, z * 2); } q.restore(); // run[4]: 같은 장을 한 번 더 더해 빛나게
     }
-    let lap = null; // 달리는 빛을 만드는 한 장(모든 칸이 돌려 씀)
+    const LAPS = 24; let lapAt = -1;
+    function spun(s, u, count, tail, low) {
+      const o = document.createElement("canvas"); o.width = s.w; o.height = s.h; const c = pen(o), m = s.full / 2; c.drawImage(s.c, 0, 0); c.globalCompositeOperation = "destination-in"; const g = c.createConicGradient(u * 6.2832, m - s.x, m - s.y);
+      for (let k = 0; k < count; k++) { const a = k / count, w = 1 / count; g.addColorStop(a, `rgba(0,0,0,${low})`); g.addColorStop(a + w * (1 - tail), `rgba(0,0,0,${low})`); g.addColorStop(a + w * .95, "#000"); } g.addColorStop(1, `rgba(0,0,0,${low})`); c.fillStyle = g; c.fillRect(0, 0, s.w, s.h); return { ...s, c: o, laps: null };
+    }
     function rim(q, t, now, kind, k, on = 1) { // 빛은 배수만큼 넓게, 숨 쉬듯 밝아짐
       const b = calm() ? .6 : .5 + .5 * Math.sin(now / (900 - k * 130) + t.i); halo(q, t, GLOW[kind], (.34 + k * .13) * (kind === "up" || kind === "tide" ? 1.6 : 2.3), on * (.6 + .4 * b)); if (kind !== "up") { q.save(); q.globalCompositeOperation = "lighter"; halo(q, t, GLOW[kind], (.34 + k * .13) * 1.3, on * (.35 + .55 * b)); q.restore(); } // 남색 받침 위에서도 빛이 보이게 두 겹(사용자 2026-12-29 「핫플레이스, 올림픽 부분 효과가 사라졌네」)
       const n = kind === "hot" ? 1 : kind === "oly" ? 2 : 3, w = calm() ? .7 : kind === "hot" ? .5 * b + .5 * (.5 + .5 * Math.sin(now / 170 + t.i * 2)) : b;
@@ -343,7 +353,7 @@
       plane(q, t, 0, 0, (q) => { q.fillStyle = g ? g.color : "#24406b"; q.beginPath(); q.roundRect(-w / 2, top, w, b - top, [0, 0, 4, 4]); q.fill(); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, top, w, 1.1); });
     }
     function multGlow(q, now) { // 건물보다 먼저
-      T.forEach((t) => { const l = causes(t.i), hot = hotAt(t.i), oly = olyAt(t.i); if (!l.length && !hot) return; const k = Math.max(2, timesOf(l)); if (hot) rim(q, t, now, "hot", k, hotOn(t)); else if (oly) rim(q, t, now, "oly", k, olyOn(t)); else rim(q, t, now, l.every((x) => x.k === "tide") ? "tide" : "up", k); });
+      T.forEach((t) => { const l = causes(t.i), hot = hotAt(t.i), oly = olyAt(t.i); [!hot && 1, !oly && 2].forEach((n) => { const f = n && small["f" + [t.i, n, dpr]]; if (f) f.laps = null; }); /* 빛이 떠난 칸의 그림 묶음은 바로 놓음 */ if (!l.length && !hot) return; const k = Math.max(2, timesOf(l)); if (hot) rim(q, t, now, "hot", k, hotOn(t)); else if (oly) rim(q, t, now, "oly", k, olyOn(t)); else rim(q, t, now, l.every((x) => x.k === "tide") ? "tide" : "up", k); });
     }
     // 불꽃 한 송이(가운데 0,0 · 키의 절반 h)
     const flame = (q, h) => { q.beginPath(); q.moveTo(h * .08, -h); q.bezierCurveTo(h * .2, -h * .45, h * .78, -h * .25, h * .66, h * .35); q.bezierCurveTo(h * .56, h * .85, h * .2, h, 0, h); q.bezierCurveTo(-h * .42, h, -h * .74, h * .66, -h * .68, h * .2); q.bezierCurveTo(-h * .64, -h * .1, -h * .42, -h * .22, -h * .38, -h * .52); q.bezierCurveTo(-h * .2, -h * .4, -h * .1, -h * .25, -h * .06, -h * .1); q.bezierCurveTo(h * .06, -h * .4, h * .1, -h * .7, h * .08, -h); q.fill(); };
@@ -724,7 +734,7 @@
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
       if (CM.piles && view) CM.piles.paint(g, { U, x: cx, y: cy, dpr }, { U: U0, x: cx0, y: cy0, w: W, h: HH }); // 판 변에 쌓인 돈 · 땅 카드(js/piles.js)
-      middle(g); sea(g, amb); if (view && view.phase !== "end") { const [dx, dy] = deckXY(), deck = T.some((t) => P.get(t.id).type === "chance"); /* 찬스 칸이 없는 맵에는 카드 더미도 없음 */ if (deck) ripple(g, dx, dy + DECK.size * U * SEAT.deck[0], DECK.size * U * SEAT.deck[1], amb, SEAT.turn); ripple(g, cx + CLOCK.at[0] * U, cy + CLOCK.at[1] * U + CLOCK.size * U * SEAT.clock[0], CLOCK.size * U * SEAT.clock[1], amb); if (deck) drawDeck(g); drawClock(g); }
+      sea(g, amb); if (view && view.phase !== "end") { const [dx, dy] = deckXY(), deck = T.some((t) => P.get(t.id).type === "chance"); /* 찬스 칸이 없는 맵에는 카드 더미도 없음 */ if (deck) ripple(g, dx, dy + DECK.size * U * SEAT.deck[0], DECK.size * U * SEAT.deck[1], amb, SEAT.turn); ripple(g, cx + CLOCK.at[0] * U, cy + CLOCK.at[1] * U + CLOCK.size * U * SEAT.clock[0], CLOCK.size * U * SEAT.clock[1], amb); if (deck) drawDeck(g); drawClock(g); }
       Object.keys(pressed).forEach((i) => drawPress(g, T[i], now));
       const minis = T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).map((e) => e[1]), on = choosing(now);
       if (!on) {
