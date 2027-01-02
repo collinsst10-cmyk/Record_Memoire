@@ -13,11 +13,11 @@ for arg in sys.argv[2:]:
     # 바탕으로 둘러싸인 구멍(아치 사이 등): 바탕색과 아주 같고 넓은 곳만
     size = np.bincount(lab.ravel()); holes = [i for i in range(1, m + 1) if size[i] > 700 and i not in edge and np.abs(np.median(a[lab == i], 0) - bg).max() < 4 and a[lab == i].std(0).max() < 3]; out |= np.isin(lab, holes)
     if soft:
-        lum = a.mean(2); flat = (np.ptp(a, 2) < 14) & (lum > 150); fy = np.nonzero((~out).sum(1) > 20)[0].max(); flat[:int(fy - W * .36)] = 0; l3, _ = nd.label(flat | out); k = np.unique(l3[out]); out |= np.isin(l3, k[k > 0]) & flat
+        lum = a.mean(2); flat = (np.ptp(a, 2) < 14) & (lum > (100 if soft == "s2" else 150)); fy = np.nonzero((~out).sum(1) > 20)[0].max(); flat[:int(fy - W * .36)] = 0; m1 = nd.uniform_filter(lum, 7); sd = np.sqrt(np.maximum(nd.uniform_filter(lum * lum, 7) - m1 * m1, 0)); flat |= (np.ptp(a, 2) < 12) & (d < 46) & (sd < 2.2); l3, _ = nd.label(nd.binary_opening(flat | out, iterations=3) | out); k = np.unique(l3[out]); out |= np.isin(l3, k[k > 0]) & flat; out = nd.binary_dilation(out, iterations=2)
         l4, _ = nd.label(nd.binary_opening((lum > 212) & (np.ptp(a, 2) < 12) & ~out))  # 어두운 난간으로 둘러싸인 고른 흰 틈만
         for i, b in enumerate(nd.find_objects(l4), 1):
             b = tuple(slice(max(0, t.start - 14), t.stop + 14) for t in b); g = l4[b] == i; ring = nd.binary_dilation(g, iterations=12) & ~nd.binary_dilation(g, iterations=5)
-            if 150 < g.sum() < 9000 and lum[b][g].std() < 9 and np.percentile(lum[b][ring & ~out[b]] if (ring & ~out[b]).any() else [255], 70) < 120: out[b] |= nd.binary_dilation(g, iterations=4)
+            if 150 < g.sum() < 60000 and lum[b][g].std() < 9 and np.percentile(lum[b][ring & ~out[b]] if (ring & ~out[b]).any() else [255], 70) < 120: out[b] |= nd.binary_dilation(g, iterations=4)
     f = nd.binary_opening(~out, iterations=2); l2, _ = nd.label(f); s = np.bincount(l2.ravel()); s[0] = 0; f = nd.binary_erosion(l2 == s.argmax(), iterations=1)  # 가장 큰 덩어리만(왼쪽 위 표시는 빠짐)
     al = nd.gaussian_filter(f.astype(float), .8); near = nd.distance_transform_edt(~nd.binary_erosion(f, iterations=2), return_distances=False, return_indices=True); rgb = np.where(f[..., None], a, a[near[0], near[1]])
     ys = np.nonzero(f.sum(1) > 6)[0]; bot = ys.max(); low = f[int(bot - W * .25):]; xs = np.nonzero(low.sum(0) > 6)[0]; L, R = xs.min(), xs.max(); w = R - L; z = BASE / w; cy = bot - w * .2962

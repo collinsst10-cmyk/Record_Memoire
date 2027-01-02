@@ -53,8 +53,8 @@
     const PLOT = (() => { const inset = .1, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
     const CW = DEEP - .035 * 2 - .062 * 2, PW = (t) => (t.corner ? CW : t.w - .07 - PLOT.inset * 2), CK = (t) => PW(t) / PLOT.w; // 모서리 칸의 땅 한 변 · 그 칸의 땅 너비 · 너비 1인 도시 칸에 견준 배율
-    const BARE = { chance: 1, capsule: 1, claw: 1, flea: 1, play: 1, market: 1, hand: 1, freddy: 1, live: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
-    const lot = (t) => t.corner || P.buyable(t.id) || P.get(t.id).type === "market", lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
+    const BARE = { chance: 1, capsule: 1, claw: 1, flea: 1, play: 1, market: 1, hand: 1 }, flat = (id) => BARE[P.get(id).type] && !(A.PROPS || {})[id]; // 미니어처를 세우지 않는 칸(assets.js 의 PROPS 에 그림이 적힌 칸은 섬)
+    const lot = (t) => t.corner || P.buyable(t.id) || ["market", "freddy", "live"].includes(P.get(t.id).type), lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half).
     const BESIDE = { "yw-school": [442, 430, 198, 96], "hz-start": [442, 430, 198, 96] }; // 말이 서도 안 가리게 칸 바로 옆에 세운 간판(그림 안 x · y · 너비 · 높이): 땅 밖이라 잘리는 것을 그 자리만 되살림
     function plot(t, im = img["m:" + t.id], from = PLOT) {
