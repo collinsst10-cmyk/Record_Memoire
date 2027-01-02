@@ -20,6 +20,7 @@
     function market(s) { ask(s, { k: "fish", tiles: spots(s), who: foes(s, s.turn) }); }
     // 도착한 칸의 통발. 가진 만큼만 내고 파산하지 않음
     const trapFee = (s) => (s.players.length === 2 && E.fish.trapPair) || E.fish.trap; // 통발 하나에 받는 돈
+    const gullFee = (s) => (s.players.length === 4 && !s.opt.team && E.fish.gullQuad) || E.fish.gull; // 갈매기가 차례마다 물어 오는 돈
     function snare(s, k = s.turn) {
       const p = s.players[k], x = (s.traps || []).find((v) => v.t === p.pos && s.players[v.o].alive && h.teamOf(s, v.o) !== h.teamOf(s, k)); if (!x) return;
       s.traps = s.traps.filter((v) => v !== x); if (!s.traps.length) delete s.traps; const amt = Math.min(p.cash, trapFee(s)); give(s, k, -amt); give(s, x.o, amt); log(s, "snare", { p: k, to: x.o, t: x.t, amt });
@@ -30,7 +31,7 @@
       const to = g.on === k ? s.players.findIndex((_, i) => ok(i)) : s.players[g.on].pos === at && ok(k) ? k : -1; if (to < 0) return; const from = g.on; g.on = to; log(s, "gullmove", { p: to, from, by: g.by });
     }
     function gullBite(s) {
-      const g = s.gull; if (!g || g.on !== s.turn) return; const amt = Math.min(s.players[g.on].cash, E.fish.gull[E.fish.gull.length - g.left]); g.left--; give(s, g.on, -amt); give(s, g.by, amt); log(s, "gullbite", { p: g.on, to: g.by, amt, left: g.left }); if (!g.left) delete s.gull;
+      const g = s.gull; if (!g || g.on !== s.turn) return; const amt = Math.min(s.players[g.on].cash, gullFee(s)[gullFee(s).length - g.left]); g.left--; give(s, g.on, -amt); give(s, g.by, amt); log(s, "gullbite", { p: g.on, to: g.by, amt, left: g.left }); if (!g.left) delete s.gull;
     }
     function gone(s, k) { // 파산 · 나감
       delete s.players[k].items; if (s.rule && s.rule.by === k) delete s.rule; if (s.digs) { s.digs = s.digs.filter((x) => x.o !== k); if (!s.digs.length) delete s.digs; } if (s.ads) { s.ads = s.ads.filter((x) => x.o !== k); if (!s.ads.length) delete s.ads; } delete s.players[k].vote; ["web", "half", "nap", "ice", "leech", "toxin", "dash"].forEach((x) => delete s.players[k][x]); s.players.forEach((p) => { if (p.leech && p.leech.by === k) delete p.leech; }); if (s.bans) { s.bans = s.bans.filter((x) => x.o !== k); if (!s.bans.length) delete s.bans; } if (s.gull && (s.gull.on === k || s.gull.by === k)) delete s.gull; if (s.traps) { s.traps = s.traps.filter((x) => x.o !== k); if (!s.traps.length) delete s.traps; }
@@ -87,14 +88,16 @@
     /* ---------- 미니게임 ---------- */
     function play(s) { begin(s, one(s, PL().list)); } // 놀이는 고르지 않고 뽑음(사용자 2027-01-02 「미니게임은 고르는게 아니고 랜덤으로 정해지게 해줘」)
     function begin(s, game) {
-      const n = s.players.length, all = s.players.map((_, i) => (s.turn + i) % n).filter((k) => s.players[k].alive), got = {}, seed = Math.floor(s.rnd() * 1e6), com = (k) => s.players[k].kind === "com";
-      all.filter(com).forEach((k) => { got[k] = PG.clean(game, PG.ease(game, PG.GAMES[game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play, seed), wide(s, k, "play"))); }); log(s, "play", { p: s.turn, game }); match(s, { k: "match", game, sec: PL().sec, id: s.seq, seed, all, wait: all.filter((k) => !com(k)), got, ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }) });
+      const n = s.players.length, seats = s.players.map((_, i) => (s.turn + i) % n), ghost = seats.filter((k) => haunt(s, k)), all = seats.filter((k) => s.players[k].alive).concat(ghost), got = {}, seed = Math.floor(s.rnd() * 1e6), com = (k) => s.players[k].kind === "com";
+      all.filter(com).forEach((k) => { got[k] = PG.clean(game, PG.ease(game, PG.GAMES[game].bot(s.rnd, (W.LEVELS[s.players[k].level] || W.LEVELS.normal).hand.play, seed), wide(s, k, "play"))); }); log(s, "play", { p: s.turn, game }); match(s, { k: "match", game, sec: PL().sec, id: s.seq, seed, all, wait: all.filter((k) => !com(k)), got, ...(ghost.length && { ghost }), ...(all.some((k) => wide(s, k, "play")) && { wide: all.map((k) => [k, wide(s, k, "play")]).filter((x) => x[1]) }) });
     }
     // 컴퓨터는 바로 하고, 사람을 기다림. 다 끝나면 가장 잘한 한 사람(같으면 멈춘 사람부터 차례 순서로 앞)이 구슬을 받음
+    // 파산한 사람(컴퓨터 · 나간 사람 · 자리를 비운 사람 빼고)도 같이 겨룸: 가장 잘하면 살아 있는 팀원이 구슬을 받고, 팀원이 없으면 아무도 못 받음. 기다리기만 하지 않게(사용자 2027-01-02 「아쉬운점 개선하고」)
+    function haunt(s, k) { const p = s.players[k]; return !!E.play.ghost && !p.alive && p.kind !== "com" && !p.quit && !(p.away > 0); }
     function match(s, q) {
-      q.wait = q.wait.filter((k) => s.players[k].alive); if (q.wait.length) { q.seat = q.wait[0]; return ask(s, q); }
-      const g = PG.GAMES[q.game], who = q.all.filter((k) => s.players[k].alive).map((k) => ({ p: k, v: q.got[k] || 0 })), top = who.reduce((a, b) => (g.score(b.v) > g.score(a.v) ? b : a)), won = g.score(top.v) > 0 ? top.p : null;
-      s.pend = null; if (won != null) s.players[won].marbles = (s.players[won].marbles || 0) + 1; log(s, "match", { p: s.turn, game: q.game, who, won, ...(won != null && { got: s.players[won].marbles }) }); if (won != null && h.perk(s, won, "steal")) filch(s, won); done(s);
+      const on = (k) => s.players[k].alive || ((q.ghost || []).includes(k) && !s.players[k].quit); q.wait = q.wait.filter(on); if (q.wait.length) { q.seat = q.wait[0]; return ask(s, q); }
+      const g = PG.GAMES[q.game], who = q.all.filter(on).map((k) => ({ p: k, v: q.got[k] || 0 })), top = who.reduce((a, b) => (g.score(b.v) > g.score(a.v) ? b : a)), best = g.score(top.v) > 0 ? top.p : null, ghost = best != null && !s.players[best].alive ? best : null, mate = ghost == null ? -1 : s.players.findIndex((p) => p.alive && p.team === s.players[ghost].team), won = ghost == null ? best : mate < 0 ? null : mate;
+      s.pend = null; if (won != null) s.players[won].marbles = (s.players[won].marbles || 0) + 1; log(s, "match", { p: s.turn, game: q.game, who, won, ...(ghost != null && { ghost }), ...(won != null && { got: s.players[won].marbles }) }); if (won != null && h.perk(s, won, "steal")) filch(s, won); done(s);
     }
 
     /* ---------- 인형뽑기 ---------- */
@@ -240,7 +243,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule" || k === "usenow" || k === "twice") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
+    return { grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, gullFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;

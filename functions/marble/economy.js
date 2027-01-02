@@ -34,7 +34,9 @@
       price: { shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300, prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 500, lucerne: 540, santorini: 580, "new-york": 600 },
       build: [0, .35, .7, 1.5, 2.8], toll: [.2, .45, .9, 1.8, 3.5], tollPair: [.2, .6, 1.3, 2.5, 4.8], tollBase: { flat: 80, slope: .95, unit: 10 } /* 공통보다 비싼 가게 쪽으로: 싼 가게만 너무 빨리 본전을 뽑지 않게 */, unit: 20, sell: { land: 1, build: .5 },
       // surge: 누군가 그 바퀴 수를 마치면 모두의 이용료에 곱함(뒤로 갈수록 무서워지게, 모두에게 똑같이) · hotAfter: 누군가 이만큼 바퀴를 마친 다음 라운드부터 핫플레이스가 생김(초반에 2배로 무너지지 않게). 사용자 2027-01-01 「개선해봐」 「완벽한 밸런스를 원해」
-      surge: [[5, 1.5], [7, 2]], hotAfter: 2 } },
+      surge: [[5, 1.5], [7, 2]], hotAfter: 2,
+      // 네 명 개인전: 7바퀴부터 더 가파르게. 돈이 남아 긴장이 풀리던 것(「아쉬운점 개선하고」 2027-01-02). 랜드마크 이용료가 가진 현금의 몫으로 9바퀴에 18% → 30%(대전 130판)
+      surgeQuad: [[5, 1.5], [7, 3], [9, 5]] } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -94,7 +96,7 @@
     // 용원 맵 헬스 404(사용자 2026-12-31 「404 헬스장은 빨리 연타하게 하고」 「횟수에 따라 운동 성공량을 정하고, 거기에 주사위를 던져서 돈을 얻게 하자」): seconds 초 동안 누른 횟수 → [횟수, 성공량], 받는 돈 = 성공량 × 주사위 합
     gym: { seconds: 5, steps: [[0, 20], [15, 50], [25, 80], [35, 120]], max: 99 }, // 「지금은 금액이 너무 작다」 2026-12-31 (그 전 5 · 10 · 20 · 30)
     // 용원어시장(「두개를 고르게 하자. 4,5번」 2026-12-31): trap 통발에 걸린 사람이 주는 돈 · gull 갈매기가 차례마다 물어 오는 돈(다 쓰면 사라짐, 「통발 750만원」 「100에서 150으로 증가하고 없어지는걸로」). 2027-01-01 「통발 5만원하고, 갈매기는 좀 더 높이자」 → 50,000원 · 모두 40,000원. 갈매기는 거의 확실히 받으므로 모두 더해도 통발보다 적게(「같으면 되나 근데」). 모두 짝수 = 100원 단위로
-    fish: { trap: 600, trapPair: 800 /* 두 명으로 시작한 경기(걸릴 사람이 한 명뿐이라). 2027-01-02 「그렇게해」, 크기는 컴퓨터 대전 300판으로 Claude 가 정함 */, traps: 3, gull: [200, 260, 340] },
+    fish: { trap: 600, trapPair: 800 /* 두 명으로 시작한 경기(걸릴 사람이 한 명뿐이라). 2027-01-02 「그렇게해」, 크기는 컴퓨터 대전 300판으로 Claude 가 정함 */, traps: 3, gull: [200, 300, 500], gullQuad: [200, 400, 600] /* 네 명 개인전: 통발에 걸릴 사람이 셋이라 갈매기도 더. 「갈매기가 안좋은 거 잖아」 2027-01-02, 반반씩 고르게 한 대전 200판으로 맞춤 */ },
     // 버스 정류장(「그냥 비행기처럼 버스타자」 「거리 요금 넣자」): per 한 칸의 요금
     bus: { per: 20 },
     // 인형뽑기(「마카오는 그러면 인형뽑기방으로 하자」): cost 뽑기 값
@@ -108,7 +110,7 @@
       gold: ["balloon", "lock", "scooter", "ttakji"], dark: ["vhalf", "vwipe", "vcool", "vbreak", "castle"], odds: { balloon: 5, lock: 5, scooter: 5, ttakji: 5, vhalf: 5, vwipe: 5, vcool: 5, vbreak: 5, castle: 5 }, max: 2, full: 300, rounds: 3,
       take: .5, push: 3, hand: .5, dash: { rate: .5, max: 1000 }, toxin: 2, leech: { rate: .1, min: 100, turns: 3 }, rain: [200, 4] /* 「한텐구 그래도 나름 상현인데, 상향하자」 2027-01-02(그 전 100 = 5,000원) */ },
     // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 나올 수 있는 놀이(js/games.js, 저절로 뽑힘) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
-    play: { list: ["kiwa", "duel", "homer", "punch"], goals: { QUICK: 5, HALF: 6, STANDARD: 7, LONG: 7, UNLIMITED: 7 } /* 게임 시간마다 모을 구슬(modes 의 이름). 「구슬 모으는건 게임 시간에 따라 모으는 갯수가 달라야할듯」 「게임해보고 게임시간에 맞는 최적의 수를 찾아봐」 2027-01-02, 컴퓨터 대전 200판씩 */, goal: 7 /* 시간을 모를 때. 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01 */, sec: 28 },
+    play: { ghost: true /* 파산한 사람도 미니게임에 낌 */, list: ["kiwa", "duel", "homer", "punch"], goals: { QUICK: 5, HALF: 6, STANDARD: 7, LONG: 7, UNLIMITED: 7 } /* 게임 시간마다 모을 구슬(modes 의 이름). 「구슬 모으는건 게임 시간에 따라 모으는 갯수가 달라야할듯」 「게임해보고 게임시간에 맞는 최적의 수를 찾아봐」 2027-01-02, 컴퓨터 대전 200판씩 */, goal: 7 /* 시간을 모를 때. 「7개로 올려봐. 럭키 7 컨셉으로」 2027-01-01 */, sec: 28 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
@@ -161,7 +163,7 @@
     //   ad 홍보하는 가게의 통행료 배수와 라운드(한 바퀴 어림) · agenda 안건 목록 · fund 꼴찌에게 모아 주는 돈(한 사람). 능력의 방향 말고 크기는 모두 Claude 값
     clubs: {
       grow: { architect: [.2, .25, .3, .35], investor: [.2, .25, .3, .35], traveler: [.1, .13, .16, .2], strategist: [.03, .06, .08, .1], negotiator: [3, 3, 4, 5], lawyer: [.25, .3, .35, .4], gambler: [.04, .06, .08, .1] /* 그 전 .15~.3: 4명 대전 200판에서 절반을 이겨 줄임 2027-01-01 */, fortuneteller: [.5, .7, .85, 1] },
-      top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2, rounds: 5 }, dig: { 1: 1, 2: 1, 3: 2, 4: 3 }, agenda: ["half", "twofold", "nobuild", "nocap", "gift", "fund"], fund: 200,
+      top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2.5, rounds: 7 } /* 그 전 2배 · 5라운드: 4명 대전에서 혼자 약해서 올림 2027-01-02 */, dig: { 1: 1, 2: 1, 3: 2, 4: 3 }, agenda: ["half", "twofold", "nobuild", "nocap", "gift", "fund"], fund: 200,
     },
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, HALF: 30, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음. 30분은 사용자 2026-12-28 「30분 짜리 게임도 추가하자」
