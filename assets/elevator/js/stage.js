@@ -178,7 +178,7 @@ EV.stage = (function () {
   const put = (n, i) => { const o = imgs.find((x) => x[0] === n); if (o) o[1] = i; else imgs.push([n, i]); up(n, i); }, img = (n) => (imgs.find((x) => x[0] === n) || [])[1];
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${EV.lite ? H.t[0] : H[k][0]}${i}.webp`]);          // lite 테스트판: 가로 복도 그림을 올리지 않아 세로 그림을 대신 씀
   need.push(...["crawl", "crawl-reach", "crawl-face", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
-  need.push(["w:mask-m1", "img/who/mask-m1.webp"], ["w:mask-m2", "img/who/mask-m2.webp"], ["w:mask-m3", "img/who/mask-m3.webp"], ["w:mask-grab", "img/who/mask-grab.webp"]);          // 빨간 마스크가 마스크를 내리는 두 장(캐릭터팀 11). 셋의 크기가 같아야 함
+  need.push(["w:mask-m1", "img/who/mask-m1.webp"], ["w:mask-m2", "img/who/mask-m2.webp"], ["w:mask-m3", "img/who/mask-m3.webp"], ["w:mask-grab", "img/who/mask-grab.webp"], ["w:mask-run", "img/who/mask-run.webp"]);          // 빨간 마스크가 마스크를 내리는 두 장(캐릭터팀 11). 셋의 크기가 같아야 함
   need.push(...EV.feign.PICS.map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 사람인 척하다 달려드는 좀비(캐릭터팀 16, js/feign.js)
   need.push(...EV.burst.PICS);          // 벽 · 난간에서 튀어나오는 사람(화면팀 16)
   need.push(...["nun-1", "nun-2", "nun-3", "nun-4", "nun-p", "nun-p-m1", "nun-p-m2"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 진짜 수녀가 가까이 오며 밝아지는 얼굴 · 척하는 수녀(캐릭터팀 6 nun5, scripts/elevator/nun5.py)
