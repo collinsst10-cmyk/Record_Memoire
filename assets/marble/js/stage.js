@@ -47,19 +47,20 @@
   async function sweep(swap, dir) {
     if (D.hidden) return void (await swap());
     if (off()) { const f = add("fog"); f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: "both" }); await nap(140); await swap(); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); await nap(120); setTimeout(() => f.remove(), 100); return; }
-    const up = dir === "up", k = X.mode() === "short" ? .7 : 1, IN = 520 * k, OUT = 760 * k;
+    const up = dir === "up", k = X.mode() === "short" ? .7 : 1, IN = 520 * k, OUT = 760 * k, HOLD = 420 * k;
     const w = add("sky", "<i></i>" + SKY.map(([n, x, y, s]) => `<img src="effects/cloud-${n}.webp" alt="" style="left:${x}vw;top:${y}vh;width:${s}vw">`).join("")), fog = w.firstChild, cl = [...w.querySelectorAll("img")];
     if (CM.sound) CM.sound.play("fly", .45, up ? 1.1 : .85);
     const from = (i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; return up ? `translate(${dx * .5}vw, -130vh) scale(1.15)` : `translate(${dx * 1.7 + Math.sign(dx || 1) * 40}vw, ${dy * .8 + 60}vh) scale(.7)`; };
     const to = (i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; return up ? `translate(${dx * .6}vw, 135vh) scale(1.25)` : `translate(${dx * 2.4 + Math.sign(dx || 1) * 45}vw, ${dy * 1.5}vh) scale(2.1)`; };
-    cl.forEach((c, i) => c.animate([{ transform: from(i), opacity: .5 }, { transform: "none", opacity: 1 }], { duration: IN - i * 22, delay: i * 22, easing: "cubic-bezier(.3, .1, .3, 1)", fill: "both" }));
-    fog.animate([{ opacity: 0 }, { opacity: .25, offset: .45 }, { opacity: 1 }], { duration: IN, fill: "both" });
-    await nap(IN + 20); await swap(); await nap(60); await settled(); mark("구름 걷기");
-    cl.forEach((c, i) => c.animate([{ transform: "none", opacity: 1 }, { transform: to(i), opacity: up ? 1 : 0 }], { duration: OUT - 60 + i * 10, easing: "cubic-bezier(.5, 0, .75, .5)", fill: "both" }));
-    fog.animate([{ opacity: 1 }, { opacity: .3, offset: .45 }, { opacity: 0 }], { duration: OUT * .8, fill: "both" }); w.style.pointerEvents = "none";
+    // 모이고 · 머물고 · 걷히는 것을 처음부터 한 움직임으로 걸어 둠: 판을 그리느라 스크립트가 멈춰도 구름은 화면 쪽에서 혼자 걷힘(아이폰에서 구름만 남던 문제 2027-01-02). 걷히는 때를 스크립트가 정하게 되돌리지 말 것
+    const ALL = IN + HOLD + OUT, at = (ms) => ms / ALL, IE = "cubic-bezier(.3, .1, .3, 1)", OE = "cubic-bezier(.5, 0, .75, .5)";
+    cl.forEach((c, i) => c.animate([{ transform: from(i), opacity: .5, easing: IE }, { transform: "none", opacity: 1, offset: at(IN - (SKY.length - i) * 12) }, { transform: "none", opacity: 1, offset: at(IN + HOLD), easing: OE }, { transform: to(i), opacity: up ? 1 : 0, offset: at(ALL - 60 + i * 10) }, { transform: to(i), opacity: up ? 1 : 0 }], { duration: ALL, fill: "both" }));
+    fog.animate([{ opacity: 0 }, { opacity: .25, offset: at(IN * .45) }, { opacity: 1, offset: at(IN) }, { opacity: 1, offset: at(IN + HOLD) }, { opacity: .3, offset: at(IN + HOLD + OUT * .36) }, { opacity: 0, offset: at(IN + HOLD + OUT * .8) }, { opacity: 0 }], { duration: ALL, fill: "both" });
+    const t0 = performance.now(), left = () => Math.max(0, t0 + IN + HOLD - performance.now());
+    await nap(IN + 20); await swap(); await nap(0); await settled(); await nap(left()); mark("구름 걷기"); w.style.pointerEvents = "none";
     const see = D.getElementById("layer"), hero = up && !see.hidden ? see.querySelector(".vic") : cv; // 내려가면 판이 다가오고, 올라가면 승리 화면이 자리 잡음
     if (hero) hero.animate(up ? [{ scale: 1.14, translate: "0 -5%" }, { scale: 1, translate: "0 0" }] : [{ scale: .74 }, { scale: 1 }], { duration: OUT + 200, easing: "cubic-bezier(.15, .75, .25, 1)" });
-    await nap(OUT - 160 * k); setTimeout(() => w.remove(), 220);
+    await nap(Math.max(0, t0 + ALL - 160 * k - performance.now())); setTimeout(() => w.remove(), 220);
   }
 
   /* ---------- 중간: 칸 · 현황판으로 시선 ---------- */

@@ -17,7 +17,7 @@
   const load = (u) => { let i = art[u]; if (!i) { i = art[u] = new Image(); i.onload = () => { i.ok = true; wake(); }; i.src = u; } return i.ok ? i : null; };
   // 종이띠만 금빛으로 바꾼 돈 뭉치(그림을 새로 받지 않고 한 번만 만들어 둠): 띠는 밝고 색이 옅음, 지폐는 초록
   const golden = {}; function band(im) {
-    if (golden[im.src]) return golden[im.src]; const e = D.createElement("canvas"), q = e.getContext("2d"); e.width = im.naturalWidth; e.height = im.naturalHeight; q.drawImage(im, 0, 0); let d; try { d = q.getImageData(0, 0, e.width, e.height); } catch (x) { return im; } const v = d.data;
+    if (golden[im.src]) return golden[im.src]; const e = D.createElement("canvas"), q = e.getContext("2d", { willReadFrequently: true }); e.width = im.naturalWidth; e.height = im.naturalHeight; q.drawImage(im, 0, 0); let d; try { d = q.getImageData(0, 0, e.width, e.height); } catch (x) { return im; } const v = d.data;
     for (let i = 0; i < v.length; i += 4) { const k = Math.max(0, Math.min(1, (v[i] - v[i + 1] + 4) / 9)); if (!k || !v[i + 3]) continue; const l = (v[i] + v[i + 1] + v[i + 2]) / 765; v[i] += (Math.min(255, 285 * l) - v[i]) * k; v[i + 1] += (218 * l - v[i + 1]) * k; v[i + 2] += (70 * l - v[i + 2]) * k; }
     q.putImageData(d, 0, 0); return (golden[im.src] = e);
   }
@@ -69,7 +69,7 @@
   function build(k, c, al, U, dpr) {
     const p = now.s.players[k], own = p.alive ? CM.engine.tilesOf(now.s, k).filter((i) => hold !== k + ":" + i) : [], [loose, sets] = sort(own), n = count(k, p.alive ? bundles(p.cash) : 0), w = W(), R4 = w.cents ? ROW - 1 : ROW, few = p.alive ? small(p.cash) : [0, 0], chip = (w.coins || []).map((u) => load(u)), rich = w.rich.filter((x) => p.cash >= x).length, raw = n && load(w.stack), cash = raw && (rich ? band(raw) : raw), pic = (g) => { const u = g && CM.assets.card(CM.engine.idOf(g[g.length - 1])); return u ? load(u) : null; }, top = pic(loose[loose.length - 1]), best = pic(sets[sets.length - 1]), gold = sets.length ? load("board/set-frame.webp") : null;
     const key = [n, few.join(), rich, w.stack, chip.map(Boolean).join(), JSON.stringify([loose, sets]), c, al, U, dpr, !!cash, !!top, !!best, !!gold].join("|"), was = seats[k]; if (was && was.key === key) return was;
-    const mid = spot(c, al + (Math.max(gap(c), cashAt(c)) + (flip(c) ? wide : hand())) / 2, deep() / 2), R = 3.5 * U, [mx, my] = flat(mid, U), e = was ? was.e : D.createElement("canvas"), q = e.getContext("2d"); e.width = e.height = Math.ceil(R * 2 * dpr); q.scale(dpr, dpr); q.translate(R - mx, R - my); q.imageSmoothingQuality = "high";
+    const mid = spot(c, al + (Math.max(gap(c), cashAt(c)) + (flip(c) ? wide : hand())) / 2, deep() / 2), R = 3.5 * U, [mx, my] = flat(mid, U), e = was ? was.e : D.createElement("canvas"), q = e.getContext("2d", { willReadFrequently: true }); e.width = e.height = Math.ceil(R * 2 * dpr); q.scale(dpr, dpr); q.translate(R - mx, R - my); q.imageSmoothingQuality = "high";
     const at = (x, y, z = 0) => { const v = flat([x, y], U); return [v[0], v[1] - z]; }, poly = (f, ...v) => { q.fillStyle = f; q.beginPath(); v.forEach((a, i) => q[i ? "lineTo" : "moveTo"](a[0], a[1])); q.closePath(); q.fill(); };
     const area = (al0, al1, o0, o1) => { const a = spot(c, al0, o0), b = spot(c, al1, o1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }; // 칸 단위 네모 [x0, y0, x1, y1]
     const soft = ([x0, y0, x1, y1]) => { q.save(); q.filter = `blur(${.06 * U * dpr}px)`; q.translate(.05 * U, .07 * U); poly("rgba(3,10,28,.6)", at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)); q.restore(); };
