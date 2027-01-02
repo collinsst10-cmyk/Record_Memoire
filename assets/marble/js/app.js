@@ -27,8 +27,8 @@
   // 가진 캡슐: 내 현황판 바로 옆에 늘 놓여 있고, 내가 굴릴 차례에만 밝아지며 쓸 수 있음(사용자 2027-01-01 「캡슐 위치 더 좋은데 없나」 — 주사위 옆 판 위로 되돌리지 말 것). 한 기기에서 여럿이 하면 차례인 사람 것
   const bagSeat = () => { const m = meSeat(); return m >= 0 ? m : D.players[D.turn].kind === "com" ? -1 : D.turn; }, canBag = () => !!(S && mine() && S.phase === "roll" && !running && S.turn === bagSeat());
   function drawBag() {
-    let e = $("#bag"); const k = D && D.map && D.phase !== "end" ? bagSeat() : -1, list = k < 0 ? [] : D.players[k].items || [], bill = k >= 0 && D.players[k].policy ? `<button data-policy="${k}" aria-label="학생자치회 정책 보기"><i class="im is-bill">${TW.BILL}</i><b>정책</b></button>` : "", h = (bill || list.length) && $(`#plates [data-k="${k}"]`); if (!h) { if (e) e.hidden = true; return; } if (!e) { e = document.createElement("div"); e.id = "bag"; hud.append(e); }
-    const on = canBag(), html = SL.bag(list, on && G.items.canTrick(S, S.turn).length, bill), right = h.classList.contains("is-r"), low = /hp--b/.test(h.className); if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; } e.hidden = false; e.classList.toggle("is-on", on);
+    let e = $("#bag"); const k = D && D.map && D.phase !== "end" ? bagSeat() : -1, list = k < 0 ? [] : D.players[k].items || [], bill = k >= 0 && D.players[k].policy ? `<button data-policy="${k}" aria-label="학생자치회 정책 보기"><i class="im is-bill">${TW.BILL}</i><b>정책</b></button>` : "", read = k < 0 ? "" : CM.reads.button(D, k), h = (bill || read || list.length) && $(`#plates [data-k="${k}"]`); if (!h) { if (e) e.hidden = true; return; } if (!e) { e = document.createElement("div"); e.id = "bag"; hud.append(e); }
+    const on = canBag(), html = SL.bag(list, on && G.items.canTrick(S, S.turn).length, bill + read), right = h.classList.contains("is-r"), low = /hp--b/.test(h.className); if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; } e.hidden = false; e.classList.toggle("is-on", on);
     const gap = 10, a = h.offsetLeft, b = h.offsetTop; e.style.left = right ? "" : a + h.offsetWidth + gap + "px"; e.style.right = right ? innerWidth - a + gap + "px" : ""; e.style.top = low ? "" : b + "px"; e.style.bottom = low ? innerHeight - b - h.offsetHeight + "px" : "";
   }
   addEventListener("resize", () => setTimeout(() => D && !hud.hidden && drawBag(), 60));
@@ -100,7 +100,7 @@
     },
     async tide(e) { if (!layer.hidden && !setting()) shut(); await tideCut(e.high); },
     // 용원의 모서리(js/town.js): 도서관 책 · 헬스 404
-    async book(e) { const p = D.players[e.p]; p.books = (p.books || []).concat(e.id); drawPlates(); note(e.p, `${TW.name(e.id)} · ${TW.up(e.id)}`); snd("flip", .6); setTimeout(() => snd("good", .5), 320 / rate()); await TW.book({ id: e.id, who: meSeat() === e.p ? "" : p.name, color: color(e.p), ms: (short() ? 1000 : 2300) / rate() }); },
+    async book(e) { const p = D.players[e.p]; p.books = (p.books || []).concat(e.id); drawPlates(); note(e.p, `${TW.name(e.id)} · ${TW.up(e.id)}`); snd("flip", .6); const my = meSeat() === e.p || (meSeat() < 0 && p.kind !== "com"); await CM.reads.read({ s: D, p: e.p, id: e.id, mine: meSeat() === e.p, name: p.name, color: color(e.p), ms: (short() ? 1400 : my ? 3200 : 2000) / rate(), snd }); },
     async libpass(e) { const on = e.c >= e.of; note(e.p, `도서관 지나감 · 도장 ${e.c}/${e.of}`); snd("thud", .45, 1.25); stamp(e.p, on ? "도장 완성! 책 한 권" : `도서관 도장 ${e.c}/${e.of}`, "star", on ? "gold" : "blue"); await sleep(on ? 650 : 420); },
     async nobook(e) { note(e.p, "능력치가 모두 가장 높음"); stamp(e.p, "책을 다 읽었다!", "star", "blue"); await sleep(600); },
     async gym(e) { note(e.p, `헬스 404 · ${e.taps}번 · 성공량 ${M(e.per)}`); snd(e.step > 2 ? "good" : "tick", .5); if (performance.now() - TW.shown > 6000) await shout(`${e.taps}번!`, { sub: `운동 성공량 ${M(e.per)}`, ms: 1100 }); },
@@ -715,6 +715,7 @@
     if (b.dataset.fish) { const w = b.dataset.fish, q = S.pend; snd("tap", .4); choice = null; bar.hidden = true; scene.pick(null); if (w === "back") return open(SL.market(S), "is-odd"); if (w === "trap") { nets = []; shut(); ST.free(); return lay(); } if (q.who.length === 1) return act({ k: "fish", how: "gull", to: q.who[0] }); return open(SL.gullTo(S, q), "is-odd"); }
     if (b.dataset.gull) return act({ k: "fish", how: "gull", to: +b.dataset.gull }); if (b.dataset.dodge) { const by = +b.dataset.dodge; if (by) return act({ k: "toll", slip: by }); snd("tap", .4); return b.dataset.back ? decide() : open(SL.dodge(S, S.pend), "is-odd"); } if (b.dataset.twice) return act({ k: "twice", pick: +b.dataset.twice }); if (b.dataset.cap) return act({ k: "capsule", pick: +b.dataset.cap });
     if (b.dataset.shelf) return TW.pick(b).then((ok) => { if (ok) act({ k: "shelf", pick: +b.dataset.shelf }); });
+    if (b.dataset.books) { snd("card", .4); return H.show(CM.reads.sheet(D, +b.dataset.books)); }
     if (b.dataset.policy) { const on = canBag() && S.turn === +b.dataset.policy; snd(on ? "tap" : "card", .4); return on ? open(TW.policy(S, S.turn, true), "is-odd") : H.show(TW.policy(D, +b.dataset.policy, false)); }
     if (b.dataset.agenda) return act({ k: S.pend && S.pend.k === "agenda" ? "agenda" : "policy", id: b.dataset.agenda });
     if (b.dataset.trick) return act({ k: "trick", id: b.dataset.trick }); if ("offer" in b.dataset) return act({ k: "offer", yes: b.dataset.offer ? 1 : 0 });

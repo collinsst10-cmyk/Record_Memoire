@@ -28,9 +28,9 @@
     night: ["루리", "문학동네", 1],
   };
   const cover = (id) => { const b = of(id), v = (REAL[id] || [])[2]; if (v) return `<div class="tb__c is-real" style="--b:${b[2]}"><img src="town/books/${id}.webp?v=${v}" alt="${esc(b[0])} 표지"></div>`; const n = Math.max(...b[0].split(" ").map((x) => x.length)); return `<div class="tb__c" style="--b:${b[2]};--n:${Math.max(4, n)}${b[3] ? `;background-image:url(${b[3]})` : ""}"><b>${b[0].split(" ").map((x) => `<i>${esc(x)}</i>`).join(" ")}</b></div>`; };
-  const gives = (id) => { const u = of(id)[1]; return `<small>${esc(name(id))}</small><b>${UP[u][0]}<em>${UP[u][1]}${pct(E.bookUp[u])}</em></b>`; }, glow = (id) => { const v = (REAL[id] || [])[2]; return `<i class="gl"${v ? ` style="background-image:url(town/books/${id}.webp?v=${v})"` : ""}></i>`; };
-  // 책 두 권 가운데 하나 고르기: 표지와 제목, 오르는 능력만
-  const shelf = (s, q) => `<article class="cs sf"><span class="clk"></span><h2>어떤 책을 읽을까요?</h2><div class="sf__c">${q.see.map((id, k) => `<button data-shelf="${k}" aria-label="${esc(name(id))}, ${up(id)}"><span class="sf__b">${glow(id)}${cover(id)}</span><span class="sf__t">${gives(id)}</span></button>`).join("")}</div></article>`;
+  const glow = (id) => { const v = (REAL[id] || [])[2]; return `<i class="gl"${v ? ` style="background-image:url(town/books/${id}.webp?v=${v})"` : ""}></i>`; };
+  // 책 두 권 가운데 하나 고르기: 표지와 제목, 오르는 능력과 지금까지 찬 칸(reads.js)
+  const shelf = (s, q) => `<article class="cs sf"><span class="clk"></span><h2>어떤 책을 읽을까요?</h2><div class="sf__c">${q.see.map((id, k) => `<button data-shelf="${k}" aria-label="${esc(name(id))}, ${up(id)}"><span class="sf__b">${glow(id)}${cover(id)}</span><span class="sf__t"><small>${esc(name(id))}</small>${CM.reads.offer(s, id)}</span></button>`).join("")}</div></article>`;
   // 누르는 맛: 댄 쪽으로 책이 기울며 눌리고, 고르면 앞으로 튀어나오고 다른 책은 물러남
   const snd = (k, v, r) => CM.sound && CM.sound.play(k, v, r), buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 진동 없는 기기 */ } };
   D.addEventListener("pointerdown", (e) => { const b = e.target.closest && e.target.closest("[data-shelf]"); if (!b || b.closest(".is-picked")) return; const r = b.querySelector(".tb__c").getBoundingClientRect(), f = (v) => Math.max(-1, Math.min(1, v)) * 13; b.style.setProperty("--ry", f((e.clientX - r.left) / r.width * 2 - 1) + "deg"); b.style.setProperty("--rx", -f((e.clientY - r.top) / r.height * 2 - 1) + "deg"); b.classList.add("is-down"); snd("press", .6); buzz(10); }, { passive: true });
@@ -64,13 +64,5 @@
     return sheet(I.might(s, k), mine ? "어떤 정책을 실시할까요?" : "이번 바퀴의 정책", s.players[k].policy, (id) => can.includes(id), `<footer><p>${why}</p><button class="bt" data-x>${mine ? "나중에" : "닫기"}</button></footer>`);
   }
   const agenda = (s, q) => sheet(CM.engine.items.might(s, s.turn), "어떤 정책을 실시할까요?", q.list.filter((id) => AGENDA[id]), () => true, ""); // 용원초에서 고르던 때에 시작한 판만
-  // 지금까지 오른 능력치: [[이름, +6%]] — 현황판을 누르면 보임(holdings.js)
-  const gains = (s, seat) => Object.keys(UP).map((u) => [UP[u], CM.engine.gain(s, seat, u)]).filter((x) => x[1]).map(([u, v]) => [u[0], u[1] + pct(v)]);
-  // 책 한 권이 나오고 오른 능력치가 크게 뜸. 누르면 바로 넘어감
-  async function book(o) { // o = { id, who 남이 읽을 때 그 이름, color, ms }
-    const b = D.createElement("div"); b.className = "tb"; b.style.setProperty("--c", o.color); b.setAttribute("role", "status");
-    b.innerHTML = `<div><span class="sf__b">${glow(o.id)}${cover(o.id)}</span><p>${o.who ? `<span>${esc(o.who)}</span>` : ""}${gives(o.id)}</p></div>`; D.body.append(b);
-    await Promise.race([new Promise((r) => setTimeout(r, o.ms)), new Promise((r) => b.addEventListener("click", r, { once: true }))]); b.classList.add("is-out"); setTimeout(() => b.remove(), 220);
-  }
-  CM.town = { REAL, shelf, pick, agenda, policy, BILL, AGENDA, title, picOf, span, book, name, up, gains, cover };
+  CM.town = { REAL, shelf, pick, agenda, policy, BILL, AGENDA, title, picOf, span, UP, name, up, glow, cover };
 })(globalThis);
