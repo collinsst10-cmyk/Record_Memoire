@@ -4,8 +4,7 @@
  */
 (function (root) {
   const CM = root.CM, SP = CM.space, G = CM.engine, P = CM.places, E = CM.economy, A = CM.assets, esc = CM.cards.esc, M = (n) => CM.money(n), N = () => E.space || {}, D1 = document, el = (h) => { const d = D1.createElement("div"); d.innerHTML = h; return d.firstElementChild; };
-  const ICON = { storm: "M4 9h10a3 3 0 1 0-3-3M4 13h14a3 3 0 1 1-3 3M4 17h7a2.5 2.5 0 1 1-2.5 2.5", heat: "M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z", pull: "M5 4v7a7 7 0 0 0 14 0V4h-4v7a3 3 0 0 1-6 0V4zM5 8h4M15 8h4", ice: "M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9 4l3 3 3-3M9 20l3-3 3 3", find: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z" };
-  const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`, word = (k) => (k === "find" ? `상금 ${M(N().find)}` : SP.POWERS[k][1]);
+  const svg = (k, n = k) => `<img class="sp__k" src="ui/sp-p-${n}.webp?v=1" alt="">`, word = (k) => (k === "find" ? `상금 ${M(N().find)}` : SP.POWERS[k][1]);
   const power = (k, small) => `<p class="sp__p is-${k}">${svg(k)}<b>${SP.POWERS[k][0]}</b>${small ? "" : `<span>${word(k)}</span>`}</p>`;
   const ABOUT = { scope: "멀리 있는 천체 발견하기", swing: "세기만큼 바로 날아가기", voyager: "두 차례 뒤에 답장이 와요", quiz: "가장 먼저 맞히면 상금", meteor: "건물이 한 단계 무너져요", worm: "반대쪽 웜홀로 나가기", dim: "짝과 함께 태양 밝히기", rose: "장미가 내 땅 지키기", farm: "자란 감자 모두 캐기", train: "모서리로 바로 가기", wreck: "들어갈까, 지나갈까" }, DOING = { dim: "함께할 사람 고르는 중", rose: "장미 심을 땅 고르는 중", train: "갈 역 고르는 중", wreck: "우주선 앞에서 고민 중", find: "안개를 걷는 중", scope: "망원경 보는 중", meteor: "운석 조준 중", swing: "새총을 당기는 중", signal: "신호 고르는 중" };
   // 영화 칸의 단순한 그림(가운데 0,0 · 반너비 36쯤). 판의 칸(scene.js)과 창이 같이 씀. 진짜 그림이 오면 assets.js 의 PROPS 로
@@ -38,7 +37,7 @@
   const pic = (k, n) => { const c = D1.createElement("canvas"); c.width = c.height = 320; const q = c.getContext("2d"); q.translate(160, 160); q.scale(3.9, 3.9); ART[k](q, n); return c.toDataURL(); }, drawn = {}, grown = (n) => (n <= 0 ? 0 : n <= 3 ? 1 : n <= 6 ? 2 : n < 10 ? 3 : 4), slotOf = (k, n) => CM.assets.slot("show-" + (k === "worm" ? (n ? "worm2" : "worm1") : k === "farm" ? "farm" + grown(n) : k)), art = (k, n = 0) => `<img src="${slotOf(k, n) || drawn[k + n] || (drawn[k + n] = pic(k, n))}" alt="">`;
   const TAG = `<small class="sf__g">상상</small>`, real = (k) => `<p class="sf__q"><b>진짜는?</b>${SP.REAL[k]}</p>`; // 영화 칸의 창마다 꼭 붙는 둘
   // 땅 카드에 적는 한 줄. 아직이면 안개
-  function line(s, i) { if (!s.facts || !SP.FACTS[G.idOf(i)]) return ""; const f = G.sky.card(s, i); return f ? `<p class="sp__l is-${f.k}">${svg(f.k)}<span>${esc(f.text)}${f.k === "find" ? "" : `<b>${SP.POWERS[f.k][1]}</b>`}</span></p>` : `<p class="sp__l is-fog">${svg("find")}<span>아직 안개에 싸여 있어요. 도착하면 발견해요</span></p>`; }
+  function line(s, i) { if (!s.facts || !SP.FACTS[G.idOf(i)]) return ""; const f = G.sky.card(s, i); return f ? `<p class="sp__l is-${f.k}">${svg(f.k)}<span>${esc(f.text)}${f.k === "find" ? "" : `<b>${SP.POWERS[f.k][1]}</b>`}</span></p>` : `<p class="sp__l is-fog">${svg("fog")}<span>아직 안개에 싸여 있어요. 도착하면 발견해요</span></p>`; }
   // 이용료를 낼 때: 왜 이만큼인지 과학 사실과 함께 한 줄(가운데 아래에 잠깐)
   function reason(s, i) {
     const f = s.facts && G.sky.card(s, i); if (!f || f.k === "find") return; D1.querySelectorAll(".sp-why").forEach((x) => x.remove());

@@ -62,3 +62,9 @@ html.is-space {
 .is-space .sky--w > i { background: url(../effects/sp-warp.webp?v=1) 50% 50% / cover, #0b0d33; }
 .is-space .sp-rock { --w: calc(var(--s) * 2.857); width: var(--w); height: var(--w); margin: calc(var(--w) * -.7) 0 0 calc(var(--w) * -.3); border-radius: 0; box-shadow: none; background: url(../effects/sp-rock.webp?v=1) 50% / contain no-repeat; } .is-space .sp-rock::before { display: none; }
 @media (orientation: landscape) { .is-space #layer:has(> .cs.sp.pg) { justify-items: start; padding-left: max(4vw, calc(var(--sl) + 12px)); } .is-space #layer > .cs.sp.pg { width: min(60vw, 660px); } } /* 오른쪽의 보이저가 가려지지 않게 */
+/* 캡컷 아이콘(2027-01-02): 천체의 힘 ui/sp-p-* · 설정 ui/sp-i-* · 빛살 */
+:is(.sp__p, .sp__l, .sp-why) .sp__k { width: 1.9em; height: 1.9em; flex: none; margin: -.2em 0; filter: drop-shadow(0 1px 2px #04051c99); }
+.sm__i { display: block; width: 2em; } .sm__k .sm__i { width: 2.5em; } .sm__r > .sm__i { flex: none; width: 1.7em; } .sm__i.is-dim { filter: grayscale(1); opacity: .5; }
+.is-space #gear svg { display: none; } .is-space #gear::after { content: ""; position: absolute; inset: 0; background: url(../ui/sp-i-gear.webp?v=1) 50% 50% / 58% no-repeat; }
+.is-space .tk svg { display: none; } .is-space .tk::after { content: ""; position: absolute; top: 0; width: 1.9em; height: 1.9em; background: url(../ui/sp-i-talk.webp?v=1) 50% 50% / contain no-repeat; filter: drop-shadow(0 1px 2px #06122e99); } .is-space .is-l .tk::after { right: -.2em; } .is-space .is-r .tk::after { left: -.2em; scale: -1 1; }
+.is-space .draw__ray { background-image: url(../effects/sp-rays.webp?v=1); } .is-space .lvup__r::before, .is-space .lvup__r::after { background-image: url(../effects/sp-rays.webp?v=1); }

@@ -15,7 +15,7 @@
   const LEN = { mono: 3800, broke: 3600 }, HIT = { mono: 1500, broke: 700 }; // css/moment.css 가 이 길이에 맞춰 적혀 있음. HIT = 캐릭터가 무대에 닿는 순간
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
   // 닿는 순간의 충격 빛 · 먼지(slam.css 의 것을 낮은 눈높이에 맞춰 납작하게). k = back · front
-  const blast = (k, dust = true) => `<div class="mm__fx"><i class="slam__fx slam__fx--${k}"><img src="effects/impact.webp" alt=""><img src="effects/impact.webp" alt=""></i>${dust ? `<i class="slam__fx slam__fx--${k} is-dust"><img src="effects/impact-dust.webp" alt=""></i>` : ""}</div>`;
+  const blast = (k, dust = true) => `<div class="mm__fx"><i class="slam__fx slam__fx--${k}"><img src="${CM.assets.skin("effects/impact.webp")}" alt=""><img src="${CM.assets.skin("effects/impact.webp")}" alt=""></i>${dust ? `<i class="slam__fx slam__fx--${k} is-dust"><img src="${CM.assets.skin("effects/impact-dust.webp")}" alt=""></i>` : ""}</div>`;
 
   /** o = { kind, color, small, title, line, who: 캐릭터 그림, cards: [{ src, mini, name }], ms, snd } */
   async function moment(o) {
