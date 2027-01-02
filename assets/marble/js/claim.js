@@ -31,11 +31,17 @@
     return { at: (ms, f) => jobs.push(setTimeout(f, ms * k)), wait: (ms) => Promise.race([new Promise((r) => jobs.push(setTimeout(r, ms * k))), tap]), stop: () => jobs.forEach(clearTimeout) };
   }
 
+  // 그림을 먼저 받아 둠(늦으면 0.6초까지만 기다림): 빈 카드가 보이지 않게
+  const src = (h) => { const t = D.createElement("template"); t.innerHTML = h; return [...t.content.querySelectorAll("img")].map((i) => i.getAttribute("src")); };
+  const got = new Map(), load = (u) => { let i = got.get(u); if (!i) { i = new Image(); i.src = u; got.set(u, i); } return i.complete ? null : new Promise((k) => { i.addEventListener("load", k, { once: true }); i.addEventListener("error", k, { once: true }); }); };
+  const warm = (h) => { const l = src(h).map(load).filter(Boolean); return l.length ? Promise.race([Promise.all(l), new Promise((k) => setTimeout(k, 600))]) : Promise.resolve(); };
+  const ready = (id, lv) => warm((lv > 3 ? [0, 1, 2, 3, 4] : [Math.max(0, lv - 1), lv]).map((k) => CF.scene(id, k)).join("")); // 창이 열릴 때 · 단계를 고를 때 미리 부름
+
   async function play(o) {
     if (still.matches || D.hidden || !o.k) return; const lv = Math.min(3, o.lv), n = esc(CM.places.get(o.id).name), el = D.createElement("div"), was = Math.max(0, o.was == null ? 0 : o.was);
     el.className = `cl is-l${lv}`; el.style.cssText = `--c:${o.color};--hit:${HIT[lv]}ms`;
     el.innerHTML = `<i class="cl__d"></i><div class="cl__g"><div class="cl__b"><div class="cl__k">${CF.card(o.id, lv ? was : 0)}${lv ? `<div class="cl__up">${CF.card(o.id, lv)}</div>` : ""}${lv > 1 ? FX[lv] : ""}</div>${lv === 1 ? FX[1] : ""}${HAND(8 - lv * 4, 69, 62)}</div>${text(o, n)}</div>`;
-    const r = run(el, o.k), card = el.querySelector(".cl__b"), b = card.getBoundingClientRect(), f = o.rect || (o.from && { left: o.from[0] - b.width * .06, top: o.from[1] - b.height * .06, width: b.width * .12, height: b.height * .12 });
+    await warm(el.innerHTML); const r = run(el, o.k), card = el.querySelector(".cl__b"), b = card.getBoundingClientRect(), f = o.rect || (o.from && { left: o.from[0] - b.width * .06, top: o.from[1] - b.height * .06, width: b.width * .12, height: b.height * .12 });
     if (f) card.animate([{ transform: `translate(${f.left + f.width / 2 - b.left - b.width / 2}px, ${f.top + f.height / 2 - b.top - b.height / 2}px) scale(${f.height / b.height})` }, { transform: "none" }], { duration: 240 * o.k, easing: "cubic-bezier(.2, .8, .25, 1)" });
     o.snd("hz-behind", .25);
     if (lv === 1) r.at(200, () => o.snd("hz-whisper", .8)); if (lv === 2) { r.at(180, () => o.snd("hz-feet", .7)); r.at(660, () => o.snd("hz-breath", .6)); } if (lv === 3) { r.at(200, () => o.snd("hz-lamp", .7)); r.at(480, () => o.snd("hz-note", .45)); r.at(760, () => o.snd("hz-note", .6, .8)); }
@@ -51,7 +57,7 @@
   async function real(o) {
     if (still.matches || D.hidden) return; const el = D.createElement("div"); el.className = "cl is-real"; el.style.cssText = `--c:${o.color};--hit:1500ms`;
     el.innerHTML = `<i class="cl__d"></i><div class="cl__q"><div class="cl__bg">${CF.scene(o.id, 4)}</div><div class="cl__g"><div class="cl__b"><div class="cl__k">${[0, 1, 2, 3].map((k) => `<div class="cl__s" style="--i:${k}">${CF.scene(o.id, k)}</div>`).join("")}<div class="cl__up">${CF.card(o.id, 4)}</div></div>${CRACK}${HAND(9, 97, 76)}</div>${text(o, "")}</div></div>`;
-    const r = run(el, o.k); [0, 1, 2, 3].forEach((k) => r.at(120 + k * 270, () => { o.snd("hz-knock", .35 + k * .17, 1 - k * .07); }));
+    await warm(el.innerHTML); const r = run(el, o.k); [0, 1, 2, 3].forEach((k) => r.at(120 + k * 270, () => { o.snd("hz-knock", .35 + k * .17, 1 - k * .07); }));
     r.at(1500, () => { o.snd("hz-slam", 1, .8); o.snd("hz-crack", .8); o.snd("landmark", .35, .7); o.buzz(60); }); r.at(1830, () => { o.snd("hz-slam", .6, 1.2); o.buzz(25); });
     await r.wait(3150); r.stop(); el.classList.add("is-out"); await new Promise((k) => setTimeout(k, 280)); el.remove();
   }
@@ -59,5 +65,5 @@
   // 판 위: 산 칸에 손자국이 눌리고 어둠이 번졌다 걷힘
   function tile(x, y, u, color) { if (still.matches || D.hidden) return; const e = D.createElement("i"); e.className = "cl-t"; e.style.cssText = `left:${x}px;top:${y}px;--u:${u}px;--c:${color}`; e.innerHTML = "<i></i>"; D.body.append(e); setTimeout(() => e.remove(), 1150); }
   const on = () => CM.maps.now === "horror"; new Image().src = "art/casefile/hand.webp?v=1";
-  CM.claim = { on, play, real, tile };
+  CM.claim = { on, play, real, tile, ready };
 })(globalThis);

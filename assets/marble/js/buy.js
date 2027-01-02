@@ -28,7 +28,7 @@
     const g = d.querySelector(".dg"); if (g) g.outerHTML = C.group(s, e.t); const n = d.querySelector(".dn"); if (n) n.outerHTML = C.progress(s, e.t, "info", e.p); const hg = d.querySelector(".hg"); if (hg) hg.outerHTML = CM.casefile.group(s, e.t); // 이 창의 그룹 현황도 산 뒤의 모습으로
     await new Promise((ok) => { (function f() { const v = Math.min(1, (performance.now() - t0) / T); if (purse) purse.textContent = M(Math.round(now + e.amt * (1 - v) * (1 - v))); if (v < 1 && d.isConnected && !fast) requestAnimationFrame(f); else ok(); })(); setTimeout(ok, T + 200); skip.then(() => { if (purse) purse.textContent = M(now); ok(); }); });
     if (CM.claim.on() && po.matches(".hc")) { // 공포맵: 도장 대신 손자국 장면(js/claim.js)
-      document.removeEventListener("pointerdown", k); const r = po.getBoundingClientRect(), show = o.claim ? o.claim({ rect: r }) : null; await Promise.resolve(); o.shut(); await show; return true; }
+      document.removeEventListener("pointerdown", k); await CM.claim.ready(G.idOf(e.t), e.lv || 0); const r = po.getBoundingClientRect(), show = o.claim ? o.claim({ rect: r }) : null; await Promise.resolve(); o.shut(); await show; return true; }
     const st = document.createElement("b"); st.className = "sold"; st.style.setProperty("--c", A.SEATS[e.p].color); st.textContent = e.k === "build" ? E.step("levels")[e.lv] : s.players[e.p].name + " 소유"; po.append(st); o.snd("buy", .7);
     st.animate([{ transform: "translate(-50%, -50%) rotate(-10deg) scale(2.3)", opacity: 0 }, { transform: "translate(-50%, -50%) rotate(-10deg)", opacity: 1 }], { duration: 160 * o.k, easing: "ease-in", fill: "both" });
     await Promise.race([wait(420 * o.k), skip]); if (!d.isConnected) return true;

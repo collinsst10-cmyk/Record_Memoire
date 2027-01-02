@@ -32,6 +32,7 @@
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build", lvNow = o ? o.lv : -1;
     const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
     const face = card(id, city ? (pick ? pick.lv : Math.max(0, lvNow)) : 0, own ? { name: own.name, color: A.SEATS[o.o].color } : null), wrap = (body) => `<article class="hzd is-${mode}${q && q.mate != null ? " is-mate" : ""}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}><div class="hzd__s"></div>${face}<span class="clk"></span><div class="hr">${body}</div></article>`;
+    if (pick && city) CM.claim.ready(id, pick.lv);
     const line = `<p class="hr__l">${esc(p.mark)}</p>`;
     if (!P.buyable(id)) { const t = CM.cards.SPECIAL[p.type]; return wrap(`<header>${line}</header><p class="hr__t">${esc(say(typeof t === "function" ? t(s) : t || ""))}</p><footer><span></span><button class="is-pass" data-x>닫기</button></footer>`); }
 
@@ -62,7 +63,7 @@
   document.addEventListener("change", (e) => {
     const r = e.target.closest && e.target.closest(".hzd input[name=lv]"); if (!r) return;
     const d = r.closest(".hzd"), c = +r.dataset.cost, b = d.querySelector("footer .is-go"), pic = d.querySelector(".hc > :first-child"), box = document.createElement("div"); b.dataset.m = r.dataset.aid ? "helpAid" : d.classList.contains("is-build") ? "build" : "buy"; b.textContent = GO[d.classList.contains("is-mate") ? "mate" : b.dataset.m](r.dataset.aid ? +r.dataset.aid : c);
-    box.innerHTML = scene(d.dataset.id || (d.dataset.id = r.closest(".hs").dataset.id), +r.value); pic.replaceWith(box.firstElementChild);
+    box.innerHTML = scene(d.dataset.id || (d.dataset.id = r.closest(".hs").dataset.id), +r.value); CM.claim.ready(d.dataset.id, +r.value); pic.replaceWith(box.firstElementChild);
     d.querySelector(".hw").outerHTML = money(+d.dataset.cash, { cost: c, toll: +r.dataset.toll, was: d.dataset.was ? +d.dataset.was : null }); if (CM.sound) CM.sound.play("hz-note", .5);
   });
   // 살 수 없는 칸의 설명(금액은 economy.js 의 horror 에서)
