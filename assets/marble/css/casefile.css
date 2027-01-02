@@ -1,7 +1,7 @@
 /* CREW MARBLE — 공포맵의 땅 카드와 창(js/casefile.js). 창 전체가 먹으로 그린 만화 한 쪽(사용자 2027-01-03 「1번 피로, 이름도 그대로」, 기준은 docs/marble/HORROR.md)
    색은 먹 · 바랜 종이 · 불빛 노랑 셋 + 무리 색. 노랑은 지금 고른 칸에만, 피는 단추에만. 크기는 모두 창 높이(--h)에서 나온 글자 크기 하나를 따름
    글꼴: 이름과 한 줄은 붓글씨(쓰는 글자만 추림 — scripts/marble/brushfont_horror.py), 숫자와 단추는 도현 */
-@font-face { font-family: "Hz Brush"; src: url("../fonts/east-sea-dokdo-hz.woff2?v=3") format("woff2"); font-display: block; unicode-range: U+AC00-D7A3; }
+@font-face { font-family: "Hz Brush"; src: url("../fonts/east-sea-dokdo-hz.woff2?v=4") format("woff2"); font-display: block; unicode-range: U+AC00-D7A3; }
 @font-face { font-family: "Hz Brush"; src: url("../fonts/east-sea-dokdo-latin.woff2?v=1") format("woff2"); font-display: block; unicode-range: U+0020-00FF, U+2018-2026; }
 .hzd, .hc { --ink: #07090a; --bone: #d9d8cc; --dim: #a3ada9; --lamp: #f6d475; --hair: #d9d8cc55; --hz-line: #0a1114; --hz-edge: #8fa3a4; --hz-dark: #05090b; --hz-bone: #d9ddcc; --hz-lamp: #f6d475; }
 .hzd { --h: min(620px, 100dvh - 24px - var(--st, 0px), (100vw - var(--sl) - var(--sr) - 30px) / 1.9); position: relative; height: var(--h); width: calc(var(--h) * 1.9); font-family: "Do Hyeon Latin", "Do Hyeon", sans-serif; font-weight: 400; font-size: calc(var(--h) / 27.6); font-variant-numeric: tabular-nums; color: var(--bone); background: var(--ink); border-radius: .35em; box-shadow: 0 0 0 .14em var(--bone), 0 0 0 .5em var(--ink), 0 1em 3em #000c; }
@@ -44,7 +44,7 @@
 .hr footer button { position: relative; isolation: isolate; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: #c4c8bf; font: 400 1.22em/1 "Do Hyeon Latin", "Do Hyeon", sans-serif; white-space: nowrap; cursor: pointer; transition: transform .08s; } .hr footer button:active { transform: translateY(.14em) scale(.97); } .hr footer button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 4px; }
 .hr footer .is-pass { padding: 0 .6em; text-decoration: underline; text-decoration-color: #c4c8bf77; text-decoration-thickness: .07em; text-underline-offset: .45em; }
 /* 흘러내리는 피: 몇 초마다 한 방울 */
-.hr footer .is-go { min-width: 7em; height: 3.05em; padding: 0 1.6em .1em; font-size: 1.45em; color: #fbeee2; text-shadow: 0 .06em .1em #1a0203, 0 0 .35em #1a0203; } .hr footer .is-go::before, .hr footer .is-go::after { content: ""; position: absolute; z-index: -1; }
+.hr footer .is-go { min-width: 7em; height: 3.05em; padding: 0 1.6em 1.08em; font-size: 1.45em; color: #fbeee2; text-shadow: 0 .06em .1em #1a0203, 0 0 .35em #1a0203; } .hr footer .is-go::before, .hr footer .is-go::after { content: ""; position: absolute; z-index: -1; }
 .hr footer .is-go::before { inset: -.3em 0 -1.1em; background: url("../art/casefile/blood.webp?v=1") 0 0 / 100% 100%; } .hr footer .is-go::after { left: calc(66.7% - .12em); bottom: -1.2em; width: .24em; height: .5em; border-radius: 50% 50% 50% 50% / 70% 70% 32% 32%; background: radial-gradient(circle at 34% 62%, #ff9d92 0 9%, #a50d10 24%, #3c0305); opacity: 0; animation: hzdrop 3.4s ease-in infinite; }
 .hr footer .is-go:disabled::before { filter: grayscale(1) brightness(.6); } .hr footer .is-go:disabled:not(.is-hit) { color: #a3ada9; } .hr footer .is-go:disabled::after { display: none; } .hr footer .is-go.is-hit { transform: translateY(.14em) scale(.97); } .hr footer .is-go.is-hit::before { filter: none; }
 @keyframes hzdrop { 0%, 55% { transform: none; opacity: 0; } 60%, 92% { opacity: 1; } 100% { transform: translateY(1.1em); opacity: 0; } }
