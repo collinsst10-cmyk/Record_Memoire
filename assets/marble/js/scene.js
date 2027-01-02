@@ -185,15 +185,15 @@
       tags = sheet(tags, "tags", size + "|" + document.fonts.status + "|" + multKey, (l) => T.forEach((t) => label(l, t)));
     }
     /* 용원의 바깥 배경: 신항 바다 · 바다색 판 틀 · 돈 놓는 바지선(js/piles.js). 그림 너비 = 26칸, 판 가운데 = 그림의 가로 50% · 세로 7.45/14.625 — 화면 크기에 맞춰 늘리면 부두가 돈과 겹침. 판 안쪽 바다도 같은 그림을 이어 그림. 용원일 때만 받고, 받기 전에는 세계 여행의 것 */
-    const PORT = { yongwon: { ywPort: "board/yw-port.webp?v=1", ywBase: "board/yw-base.webp?v=1" }, space: { spPort: "board/sp-port.webp?v=2", spBase: "board/sp-base.webp?v=2", spOrbit: "board/sp-orbit.webp?v=2" } }, airless = () => CM.maps.now === "space"; // airless: 물결 · 구름이 없는 맵
+    const PORT = { yongwon: { ywPort: "board/yw-port.webp?v=1", ywBase: "board/yw-base.webp?v=1" }, space: { spPort: "board/sp-port.webp?v=2", spBase: "board/sp-base.webp?v=2", spOrbit: "board/sp-orbit.webp?v=3" } }, airless = () => CM.maps.now === "space"; // airless: 물결 · 구름이 없는 맵
     const port = () => { const P1 = PORT[CM.maps.now]; if (!P1) return false; for (const k in P1) if (!(k in img) && !wait[k]) { wait[k] = 1; load(P1[k]).then((im) => { img[k] = im; dirty = true; ask(); }); } const [a, b] = Object.keys(P1); return !!(img[a] && img[b]); }, sky = () => img[airless() ? "spPort" : "ywPort"];
     // 우주맵: 아직 발견하지 않은 천체는 안개에 싸여 있음
     function mist(q, t) { plane(q, t, 0, 0, (q) => { const w = FW(t), h = FH - BAND * 100; slab(q, t); q.clip(); q.beginPath(); q.rect(-w / 2, -FH / 2, w, h); q.clip(); q.fillStyle = "rgba(38,40,92,.5)"; q.fillRect(-w / 2, -FH / 2, w, h); for (let k = 0; k < 9; k++) { const x = (seeded(t.i, k) - .5) * w, y = -FH / 2 + seeded(t.i, k + 20) * h, r = 20 + seeded(t.i, k + 40) * 22, g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(226,230,255,.62)"); g.addColorStop(1, "rgba(226,230,255,0)"); q.fillStyle = g; q.fillRect(x - r, y - r, r * 2, r * 2); } }); }
     // 우주맵: 판 가운데의 궤도도. 가까운 차례대로 태양 둘레를 아주 천천히 돎
     function orbits(q, now) {
-      const im = img.spOrbit; if (!im) return; q.save(); q.transform(U, 0, 0, SY * U, cx, cy); const R = [1, 1.42, 1.84, 2.26, 2.9, 3.42, 3.84, 4.2], Z = [.13, .19, .2, .16, .42, .44, .26, .25], A0 = [2.7, 5.15, 3.95, .6, 4.72, 1.72, 2.45, 5.3], V = [41, 16, 10, 5.3, .84, .34, .12, .06]; // V 진짜 공전 빠르기의 견줌(지구 10)
-      const gl = q.createRadialGradient(0, 0, 0, 0, 0, 2.2); gl.addColorStop(0, "rgba(255,214,130,.34)"); gl.addColorStop(.4, "rgba(255,190,120,.1)"); gl.addColorStop(1, "rgba(255,190,120,0)"); q.fillStyle = gl; q.fillRect(-3, -3, 6, 6); q.strokeStyle = "rgba(240,214,150,.5)"; q.lineWidth = .021; R.forEach((r) => { q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); }); q.restore();
-      const put = (k, x, y, z) => q.drawImage(im, k * 160, 0, 160, 160, x - z * U, y - z * U, z * 2 * U, z * 2 * U), all = R.map((r, k) => { const a = A0[k] - (calm() ? 0 : now / 6e5 * V[k]); return [k, Math.cos(a) * r, Math.sin(a) * r]; }); all.concat([[-1, 0, 0]]).sort((a, b) => a[2] - b[2]).forEach(([k, x, y]) => put(k + 1, cx + x * U, cy + y * U * SY, k < 0 ? .46 : Z[k]));
+      const im = img.spOrbit; if (!im) return; q.save(); q.transform(U, 0, 0, SY * U, cx, cy); const R = [1.3, 1.7, 2.08, 2.42, 2.85, 3.25, 3.6, 3.82], Z = [.24, .33, .35, .28, .62, .84, .5, .39], A0 = [2.75, 5.35, 3.75, .55, 4.55, 1.85, 2.95, 5.27], V = [41, 16, 10, 5.3, .84, .34, .12, .06]; // V 진짜 공전 빠르기의 견줌(지구 10)
+      const gl = q.createRadialGradient(0, 0, 0, 0, 0, 3.4); gl.addColorStop(0, "rgba(255,222,140,.72)"); gl.addColorStop(.3, "rgba(255,196,110,.3)"); gl.addColorStop(1, "rgba(255,190,120,0)"); q.fillStyle = gl; q.fillRect(-3.6, -3.6, 7.2, 7.2); q.strokeStyle = "rgba(240,214,150,.38)"; q.lineWidth = .021; R.forEach((r) => { q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); }); q.restore();
+      const c0 = im.height, put = (k, x, y, z) => q.drawImage(ball(im, c0, k * c0, 0, z * U, "o" + k), x - z * U, y - z * U, z * 2 * U, z * 2 * U), all = R.map((r, k) => { const a = A0[k] - (calm() ? 0 : now / 6e5 * V[k]); return [k, Math.cos(a) * r, Math.sin(a) * r]; }); all.concat([[-1, 0, 0]]).sort((a, b) => a[2] - b[2]).forEach(([k, x, y]) => put(k + 1, cx + x * U, cy + y * U * SY, k < 0 ? .84 : Z[k]));
       if (view && view.dim) { q.save(); q.globalCompositeOperation = "source-over"; const r = .5 * U, d = q.createRadialGradient(cx, cy, r * .3, cx, cy, r * 2.4); const a = gloom(); d.addColorStop(0, `rgba(20,6,30,${a + .12})`); d.addColorStop(.42, `rgba(14,6,34,${a})`); d.addColorStop(1, "rgba(8,6,34,0)"); q.fillStyle = d; q.fillRect(cx - r * 2.4, cy - r * 2.4, r * 4.8, r * 4.8); q.restore(); } // 태양 구하기: 해가 어두워짐
     }
     const gloom = () => Math.min(.84, .84 - .13 * Math.min(3, Math.max(...view.dim.map((x) => x.until)) - view.round)); // 태양 구하기: 라운드마다 조금 더 어두워짐
@@ -415,6 +415,15 @@
       if (view && view.facts && view.locks && view.locks.some((x) => x.t === t.i)) { const [x, y] = pt(...at(t, t.w * .3, -DEEP * .2)); q.save(); q.translate(x, y - U * .3); q.scale(U / 62, U / 62); q.shadowColor = "rgba(4,10,40,.7)"; q.shadowBlur = 6 * dpr; CM.spaceUI.ART.rose(q); const x0 = view.locks.find((x) => x.t === t.i), n = Math.max(0, x0.until - view.round); q.shadowBlur = 0; for (let k = 0; k < n; k++) { q.fillStyle = "#ff8a98"; q.beginPath(); q.ellipse((k - (n - 1) / 2) * 15, 46, 6, 4.4, .5, 0, 7); q.fill(); } q.restore(); } // 우주맵: 장미가 지키는 땅(꽃잎 = 남은 라운드)
       if (t.id === "sp-farm") plane(q, t, 0, 0, (q) => { q.translate(0, -BAND * 50 + 9); const n = view && view.facts ? Math.round(G.sky.crop(view) / CM.economy.space.film.farm.max * 10) : 0, im = slot("film-farm"), c = im && im.height; if (im) q.drawImage(im, CM.spaceUI.grown(n) * c, 0, c, c, -43, -43, 86, 86); else CM.spaceUI.ART.farm(q, n); });
     }
+    // 우주맵: 땅 칸마다 그 천체의 공이 떠 있음(랜드마크가 서면 미니어처의 공이 대신함). 세 번째 건물이 뒤에 서면 그 위로 작게 올라감. board/sp-body.webp 256 칸 가로 7
+    const ball = (im, c, sx, sy, z, id) => { const d = Math.max(2, Math.round(z * 2 * dpr)), key = "ball:" + id + ":" + d; if (small[key]) return small[key]; const o = document.createElement("canvas"); o.width = o.height = d; const w = o.getContext("2d"); w.imageSmoothingQuality = "high"; w.drawImage(im, sx, sy, c, c, 0, 0, d, d); return small[key] = o; }; // 큰 그림을 장면마다 줄이지 않게 그 크기로 한 번만 줄여 둠
+    const orb = {}; // 칸 위에 뜬 공의 자리(공을 눌러도 그 칸이 눌리게, hit)
+    const BODY = "mercury venus earth moon mars ceres jupiter io europa ganymede saturn titan enceladus uranus neptune triton pluto charon eris sedna oort".split(" "), FAT = { jupiter: .46, saturn: .72, uranus: .56, neptune: .4, mercury: .34, oort: .46 };
+    function body(q, t, lv) {
+      const k = CM.maps.now === "space" ? BODY.indexOf(t.id) : -1, im = k < 0 ? null : slot("body"); if (!im) return; const top = lv >= 3, z = (FAT[t.id] || .38) * (top ? .62 : 1) * U, [x, y] = pt(...at(t, 0, top ? .62 : .42)), up = (t.id === "saturn" ? .3 : t.id === "uranus" ? .44 : (FAT[t.id] || .38) * (top ? .62 : 1)) * U + (top ? .78 : .1) * U;
+      if (!top) { q.save(); q.fillStyle = "rgba(14,10,44,.34)"; q.beginPath(); q.ellipse(x, y, z * (t.id === "saturn" ? .5 : .72), z * (t.id === "saturn" ? .2 : .3), 0, 0, 7); q.fill(); q.restore(); }
+      q.drawImage(ball(im, 256, k % 7 * 256, Math.floor(k / 7) * 256, z, t.id), x - z, y - up - z, z * 2, z * 2); orb[t.i] = [x, y - up, z * (t.id === "saturn" ? .62 : t.id === "uranus" ? .75 : .95)];
+    }
     function drawFlat(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art * CK(t) : span) * U;
       if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
@@ -424,7 +433,8 @@
       if (bare === t.i) { if (razing[t.i]) smalls(q, t, o, razing[t.i].n, now); return; }
       const jb = o && jobOf(t.i); if (jb && jb.dig) { delete pulse[t.i]; return; } // 공사 중에는 건물 대신 공사장만(사용자 2027-01-01 「게임판에 있는거랑 겹쳐지지 않나」)
       if (!shown(t)) {
-        if (o && lv) { smalls(q, t, o, lv, now); } else if (o) { had[t.i] = 0; if (pulse[t.i] && now - pulse[t.i] > 520) delete pulse[t.i]; }
+        if (lv < 3) body(q, t, lv);
+        if (o && lv) { smalls(q, t, o, lv, now); if (lv >= 3) body(q, t, lv); } else if (o) { had[t.i] = 0; if (pulse[t.i] && now - pulse[t.i] > 520) delete pulse[t.i]; }
         return;
       }
       if (lv === 4) had[t.i] = slots(t).length;
@@ -990,7 +1000,7 @@
       cv.addEventListener("cm:reset", resetView);
       cv.addEventListener("cm:gfx", (e) => { gfx = e.detail; dirty = true; ask(); });
     }
-    function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
+    function hit(x, y) { if (CM.maps.now === "space") { let best = null; for (const i in orb) { const [a, b, r] = orb[i], o = view && view.own[i]; if ((!o || o.lv < 4) && Math.hypot(x - a, y - b) < r && (!best || b > best[0])) best = [b, +i]; } if (best) return best[1]; } const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
