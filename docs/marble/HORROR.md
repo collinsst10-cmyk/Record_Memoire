@@ -39,7 +39,8 @@ SCP 다섯은 [SCP 재단 위키](https://scp-wiki.wikidot.com/)의 글을 바�
 - `js/claim.js` · `css/claim.css`. 대표 느낌 = 주인 색 손자국이 카드에 쾅(`scripts/marble/handprint.py`). 빈 땅 1초 → 소문(글씨가 번짐) → 목격담(손전등) → 영상(촬영 화면이 다가감) → 실체(단계 그림 → 정적 → 온 화면 쾅 · 유리 금, 약 3초).
 - 내 창은 buy.js 가 카드 자리에서 이어 부르고, 다른 사람이 산 것은 app.js 의 deal 이 칸에서 꺼냄. 실체는 slam.js 대신 `real`. SCP 는 slam.js 의 격리문 그대로.
 - 피는 단추에만, 손자국은 주인 색. 흰 번쩍임 · 비명 · 튀어나오는 얼굴은 넣지 않음.
-- 장면 배경 · 감시 화면 · 순서 카드 · 피자가게 인형: `python3 scripts/marble/horrorscene.py <폴더>`(캡컷 원본, 오른쪽 위 표시는 잘라 냄) → `art/haunt/sc-*` · `cam-*` · `board/hz-*`. `cam-11`(부품실)은 그림이 오면 `haunt.js` 의 `PIC` 에 적음.
+- 장면 배경 · 감시 화면 · 순서 카드 · 피자가게 인형: `python3 scripts/marble/horrorscene.py <폴더>`(캡컷 원본, 오른쪽 위 표시는 잘라 냄) → `art/haunt/sc-*` · `cam-*` · `board/hz-*`.
 - 강령술 귀신 24종 중 메간 · 베놈은 그림이 없어 `horror.js` 의 `LATE` 에 두고 나오지 않게 함. 그림이 오면 뺄 것.
 - 모서리: `shopart.py` 로 맞춘 뒤 `horrorsign.py` 로 이름 간판을 세움(간판 없이 올리지 말 것).
 - SCP 를 산 순간: `js/cell.js` · `css/cell.css`(유리 격리실 → 문이 닫히고 「격리 완료」).
+- 건물 세 단계: `horrorhouse.py`(지붕을 주인 색으로). 강령술 방 · 지켜보는 사람들: `hzroom.py <room.png> <crowd.png>`, 손은 `art/haunt/hand.webp`.
