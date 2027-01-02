@@ -14,8 +14,8 @@
   const NIGHT = new Set(["lofoten"]);
   // 우주맵의 특별한 칸 · 모서리: 햇살 그림 대신 별밤에 그 칸의 그림
   function space(id, k) {
-    const f = A.slot("floor-" + k), film = !f && CM.spaceUI && CM.spaceUI.ART[k];
-    return `<svg class="po__bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="gs-${id}" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#3a3fae"/><stop offset=".55" stop-color="#1c2070"/><stop offset="1" stop-color="#0b0d33"/></radialGradient></defs><rect width="200" height="300" fill="url(#gs-${id})"/><g fill="#fff">${Array.from({ length: 46 }, (_, i) => `<circle cx="${(i * 73) % 200}" cy="${(i * 101) % 300}" r="${.5 + (i % 3) * .35}" opacity="${.35 + (i % 4) * .15}"/>`).join("")}</g></svg>${f ? `<img class="po__img" style="object-position:50% 0" src="${f}" alt="">` : film ? `<span class="po__film">${CM.spaceUI.art(k, id === "sp-worm2" ? 1 : 0)}</span>` : `<img class="po__mini" src="${A.mini(id).src}" alt="">`}`;
+    const wide = A.slot("info-" + k), f = wide || A.slot("floor-" + k), film = !f && CM.spaceUI && CM.spaceUI.ART[k];
+    return `<svg class="po__bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="gs-${id}" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#3a3fae"/><stop offset=".55" stop-color="#1c2070"/><stop offset="1" stop-color="#0b0d33"/></radialGradient></defs><rect width="200" height="300" fill="url(#gs-${id})"/><g fill="#fff">${Array.from({ length: 46 }, (_, i) => `<circle cx="${(i * 73) % 200}" cy="${(i * 101) % 300}" r="${.5 + (i % 3) * .35}" opacity="${.35 + (i % 4) * .15}"/>`).join("")}</g></svg>${f ? `<img class="po__img" style="object-position:${wide ? 86 : 50}% 0" src="${f}" alt="">` : film ? `<span class="po__film">${CM.spaceUI.art(k, id === "sp-worm2" ? 1 : 0)}</span>` : `<img class="po__mini" src="${A.mini(id).src}" alt="">`}`;
   }
   function art(id) {
     const c = A.card(id), p = P.get(id); if (c) return `<img class="po__img" src="${c}" alt="">`;
