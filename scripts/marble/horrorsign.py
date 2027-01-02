@@ -9,3 +9,10 @@ for id, o in SET.items():
     c = Image.new('RGBA', art.size); d = ImageDraw.Draw(c)
     for dx in (-.28, .28): X = (x + dx * W / 4) * 4; b = (y + 10 if y > 480 else 342 + abs(X / 4 - 320) * .5) * 4; d.rectangle([X - 10, y * 4 - 16, X + 10, b], fill=(122, 86, 36, 255)); d.rectangle([X - 10, y * 4 - 16, X - 2, b], fill=(214, 172, 96, 255))
     c.alpha_composite(art); c.alpha_composite(s, (round(x * 4 - W / 2), round(y * 4 - H))); os.makedirs(f'{ROOT}corners/{id}', exist_ok=True); c = c.resize((640, 640), Image.LANCZOS); c.save(f'{ROOT}corners/{id}/mini.webp', quality=90, method=6); print(id, c.getbbox())
+# 간판의 남색 · 금테 → 먹색 · 쇠(다른 맵의 색이 남지 않게)
+import numpy as np
+for n in ('start', 'backrooms', 'tales', 'doll'):
+    f = os.path.join(here, f'../../assets/marble/corners/hz-{n}/mini.webp'); a = np.asarray(Image.open(f).convert('RGBA')).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]; l = a[..., :3] @ np.array([.3, .59, .11]); o = a.copy()
+    m = (b > r + 18) & (b > g + 10); o[m, :3] = l[m][:, None] * np.array([.72, .9, .92]); y = (r > b + 30) & (r > 140) & (g > 105) & (r - g < 75)
+    if n != 'backrooms': o[y, :3] = l[y][:, None] * np.array([.95, 1, .9])
+    Image.fromarray(o.clip(0, 255).astype('uint8'), 'RGBA').save(f, quality=92, method=6)

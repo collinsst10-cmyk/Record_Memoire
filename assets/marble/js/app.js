@@ -781,7 +781,9 @@
   const logo = A.logo();
   const show = (h, cls = "") => { home.hidden = false; home.className = cls; home.innerHTML = h; };
   const tap = (id, f) => { const e = $("#" + id); if (e) e.onclick = f; };
-  function menu() {
+  const night = (m) => { if (m === "horror") CM.maps.use(m); else if (CM.maps.now === "horror") CM.maps.use("world"); }; // 공포맵을 고르면 준비 화면부터 공포맵의 옷(js/hz-show.js), 첫 화면으로 나오면 원래대로
+  const nick = (v, m = last.map) => v.replace(/^(여행자|목격자) (?=\d$)/, m === "horror" ? "목격자 " : "여행자 "); // 적지 않은 이름
+  function menu() { night();
     document.body.classList.remove("is-invite"); DR.shut();    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
     const back = inv && !(r && r.code === inv.code); // 초대 링크로 왔는데 아직 못 들어간 방
     show(`<section class="hm"><p class="hm__k">WORLD TOUR BOARD GAME</p>${logo}<nav><div id="mOpen"></div>${back ? `<button class="bt bt--go" id="mInv">초대받은 방 들어가기</button>` : ""}${r ? `<button class="bt bt--go" id="mBack">하던 방으로 돌아가기<small>방 번호 ${r.code}</small></button>` : ""}${sv ? `<button class="bt ${r || back ? "" : "bt--go"}" id="mResume">이어서 하기<small>${sv.round}라운드 · ${sv.players.map((p) => esc(p.name)).join(", ")}</small></button>` : ""}<button class="bt ${sv || r || back ? "" : "bt--go"}" id="mPlay">PLAY GAME</button><div class="two"><button class="bt" id="mLog">경기 기록</button><button class="bt" id="mSet">설정</button></div></nav>${env ? `<p class="hm__p">${esc(env)} · ${esc(CM.config.build || "")}</p>` : ""}<div class="hm__f"><button class="hm__b" id="mHow">게임 방법</button><button class="hm__b" id="mNews">업데이트 소식</button>${env || CM.net.guest() ? "" : `<a class="hm__b" href="../../index.html#playroom">놀이 공간으로</a>`}</div></section>`);
@@ -799,29 +801,29 @@
     }).catch((e) => { const el = $("#mOpen"); if (!el || e.code !== "login") return; el.closest(".hm").classList.add("has-top"); el.innerHTML = `<a class="hm__l" href="../../index.html#playroom">로그인하면 상대가 만든 방이 보여요</a>`; });
   }
   function play() { // 어떻게 함께할지(초대로 온 손님은 방을 만들지 않으므로 온라인 단추가 없음)
-    const g = CM.net.guest(); show(`<section class="hm">${logo}<nav><div id="mOpen"></div>${g ? "" : `<button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button>`}<button class="bt ${g ? "bt--go" : ""}" id="mSolo">컴퓨터와 하기</button><div class="two"><button class="bt" id="mHome">뒤로</button><button class="bt" id="mLocal">한 기기로 하기</button></div></nav></section>`);
+    night(); const g = CM.net.guest(); show(`<section class="hm">${logo}<nav><div id="mOpen"></div>${g ? "" : `<button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button>`}<button class="bt ${g ? "bt--go" : ""}" id="mSolo">컴퓨터와 하기</button><div class="two"><button class="bt" id="mHome">뒤로</button><button class="bt" id="mLocal">한 기기로 하기</button></div></nav></section>`);
     tap("mMake", make); tap("mJoin", () => who("")); tap("mSolo", () => local(true)); tap("mLocal", () => local(false)); tap("mHome", menu); rooms();
   }
   const mapOf = (next, back) => L.maps({ show, sel: last.map, back, done: (m) => { last.map = m; next(); } }), make = () => mapOf(() => who(null), play); // 어떻게 하든 맵부터 따로 한 화면에서 고름(js/lobby.js 의 maps)
-  const field = (k) => (A.team(last.team && last.n === 4), `<label class="nm" style="--c:${color(k)}"><i>${A.face(k)}</i><input maxlength="10" value="${esc(last.names[k])}" data-n="${k}" aria-label="${A.SEATS[k].name} 이름" ${last.kinds[k] === "human" ? "" : "hidden"}>${last.kinds[k] === "human" ? "" : `<b>컴퓨터 ${k + 1}</b>`}${k ? `<button class="kd${last.kinds[k] === "human" ? "" : " is-com"}" type="button" data-kind="${k}">${U.levelName(last.kinds[k])}</button>` : ""}${last.team && last.n === 4 ? TU.badge(k % 2) : ""}</label>`);
+  const field = (k) => (A.team(last.team && last.n === 4), `<label class="nm" style="--c:${color(k)}"><i>${A.face(k)}</i><input maxlength="10" value="${esc(nick(last.names[k]))}" data-n="${k}" aria-label="${A.SEATS[k].name} 이름" ${last.kinds[k] === "human" ? "" : "hidden"}>${last.kinds[k] === "human" ? "" : `<b>컴퓨터 ${k + 1}</b>`}${k ? `<button class="kd${last.kinds[k] === "human" ? "" : " is-com"}" type="button" data-kind="${k}">${U.levelName(last.kinds[k])}</button>` : ""}${last.team && last.n === 4 ? TU.badge(k % 2) : ""}</label>`);
   const rules = (o) => `<div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), o.mode)}${o.map === "yongwon" ? `<small class="opt__m">구슬 ${V.goal({ opt: o, n: o.n })}개 모으면 승리</small>` : ""}</div>`;
   function local(solo) { // 컴퓨터와(나머지 자리는 모두 컴퓨터) · 한 기기로(두 번째 자리는 사람부터, 나머지는 하던 대로)
     last.solo = solo; last.kinds = last.kinds.map((x, k) => (!k ? "human" : solo ? (x === "human" ? "normal" : x) : k === 1 ? "human" : x)); mapOf(setup, CM.config.online ? play : menu);
   }
   function setup() {
-    const o = last; show(`<section class="st"><h2>${o.solo ? "컴퓨터와 하기" : "누가 함께하나요?"} · ${CM.maps.info(o.map).name}</h2><div class="opt"><span>인원</span>${seg("n", [[2, "2명"], [3, "3명"], [4, "4명"]], o.n)}</div><div class="nms">${Array.from({ length: o.n }, (_, k) => field(k)).join("")}</div>${rules(o)}${o.n === 4 ? `<div class="opt"><span>편</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], o.team ? "1" : "0")}</div>` : ""}<div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">여행 시작</button></div></section>`);
-    const read = () => home.querySelectorAll("[data-n]").forEach((e) => { last.names[+e.dataset.n] = e.value.trim() || "여행자 " + (+e.dataset.n + 1); });
+    const o = last; night(o.map); show(`<section class="st"><h2>${o.solo ? "컴퓨터와 하기" : "누가 함께하나요?"} · ${CM.maps.info(o.map).name}</h2><div class="opt"><span>인원</span>${seg("n", [[2, "2명"], [3, "3명"], [4, "4명"]], o.n)}</div><div class="nms">${Array.from({ length: o.n }, (_, k) => field(k)).join("")}</div>${rules(o)}${o.n === 4 ? `<div class="opt"><span>편</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], o.team ? "1" : "0")}</div>` : ""}<div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">여행 시작</button></div></section>`);
+    const read = () => home.querySelectorAll("[data-n]").forEach((e) => { last.names[+e.dataset.n] = nick(e.value.trim() || "여행자 " + (+e.dataset.n + 1)); });
     home.querySelectorAll("[data-seg] button").forEach((b) => { b.onclick = () => { read(); const k = b.parentNode.dataset.seg; last[k] = k === "team" ? b.dataset.v === "1" : k === "mode" ? b.dataset.v : +b.dataset.v; setup(); }; });
     home.querySelectorAll("[data-kind]").forEach((b) => { b.onclick = (e) => { e.preventDefault(); read(); const k = +b.dataset.kind; do last.kinds[k] = U.next(last.kinds[k]); while (last.solo && last.kinds[k] === "human"); setup(); }; });
     $("#sBack").onclick = () => mapOf(setup, CM.config.online ? play : menu); $("#sGo").onclick = () => { read(); crew(0, []); };
   }
   function crew(k, by) { // 사람마다 차례로 캐릭터 고르기(컴퓨터는 아직 안 나온 캐릭터 가운데 무작위)
     const o = last; while (k < o.n && o.kinds[k] !== "human") k++; if (k >= o.n) return startLocal(o);
-    CM.maps.use(o.map); X.picker(show, { who: o.names[k], color: color(k), sel: o.chars[k], by }, (id) => { o.chars[k] = id; crew(k + 1, by.concat([[id, color(k), o.names[k]]])); }, () => { const p = by.length ? o.names.findIndex((n, i) => i < k && o.kinds[i] === "human" && color(i) === by[by.length - 1][1]) : -1; if (p < 0) setup(); else crew(p, by.slice(0, -1)); });
+    CM.maps.use(o.map); X.picker(show, { who: nick(o.names[k]), color: color(k), sel: o.chars[k], by }, (id) => { o.chars[k] = id; crew(k + 1, by.concat([[id, color(k), o.names[k]]])); }, () => { const p = by.length ? o.names.findIndex((n, i) => i < k && o.kinds[i] === "human" && color(i) === by[by.length - 1][1]) : -1; if (p < 0) setup(); else crew(p, by.slice(0, -1)); });
   }
   async function startLocal(o) {
     localStorage.setItem("cm.setup", JSON.stringify(o)); const ch = CH.fill(o.chars.slice(0, o.n).map((c, k) => (o.kinds[k] === "human" ? c : null)), Math.random), team = o.n === 4 && o.team;
-    const players = o.names.slice(0, o.n).map((name, k) => Object.assign({ char: ch[k] }, o.kinds[k] === "human" ? { name } : { name: "컴퓨터 " + (k + 1), kind: "com", level: o.kinds[k] })), luck = players.map((p, k) => o.kinds[k] === "human" && !CH.has(o.chars[k])), picks = await DR.local(players.map((p, k) => (luck[k] ? Object.assign({}, p, { char: null }) : p)), team); if (!picks) return;
+    const players = o.names.slice(0, o.n).map((v) => nick(v)).map((name, k) => Object.assign({ char: ch[k] }, o.kinds[k] === "human" ? { name } : { name: "컴퓨터 " + (k + 1), kind: "com", level: o.kinds[k] })), luck = players.map((p, k) => o.kinds[k] === "human" && !CH.has(o.chars[k])), picks = await DR.local(players.map((p, k) => (luck[k] ? Object.assign({}, p, { char: null }) : p)), team); if (!picks) return;
     dealt.clear(); luck.forEach((v, k) => { if (v) dealt.add(k); }); gen++; running = entering = false; S = null; room = null; net = CM.net.local({ players, team, picks, mode: o.mode, map: o.map, onState });
   }
 

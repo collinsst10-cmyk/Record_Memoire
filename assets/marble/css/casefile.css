@@ -51,3 +51,7 @@
 /* 산 순간의 도장: 붓글씨 */
 .hc .sold { top: 42%; padding: .1em .45em .16em; border: 0; border-radius: 0; background: var(--c); font: 400 2.9em/1 "Hz Brush", "Do Hyeon Latin", "Do Hyeon", sans-serif; clip-path: polygon(1% 10%, 98% 0, 100% 88%, 50% 95%, 0 100%); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .hr footer .is-go::after { animation: none; } }
+/* 큰 장면(js/slam.js · moment.js): 밤에 떨어지는 사건 사진 · 잿빛 먼지 · 독점 카드는 어두운 사진 */
+.slam.is-case .slam__m > img { width: calc(var(--m) * .667); border-radius: .5vh; box-shadow: 0 0 0 1.1vh #d9d8cc, 0 0 0 1.5vh #07090a; rotate: -2.5deg; }
+html[data-world="horror"] .slam__fx.is-dust img { filter: grayscale(.9) brightness(.42); } html[data-world="horror"] .mm figure { background: #1b292c; } html[data-world="horror"] .mm figcaption { color: #e9efe6; }
+html[data-world="horror"] .mm__tone { background: linear-gradient(90deg, #07090acc 0, #07090a00 62%); } html[data-world="horror"] .mm__t .word { filter: none; }

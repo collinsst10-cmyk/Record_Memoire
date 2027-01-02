@@ -641,7 +641,7 @@
     let keep = false; // 바닥은 그대로 두고 다음 장면만 바로 이어 그림
     function spotlight(q, now, minis, on) {
       const raw = (t) => lifts[t.i] || 0; minis.filter((t) => !on.has(t.i)).forEach((t) => drawMini(q, t, now)); stamp(tags, 0);
-      q.save(); q.globalAlpha = .52 * veil; q.fillStyle = "#071430"; const hole = new Path2D(); hole.rect(-9, -9, W + 18, HH + 18); on.forEach((i) => fit(hole, T[i], .01)); q.fill(hole, "evenodd"); q.restore();
+      q.save(); q.globalAlpha = .52 * veil; q.fillStyle = CM.maps.now === "horror" ? "#05090b" : "#071430"; const hole = new Path2D(); hole.rect(-9, -9, W + 18, HH + 18); on.forEach((i) => fit(hole, T[i], .01)); q.fill(hole, "evenodd"); q.restore();
       const flat = minis.filter((t) => on.has(t.i) && !raw(t)), high = minis.filter((t) => on.has(t.i) && raw(t)); flat.forEach((t) => drawMini(q, t, now));
       q.save(); const names = new Path2D(); flat.forEach((t) => fit(names, t)); q.clip(names); stamp(tags, 0); q.restore();
       high.forEach((t) => { // 떠오른 칸: 아래 그림자 · 빛 → 옆면 → 윗면(바닥 그림을 그대로 올림)
@@ -729,7 +729,7 @@
         let x = r.left + f.x * z, y = Math.max(f.size, r.top + f.y * z - up), lo = gap, hi = innerWidth - gap;
         f.plates.forEach((p) => { if (y + f.size * .7 < p.top || y - f.size * .7 > p.bottom) return; if (p.left + p.right < innerWidth) lo = Math.max(lo, p.right + gap); else hi = Math.min(hi, p.left - gap); });
         x = hi - lo > half * 2 ? Math.max(lo + half, Math.min(hi - half, x)) : (lo + hi) / 2; x = (x - r.left) / z; y = (y - r.top) / z;
-        g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = "#0e2650"; g.lineWidth = f.size / z * .26; /* 큰 알림과 같은 짙은 테두리 + 밝은 글자 */ g.strokeText(f.text, x, y); g.fillStyle = f.color; g.fillText(f.text, x, y); g.globalAlpha = 1;
+        g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = CM.maps.now === "horror" ? "#0c1517" : "#0e2650"; g.lineWidth = f.size / z * .26; /* 큰 알림과 같은 짙은 테두리 + 밝은 글자 */ g.strokeText(f.text, x, y); g.fillStyle = f.color; g.fillText(f.text, x, y); g.globalAlpha = 1;
       }
     }
     /* 쉬는 판(사용자 2026-12-28 「게임할때마다 폰이 뜨거워지는」): 4초 동안 누르지도 움직이지도 않으면 물결 · 불길 · 구름을 느린 시계(amb)로 천천히 흐르게 하고 판도 초당 8번만 그림. 누르거나 무슨 일이 생기면 바로 원래대로.
@@ -878,7 +878,7 @@
     function drawDeck(q) {
       const s = DECK.size * U, [x, y] = deckXY(), l = x - s / 2, t = y - s * .53, tray = pre("tray", s), top = pre("stack", s); if (!tray || !top) return;
       if (deckLit) { beam(q, x, y, U * 2.6, deckLit * .95, ["#ffbe45d9", "#ff9a1a00"]); q.globalAlpha = 1; }
-      q.save(); q.shadowColor = "rgba(8,30,64,.55)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .1 * dpr; q.drawImage(tray, l, t, s, s); q.restore(); if (deckN < .5) return;
+      q.save(); q.shadowColor = CM.maps.now === "horror" ? "rgba(0,6,8,.6)" : "rgba(8,30,64,.55)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .1 * dpr; q.drawImage(tray, l, t, s, s); q.restore(); if (deckN < .5) return;
       q.save(); q.beginPath(); q.moveTo(l, t - s); DECK.base.forEach(([a, b], i) => { if (!i) q.lineTo(l + a / 2048 * s, t - s); q.lineTo(l + a / 2048 * s, t + b / 2048 * s); }); q.lineTo(l + DECK.base[DECK.base.length - 1][0] / 2048 * s, t - s); q.closePath(); q.clip(); q.drawImage(top, l, t + deckDrop(), s, s); q.restore();
     }
     /* ---------- 탁상시계 ----------
@@ -887,9 +887,9 @@
     function clock(a, b, hot) { if (clockT[0] === a && clockT[1] === b && clockT[2] === hot) return; clockT = [a, b, hot]; again(); } // 1초마다 바뀌므로 쉬는 판을 깨우지 않음
     function drawClock(q) {
       const s = CLOCK.size * U, x = cx + CLOCK.at[0] * U, y = cy + CLOCK.at[1] * U, p = pre(gear("clock"), s), r = s / 3; if (!p) return;
-      q.save(); q.shadowColor = "rgba(8,30,64,.55)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .1 * dpr; q.drawImage(p, x - s / 2, y - s * CLOCK.face, s, s); q.restore(); if (!clockT[1]) return;
+      q.save(); q.shadowColor = CM.maps.now === "horror" ? "rgba(0,6,8,.6)" : "rgba(8,30,64,.55)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .1 * dpr; q.drawImage(p, x - s / 2, y - s * CLOCK.face, s, s); q.restore(); if (!clockT[1]) return;
       q.save(); q.textAlign = "center"; q.textBaseline = "alphabetic"; const put = (t, size, dy, col) => { q.font = font(size, 700); const w = q.measureText(t).width, m = r * 1.56; if (w > m) q.font = font(size * m / w, 700); q.fillStyle = col; q.fillText(t, x, y + dy); };
-      put(clockT[0], r * .42, -r * .2, "#c3d2e8"); put(clockT[1], r * .64, r * .4, clockT[2] ? "#ffa07a" : "#fff8e8"); q.restore();
+      put(clockT[0], r * .42, -r * .2, CM.maps.now === "horror" ? "#a9b8b8" : "#c3d2e8"); put(clockT[1], r * .64, r * .4, clockT[2] ? "#ffa07a" : CM.maps.now === "horror" ? "#eef3e6" : "#fff8e8"); q.restore();
     }
     function drawFly(q) { // 누운 카드 → 세운 카드: 가로 · 세로 두 축을 이어서 바꿈. 카드 그림은 더미 · 칸과 한 벌(scripts/marble/chanceset.py)
       const im = img.chanceCard; if (!im || !cardAt) return; const { x, y, a, b, al } = cardAt; q.save(); q.globalAlpha = al;

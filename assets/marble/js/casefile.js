@@ -71,5 +71,5 @@
     freddy: () => `감시 화면 ${K().cam.rooms}개 가운데 모자 쓴 곰이 나온 화면을 모두 함께 찾아요. 가장 먼저 누른 사람이 ${M(K().cam.prize)}을 받아요.`,
     doll: () => `인형이 돌다가 한 사람 앞에서 멈춰요. 눈이 마주친 사람은 ${M(K().doll)}을 잃어요.`,
     live: () => `방송을 켜 두면 후원금이 계속 쌓여요. 귀신이 오기 전에 끄면 모두 내 돈이고, 늦으면 ${M(K().live.lose)}을 잃어요.` });
-  CM.casefile = { group, on, deed, card, thumb, scene, DRAWN };
+  CM.casefile = { group, on, deed, card, thumb, scene, DRAWN, art };
 })(globalThis);
