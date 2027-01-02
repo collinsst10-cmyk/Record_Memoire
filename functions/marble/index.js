@@ -16,7 +16,7 @@ const seed = () => crypto.randomBytes(4).readUInt32BE(0);
 
 const LIVE = { lobby: 20 * 60000, play: 40 * 60000, end: 5 * 60000 }; // 방을 「쓰는 중」으로 보는 시간(마지막으로 바뀐 뒤)
 const VOICE = ["join", "let", "leave", "kick", "swap", "set", "again", "start"]; // 음성을 새로 허락할 수 있는 요청(그 밖에는 있던 허락이 줄기만 함)
-const GUEST = ["join", "leave", "ready", "char", "pick", "act", "back", "stop", "again", "report"]; // 손님이 할 수 있는 요청. 방 만들기 · 방 목록 · 방 설정 · 선생님 화면은 없음
+const GUEST = ["join", "leave", "ready", "char", "pick", "loaded", "act", "back", "stop", "again", "report"]; // 손님이 할 수 있는 요청. 방 만들기 · 방 목록 · 방 설정 · 선생님 화면은 없음
 const no = (code, msg) => { throw Object.assign(new Error(msg), { code }); };
 
 let list = null; // 허용 목록 { v, at } — 10분에 한 번만 읽음
@@ -57,7 +57,7 @@ async function run(db, code, uid, p, s, policy, show) {
 }
 const build = (env = {}) => onCall({ cors: true, maxInstances: 2, memory: "256MiB" }, async (req) => {
   const uid = req.auth && req.auth.uid; if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요해요.");
-  const p = Object.assign({}, req.data), db = env.url ? getDatabaseWithUrl(env.url) : getDatabase(); ["gone", "free", "guest"].forEach((k) => delete p[k]); p.mint = crypto.randomBytes(12).toString("base64url"); // 서버만 넣는 값(mint 새 초대 열쇠)
+  const p = Object.assign({}, req.data), db = env.url ? getDatabaseWithUrl(env.url) : getDatabase(); ["gone", "free", "guest", "here"].forEach((k) => delete p[k]); p.mint = crypto.randomBytes(12).toString("base64url"); // 서버만 넣는 값(mint 새 초대 열쇠)
   try {
     if (env.two && !(await two(req.auth.token))) { p.guest = true; if (!GUEST.includes(p.op)) no("forbidden", "초대 링크로 들어온 사람은 할 수 없어요."); }
     else if (env.two) { p.free = true; if (p.op === "join" && !p.name) p.name = req.auth.token.name; } // 두 사람만 쓰는 방이라 방장이 받지 않아도 앉음
@@ -74,6 +74,7 @@ const build = (env = {}) => onCall({ cors: true, maxInstances: 2, memory: "256Mi
     const code = String(p.code || ""); if (!/^\d{6}$/.test(code)) no("noroom", "방 번호는 숫자 6자리예요.");
     if (p.op === "report") { await Voice.sendReport(db, uid, { code, why: p.why, who: p.who }, Date.now()); return { ok: true, code, now: Date.now() }; }
     if (p.op === "claim") { const [on, j] = await Promise.all([db.ref("marble/on/" + code).get(), db.ref(`marble/rooms/${code}/j`).get()]); p.gone = j.exists() && !(on.val() || {})[JSON.parse(j.val()).host]; }
+    if (p.op === "loaded") p.here = (await db.ref("marble/on/" + code).get()).val() || null;
     if (p.op === "start" || p.op === "pick") { const c = db.ref("marble/cfg/" + Pack.ver); if (!(await c.get()).exists()) await c.set(Pack.base); } // 이 경기의 숫자를 남겨 둠(배포가 바뀌어도 끝까지)
     const policy = VOICE.includes(p.op) ? await Voice.readPolicy(db, env.voice) : null, o = await run(db, code, uid, p, seed(), policy, env.two);
     await Voice.drop(db, code, o.lost); if (policy) await Voice.settle(db, code, policy, env.voice);
