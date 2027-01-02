@@ -28,5 +28,3 @@
 /* 판에서 이 사람 땅만 밝게 보는 동안 */
 .hp.is-spot { z-index: 3; } .hp.is-spot::after { content: "한 번 더 누르면 목록"; position: absolute; z-index: 4; left: 50%; translate: -50% 0; padding: .3em .8em; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #ffe9b0; background: #0b1c3de6; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff); pointer-events: none; }
 .hp--tl.is-spot::after, .hp--tr.is-spot::after { top: calc(100% + 6px); } .hp--bl.is-spot::after, .hp--br.is-spot::after { bottom: calc(100% + 6px); } .hp.is-spot :is(.hp__s, .hp__v) { opacity: 0; }
-/* 도서관 책으로 오른 능력치(용원) */
-.bk__up { flex: none; display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; } .bk__up li { display: flex; align-items: baseline; gap: 6px; padding: 4px 11px; border-radius: 99px; background: #ffffff1c; font-size: 13px; white-space: nowrap; } .bk__up b { font-weight: 700; font-size: 15px; color: #ffdc7a; }

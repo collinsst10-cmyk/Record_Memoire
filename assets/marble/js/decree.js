@@ -1,7 +1,6 @@
 /**
  * CREW MARBLE — 학생자치회가 정책을 실시하는 장면(사용자 2027-01-02 「연출 세련되게해」)
  *   enact 공고문이 판 가운데에 척 붙음 → 도장이 내려와 쾅(멈칫 · 소리 · 진동 · 흔들림이 한순간) → 정책 색의 빛이 판을 쓸고 지나감 → 공고문이 줄어들며 왼쪽 위 표시로 날아감(바로 끝나는 정책은 위로 사라짐)
- *   deal 한 바퀴를 돌면 새 정책 두 장이 말에서 튀어나와 내 현황판 옆 「정책」 단추로 들어감
  * 규칙 · 상태는 모름. 부르는 것은 app.js, 그림 · 이름은 town.js, 모양은 css/decree.css. 모두 더해 1.8초 안쪽, 판을 누르면 넘어감
  */
 (function (root) {
@@ -27,12 +26,5 @@
       else { go(p, [{ transform: "rotate(-1.5deg)", opacity: 1 }, { transform: "translateY(-9vh) scale(.94)", opacity: 0 }], 240, { easing: "ease-in" }); await wait(200); }
     } finally { const c = o.chip(); if (c) c.style.opacity = ""; gone(); }
   }
-  // o = { list, lv, from: 말 자리, to: 단추, rate, snd }
-  async function deal(o) {
-    const T = CM.town, k = o.rate || 1, r = o.to.getBoundingClientRect(), x1 = r.left + r.width / 2, y1 = r.top + r.height / 2, [x0, y0] = o.from, wait = (ms) => CM.stage.wait(ms / k); if (still.matches) return wait(300); await ready(o.list); const side = 10 + 70 * o.list.length, mx = Math.max(side, Math.min(innerWidth - side, x0)), my = Math.min(innerHeight * .56, y0 - 60);
-    const cards = o.list.map((id, i) => { const c = add(`dl ${T.AGENDA[id].good ? "is-good" : "is-bad"}`, `<u>${T.picOf(id)}</u><b>${CM.maps.money(T.title(id, o.lv))}</b>`), d = (i - (o.list.length - 1) / 2) * 2, hold = `translate(${mx + d * 70}px, ${my}px) translate(-50%, -50%) rotate(${d * 5}deg)`; setTimeout(() => o.snd("card", .5), i * 90 / k);
-      c.animate([{ transform: `translate(${x0}px, ${y0}px) translate(-50%, -50%) scale(.2)`, opacity: 0, easing: POP }, { transform: hold, opacity: 1, offset: .24 }, { transform: hold, opacity: 1, offset: .76, easing: IN }, { transform: `translate(${x1}px, ${y1}px) translate(-50%, -50%) scale(.16)`, opacity: .3 }], { duration: 1180 / k, delay: i * 90 / k, fill: "both" }); return c; });
-    await wait(1180 + 90 * (o.list.length - 1)); cards.forEach((c) => c.remove()); o.snd("pop", .5); o.to.animate([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: 260, easing: "ease-out" });
-  }
-  CM.decree = { enact, deal };
+  CM.decree = { enact };
 })(globalThis);
