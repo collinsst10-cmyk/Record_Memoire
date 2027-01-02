@@ -8,7 +8,7 @@
  */
 (function (root) {
   const node = typeof module === "object" && module.exports, need = (n) => (node ? require("./" + n + ".js") : root.CM[n]), E = need("economy"), PG = need("games"), W = need("com");
-  const PLAY0 = E.play, PL = () => E.play || PLAY0, CLAW0 = E.claw, CL = () => (E.claw.prize ? E.claw : CLAW0); // 예전 숫자 묶음(pack.js)으로 이어 하는 판에는 play 가 없음
+  const POL0 = E.clubs && E.clubs.policy, PLAY0 = E.play, PL = () => E.play || PLAY0, CLAW0 = E.claw, CL = () => (E.claw.prize ? E.claw : CLAW0); // 예전 숫자 묶음(pack.js)으로 이어 하는 판에는 play 가 없음
   function make(h) {
     const { bad, log, ask, done, give, won } = h, foes = (s, k) => s.players.map((_, i) => i).filter((i) => s.players[i].alive && h.teamOf(s, i) !== h.teamOf(s, k));
     const items = (s, k) => s.players[k].items || [], holds = (s, k, id) => items(s, k).includes(id);
@@ -57,22 +57,25 @@
     /* ---------- 동아리(characters.js 의 CLUBS) ---------- */
     // 학생자치회의 정책(사용자 2027-01-02 「한 바퀴 도는 중에 실시여부 정할 스 있게하자 … 라운드 수는 제한되고, 한바퀴돌면 새로운 정책이야」 「정책은 랜덤으로 2개 뜨고 선택이야」)
     //   p.policy = [좋은 것, 힘든 것]: 경기를 시작할 때 받고, 용원초를 지날 때마다 새로 받음(안 쓴 것은 사라짐). 0 = 이번 바퀴 것을 이미 실시함. 내 차례에 주사위를 던지기 전에 하나만 실시
-    //   s.rule = { id, by 실시한 사람, left 남은 라운드, out 그 사람은 빠짐 }. 그 사람의 차례가 돌아올 때마다 한 라운드씩 줄어듦. 한 번에 하나만
+    //   s.rule = { id, by 실시한 사람, lv 세기, left 남은 라운드, out 그 사람은 빠짐 }. 그 사람의 차례가 돌아올 때마다 한 라운드씩 줄어듦. 한 번에 하나만
     const halted = (s, k, id) => !!s.rule && s.rule.id === id && !(s.rule.out && s.rule.by === k);
-    const POLICY = { good: ["half", "cheap", "gift", "bonus"], bad: ["twofold", "nobuild", "nocap", "fee"], bonus: 200, fee: 200 }, polOf = () => (E.clubs && E.clubs.policy) || POLICY /* 예전 숫자 묶음으로 이어 하는 판 */, ONCE = ["gift", "bonus", "fee"], NOOUT = ["cheap", "gift", "bonus"]; // 바로 끝나는 것 · 빠질 까닭이 없는 것
+    const polOf = () => (E.clubs && E.clubs.policy) || POL0 /* 예전 숫자 묶음으로 이어 하는 판 */, ONCE = ["gift", "bonus", "fee", "seize"], NOOUT = ["cheap", "sale", "gift", "bonus", "raise", "more"]; // 바로 끝나는 것 · 빠질 까닭이 없는 것
+    const might = (s, k) => Math.max(1, Math.min(4, h.lapOf(s, k))), force = (id, lv) => polOf()[id][lv - 1], lasts = (id, lv) => (ONCE.includes(id) ? 0 : id === "nobuild" || id === "nocap" ? force(id, lv) : polOf().rounds); // 정책의 세기 = 실시한 사람의 레벨
+    const ruleOf = (s, k, id) => (halted(s, k, id) ? force(id, s.rule.lv || 3) : 0); // 그 사람에게 걸린 정책의 값(없으면 0). lv 가 없으면 세기가 생기기 전에 시작한 판(절반 · 두 배)
     function deal(s, k, hush) { const P = polOf(); s.players[k].policy = [one(s, P.good), one(s, P.bad)]; if (!hush) log(s, "policy", { p: k, list: s.players[k].policy }); }
     function vote(s) { const k = s.turn; delete s.players[k].vote; return plan(s); }
     function open(s) { s.players.forEach((_, k) => { if (h.perk(s, k, "agenda")) deal(s, k, 1); }); } // 경기를 시작할 때
-    const terms = (s, k) => Math.min(3, h.perk(s, k, "agenda")), mayOut = (s, k, id) => !!h.perk(s, k, "optout") && !NOOUT.includes(id);
-    const policies = (s, k) => (s.phase === "roll" && s.turn === k && h.perk(s, k, "agenda") ? s.players[k].policy || [] : []).filter((id) => !s.rule || ONCE.includes(id)); // 지금 실시할 수 있는 것
+    const mayOut = (s, k, id) => !!h.perk(s, k, "optout") && !NOOUT.includes(id);
+    const policies = (s, k) => (s.phase === "roll" && s.turn === k && h.perk(s, k, "agenda") ? s.players[k].policy || [] : []).filter((id) => !s.rule || s.rule.by === k || ONCE.includes(id)); // 지금 실시할 수 있는 것. 내가 실시한 정책은 새 정책으로 바꿀 수 있음
     function policy(s, m) { const k = s.turn; if (!policies(s, k).includes(m.id)) bad(s.rule ? "지금 정책이 끝나야 새 정책을 실시할 수 있어요." : "지금은 실시할 수 없는 정책이에요."); if (m.out && !mayOut(s, k, m.id)) bad("아직 빠질 수 없어요."); s.players[k].policy = 0; enact(s, k, m.id, m.out ? 1 : 0); }
     function enact(s, k, id, out) {
-      const left = ONCE.includes(id) ? 0 : terms(s, k), who = s.players.map((_, i) => i).filter((i) => s.players[i].alive && !(out && i === k)), P = polOf(); log(s, "agenda", { p: k, id, ...(left && { left }), ...(out && { out }) });
-      if (id === "gift") who.forEach((i) => { if (items(s, i).length >= E.items.max) { give(s, i, E.items.full); log(s, "gift", { p: i, amt: E.items.full }); } else { const x = roll(s, i); s.players[i].items = items(s, i).concat(x); log(s, "gift", { p: i, id: x }); } });
-      else if (id === "bonus" || id === "fee") { const all = who.map((i) => ({ p: i, amt: id === "bonus" ? P.bonus : -Math.min(s.players[i].cash, P.fee) })).filter((x) => x.amt); all.forEach((x) => give(s, x.p, x.amt)); log(s, "allot", { p: k, id, all }); } // 회비는 가진 만큼만(파산하지 않음)
-      else if (left) s.rule = { id, by: k, left, ...(out && { out }) };
+      const lv = might(s, k), v = force(id, lv), left = lasts(id, lv), who = s.players.map((_, i) => i).filter((i) => s.players[i].alive && !(out && i === k)); log(s, "agenda", { p: k, id, lv, ...(left && { left }), ...(out && { out }) });
+      if (id === "gift") who.forEach((i) => { for (let n = 0; n < v; n++) { if (items(s, i).length >= E.items.max) { give(s, i, E.items.full); log(s, "gift", { p: i, amt: E.items.full }); } else { const x = roll(s, i); s.players[i].items = items(s, i).concat(x); log(s, "gift", { p: i, id: x }); } } });
+      else if (id === "seize") { const all = who.map((i) => { const ids = []; while (ids.length < v && items(s, i).length) { const x = one(s, items(s, i)); drop(s, i, x); ids.push(x); } return { p: i, ids }; }).filter((x) => x.ids.length); log(s, "strip", { p: k, all }); }
+      else if (id === "bonus" || id === "fee") { const all = who.map((i) => ({ p: i, amt: id === "bonus" ? v : -Math.min(s.players[i].cash, v) })).filter((x) => x.amt); all.forEach((x) => give(s, x.p, x.amt)); log(s, "allot", { p: k, id, v, all }); } // 회비는 가진 만큼만(파산하지 않음)
+      else s.rule = { id, by: k, lv, left, ...(out && { out }) };
     }
-    const cheap = (s, k) => (halted(s, k, "cheap") ? .5 : 0); // 건축비 절반
+    const payMul = (s, k) => 1 + ruleOf(s, k, "raise") - ruleOf(s, k, "cut"), buildMul = (s, k) => 1 - ruleOf(s, k, "cheap") + ruleOf(s, k, "costly"); // 용돈 · 건축비에 곱하는 수
     // 로봇코딩부 만렙: s.digs = [{ t, o 주인, lv 지금 단계, to 새 단계, until }]. 한 사람에 한 곳. 주인이나 단계가 바뀌면 취소, 공사 중 통행료는 지금 단계 그대로
     const digOf = (s, i) => (s.digs || []).find((x) => x.t === i && s.own[i] && s.own[i].o === x.o && s.own[i].lv === x.lv);
     function plan(s) { const k = s.turn; if (halted(s, k, "nobuild") && h.perk(s, k, "robot")) log(s, "deny", { p: k, why: "rule" }); const tiles = halted(s, k, "nobuild") || (s.digs || []).some((x) => x.o === k && digOf(s, x.t)) ? [] : h.tilesOf(s, k).filter((i) => h.isCity(i) && s.own[i].lv < 4 && !banned(s, i) && h.unlocked(s, k, E.up(s.own[i].lv))); if (!h.perk(s, k, "robot") || !tiles.length) return done(s); ask(s, { k: "robot", tiles }); }
@@ -80,8 +83,8 @@
     // 주인이 공사 중인 가게에 도착하거나 용원초에 멈추면 남은 라운드와 상관없이 공짜로 바로 완성(사용자 2027-01-01 「건설비 없이 공짜로 완성시키자」). 로봇은 다음에 용원초를 지날 때 다시 씀
     function hurry(s) { const k = s.turn, i = s.players[k].pos, x = (s.digs || []).find((v) => v.o === k && digOf(s, v.t)), home = h.place(i).type === "start"; if (!x || (!home && x.t !== i)) return; x.until = s.round; finish(s); if (home) delete s.players[k].vote; }
     function adjourn(s) { const k = s.turn; if (h.perk(s, k, "agenda") && s.players[k].policy == null) deal(s, k, 1); /* 이 규칙이 생기기 전에 시작한 판 */ if (s.rule && s.rule.by === k && !(--s.rule.left > 0)) { const id = s.rule.id; delete s.rule; log(s, "adjourn", { p: s.turn, id }); } }
-    // 정책이 통행료에 곱하는 수: 절반이면 빠진 사람의 가게는 제값을 받고, 2배면 빠진 사람은 제값만 냄
-    const ruled = (s, i, seat) => { const r = s.rule; if (!r) return 1; if (r.id === "half") return r.out && s.own[i] && s.own[i].o === r.by ? 1 : .5; return r.id === "twofold" && !(r.out && seat === r.by) ? 2 : 1; };
+    // 정책이 통행료에 곱하는 수: 할인이면 빠진 사람의 가게는 제값을 받고, 인상이면 빠진 사람은 제값만 냄
+    const ruled = (s, i, seat) => { const r = s.rule; if (!r) return 1; const v = r.id === "half" || r.id === "twofold" ? force(r.id, r.lv || 3) : 0; if (r.id === "half") return r.out && s.own[i] && s.own[i].o === r.by ? 1 : 1 - v; return v && !(r.out && seat === r.by) ? v : 1; };
     // 용원방송부: s.ads = [{ t, o 주인, by 방송한 사람, until }]. 내 차례가 시작될 때 홍보 중인 가게가 없으면 확률로(무작위)
     const adOf = (s, i) => (s.ads || []).find((x) => x.t === i && s.own[i] && s.own[i].o === x.o && x.until > s.round);
     function onAir(s) {
@@ -250,7 +253,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule" || k === "usenow" || k === "twice") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, open, deal, policy, policies, mayOut, terms, polOf, cheap, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, gullFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
+    return { grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, open, deal, policy, policies, mayOut, might, force, lasts, polOf, ruleOf, payMul, buildMul, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, gullFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;

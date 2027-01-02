@@ -219,9 +219,12 @@
   }
   // 학생자치회의 정책이 나에게 이로운 만큼: 내 가게가 벌어 줄 돈과 내가 낼 돈, 상대와 나의 현금을 견줌
   function bill(s, seat, A, id, out) {
-    const { me, foes } = A, n = foes.length || 1, fees = (k) => G.tilesOf(s, k).reduce((a, i) => a + G.due(s, i), 0), mineT = fees(seat), foeT = foes.reduce((a, k) => a + fees(k), 0) / n, cash = foes.reduce((a, k) => a + s.players[k].cash, 0) / n, t = G.items.terms(s, seat) || 1, up = (mineT - foeT) * W.visit * t / 2, pol = G.items.polOf(), poor = (k, v) => Math.max(0, v - s.players[k].cash * .1);
-    return { half: -up / 2 + (out ? mineT * W.visit * t / 4 : 0), twofold: up + (out ? foeT * W.visit * t / 2 : 0), cheap: Math.max(-80, Math.min(160, (me.cash - cash) * .08)) + 15, nobuild: (out ? 110 : 0) + Math.max(-80, Math.min(80, (cash - me.cash) * .05)), nocap: (foes.reduce((a, k) => a + (s.players[k].items || []).length, 0) / n - (out ? 0 : (me.items || []).length)) * 60,
-      gift: (me.items || []).length < E.items.max ? 55 : 10, bonus: poor(seat, pol.bonus) - foes.reduce((a, k) => a + poor(k, pol.bonus), 0) / n + 20, fee: foes.reduce((a, k) => a + poor(k, pol.fee), 0) / n - (out ? 0 : poor(seat, pol.fee)) + (out ? 60 : 0) }[id] || 0;
+    const { me, foes } = A, n = foes.length || 1, mean = (f) => foes.reduce((a, k) => a + f(k), 0) / n, fees = (k) => G.tilesOf(s, k).reduce((a, i) => a + G.due(s, i), 0), lv = G.items.might(s, seat), v = G.items.force(id, lv), t = G.items.lasts(id, lv) || 1;
+    const mineT = fees(seat), foeT = mean(fees), cash = mean((k) => s.players[k].cash), w = W.visit * t / 2, bags = (k) => (s.players[k].items || []).length, lim = (x, m) => Math.max(-m, Math.min(m, x)), poor = (k) => Math.max(0, v - s.players[k].cash * .1), near = (k) => (N - s.players[k].pos <= 8 * t ? 1 : .2), wage = (k) => near(k) * v * G.salaryOf(s, k, G.lapOf(s, k) + 1).base;
+    if (id === "half") return (foeT * v - (out ? 0 : mineT * v)) * w; if (id === "twofold") return (mineT - (out ? 0 : foeT)) * (v - 1) * w;
+    if (id === "cheap" || id === "sale") return lim((me.cash - cash) * .16 * v, 150) + 15; if (id === "costly") return lim((cash - me.cash) * .16 * v, 120) + (out ? 60 : 0); if (id === "nobuild") return lim((cash - me.cash) * .03 * t, 100) + (out ? 90 : 0);
+    if (id === "nocap") return (mean(bags) - (out ? 0 : bags(seat))) * 25 * t; if (id === "seize") return (mean((k) => Math.min(v, bags(k))) - (out ? 0 : Math.min(v, bags(seat)))) * 120; if (id === "gift") return bags(seat) < E.items.max ? 55 : 10;
+    if (id === "bonus") return poor(seat) - mean(poor) + 20; if (id === "fee") return mean(poor) - (out ? 0 : poor(seat)) + (out ? v * .15 : 0); if (id === "raise") return wage(seat) - mean(wage); if (id === "cut") return mean(wage) - (out ? 0 : wage(seat)); return id === "more" ? 12 : 0;
   }
   // 주사위를 던지기 전에 실시할 정책. 바퀴 초반에는 확실히 이로울 때만, 용원초가 가까워지면(곧 바뀌므로) 조금만 이로워도
   function policy(s, seat, A, top) {
