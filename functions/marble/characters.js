@@ -31,7 +31,10 @@
     gambler: { name: "교실놀이부", en: "PLAY CLUB", field: "놀이", ability: "놀이 성공 폭", kind: "wide", grow: K.grow.gambler, plus: true, top: { kind: "prize", name: "승자의 선물", text: "미니게임에서 이기면 절반 확률로 캡슐 하나를 뽑아요" }, color: "#C9982B", text: "미니게임과 인형뽑기가 더 쉬워져요." },
     fortuneteller: { name: "마술공연부", en: "MAGIC SHOW", field: "캡슐", ability: "캡슐 속이 보일 확률", kind: "omen", grow: K.grow.fortuneteller, flat: true, top: { kind: "trick", name: "바꿔치기", text: "한 바퀴에 한 번, 나온 상대 캡슐을 보고 바꿀지 정해요" }, color: "#8A4F9E", text: "캡슐 속을 보고 골라요. 용원초를 지나면 가끔 캡슐도 받아요." },
   };
-  const club = () => E.map() === "yongwon" && !!E.clubs, of = (id) => (club() ? CLUBS : CHARS)[id]; // 지금 맵의 캐릭터. 화면과 규칙은 모두 이것으로 읽음
+  const club = () => E.map() === "yongwon" && !!E.clubs, NIGHT = { // 공포맵: 마카오 · 찬스가 없는 칸에서 쓰는 능력만 글을 바꿈(값은 같은 목록)
+    gambler: { ...CHARS.gambler, ability: "백룸 탈출 · 따라잡기 확률", top: { kind: "invite", name: "심야의 초대장", text: "첫 차례엔 꼭, 그 뒤 20%로 심야괴담회 초대" }, text: "백룸의 문과 따라잡기에서 더 잘 이겨 한 번에 뒤집어요." },
+    fortuneteller: { ...CHARS.fortuneteller, field: "톡투미", ability: "귀신 미리 볼 확률", top: { kind: "vision", name: "예언", text: "첫 차례엔 꼭, 그 뒤 20%로 톡투미 초대" }, text: "손을 잡기 전에 어떤 귀신인지 보고 정해요." },
+  }, of = (id) => (E.map() === "horror" && Object.prototype.hasOwnProperty.call(NIGHT, id) ? NIGHT[id] : (club() ? CLUBS : CHARS)[id]); // 지금 맵의 캐릭터. 화면과 규칙은 모두 이것으로 읽음
   const RULE = {
     dup: true, // [확정] 한 판에서 같은 캐릭터를 여러 명이 고를 수 있음
   };

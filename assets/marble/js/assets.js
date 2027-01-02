@@ -7,17 +7,17 @@
 (function (root) {
   const V = "?v=59";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
-  const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials" };
+  const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials", backroom: "corners", tales: "corners", doll: "corners", hand: "specials", freddy: "specials", live: "specials" };
   // 맵마다 다른 돈 그림. 없는 것은 원화 뭉치 그대로. one = 한 뭉치(만원) · coin = 남은 돈 이만큼마다 동전 한 더미 · rich = 금빛 띠지 · 번짐
   //   용원(사용자 2027-01-01 「돈도 바꿔야지. 천원, 동전인데」): 한 뭉치 = 25,000원(500), 많아도 열둘(세 줄 네 층: 더 높으면 뒤의 땅 카드를 가림) · 동전 한 더미 = 4,000원(80). 그림이 오면 네 자리에 주소만 적을 것(규격 assets/marble/README.md)
   const WON = { btn: "ui/dice-button.webp?v=2", gauge: "ui/dice-gauge.webp?v=1", dice: "effects/dice.webp" + V, clock: "board/clock.webp" + V, stack: "effects/cash-stack.webp?v=2", fly: "effects/cash.webp?v=2", icon: "ui/coin.webp?v=1", coins: null, one: 400, most: 32, cents: null, rich: [5000, 10000] };
   // 용원: 큰돈은 천 원 묶음, 천 원이 못 된 나머지는 500원 · 100원 동전(cents = [천 원, 500원, 100원]을 만원 단위로). 동전 그림 coins 는 정면에서 본 둥근 앞면 [500, 100], 없으면 코드로 그림. btn · gauge · dice · clock = 그 맵의 주사위 버튼 · 세기 막대 · 주사위 · 시계(자리와 크기는 모두 같음), bus = 마을버스 네 방향(scene.js 의 drawCar)
   const PURSE = { yongwon: { one: 500, most: 12, cents: [20, 10, 2], stack: "effects/yw-note.webp?v=2", fly: "effects/yw-fly.webp?v=2", coins: ["effects/yw-coin-500.webp?v=1", "effects/yw-coin-100.webp?v=1"], icon: "ui/yw-coin.webp?v=1", btn: "ui/yw-dice-button.webp?v=1", gauge: "ui/yw-dice-gauge.webp?v=1", dice: "effects/yw-dice.webp?v=1", clock: "board/yw-clock.webp?v=1", bus: (k) => `effects/bus-${k}.webp?v=1` } };
   const purse = () => ({ ...WON, ...(root.CM.maps && PURSE[root.CM.maps.now]) });
-  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play", "fish-market"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 미니어처 그림이 없는 특별한 칸
+  const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play", "fish-market", "hz-hand", "hz-freddy", "hz-live"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 미니어처 그림이 없는 특별한 칸
   // 그 칸에 세우는 미니어처(사용자 2027-01-01 「가능한 미니어처 느낌을 많이 활용하자」): cities/{id}/mini.webp 를 넣고 여기에 { id: [판번호, 크기, 바닥 너비(점)] } 를 적으면 섬. 640 정사각 · 투명 · 받침 없이 · 바닥 맨 아래 y = 560 · 가로 가운데 320
   const PROPS = {};
-  const LENT = {}; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
+  const LENT = {}, HAUNT = new Set(root.CM.maps ? root.CM.maps.info("horror").sides.flatMap((s) => s.tiles) : []); // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
   const shops = () => !!root.CM.maps && root.CM.maps.now === "yongwon", shop = (lv) => Math.min(lv, 3); // 1 · 2 · 3호점이 있는 맵: 건물 그림은 buildings/store-{1 · 2 · 3}-{자리 색}
   const dir = (id) => FOLDER[P[id].type] + "/" + (TWIN[id] || id);
 
@@ -34,7 +34,9 @@
     ...("travel-grant foreign-investment olympic-tour olympic-host tax-collection world-tour resort-visit hometown payment earthquake blackout yellow-dust epidemic discount-coupon shield resort-escape takeover-coupon "
       + "global-investment jackpot alien-invasion city-swap forced-sale forced-takeover land-grab cash-grab landmark-visit peak-season birthday-party free-build angel back-normal back-gold").split(" ").map((id) => `chance/${id}/art`),
   ]);
-  Object.keys(P).forEach((id) => { if (P[id].as && !TWIN[id] && !BARE.has(id)) READY.add(dir(id) + "/mini"); if (P[id].as && P[id].type === "city") READY.add(dir(id) + "/card"); }); // 용원처럼 maps.js 가 더한 장소. 가게 21곳은 카드 그림도 있음
+  Object.keys(P).forEach((id) => { if (P[id].as && !TWIN[id] && !BARE.has(id)) READY.add(dir(id) + "/mini"); if (P[id].as && P[id].type === "city" && !HAUNT.has(id)) READY.add(dir(id) + "/card"); }); // 용원처럼 maps.js 가 더한 장소. 가게 21곳은 카드 그림도 있음
+  // 공포맵: 땅 · SCP 미니어처는 사용자가 캡컷에서 만드는 중. 오기 전에는 빈 건물 · 격리실(scripts/marble/horrorart.py). 그림이 오면 DONE 에 아이디만 적음, 카드는 아직 없음
+  const DONE = ["juon", "hz-it", "insidious", "annabelle", "kisaragi"]; HAUNT.forEach((id) => { const k = P[id].type; if (!DONE.includes(id) && (k === "city" || k === "nature")) LENT[id] = k === "city" ? "cities/hz-house/mini" : "attractions/hz-cell/mini"; });
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {}; // 그림마다의 크기 · 기준점 보정(용원 모서리는 scripts/marble/cornerart.py 가 그림 안에서 맞춤)
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)
