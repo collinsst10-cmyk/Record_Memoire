@@ -57,7 +57,7 @@
   document.addEventListener("click", (e) => { const t = e.target; if (!t.matches || !t.matches("input.tap")) return; e.stopPropagation(); t.previousElementSibling.click(); }, true);
 
   /* 어시장: 둘 중 하나 */
-  const T = (n) => `town/${n}.webp?v=1`, DOLL = (k) => `doll-${CM.engine.items.clawOf().dolls[k][4]}`;
+  const T = (n) => `town/${n}.webp?v=1`, DOLL = (k) => `doll-${CM.engine.items.clawOf().dolls[k][3]}`;
   function market(s) {
     const g = s.gull, mine = (s.traps || []).some((x) => x.o === s.turn), sum = G.items.gullFee(s).reduce((a, b) => a + b, 0);
     return `<article class="cs fs"><span class="clk"></span><header><small>용원어시장</small><h2>무엇을 할까요?</h2></header><div class="fs__c">

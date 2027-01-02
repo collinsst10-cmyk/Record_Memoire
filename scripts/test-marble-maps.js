@@ -119,7 +119,7 @@ ok("학생자치회: 정책 둘을 갖고 다니다 내 차례에 하나, 레벨
   s = hold(copy(g), ["half", "twofold"]); s.turn = 1; A.throws(() => run(s, "half")); // 내 차례에만
 });
 ok("교실놀이부: 놀이 폭이 넓어지고, 만렙은 이기면 절반 확률로 캡슐 하나", () => {
-  const PG = require(D + "games.js"); A.equal(PG.ease("kiwa", 74, .3), 80); A.equal(PG.ease("duel", 260, .3), 200); A.equal(PG.ease("homer", 0, .3), 0); A.equal(PG.ease("punch", 50, 0), 50); const c = at(club("gambler", 3), "yw-claw"); A.equal(c.pend.wide, E.clubs.grow.gambler[3]); A.ok(Math.abs(G.items.grip("bear", .1) - .55) < 1e-9); A.equal(G.items.grip("chick", .5), .95);
+  const PG = require(D + "games.js"); A.equal(PG.ease("kiwa", 74, .3), 80); A.equal(PG.ease("duel", 260, .3), 200); A.equal(PG.ease("homer", 0, .3), 0); A.equal(PG.ease("punch", 50, 0), 50); const c = at(club("gambler", 3), "yw-claw"); A.equal(c.pend.wide, E.clubs.grow.gambler[3]); A.ok(Math.abs(G.items.grip(.1) - .74 * 1.1) < 1e-9); A.equal(G.items.grip(.5), .95);
   const g = club("gambler", 3, 2); g.players[1].items = ["top"]; let s = duelOf(g); s = go(s, { k: "match", v: 90 }); const w = s; s = go(w, { k: "match", v: 10 }, seq(.6)); A.ok(!last(s, "wincap")); s = go(w, { k: "match", v: 10 }, seq(.4)); A.ok(last(s, "wincap")); A.equal(s.players[0].items.length, 1); A.deepEqual(s.players[1].items, ["top"]); // 상대 것은 그대로
 });
 ok("마술공연부: 속을 보고 고르고, 만렙은 한 바퀴에 한 번 바꿔치기", () => {
@@ -164,15 +164,12 @@ ok("어시장 갈매기: 차례마다 점점 많이 가져가고 떠남", () => 
 ok("갈매기: 같은 칸에 서면 옮겨 가고, 보낸 사람에게는 안 감. 나가면 사라짐", () => {
   const g = game(); g.gull = { on: 1, by: 0, left: 3 }; g.players[1].pos = B.at["kfc"]; A.equal(at(g, "kfc").gull.on, 1); const h = copy(g); h.turn = 2; const s = at(h, "kfc"); A.equal(s.gull.on, 2); A.ok(!G.apply(g, 1, { k: "quit" }, { rnd: G.rng(1), now: 0 }).gull);
 });
-ok("인형뽑기: 놓인 다섯 가운데 하나에 걸리고 확률로 뽑힘. 가끔 옆 인형도 함께", () => {
-  const s = at(game(), "yw-claw"), C = E.claw, K = C.dolls, run = (rs, g = s, m = {}) => { let i = 0; return G.apply(g, 0, { k: "claw", ...m }, { rnd: () => rs[Math.min(i++, rs.length - 1)], now: 0 }); };
-  const g = copy(s); g.pend.dolls = [["chick"], ["pig"], ["cap", "top"], ["bear"], ["gull"]]; A.equal(s.pend.dolls.length, C.show); A.equal(new Set(s.pend.dolls.map((d) => d[0])).size, C.show); s.pend.dolls.forEach((d) => A.ok(K[d[0]]));
-  const cash = (x) => x.players[0].cash - 5000 + C.cost; let w = run([.25, 0, .99, .99], g); A.equal(last(w, "claw").i, 1); A.equal(cash(w), 3000); A.ok(!last(w, "claw").two && !last(w, "claw").near);
-  w = run([.25, .45, 0], g); A.equal(cash(w), 0); A.ok(!last(w, "claw").won); w = run([.25, .1, 0, 0], g); A.equal(last(w, "claw").two, 0); A.equal(cash(w), 3300); w = run([.25, .1, .5, .1], g); A.equal(last(w, "claw").near, 1);
-  w = run([.5, .1], g); A.equal(last(w, "claw").id, "top"); A.deepEqual(w.players[0].items, ["top"]); A.equal(cash(w), 0);
-  const old = copy(s); old.pend.dolls = [[2, 13], [0, 40]]; A.ok(last(run([.1], old, { x: 13, at: 5 }), "claw").dolls.every((d) => K[d[0]])); // 배포하는 사이 예전 모양으로 묻던 판
-  const r = G.rng(5), n = 20000; let sum = 0; for (let i = 0; i < n; i++) { const q = at(game(), "yw-claw", r()); const e = last(G.apply(q, 0, { k: "claw" }, { rnd: r, now: 0 }), "claw"); sum += e.amt; } A.ok(sum / n > 380 && sum / n < 520, "한 번에 받는 평균 " + sum / n); console.log("인형뽑기 한 번에 받는 평균", Math.round(sum / n));
-  const full = game(); full.players[0].items = ["top", "horn"]; A.ok(!at(full, "yw-claw").pend.dolls.some((d) => d[0] === "cap")); // 캡슐이 꽉 차 있으면 캡슐은 안 놓임
+ok("인형뽑기: 무더기에서 빈손 · 인형 · 캡슐 가운데 하나가 확률로 올라옴", () => {
+  const s = at(game(), "yw-claw"), C = E.claw, run = (rs, g = s) => { let i = 0; return G.apply(g, 0, { k: "claw" }, { rnd: () => rs[Math.min(i++, rs.length - 1)], now: 0 }); }, cash = (x) => x.players[0].cash - 5000 + C.cost;
+  let w = run([.99]); A.equal(cash(w), 0); A.ok(!last(w, "claw").won && !last(w, "claw").kind); w = run([0, 0]); A.equal(last(w, "claw").kind, "chick"); A.equal(cash(w), 300); w = run([0, .9999, 0]); const e = last(w, "claw"); A.equal(e.kind, "cap"); A.deepEqual(w.players[0].items, [e.id]); A.equal(cash(w), 0);
+  const old = copy(s); old.pend.dolls = [[2, 13], [0, 40]]; A.ok(last(run([0, 0], old), "claw").won); // 배포하는 사이 예전 모양으로 묻던 판
+  const r = G.rng(5), n = 20000, got = {}; let sum = 0; for (let i = 0; i < n; i++) { const l = last(G.apply(s, 0, { k: "claw" }, { rnd: r, now: 0 }), "claw"); sum += l.amt; got[l.kind || "빈손"] = (got[l.kind || "빈손"] || 0) + 1; } A.ok(sum / n > 380 && sum / n < 520, "한 번에 받는 평균 " + sum / n); A.equal(Object.keys(got).length, 11); console.log("인형뽑기 평균", Math.round(sum / n), Object.entries(got).map(([k, v]) => k + " " + (v / n * 100).toFixed(1) + "%").join(" · "));
+  const full = copy(s); full.players[0].items = ["top", "horn"]; for (let i = 0; i < 200; i++) A.ok(last(G.apply(full, 0, { k: "claw" }, { rnd: r, now: 0 }), "claw").kind !== "cap"); // 캡슐이 꽉 차 있으면 캡슐은 안 나옴
   A.equal(go(s, { k: "pass" }).players[0].cash, 5000); const p = game(); p.players[0].cash = 100; A.ok(last(at(p, "yw-claw"), "nobet"));
 });
 const arm = (id, f) => { const s = game(); s.players[0].items = [id]; if (f) f(s); return s; };
