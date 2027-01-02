@@ -4,7 +4,7 @@ import sys, os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 S = sys.argv[1]; D = os.path.join(os.path.dirname(__file__), "../../assets/marble/art/casefile")
-IDS = {"jayuro": "jayuro", "hostel": "hostel", "amity": "amityville", "kisaragi": "kisaragi", "inunaki": "inunaki", "salmokji": "salmokji", "oksu": "oksu"}
+IDS = {"jayuro": "jayuro", "hostel": "hostel", "amity": "amityville", "kisaragi": "kisaragi", "inunaki": "inunaki", "salmokji": "salmokji", "oksu": "oksu", "redmask": "red-mask"}
 def one(a):
     s, d, k = a
     im = Image.open(f"{S}/{s}-{k}.webp").convert("RGB")

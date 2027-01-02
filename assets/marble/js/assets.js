@@ -37,8 +37,8 @@
       + "global-investment jackpot alien-invasion city-swap forced-sale forced-takeover land-grab cash-grab landmark-visit peak-season birthday-party free-build angel back-normal back-gold").split(" ").map((id) => `chance/${id}/art`),
   ]);
   Object.keys(P).forEach((id) => { if (P[id].as && !TWIN[id] && !BARE.has(id)) READY.add(dir(id) + "/mini"); if (P[id].as && P[id].type === "city" && !HAUNT.has(id)) READY.add(dir(id) + "/card"); }); // 용원처럼 maps.js 가 더한 장소. 가게 21곳은 카드 그림도 있음
-  // 공포맵: 땅 · SCP 미니어처는 사용자가 캡컷에서 만드는 중. 오기 전에는 빈 건물 · 격리실(scripts/marble/horrorart.py). 그림이 오면 DONE 에 아이디만 적음, 카드는 아직 없음
-  const DONE = "juon hz-it annabelle kisaragi amityville dracula hostel jayuro salmokji walking-dead conjuring".split(" "); HAUNT.forEach((id) => { const k = P[id].type; if (!DONE.includes(id) && (k === "city" || k === "nature")) LENT[id] = k === "city" ? "cities/hz-house/mini" : "attractions/hz-cell/mini"; });
+  // 공포맵: 땅 · SCP 미니어처는 먹선 그림체 말고 입체 모형으로 다시 만드는 중(사용자 2027-01-03). 오기 전에는 빈 건물 · 격리실(scripts/marble/horrorart.py). 그림이 오면 DONE 에 아이디만 적음, 카드는 아직 없음
+  const DONE = "train-busan gonjiam".split(" "); HAUNT.forEach((id) => { const k = P[id].type; if (!DONE.includes(id) && (k === "city" || k === "nature")) LENT[id] = k === "city" ? "cities/hz-house/mini" : "attractions/hz-cell/mini"; });
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {}; // 그림마다의 크기 · 기준점 보정(용원 모서리는 scripts/marble/cornerart.py 가 그림 안에서 맞춤)
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)

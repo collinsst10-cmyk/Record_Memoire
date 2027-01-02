@@ -6,7 +6,9 @@
  */
 (function (root) {
   const CM = root.CM || (root.CM = {}), HZ = CM.horror, K = () => CM.economy.horror, M = (n) => CM.money(n), esc = (v) => String(v).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
-  const PIC = new Set(); // 도착한 그림 이름
+  // 강령술의 귀신 그림(scripts/marble/horrorghost.py)과 앉을 자리: 방 그림(1000×500) 안의 [가운데 x, 위 y, 너비]. 사다코는 그림 속 의자가 방의 의자에 겹침, 류크는 천장에서 내려옴
+  const SIT = { sadako: [500, 0, 362], hanako: [512, -12, 400], kaonashi: [500, -24, 420], aooni: [499, -42, 400], ryuk: [500, -34, 288] };
+  const PIC = new Set(Object.keys(SIT)); // 도착한 그림 이름
 
   /* ---------- 먹선 그림 ---------- */
   const svg = (box, body, cls = "") => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${body}</svg>`;
@@ -30,6 +32,7 @@
     mic: () => svg("0 0 200 220", `<g stroke="var(--hz-line)" stroke-width="3" stroke-linejoin="round"><path d="M70 26Q100 4 130 26V92Q100 112 70 92Z" fill="var(--hz-bone)"/><path d="M58 84Q58 128 100 130Q142 128 142 84" fill="none" stroke="var(--hz-bone)" stroke-width="7"/><path d="M100 130V190" stroke="var(--hz-bone)" stroke-width="8"/><path d="M56 206Q60 188 100 188Q140 188 144 206Z" fill="var(--hz-bone)"/><path d="M70 46H130M70 62H130M70 78H130M86 16V102M100 12V106M114 16V102" stroke-width="2"/></g>`),
   };
   const art = (n) => (PIC.has(n) ? `<img src="art/haunt/${n}.webp" alt="">` : ART[n] ? ART[n]() : ART.figure());
+  const seat = (id) => { const v = SIT[id]; return v ? `<div class="gh__f is-pic"><svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><image href="art/haunt/${id}.webp?v=1" x="${v[0] - v[2] / 2}" y="${v[1]}" width="${v[2]}" height="${v[2] * 1.5}"/></svg></div>` : `<div class="gh__f">${face(id)}</div>`; };
   const face = (id) => (PIC.has(id) ? art(id) : art("figure"));
   const head = (small, big) => `<header>${small ? `<small>${small}</small>` : ""}<h2>${big}</h2></header>`;
   const now = () => performance.now(), FX = () => CM.hauntfx;
@@ -96,7 +99,7 @@
     return { end: () => { over = true; } };
   }
 
-  const HOW = Object.fromEntries([["hang", "grim hanako huggy dementor demogorgon aooni sukuna"], ["feet", "sadako slender jason ghostface kaonashi granny valak rika"]].flatMap(([k, v]) => v.split(" ").map((id) => [id, k])));
+  const HOW = Object.fromEntries([["hang", "grim ryuk huggy dementor demogorgon sukuna"], ["feet", "sadako slender jason ghostface kaonashi granny valak rika"]].flatMap(([k, v]) => v.split(" ").map((id) => [id, k])));
 
   /* ---------- 귀신이 들어오는 장면: 어두워짐 → 정적 → 그림자 → 이름과 하는 일 ---------- */
   function scene(html, cls) { const b = document.createElement("div"); b.id = "haunt"; b.className = cls; b.innerHTML = html; document.querySelectorAll("#haunt").forEach((x) => x.remove()); document.body.append(b); return { b, end() { b.classList.add("is-out"); setTimeout(() => b.remove(), 300); } }; }
@@ -109,7 +112,7 @@
       async nohand(e) { c.note(e.p, "강령술 · 그냥 지나감"); await c.sleep(150); },
       async ghost(e) {
         const g = HZ.GHOSTS[e.id], none = e.id === "empty"; (c.D().ghosts = c.D().ghosts || []).push(e.id); c.note(e.p, `강령술 · ${g[0]}${none ? "" : ` · ${g[2]}`}`); if (c.short()) return void (await c.shout(g[0], { sub: g[2], ms: 1100, small: true }));
-        const s = scene(`<div class="gh__k">${ART.room()}${none ? "" : `<div class="gh__f">${face(e.id)}</div>`}${ART.desk()}</div><div class="gh__t"><small>${none ? "" : esc(g[1])}</small><b>${g[0]}</b><p>${g[2]}</p></div>`, `gh is-seance ${none ? "is-none" : g[3] < 0 ? "is-bad" : g[3] > 0 ? "is-good" : ""}`); if (!none) s.b.dataset.how = HOW[e.id] || "rush";
+        const s = scene(`<div class="gh__k">${ART.room()}${none ? "" : seat(e.id)}${ART.desk()}</div><div class="gh__t"><small>${none ? "" : esc(g[1])}</small><b>${g[0]}</b><p>${g[2]}</p></div>`, `gh is-seance ${none ? "is-none" : g[3] < 0 ? "is-bad" : g[3] > 0 ? "is-good" : ""}`); if (!none) s.b.dataset.how = HOW[e.id] || "rush";
         // 손과 촛불 → 불이 꺼짐 → 아무것도 안 보이는 틈, 숨소리 → 귀신과 이름. 나오는 모습 셋: rush 스윽 · hang 위에서 내려옴 · feet 발소리마다 가까이(HOW). 코앞에 튀어나오는 얼굴 · 비명은 넣지 않음(사용자 2027-01-03 「강령술 너무 무섭게 연출하지 마」). 빈손도 불이 꺼질 때까지는 똑같아서 미리 알 수 없음
         const how = none ? "none" : HOW[e.id] || "rush", calm = matchMedia("(prefers-reduced-motion: reduce)").matches, cls = s.b.classList;
         CM.sound.hush(true); c.snd("hz-whisper", .5); await c.sleep(340); cls.add("is-dark"); c.snd("hz-blow", .7); await c.sleep(200); c.snd(how === "feet" ? "hz-feet" : how === "hang" ? "hz-crack" : "hz-behind", .8);
