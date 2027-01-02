@@ -64,3 +64,17 @@ html.is-space {
 @media (orientation: landscape) { .is-space #layer:has(> .cs.sp.pg) { justify-items: start; padding-left: max(4vw, calc(var(--sl) + 12px)); } .is-space #layer > .cs.sp.pg { width: min(60vw, 660px); } } /* 오른쪽의 보이저가 가려지지 않게 */
 /* 세로로 들었을 때: 낮 하늘 대신 별 사이 */
 .is-space #turnme { background: linear-gradient(#0b0d3366, #0b0d3399), url(../effects/sp-warp.webp?v=1) 50% 50% / cover, #0b0d33; } .is-space #turnme svg { stroke: #ffd766; }
+/* 캡컷 아이콘(2027-01-02): 천체의 힘 ui/sp-p-* · 설정 ui/sp-i-* · 빛살 */
+:is(.sp__p, .sp__l, .sp-why) .sp__k { width: 1.9em; height: 1.9em; flex: none; margin: -.2em 0; filter: drop-shadow(0 1px 2px #04051c99); }
+.sp-ic { display: block; width: 2em; } .sm__k .sp-ic { width: 2.5em; } .sm__r > .sp-ic { flex: none; width: 1.7em; } .sp-ic.is-dim { filter: grayscale(1); opacity: .5; }
+.is-space #gear svg { display: none; } .is-space #gear::after { content: ""; position: absolute; inset: 0; background: url(../ui/sp-i-gear.webp?v=1) 50% 50% / 58% no-repeat; }
+.is-space .tk svg { display: none; } .is-space .tk::after { content: ""; position: absolute; top: 0; width: 1.9em; height: 1.9em; background: url(../ui/sp-i-talk.webp?v=1) 50% 50% / contain no-repeat; filter: drop-shadow(0 1px 2px #06122e99); } .is-space .is-l .tk::after { right: -.2em; } .is-space .is-r .tk::after { left: -.2em; scale: -1 1; }
+.is-space .draw__ray { background-image: url(../effects/sp-rays.webp?v=1); } .is-space .lvup__r::before, .is-space .lvup__r::after { background-image: url(../effects/sp-rays.webp?v=1); }
+.is-space .flp__hit { background-image: url(../effects/sp-impact.webp); }
+/* 승리 화면의 캡컷 그림: 순위 배지 · 이긴 사람 옆의 우승컵 · 뒤 하늘을 가끔 지나가는 혜성 */
+.is-space .end__r em { background-image: url(../rank/sp-4.webp?v=1); } .is-space .end__r div:nth-child(1) em { background-image: url(../rank/sp-1.webp?v=1); } .is-space .end__r div:nth-child(2) em { background-image: url(../rank/sp-2.webp?v=1); } .is-space .end__r div:nth-child(3) em { background-image: url(../rank/sp-3.webp?v=1); }
+.is-space #layer.is-end .end__h p::before { content: ""; flex: none; align-self: center; width: 2.6em; height: 2.6em; margin: -.5em -.1em; background: url(../ui/sp-cup.webp?v=1) 50% / contain no-repeat; filter: drop-shadow(0 2px 4px #04051c99); }
+.is-space #layer > .vic { overflow: hidden; } .is-space #layer > .vic::before { content: ""; position: absolute; left: 0; top: 0; width: 17%; aspect-ratio: 1; background: url(../effects/sp-comet.webp?v=1) 50% / contain no-repeat; opacity: 0; animation: spcomet 12s 3.2s linear infinite; }
+@keyframes spcomet { from { transform: translate(560%, -90%); opacity: 1; } 32% { transform: translate(-100%, 330%); opacity: 1; } 32.1%, to { transform: translate(-100%, 330%); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .is-space #layer > .vic::before { animation: none; } }
+/* 별 표시: 현황판의 별과 도장 */
+.is-space .hp__x svg.is-mono { box-sizing: border-box; width: 1.25em; height: 1.25em; padding-left: 1.25em; margin: -.1em 0; background: url(../ui/sp-star.webp?v=1) 50% / contain no-repeat; }

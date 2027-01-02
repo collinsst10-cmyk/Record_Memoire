@@ -17,6 +17,9 @@
     log: svg(`<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.2 2"/>`),
     x: svg(`<path d="M6 6l12 12M18 6 6 18"/>`), back: svg(`<path d="M14.5 5.5 8 12l6.5 6.5"/>`), out: svg(`<path d="M13.5 4.5H6v15h7.5M10.5 12H20m-3.3-3.5L20 12l-3.3 3.5"/>`),
   };
+  // 우주맵의 그림 단추(ui/sp-i-*.webp). 그림이 없는 것은 선 그림 그대로
+  const PIC = { on: "snd", off: "snd", vol: "vol", go1: "go", go2: "go", mic: "mic", cine: "cine", cam: "cam", gfx: "gfx", log: "log", out: "out" };
+  Object.keys(PIC).forEach((k) => { const line = I[k], cls = { on: " i-on", go2: " i-on", off: " i-off is-dim", go1: " i-off" }[k] || "", pic = `<img class="sp-ic${cls}" src="ui/sp-i-${PIC[k]}.webp?v=1" alt="">`; Object.defineProperty(I, k, { get: () => (CM.maps.now === "space" ? pic : line) }); });
   const knob = (o) => `<button class="sm__k" ${o.at}><i>${o.icon}</i><b>${o.name}</b><small>${o.now}</small></button>`; // 둥근 단추: 그림 · 이름 · 지금 값
   const line = (icon, name, seg, a, v) => `<div class="sm__r">${icon}<span>${name}</span><div class="sm__g" ${seg}>${a.map(([x, t]) => `<button data-v="${x}" aria-pressed="${String(x) === String(v)}">${t}</button>`).join("")}</div></div>`;
   const loud = () => (CM.sound.on ? "켜짐" : "꺼짐"), pace = (v) => (v > 1 ? "빠르게" : "보통"), gfx = () => { try { return localStorage.getItem("cm.gfx") || "std"; } catch (e) { return "std"; } };
