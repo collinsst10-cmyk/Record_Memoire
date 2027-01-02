@@ -1,7 +1,7 @@
 /* CREW MARBLE — 공포맵의 땅 카드와 창(js/casefile.js). 창 전체가 먹으로 그린 만화 한 쪽(사용자 2027-01-03 「1번 피로, 이름도 그대로」, 기준은 docs/marble/HORROR.md)
    색은 먹 · 바랜 종이 · 불빛 노랑 셋 + 무리 색. 노랑은 지금 고른 칸에만, 피는 단추에만. 크기는 모두 창 높이(--h)에서 나온 글자 크기 하나를 따름
    글꼴: 이름과 한 줄은 붓글씨(쓰는 글자만 추림 — scripts/marble/brushfont_horror.py), 숫자와 단추는 도현 */
-@font-face { font-family: "Hz Brush"; src: url("../fonts/east-sea-dokdo-hz.woff2?v=4") format("woff2"); font-display: block; unicode-range: U+AC00-D7A3; }
+@font-face { font-family: "Hz Brush"; src: url("../fonts/east-sea-dokdo-hz.woff2?v=5") format("woff2"); font-display: block; unicode-range: U+AC00-D7A3; }
 @font-face { font-family: "Hz Brush"; src: url("../fonts/east-sea-dokdo-latin.woff2?v=1") format("woff2"); font-display: block; unicode-range: U+0020-00FF, U+2018-2026; }
 .hzd, .hc { --ink: #07090a; --bone: #d9d8cc; --dim: #a3ada9; --lamp: #f6d475; --hair: #d9d8cc55; --hz-line: #0a1114; --hz-edge: #8fa3a4; --hz-dark: #05090b; --hz-bone: #d9ddcc; --hz-lamp: #f6d475; }
 .hzd { --h: min(620px, 100dvh - 24px - var(--st, 0px), (100vw - var(--sl) - var(--sr) - 30px) / 1.9); position: relative; height: var(--h); width: calc(var(--h) * 1.9); font-family: "Do Hyeon Latin", "Do Hyeon", sans-serif; font-weight: 400; font-size: calc(var(--h) / 27.6); font-variant-numeric: tabular-nums; color: var(--bone); background: var(--ink); border-radius: .35em; box-shadow: 0 0 0 .14em var(--bone), 0 0 0 .5em var(--ink), 0 1em 3em #000c; }

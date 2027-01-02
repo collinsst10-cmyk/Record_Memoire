@@ -8,12 +8,13 @@ const clean = (x, at = "") => { if (Array.isArray(x)) { A.ok(x.length, "빈 배�
 const PEND = ["hand", "door", "tales", "doll", "live", "cam"], NEW = ["hand", "nohand", "ghost", "drift", "door", "jar", "tale", "doll", "live", "cam", "skipped", "onedie", "stride", "veiled"];
 const go = (s, m, rnd = G.rng(1), seat = G.actor(s)) => { const o = G.apply(s, seat, m, { rnd, now: 1000 }); o.log.reduce((a, e) => (A.ok(e.n > a, "차례 번호를 덮어쓴 일 " + e.k), e.n), 0); o.players.forEach((p) => A.ok(Number.isInteger(p.cash) && (p.cash >= 0 || o.pend), "돈 " + p.cash)); o.log.filter((e) => NEW.includes(e.k)).forEach((e) => clean(e, e.k)); if (o.ghosts) clean(o.ghosts, "ghosts"); if (o.pend && PEND.includes(o.pend.k)) clean(o.pend, "pend"); return o; };
 const tile = (ty) => B.TILES.findIndex((t) => P.get(t.id).type === ty), at = (s, i, ...r) => { s = copy(s); s.phase = "roll"; s.pend = null; s.players[s.turn].pos = (i + 33) % 36; return go(s, { k: "roll" }, seq(.1, .3, ...r)); };
+const LIVE = 3, CAM = 32;
 const own = (s, i, o, lv = 0) => { s.own[i] = { o, lv, paid: 100 }; return s; };
 const grab = (s, id, ...r) => { s = at(s, 8); s.pend.see = id; return go(s, { k: "hand" }, seq(...r)); }; // 그 귀신이 나오게
 
 ok("칸: 36칸의 차례와 값이 정한 그대로", () => {
   MP.use("horror"); const price = (i) => (["city", "nature"].includes(P.get(B.TILES[i].id).type) ? G.price(i) : 0), name = (i) => P.get(B.TILES[i].id).short || P.get(B.TILES[i].id).name;
-  A.deepEqual(B.TILES.map((_, i) => name(i) + (price(i) || "")), ["자정", "주온100", "그것120", "인시디어스140", "SCP-999250", "애나벨160", "더 넌200", "컨저링220", "강령술", "백룸", "SCP-049300", "부산행240", "워킹데드260", "SCP-096350", "다루마280", "빨간마스크300", "장산범320", "강령술", "심야괴담회", "피자가게", "SCP-173450", "드라큘라340", "디아블로360", "강령술", "자유로380", "호스텔400", "아미티빌420", "저주 인형", "강령술", "키사라기역460", "이누나키500", "SCP-682550", "흉가체험", "살목지540", "옥수역580", "곤지암600"]);
+  A.deepEqual(B.TILES.map((_, i) => name(i) + (price(i) || "")), ["자정", "주온100", "그것120", "흉가체험", "SCP-999250", "애나벨160", "더 넌200", "컨저링220", "강령술", "백룸", "SCP-049300", "부산행240", "워킹데드260", "SCP-096350", "다루마280", "빨간마스크300", "장산범320", "강령술", "심야괴담회", "사이렌 헤드330", "SCP-173450", "드라큘라340", "디아블로360", "강령술", "자유로380", "호스텔400", "아미티빌420", "저주 인형", "강령술", "키사라기역460", "이누나키500", "SCP-682550", "피자가게", "살목지540", "옥수역580", "곤지암600"]);
   B.TILES.forEach((t) => A.ok((P.get(t.id).short || P.get(t.id).name).replace(/[ -]/g, "").length <= 6)); const g = {}; B.TILES.forEach((t) => { const p = P.get(t.id); if (p.type === "city") g[p.group] = (g[p.group] || 0) + 1; }); A.deepEqual(Object.values(g).sort(), [2, 2, 2, 3, 3, 3, 3, 3]);
   MP.use("world"); A.equal(B.SIZE, 40); A.equal(E.step("nature").toll["lake-louise"] > 0 || Object.keys(E.nature.toll).length, E.nature.toll["lake-louise"] > 0 || Object.keys(E.nature.toll).length); MP.use("horror");
 });
@@ -58,11 +59,11 @@ ok("저주 인형: 산 사람 하나가 잃고, 지난번 사람은 빠지고, �
   const p = game(); p.players.forEach((x) => { x.cash = 30; }); A.ok(go(at(p, 27), { k: "doll" }).players.every((x) => x.alive && x.cash >= 0));
 });
 ok("흉가체험: 들키기 전에 끄면 1초에 50만, 들키면 200만", () => {
-  let s = at(game(), 32, .9, .01, .5); A.equal(s.pend.end, 3500); A.equal(go(s, { k: "live", ms: 3400 }).players[0].cash, 5150); const h = go(s, { k: "live", ms: 9000 }); A.deepEqual([h.players[0].cash, h.jar], [4800, 544]); s = at(game(), 32, ...Array(12).fill(.9)); A.equal(s.pend.end, 0); A.equal(go(s, { k: "live", ms: 12000 }).players[0].cash, 5600);
+  let s = at(game(), LIVE, .9, .01, .5); A.equal(s.pend.end, 3500); A.equal(go(s, { k: "live", ms: 3400 }).players[0].cash, 5150); const h = go(s, { k: "live", ms: 9000 }); A.deepEqual([h.players[0].cash, h.jar], [4800, 544]); s = at(game(), LIVE, ...Array(12).fill(.9)); A.equal(s.pend.end, 0); A.equal(go(s, { k: "live", ms: 12000 }).players[0].cash, 5600);
 });
 ok("프레디: 모두가 보고 가장 빠른 한 사람이 300만, 화면은 씨앗 하나로 같음", () => {
-  let s = at(game(), 19); A.deepEqual(s.pend.wait, [0, 1, 2]); const S0 = H.scan(s.pend.seed); A.deepEqual(S0, H.scan(s.pend.seed)); A.equal(new Set(S0.rooms).size, 9); A.ok(S0.ms >= 2000 && S0.ms <= 6000 && S0.fakes.every((f) => f.at !== S0.at)); s = go(s, { k: "cam", v: 900 }, G.rng(1), 1); s = go(s, { k: "cam", v: 0 }, G.rng(1), 0); s = go(s, { k: "cam", v: 700 }, G.rng(1), 2); A.deepEqual(s.players.map((p) => p.cash), [5000, 5000, 5300]);
-  s = at(game(), 19); [0, 1, 2].forEach((k) => { s = go(s, { k: "cam", v: 0 }, G.rng(1), k); }); A.equal(last(s, "cam").won, -1); s = at(game(), 19); s = go(s, { k: "quit" }, G.rng(1), 1); A.deepEqual(s.pend.wait, [0, 2]);
+  let s = at(game(), CAM); A.deepEqual(s.pend.wait, [0, 1, 2]); const S0 = H.scan(s.pend.seed); A.deepEqual(S0, H.scan(s.pend.seed)); A.equal(new Set(S0.rooms).size, 9); A.ok(S0.ms >= 2000 && S0.ms <= 6000 && S0.fakes.every((f) => f.at !== S0.at)); s = go(s, { k: "cam", v: 900 }, G.rng(1), 1); s = go(s, { k: "cam", v: 0 }, G.rng(1), 0); s = go(s, { k: "cam", v: 700 }, G.rng(1), 2); A.deepEqual(s.players.map((p) => p.cash), [5000, 5000, 5300]);
+  s = at(game(), CAM); [0, 1, 2].forEach((k) => { s = go(s, { k: "cam", v: 0 }, G.rng(1), k); }); A.equal(last(s, "cam").won, -1); s = at(game(), CAM); s = go(s, { k: "quit" }, G.rng(1), 1); A.deepEqual(s.pend.wait, [0, 2]);
 });
 ok("자정: 딱 멈추면 땅 하나가 공짜로 한 단계", () => { const g = own(game(), 1, 0, 0); g.players[0].laps = 3; const s = at(g, 0); A.equal(s.pend.k, "develop"); A.equal(s.pend.list[0].cost, 0); });
 ok("말: 화면의 글은 이 맵의 이름으로, 세계 여행은 그대로", () => {
