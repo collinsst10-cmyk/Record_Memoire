@@ -11,7 +11,7 @@
 
   /* ---------- 놀이를 그리는 자리 ---------- 높이 200 을 기준으로 그림(U). 맞는 순간 멈칫(stop) · 흔들림(shake) · 불꽃(boom) · 조각(bits) */
   const pics = {}, pic = (u) => { let i = pics[u]; if (!i) { i = pics[u] = new Image(); i.src = u; } return i.complete && i.naturalWidth ? i : null; }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out = (u) => 1 - Math.pow(1 - clamp(u), 3), rnd = (seed) => CM.engine.rng(seed);
-  const HIT = CM.assets.skin("effects/impact.webp"), DUST = CM.assets.skin("effects/impact-dust.webp");
+  const HIT = "effects/impact.webp", DUST = "effects/impact-dust.webp";
   function table(s, sky, bg) { // bg = 배경 그림(play/bg-*.webp). 아직 못 받았으면 sky 색
     const cv = document.createElement("canvas"), q = cv.getContext("2d"), w = s.stage.clientWidth, h = s.stage.clientHeight, U = h / 200, d = Math.min(2, devicePixelRatio || 1), W = w / U; cv.width = w * d; cv.height = h * d; s.stage.replaceChildren(cv);
     const X = { q, W, bits: [], booms: [], amp: 0, slow: 0, t: 0, flash: 0 }; let last = performance.now();
@@ -27,7 +27,7 @@
       const n = performance.now(); let dt = Math.min(50, n - last); last = n; if (X.slow > 0) { X.slow -= dt; dt = 0; } X.t += dt; const e = dt / 1000;
       q.setTransform(d * U, 0, 0, d * U, 0, 0); const g = q.createLinearGradient(0, 0, 0, 200); sky.forEach((c, i) => g.addColorStop(i / (sky.length - 1), c)); q.fillStyle = g; q.fillRect(0, 0, W, 200); q.save(); if (X.amp > .3) { q.translate((Math.random() - .5) * X.amp, (Math.random() - .5) * X.amp * 1.4); X.amp *= Math.pow(.004, (dt || 12) / 1000); }
       X.back(0); draw(dt);
-      X.booms = X.booms.filter((b) => { const im = pic(HIT); b.t += (dt || 8) / 330; if (b.t >= 1) return false; if (im) { const z = (70 + 190 * out(b.t)) * b.k; q.save(); q.globalAlpha = 1 - b.t * b.t; q.globalCompositeOperation = "lighter"; q.drawImage(im, b.x - z / 2, b.y - z * .3, z, z * .5625); q.restore(); } return true; });
+      X.booms = X.booms.filter((b) => { const im = pic(CM.assets.skin(HIT)); b.t += (dt || 8) / 330; if (b.t >= 1) return false; if (im) { const z = (70 + 190 * out(b.t)) * b.k; q.save(); q.globalAlpha = 1 - b.t * b.t; q.globalCompositeOperation = "lighter"; q.drawImage(im, b.x - z / 2, b.y - z * .3, z, z * .5625); q.restore(); } return true; });
       X.bits = X.bits.filter((b) => { b.t += e; if (b.t > b.l) return false; b.vy += 520 * e; b.x += b.vx * e; b.y += b.vy * e; q.save(); q.globalAlpha = 1 - b.t / b.l; q.translate(b.x, b.y); q.rotate(b.a + b.t * 9); q.fillStyle = b.c; q.fillRect(-b.r, -b.r * .7, b.r * 2, b.r * 1.4); q.restore(); return true; });
       q.restore(); if (X.flash > 0) { q.fillStyle = `rgba(255,255,255,${clamp(X.flash)})`; q.fillRect(0, 0, W, 200); X.flash -= (dt || 10) / 130; }
     });
@@ -109,7 +109,7 @@
   // 「시작」을 누르면 5초가 흐름 → 놀이가 끝나면 done(값)
   function run(box, q, o) { // o = { snd, me · foe { char, seat }, done }
     const s = { box, stage: box.querySelector(".pl__s"), btn: box.querySelector(".pl__b") }; let hit = null, over = false; const end = (v) => { if (over || !box.isConnected) return; over = true; s.btn.disabled = true; box.classList.add("is-over"); setTimeout(() => { if (box.isConnected) o.done(v); }, 350); };
-    pic(HIT); [o.me, o.foe].forEach((w) => pic(A.dyed(w.char || "architect", "token", w.seat))); const tap = (e) => { if (over || (!hit && e.currentTarget !== s.btn)) return; if (hit) { return hit(); } o.snd("tap", .4); box.classList.add("is-go"); hit = RUN[q.game](s, { quiz: q.quiz, ease: (v) => CM.games.ease(q.game, v, ((q.wide || []).find((x) => x[0] === o.me.seat) || [0, 0])[1]), seed: q.seed, snd: o.snd, me: o.me, foe: o.foe, end }); };
+    pic(CM.assets.skin(HIT)); [o.me, o.foe].forEach((w) => pic(A.dyed(w.char || "architect", "token", w.seat))); const tap = (e) => { if (over || (!hit && e.currentTarget !== s.btn)) return; if (hit) { return hit(); } o.snd("tap", .4); box.classList.add("is-go"); hit = RUN[q.game](s, { quiz: q.quiz, ease: (v) => CM.games.ease(q.game, v, ((q.wide || []).find((x) => x[0] === o.me.seat) || [0, 0])[1]), seed: q.seed, snd: o.snd, me: o.me, foe: o.foe, end }); };
     press(s.btn, tap); press(s.stage, tap); // 시작한 뒤에는 놀이 자리를 눌러도 됨
   }
   // 결과: 잘한 순서로. e = 기록의 match

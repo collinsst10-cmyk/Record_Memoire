@@ -68,3 +68,4 @@ html.is-space {
 .is-space #gear svg { display: none; } .is-space #gear::after { content: ""; position: absolute; inset: 0; background: url(../ui/sp-i-gear.webp?v=1) 50% 50% / 58% no-repeat; }
 .is-space .tk svg { display: none; } .is-space .tk::after { content: ""; position: absolute; top: 0; width: 1.9em; height: 1.9em; background: url(../ui/sp-i-talk.webp?v=1) 50% 50% / contain no-repeat; filter: drop-shadow(0 1px 2px #06122e99); } .is-space .is-l .tk::after { right: -.2em; } .is-space .is-r .tk::after { left: -.2em; scale: -1 1; }
 .is-space .draw__ray { background-image: url(../effects/sp-rays.webp?v=1); } .is-space .lvup__r::before, .is-space .lvup__r::after { background-image: url(../effects/sp-rays.webp?v=1); }
+.is-space .flp__hit { background-image: url(../effects/sp-impact.webp); }
