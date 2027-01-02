@@ -22,7 +22,7 @@
     then: .35,             // 매우 어려움: 다음 차례의 값을 지금에 견주어 보는 비율
     trick: 110,            // 이보다 덜 좋은 캡슐은 속여서 건넬 수 있으면 건넴(items 의 값)
     // 캡슐마다 「이만큼 이로우면 쓸 만한 때」(만원). 캡슐을 고를 때의 좋은 순서도 이것
-    items: { balloon: 450, lock: 170, scooter: 320, ttakji: 150, top: 60, yoyo: 120, home: 200, horn: 200, block: 150, slip: 220, dash: 260, toxin: 90, twice: 60, umbrella: 330, mirror: 240, hand: 150, cure: 90, vbreak: 300, vcool: 120, vswap: 120, vweb: 40, vhalf: 180, vsleep: 110, vleech: 250, vban: 40, vrain: 250, vwipe: 240, castle: 120 },
+    items: { balloon: 450, lock: 170, scooter: 320, ttakji: 150, top: 60, yoyo: 120, home: 200, horn: 200, block: 150, slip: 220, dash: 260, toxin: 90, twice: 60, umbrella: 330, mirror: 240, hand: 150, cure: 90, bookmark: 180, vbreak: 300, vcool: 120, vswap: 120, vweb: 40, vhalf: 180, vsleep: 110, vleech: 250, vban: 40, vrain: 250, vwipe: 240, castle: 120 },
     STYLES: {
       builder: { name: "개발형", en: "DEVELOPER", build: 1.3, sight: 1, mono: 1, risk: .85, spend: 1 },
       investor: { name: "투자형", en: "INVESTOR", build: 1.05, sight: 1, mono: 1, risk: 1.35, spend: 1.1, late: 1.25 }, // spend: 3바퀴차까지 돈을 아낌 · late: 4바퀴차부터 투자

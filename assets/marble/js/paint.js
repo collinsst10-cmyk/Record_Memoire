@@ -46,6 +46,9 @@
   // 우로코다키: 물기둥이 소용돌이치며 솟아 말을 태움
   K.surge = { at: .28, end: 1.3, power: 9, soft: 1, flash: "#d6f1ff", col: ["#0a4c9c", "#35a4ee", "#f2fbff"], bits: () => make(46, 12, (r) => ({ ...spark(["#ffffff", "#bfe9ff", "#69bff2"], 7)(r), g: 9 })), fs: glowFs(1) + puff, solid({ o, h, S, B, q }) {
     const t = o.t, a = clamp((1.26 - t) * 3.2), P = [B[0], B[1] + S * 1.1], c = { x: .5, y: .89, w: fit(P, S * 11, .5, .85), t, amp: .016, tw: .035, grow: pop(t / .28, .06) }; twist(q, "home", P, { ...c, a }); if (h > 0) twist(q, "home", P, { ...c, a: a * .5 * Math.exp(-h * 8), lit: 1 }); debris(o, h, S, [B[0], B[1] - S * 4]); } };
+  // 카가야: 등나무 꽃과 책장이 말을 감싸며 천천히 휘돌아 오름
+  K.pages = { at: .34, end: 1.4, power: 7, soft: 1, flash: "#ece0ff", col: ["#4a2f8c", "#a98be6", "#fbf6ff"], bits: () => make(40, 33, (r) => ({ ...spark(["#ffffff", "#d9c6ff", "#a98be6"], 6)(r), g: 3 })), fs: glowFs(1) + puff, solid({ o, h, S, B, q }) {
+    const t = o.t, a = clamp((1.36 - t) * 3.2), P = [B[0], B[1] + S * 1.1], c = { x: .5, y: .89, w: fit(P, S * 11, .5, .85), t, amp: .022, tw: .05, grow: io(t / .34) }; twist(q, "bookmark", P, { ...c, a }); if (h > 0) twist(q, "bookmark", P, { ...c, a: a * .5 * Math.exp(-h * 8), lit: 1 }); debris(o, h, S, [B[0], B[1] - S * 4]); } };
   // 시노부: 나비 떼를 실은 바람이 상대를 감고, 안으로 오므라들며 스밈
   K.swarm = { at: .6, end: 1.45, power: 8, soft: 1, flash: "#e5d4ff", col: ["#3c1f78", "#a57bff", "#ffffff"], bits: () => make(26, 31, spark(["#d9c6ff", "#8fe6ef", "#ffffff"], 6)), fs: glowFs(1) + puff, solid({ o, h, S, B, q }) {
     const t = o.t, sq = io((t - .42) / .2), P = [B[0], B[1] + S * .9], c = { x: .52, y: .96, w: fit(P, S * 10.5, .5, .92), t, amp: .03, tw: .05, wide: -.45 * sq, grow: io(t / .42) }, a = clamp((1.4 - t) * 3); twist(q, "toxin", P, { ...c, a }); if (h > 0) twist(q, "toxin", P, { ...c, a: a * .7 * Math.exp(-h * 7), lit: 1 }); debris(o, h, S, [B[0], B[1] - S]); } };

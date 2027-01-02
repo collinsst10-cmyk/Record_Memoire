@@ -176,7 +176,7 @@
       scooter: () => [Math.max(...Array.from({ length: N }, (_, n) => (n ? landing((me.pos + n) % N) + (me.pos + n >= N ? pay : 0) + after(me.pos + n) : -1e9))) - walk()],
       twice: () => { let a = 0, b = 0; for (const x of AIMS) for (const y of AIMS) { const p = dist.sum[x] * dist.sum[y]; a += p * Math.max(go(x), go(y)); b += p * go(x); } return [a - b]; },
       castle: () => { const risk = (k) => tolls.reduce((a, [i]) => a + (G.teamOf(s, s.own[i].o) === G.teamOf(s, k) ? 0 : Math.min(s.players[k].cash, G.fare(s, i, k))), 0) / N, mineAt = G.tilesOf(s, seat); return [foes.reduce((a, k) => a + mineAt.reduce((b, i) => b + Math.min(s.players[k].cash, G.fare(s, i, k)), 0) / N + (s.players[k].pos - N / 2) / N * pay, 0) - risk(seat) + (N / 2 - me.pos) / N * pay]; },
-      top: () => [board()], yoyo: () => [board() + pay * me.pos / N - walk()], home: () => [landing(0) + pay + after(0) - walk()],
+      top: () => [board()], yoyo: () => [board() + pay * me.pos / N - walk()], home: () => [landing(0) + pay + after(0) - walk()], bookmark: () => { const i = G.TILES.findIndex((t) => t.type === "library"); return [landing(i) + (i < me.pos ? pay : 0) + after(i) - walk()]; },
       horn: (c) => { const [v, t] = pickOf(c.tiles, (i) => (G.due(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: s.round + 9 }) }), i) - G.due(s, i)) * soonAll(i, E.items.rounds)); return [v, { t }]; },
       block: (c) => { const [v, t] = pickOf(c.tiles, lift); return [v, { t }]; },
       dash: () => { let v = 0; for (const n of AIMS) { let sum = 0; for (let i = 1; i < n; i++) sum += G.due(s, (me.pos + i) % N) * (foeAt(me.pos + i) ? E.items.dash.rate : 0); v += dist.sum[n] * (Math.min(E.items.dash.max, sum) + ahead[n - 1]); } return [v]; },
@@ -209,11 +209,11 @@
   const CM_CARD = (id) => need("chance").get(id);
   const CARD = ["angel", "shield", "discount-coupon", "takeover-coupon", "resort-escape"]; // 두 장 가운데 남길 카드
   const want = (id) => W.items[id] || 150;
-  const MOVES = ["scooter", "twice", "yoyo", "home"]; // 쓰면 바로 움직이므로 다른 캡슐 뒤에
+  const MOVES = ["scooter", "twice", "yoyo", "home", "bookmark"]; // 쓰면 바로 움직이므로 다른 캡슐 뒤에
   // 주사위를 던지기 전에 쓸 캡슐(용원). W.items 만큼 이로울 때까지 아껴 두고(난이도마다 기다리는 정도 L.wait), 가방이 가득하거나 경기가 얼마 안 남으면 덜 좋은 때라도 씀
   function item(s, seat, A, rnd) {
     const have = s.players[seat].items || []; if (!have.length) return null; const { L } = A, sly = G.items.canTrick(s, seat), poor = have.slice().sort((a, b) => want(a) - want(b))[0];
-    if (sly.length && want(poor) < W.trick && rnd() < L.wait) return { k: "trick", id: poor, to: sly.slice().sort((a, b) => A.threat(b) - A.threat(a))[0] };
+    if (sly.length && want(poor) < W.trick && rnd() < L.wait) return { k: "trick", id: poor };
     const need = L.wait * (have.length >= E.items.max ? .5 : 1) * (s.last ? .2 : 1), all = have.map((id) => [id, A.useValue(id)]).filter(([id, u]) => u && u[0] > 0 && u[0] >= want(id) * need);
     all.sort((a, b) => MOVES.includes(a[0]) - MOVES.includes(b[0]) || b[1][0] - a[1][0]); return all.length ? Object.assign({ k: "item", id: all[0][0] }, all[0][1][1]) : null;
   }
@@ -250,6 +250,7 @@
       return (A.keen ? gull[0] >= trap * (.75 + .5 * rnd()) : rnd() < .5) ? { k: "fish", how: "gull", to: gull[1] } : { k: "fish", how: "trap", tiles: best.map((x) => x[1]) };
     }
     if (q.k === "claw") return me.cash < L.hand.rich ? { k: "pass" } : ((d, C) => { let at = 0, x = d[1]; if (q.belt) { const on = (t) => G.items.ride([d], t + C.fall)[0][1]; at = 1600; while (at < 14000 && !(on(at) > 22 && on(at) < 78)) at += 200; at += Math.floor(rnd() * 900); x = on(at); } return { k: "claw", at, x: Math.max(0, Math.min(100, x + L.hand.claw / 7 * norm(rnd))) }; })(top(q.dolls || [[1, 50]], (d) => G.items.grip(d, d[1], q.wide || 0) * (d[0] === 3 ? Math.max(200, want(d[2])) : G.items.clawOf().prize[d[0]]) + rnd() * L.hand.claw * 12)[1], G.items.clawOf()); // 고른 인형과 내리는 자리만 정함. 뽑혔는지는 규칙이 정함
+    if (q.k === "offer") return { k: "offer", yes: want(q.got) > want(q.id) ? 1 : 0 };
     if (q.k === "twice") { const v = q.see.map((x) => A.go(x[0] + x[1])); return { k: "twice", pick: v[1] > v[0] ? 1 : 0 }; }
     if (q.k === "usenow") { const u = A.useValue(q.id), full = (me.items || []).length >= E.items.max; return u && u[0] > 0 && u[0] >= want(q.id) * L.wait * (full ? .5 : 1) * (s.last ? .2 : 1) ? Object.assign({ k: "usenow" }, u[1]) : { k: "usenow", skip: 1 }; }
     if (q.k === "capsule") return { k: "capsule", pick: q.see ? top([0, 1, 2], (k) => { const u = A.keen && A.useValue(q.see[k]); return want(q.see[k]) + (u ? Math.max(0, Math.min(1500, u[0])) * .5 : 0); })[1] : Math.floor(rnd() * 3) };

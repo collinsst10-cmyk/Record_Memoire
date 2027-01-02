@@ -16,7 +16,7 @@
     const pads = PAD === "one" ? `<i class="gy__k is-one">눌러!</i>` : `<i class="gy__k is-l">왼손</i><i class="gy__k is-r">오른손</i>`;
     return `<article class="gy${q ? " is-go is-rest" : ""}"${best ? ` data-best="${best.n}"` : ""}><div class="gy__bg"${BACK ? ` style="background-image:url(${BACK})"` : ""}></div><div class="gy__hot"></div><output class="gy__n">${q ? q.taps : 0}</output><canvas></canvas><div class="gy__red"></div><div class="gy__fl"></div>
       <header><i class="gy__f">${A.face(who.seat, who.char)}</i><p><small>헬스 404</small><b>${q ? "운동 끝!" : `${E.gym.seconds}초 동안 빨리 눌러요!`}</b></p></header><div class="gy__g"><i></i><ul>${marks}</ul>${best ? `<u style="--at:${clamp(best.n / top()) * 100}%"><span>최고 ${best.n}번 ${CM.cards.esc(best.name)}</span></u>` : ""}</div>${q ? "" : `<div class="gy__t"><b>${E.gym.seconds}</b></div>`}<span class="clk"></span><p class="gy__say">${q ? (q.rec ? "새 기록!" : SAY[level(q.taps) - 1]) : ""}</p>
-      ${q ? `<div class="gy__go"><p>주사위 합 × <b>${M(q.per)}</b></p><button class="bt bt--go" data-m="lift">주사위 던지기</button></div>` : `<p class="gy__next"></p><b class="gy__cd"></b>${pads}`}</article>`;
+      ${q ? `<div class="gy__go"><p>주사위 합 × <b>${M(q.per)}</b>${who.plus || ""}</p><button class="bt bt--go" data-m="lift">주사위 던지기</button></div>` : `<p class="gy__next"></p><b class="gy__cd"></b>${pads}`}</article>`;
   }
 
   /* ---------- 무대: 역기 · 불씨 · 송진 가루 ---------- */
