@@ -18,7 +18,7 @@
   // 그 칸에 세우는 미니어처(사용자 2027-01-01 「가능한 미니어처 느낌을 많이 활용하자」): cities/{id}/mini.webp 를 넣고 여기에 { id: [판번호, 크기, 바닥 너비(점)] } 를 적으면 섬. 640 정사각 · 투명 · 받침 없이 · 바닥 맨 아래 y = 560 · 가로 가운데 320
   const PROPS = {};
   const LENT = {}; // 그림이 올 때까지 빌려 쓰는 그림(사용자가 만들 예정): cities/{id}/mini.webp 를 넣고 여기서 지우면 됨
-  const sky = (lv, seat) => root.CM.maps && root.CM.maps.now === "space" && lv > 0 && `buildings/sp-${Math.min(lv, 3)}-${hue(seat)}.webp?v=1`; // 우주맵의 탐사선 · 관측 기지 · 우주 도시(임시 그림)
+  const sky = (lv, seat) => root.CM.maps && root.CM.maps.now === "space" && lv > 0 && `buildings/sp-${Math.min(lv, 3)}-${hue(seat)}.webp?v=2`; // 우주맵의 착륙선 · 관측 기지 · 우주 도시
   const shops = () => !!root.CM.maps && root.CM.maps.now === "yongwon", shop = (lv) => Math.min(lv, 3); // 1 · 2 · 3호점이 있는 맵: 건물 그림은 buildings/store-{1 · 2 · 3}-{자리 색}
   const dir = (id) => FOLDER[P[id].type] + "/" + (TWIN[id] || id);
 

@@ -91,3 +91,4 @@ html.is-space {
 .is-space .tkb { border: 1px solid #0000; border-image: url(../ui/sp-bubble.webp?v=1) 60 / 1.1em stretch; }
 .is-space #live { border-image: url(../ui/sp-band.webp?v=1) 53 fill / 60px stretch; background: none; box-shadow: none; }
 .is-space .sm__h h2 { margin-left: .55em; }
+.is-space .boot--sp .boot__f img { margin: -16px 0 0 -12px; }
