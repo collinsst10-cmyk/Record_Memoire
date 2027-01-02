@@ -61,16 +61,22 @@
     //   용원초를 지날 때마다 정책 하나가 무작위로 바로 실시됨. 만렙은 둘(좋은 것 · 힘든 것)이 나오고 그 차례의 일이 끝난 뒤 하나를 고름(사용자 2027-01-03 「자치회는 스타트 돌면 정책 랜덤으로 하나 실시하고 만렙스킬에서 둘 중 하나 고르는 걸로 하자」). p.policy = 고를 둘(고르기 전까지만)
     //   s.rule = { id, by 실시한 사람, lv 세기, left 남은 라운드, out 그 사람은 빠짐(예전에 시작한 판만) }. 그 사람의 차례가 돌아올 때마다 한 라운드씩 줄어듦. 한 번에 하나만
     const halted = (s, k, id) => !!s.rule && s.rule.id === id && !(s.rule.out && s.rule.by === k);
-    const polOf = () => (E.clubs && E.clubs.policy) || POL0 /* 예전 숫자 묶음으로 이어 하는 판 */, ONCE = ["gift", "bonus", "fee", "seize"]; // 바로 끝나는 것
-    const might = (s, k) => Math.max(1, Math.min(4, h.lapOf(s, k))), force = (id, lv) => polOf()[id][lv - 1], lasts = (id, lv) => (ONCE.includes(id) ? 0 : id === "nobuild" || id === "nocap" ? force(id, lv) : polOf().rounds); // 정책의 세기 = 실시한 사람의 레벨
+    const polOf = () => (E.clubs && E.clubs.policy) || POL0 /* 예전 숫자 묶음으로 이어 하는 판 */, ONCE = ["gift", "bonus", "fee", "mix"]; // 바로 끝나는 것
+    const might = (s, k) => Math.max(1, Math.min(4, h.lapOf(s, k))), force = (id, lv) => (polOf()[id] || [])[lv - 1], lasts = (id, lv) => (ONCE.includes(id) ? 0 : id === "nobuild" || id === "nocap" ? force(id, lv) : polOf().rounds); // 정책의 세기 = 실시한 사람의 레벨
     const ruleOf = (s, k, id) => (halted(s, k, id) ? force(id, s.rule.lv || 3) : 0); // 그 사람에게 걸린 정책의 값(없으면 0). lv 가 없으면 세기가 생기기 전에 시작한 판(절반 · 두 배)
-    function lap(s, k) { const P = polOf(); if (!h.perk(s, k, "choice")) return enact(s, k, one(s, P.good.concat(P.bad))); s.players[k].policy = [one(s, P.good), one(s, P.bad)]; s.players[k].vote = 1; }
+    // 캡슐 돌리기: 모두의 캡슐을 한데 섞어 가졌던 개수만큼 다시 나눔(사용자 2027-01-03 「캡슐 2개 없애기는 너무 쎄다」 「캡슐 랜덤으로 돌리자」). 캡슐을 가진 사람이 둘은 되어야 뽑힘
+    const held = (s) => s.players.map((_, i) => i).filter((i) => s.players[i].alive && items(s, i).length);
+    function lap(s, k) { const P = polOf(), bad = P.bad.map((x) => (x === "seize" ? "mix" : x) /* 예전 숫자 묶음 */).filter((x) => x !== "mix" || held(s).length > 1); if (!h.perk(s, k, "choice")) return enact(s, k, one(s, P.good.concat(bad))); s.players[k].policy = [one(s, P.good), one(s, bad)]; s.players[k].vote = 1; }
     function vote(s) { const p = s.players[s.turn], list = p.policy; delete p.vote; delete p.policy; return list && list.length ? ask(s, { k: "agenda", list }) : plan(s); }
     const actFee = (s, k) => ((s.players.length === 2 && polOf().wagePair) || polOf().wage || 0) * foes(s, k).length; // 회장 활동비: 상대 수만큼
     function enact(s, k, id) {
       const lv = might(s, k), v = force(id, lv), left = lasts(id, lv), who = s.players.map((_, i) => i).filter((i) => s.players[i].alive); amt = actFee(s, k); log(s, "agenda", { p: k, id, lv, ...(left && { left }), ...(amt && { amt }) }); give(s, k, amt);
       if (id === "gift") who.forEach((i) => { for (let n = 0; n < v; n++) { if (items(s, i).length >= E.items.max) { give(s, i, E.items.full); log(s, "gift", { p: i, amt: E.items.full }); } else { const x = roll(s, i); s.players[i].items = items(s, i).concat(x); log(s, "gift", { p: i, id: x }); } } });
-      else if (id === "seize") { const all = who.map((i) => { const ids = []; while (ids.length < v && items(s, i).length) { const x = one(s, items(s, i)); drop(s, i, x); ids.push(x); } return { p: i, ids }; }).filter((x) => x.ids.length); log(s, "strip", { p: k, all }); }
+      else if (id === "mix") { // 그대로 돌려받는 사람만 나오지 않게 몇 번 더 섞음
+        const on = held(s), was = on.map((i) => items(s, i).slice()), pool = was.flat(); let now = was;
+        for (let n = 0; n < 6 && on.length > 1 && now.every((a, i) => a.slice().sort().join() === was[i].slice().sort().join()); n++) { for (let i = pool.length - 1; i > 0; i--) { const j = Math.min(i, Math.floor(s.rnd() * (i + 1))); [pool[i], pool[j]] = [pool[j], pool[i]]; } let at = 0; now = was.map((a) => pool.slice(at, at += a.length)); }
+        on.forEach((i, n) => { s.players[i].items = now[n]; }); log(s, "mix", { p: k, all: on.length > 1 ? on.map((p, n) => ({ p, ids: now[n].slice() })) : [] });
+      }
       else if (id === "bonus" || id === "fee") { const all = who.map((i) => ({ p: i, amt: id === "bonus" ? v : -Math.min(s.players[i].cash, v) })).filter((x) => x.amt); all.forEach((x) => give(s, x.p, x.amt)); log(s, "allot", { p: k, id, v, all }); } // 회비는 가진 만큼만(파산하지 않음)
       else s.rule = { id, by: k, lv, left };
     }

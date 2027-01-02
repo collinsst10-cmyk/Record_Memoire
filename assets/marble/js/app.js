@@ -181,7 +181,11 @@
     async adjourn(e) { const t = D.rule ? TW.title(e.id, D.rule.lv) : TW.title(e.id); delete D.rule; note(e.p, `정책 끝 · ${t}`); drawPlates(); scene.redraw(D); },
     async gift(e) { snd("card", .5); if (e.amt) { note(e.p, `캡슐이 가득 차서 ${M(e.amt)}`); cash(e.p, e.amt, "캡슐 대신"); } else { D.players[e.p].items = (D.players[e.p].items || []).concat(e.id); drawPlates(); note(e.p, `${SL.name(e.id)} 캡슐 선물`); stamp(e.p, `${SL.name(e.id)} 캡슐!`, "star", "blue"); } await sleep(420); },
     async allot(e) { const got = e.id === "bonus", w = got ? "지원금" : "회비"; note(null, `${w} · 모두 ${M(e.v)}`); snd(got ? "coin" : "pay", .5); e.all.forEach((x) => cash(x.p, x.amt, w)); await sleep(700); },
-    async strip(e) { snd("bad", .5); e.all.forEach((x) => { const a = (D.players[x.p].items || []).slice(); x.ids.forEach((id) => a.splice(a.indexOf(id), 1)); D.players[x.p].items = a; stamp(x.p, `캡슐 ${x.ids.length}개 압수`, "empty", "red"); }); note(null, e.all.length ? "모두 캡슐 압수" : "압수할 캡슐이 없음"); drawPlates(); await sleep(e.all.length ? 900 : 200); },
+    async mix(e) { // 캡슐이 모두 비었다가 하나씩 새로 들어옴
+      if (!e.all.length) { note(null, "섞을 캡슐이 없음"); return sleep(200); }
+      e.all.forEach((x) => { D.players[x.p].items = []; }); drawPlates(); for (let n = 0; n < 4; n++) { snd("flip", .35 + n * .08, 1 + n * .08); await sleep(130); }
+      e.all.forEach((x) => { D.players[x.p].items = x.ids.slice(); stamp(x.p, x.ids.length > 1 ? `캡슐 ${x.ids.length}개 바뀜` : `${SL.name(x.ids[0])} 캡슐!`, "star", "blue"); }); drawPlates(); snd("card", .6); note(null, "모두의 캡슐을 섞음"); await sleep(900);
+    },
     async onair(e) { D.ads = (D.ads || []).filter((x) => x.by !== e.p).concat(e.tiles.map((t) => ({ t, o: e.p, by: e.p, until: e.until }))); snd("good", .5); scene.redraw(D); scene.glow(e.tiles); const w = e.tiles.map(pname).join(" · "); note(e.p, `방송 홍보 · ${w} 통행료 ${E.clubs.ad.rate}배`); await shout(e.tiles.length > 1 ? "특집 방송!" : "우리 가게 홍보!", { sub: `${esc(w)} 통행료 ${E.clubs.ad.rate}배`, ms: 1400 }); },
     async notrick(e) { note(e.p, `바꿔치기 · ${esc(name(e.to))}의 ${SL.name(e.got)}, 안 바꿈`); await sleep(300); },
     async wincap(e) { D.players[e.p].items = (D.players[e.p].items || []).concat(e.id); drawPlates(); snd("good", .5); const say = e.lap ? "무대 선물" : "승자의 선물"; note(e.p, `${say} · ${SL.name(e.id)} 캡슐`); await shout(`${say}!`, { sub: `${SL.name(e.id)} 캡슐을 ${e.lap ? "받았어요" : "뽑았어요"}`, ms: 1300 }); },

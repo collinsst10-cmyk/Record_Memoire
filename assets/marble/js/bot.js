@@ -223,7 +223,8 @@
     const mineT = fees(seat), foeT = mean(fees), cash = mean((k) => s.players[k].cash), w = W.visit * t / 2, bags = (k) => (s.players[k].items || []).length, lim = (x, m) => Math.max(-m, Math.min(m, x)), poor = (k) => Math.max(0, v - s.players[k].cash * .1), near = (k) => (N - s.players[k].pos <= 8 * t ? 1 : .2), wage = (k) => near(k) * v * G.salaryOf(s, k, G.lapOf(s, k) + 1).base;
     if (id === "half") return (foeT - mineT) * v * w; if (id === "twofold") return (mineT - foeT) * (v - 1) * w;
     if (id === "cheap" || id === "sale") return lim((me.cash - cash) * .16 * v, 150) + 15; if (id === "costly") return lim((cash - me.cash) * .16 * v, 120); if (id === "nobuild") return lim((cash - me.cash) * .03 * t, 100);
-    if (id === "nocap") return (mean(bags) - bags(seat)) * 25 * t; if (id === "seize") return (mean((k) => Math.min(v, bags(k))) - Math.min(v, bags(seat))) * 120; if (id === "gift") return bags(seat) < E.items.max ? 55 : 10;
+    if (id === "nocap") return (mean(bags) - bags(seat)) * 25 * t; if (id === "mix") { const rank = { n: 1, r: 2, e: 3, l: 4 }; return (s.players[seat].items || []).reduce((a, x) => a + 2 - (rank[G.items.gradeOf(x)] || 2), 0) * 25; } // 내 것이 흔한 등급이면 이로움(상대 것은 보지 않음)
+    if (id === "gift") return bags(seat) < E.items.max ? 55 : 10;
     if (id === "bonus") return poor(seat) - mean(poor) + 20; if (id === "fee") return mean(poor) - poor(seat); if (id === "raise") return wage(seat) - mean(wage); if (id === "cut") return mean(wage) - wage(seat); return id === "more" ? 12 : 0;
   }
   const norm = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()); // 손이 어긋나는 정도(표준정규)
