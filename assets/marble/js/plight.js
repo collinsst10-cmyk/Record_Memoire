@@ -56,7 +56,7 @@
   // 갈매기: 머리 위를 좌우로 오가며 맴돎. 돈을 무는 순간에는 내려꽂힘
   let bird = null;
   function gull(q, k, x, y, R, t, top) {
-    if (!bird) { bird = new Image(); bird.src = CM.stall.pic("gull"); } if (!bird.complete || !bird.naturalWidth) return; const cw = bird.naturalWidth / 4, ch = bird.naturalHeight, a = t * 1.25, dir = -Math.sin(a), e = sore(k), W = R * .92, H = W * ch / cw, turn = (Math.sign(dir) || 1) * Math.max(.45, Math.min(1, Math.abs(dir) * 7)), f = [0, 1, 2, 1][Math.floor(t * 7) % 4];
+    if (!bird) { bird = new Image(); bird.src = CM.stall.pic("gull"); } if (!bird.complete || !bird.naturalWidth) return; const cw = bird.naturalWidth / 4, ch = bird.naturalHeight, a = t * 1.25, dir = -Math.sin(a), e = sore(k), W = R * .62, H = W * ch / cw, turn = (Math.sign(dir) || 1) * Math.max(.45, Math.min(1, Math.abs(dir) * 7)), f = [0, 1, 2, 1][Math.floor(t * 7) % 4];
     q.save(); q.fillStyle = "rgba(12,26,52,.22)"; q.beginPath(); q.ellipse(x + Math.cos(a) * R * .34, y, R * .15, R * .05, 0, 0, TAU); q.fill(); q.translate(x + Math.cos(a) * R * .34, y - R * 1.02 - top + Math.sin(a * 2) * R * .05 + e * R * .4); q.scale(-turn, 1); q.rotate(-.06 + Math.sin(a * 2) * .07); q.imageSmoothingQuality = "high"; q.drawImage(bird, f * cw, 0, cw, ch, -W / 2, -H / 2, W, H); q.restore();
   }
   const tilt = (st, t) => (st.ice ? { rot: 0, sq: 0 } : st.nap ? { rot: .24 + .04 * Math.sin(t * 2.2), sq: .22 + .2 * Math.sin(t * 2.2) } : null);
