@@ -28,8 +28,8 @@
     ] },
     // 공포(36칸, 사용자 2027-01-02 「일반 버전 부터 만들어」 — 손전등 · 건물 이름 · 하드코어는 다음에). 칸과 값의 차례는 사용자가 정함. 특별한 칸의 규칙은 horror.js, 결정은 docs/marble/HORROR.md
     //   dark 어두운 판 · swap 화면의 글에서 바꿔 부르는 말 · free 자정에 딱 멈추면 땅 하나가 공짜로 한 단계
-    horror: { name: "공포", note: "자정부터 해 뜰 때까지 무서운 곳을 사며 돌아요", dark: true, free: true, salary: [1000, 1300, 1600, 2000], skip: [], words: { "도시": "땅", "찬스": "톡투미", "리조트": "백룸" }, swap: { "관광지 독점": "SCP 격리 완료", "자연 관광지": "SCP", "관광지": "SCP", "START": "자정" },
-      hues: { a1: "#D2B4FF", a2: "#5E2BC0", b1: "#F06AB2", b2: "#EE9030", c1: "#C93A2C", c2: "#C6EC72", d1: "#0E7468", d2: "#4C8CF0", nature: "#C9CED3" }, inks: { a1: "#22103F", a2: "#FFFFFF", b1: "#3A0A26", b2: "#2A1200", c2: "#1E2A05", nature: "#15181C" }, sides: [
+    horror: { name: "공포", note: "자정부터 해 뜰 때까지 무서운 곳을 사며 돌아요", dark: true, free: true, salary: [1000, 1300, 1600, 2000], skip: [], words: { "도시": "땅", "찬스": "톡투미", "리조트": "백룸" }, swap: { "랜드마크": "실체", "통행료": "이용료", "관광지 독점": "SCP 격리 완료", "자연 관광지": "SCP", "관광지": "SCP", "START": "자정" },
+      hues: { a1: "#D2B4FF", a2: "#5E2BC0", b1: "#F06AB2", b2: "#EE9030", c1: "#C93A2C", c2: "#C6EC72", d1: "#0E7468", d2: "#4C8CF0", nature: "#C9CED3" }, names: { a1: "연보라색", a2: "보라색", b1: "분홍색", b2: "주황색", c1: "빨간색", c2: "연두색", d1: "청록색", d2: "파란색", nature: "SCP" }, inks: { a1: "#22103F", a2: "#FFFFFF", b1: "#3A0A26", b2: "#2A1200", c2: "#1E2A05", nature: "#15181C" }, sides: [
       { name: "영화", tiles: [L("hz-start", "start", "자정", "MIDNIGHT", "열두 시 정각. 아직 아무 일도 없다."), H("juon", "shanghai", "주온", "JU-ON", "a1", "빈집이다. 들어간 발자국은 있는데 나온 발자국이 없다."), H("hz-it", "taipei", "그것", "IT", "a1", "비가 그쳤다. 풍선 하나가 바람을 거슬러 온다."), H("insidious", "osaka", "인시디어스", "INSIDIOUS", "a1", "빨간 문을 열면 지금 있는 곳이 나온다. 불만 꺼져 있다."),
         SCP("999", "안전. 주황색이고 물컹하다. 만지면 웃게 된다."), H("annabelle", "kyoto", "애나벨", "ANNABELLE", "a2", "「열지 마시오」. 자물쇠는 그대로인데 안이 비었다."), H("the-nun", "singapore", "더 넌", "THE NUN", "a2", "복도 끝에 오래된 초상화가 있다. 어제는 옆얼굴이었다."), H("conjuring", "tokyo", "컨저링", "THE CONJURING", "a2", "박수는 두 번 치기로 했다. 세 번째는 벽장에서 났다."), "hz-hand"] },
       { name: "귀신과 괴물", tiles: [L("hz-backrooms", "resort", "백룸", "BACKROOMS", "문은 여러 개다. 나가는 문은 하나다.", { type: "backroom" }), SCP("049", "유클리드. 까마귀 가면을 쓴 의사다. 모두가 아프다고 말한다."), H("train-busan", "istanbul", "부산행", "TRAIN TO BUSAN", "b1", "뒤 칸으로 가는 문이 잠겨 있다. 유리에 손자국이 늘어난다."), H("walking-dead", "athens", "워킹데드", "THE WALKING DEAD", "b1", "울타리 밖에 한 사람이 서 있다. 일주일째 같은 자리다."),
@@ -50,9 +50,9 @@
   }); }); });
   const heard = []; let now = "world";
   const pick = (id) => (Object.prototype.hasOwnProperty.call(LIST, id) ? id : "world");
-  const HUE = {}; Object.keys(P.GROUPS).forEach((g) => { HUE[g] = [P.GROUPS[g].color, P.GROUPS[g].ink]; }); // hues: 그 맵에서만 쓰는 가게 무리의 색(용원: 여덟 색이 서로 더 벌어지게), inks: 그 위의 짙은 글자색
+  const HUE = {}; Object.keys(P.GROUPS).forEach((g) => { HUE[g] = [P.GROUPS[g].color, P.GROUPS[g].ink, P.GROUPS[g].name]; }); // hues: 그 맵에서만 쓰는 가게 무리의 색(용원: 여덟 색이 서로 더 벌어지게), inks: 그 위의 짙은 글자색
   function use(id) {
-    id = pick(id); if (id === now) return false; now = id; E.on(id); Object.keys(HUE).forEach((g) => { const k = P.GROUPS[g], ink = (LIST[id].inks || {})[g] || HUE[g][1]; k.color = (LIST[id].hues || {})[g] || HUE[g][0]; if (ink) k.ink = ink; else delete k.ink; });
+    id = pick(id); if (id === now) return false; now = id; E.on(id); Object.keys(HUE).forEach((g) => { const k = P.GROUPS[g], ink = (LIST[id].inks || {})[g] || HUE[g][1]; k.color = (LIST[id].hues || {})[g] || HUE[g][0]; k.name = (LIST[id].names || {})[g] || HUE[g][2]; if (ink) k.ink = ink; else delete k.ink; });
     LIST[id].sides.forEach((s, a) => { B.SIDES[a].name = s.name; B.SIDES[a].tiles.splice(0, B.SIDES[a].tiles.length, ...s.tiles); }); B.lay();
     Object.entries(local[id]).forEach(([w, t]) => { if (!(w in B.at)) B.at[w] = B.at[t]; }); // 세계 여행 이름으로도 짝인 칸을 찾음(찬스카드의 국세청 · 공항)
     heard.forEach((f) => f(id)); return true;
