@@ -92,3 +92,5 @@ html.is-space {
 .is-space #live { border-image: url(../ui/sp-band.webp?v=1) 53 fill / 60px stretch; background: none; box-shadow: none; }
 .is-space .sm__h h2 { margin-left: .55em; }
 .is-space .boot--sp .boot__f img { margin: -16px 0 0 -12px; }
+/* 낮은 화면에서 「행성 하나만 더!」가 이름을 덮지 않게 현황판 윗변에 걸침 */
+@media (max-height: 520px) { .is-space .hp.is-slim .hp__v { top: -11px; } }
