@@ -6,8 +6,8 @@
  */
 (function (root) {
   const CM = root.CM || (root.CM = {}), HZ = CM.horror, K = () => CM.economy.horror, M = (n) => CM.money(n), esc = (v) => String(v).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
-  // 강령술의 귀신 그림(scripts/marble/horrorghost.py)과 앉을 자리: 방 그림(1000×500) 안의 [가운데 x, 위 y, 너비]. 사다코는 그림 속 의자가 방의 의자에 겹침, 류크는 천장에서 내려옴
-  const SIT = { sadako: [500, 0, 362], hanako: [512, -12, 400], kaonashi: [500, -24, 420], aooni: [499, -42, 400], ryuk: [500, -34, 288] };
+  // 강령술의 귀신 그림(scripts/marble/horrorghost.py)과 앉을 자리: 방 그림(1000×500) 안의 [가운데 x, 위 y, 너비]. 사다코는 그림 속 의자가 방의 의자에 겹침
+  const SIT = { sadako: [500, 0, 362], hanako: [512, -12, 400], kaonashi: [500, -24, 420], aooni: [499, -42, 400] };
   const PIC = new Set(Object.keys(SIT)); // 도착한 그림 이름
 
   /* ---------- 먹선 그림 ---------- */
@@ -99,7 +99,7 @@
     return { end: () => { over = true; } };
   }
 
-  const HOW = Object.fromEntries([["hang", "grim ryuk huggy dementor demogorgon sukuna"], ["feet", "sadako slender jason ghostface kaonashi granny valak rika"]].flatMap(([k, v]) => v.split(" ").map((id) => [id, k])));
+  const HOW = Object.fromEntries([["hang", "grim huggy dementor demogorgon sukuna"], ["feet", "sadako slender jason ghostface kaonashi granny valak rika"]].flatMap(([k, v]) => v.split(" ").map((id) => [id, k])));
 
   /* ---------- 귀신이 들어오는 장면: 어두워짐 → 정적 → 그림자 → 이름과 하는 일 ---------- */
   function scene(html, cls) { const b = document.createElement("div"); b.id = "haunt"; b.className = cls; b.innerHTML = html; document.querySelectorAll("#haunt").forEach((x) => x.remove()); document.body.append(b); return { b, end() { b.classList.add("is-out"); setTimeout(() => b.remove(), 300); } }; }
