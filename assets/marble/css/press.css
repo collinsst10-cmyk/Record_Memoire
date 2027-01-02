@@ -1,0 +1,23 @@
+/* CREW MARBLE — 단추의 크기와 두께: 맨 마지막에 읽힘(사용자 2027-01-02 「버튼들 너무 길게 만드는 경향있는데, 적당한 크기로 버튼 누르는 맛이나게해」)
+   크기: 창 너비에 늘이지 않고 글자 길이 + 여백. 나란히 가운데. 새 창에서도 width: 100% · flex: 1 로 늘이지 말 것
+   두께: 아래로 5px 도톰한 옆면이 있고, 누르면 그만큼 내려가 판에 닿음. :not(#_) 은 앞선 여러 층의 모양보다 먼저 쓰이게 하는 표시 */
+.bt:not(#_):not(#_) { --lip: #b3a273; --in: inset 0 0 0 1.5px #d6c69c, inset 0 2px 0 #fff; --d: 5px; box-shadow: var(--in), 0 var(--d) 0 var(--lip), 0 calc(var(--d) + 3px) 9px #06122e4d; }
+.bt--go:not(#_):not(#_) { --lip: #96590c; --in: inset 0 2px 0 #fff6cf, inset 0 -3px 5px #c26d0a4d; }
+:is(#home, #live, #bar, #vp, .sig__l, .mc, .peek, #layer :is(.set, .cs, .bk, .us, .cpi, .end)) .bt:not(.bt--go):not(#_) { --lip: #071534; --in: inset 0 0 0 1px #c9a25a99, inset 0 1.5px 0 #ffffff2e; }
+.bt:disabled:not(#_):not(#_) { --d: 2px; }
+/* 누르면 옆면만큼 쑥 들어가고, 떼면 살짝 넘쳤다가 제자리 */
+.bt:is(.is-down, :active):not(:disabled):not(#_) { --d: 0px; transform: translateY(5px) scale(.985); filter: brightness(.94); transition-duration: .04s; box-shadow: var(--in), inset 0 4px 8px #06122e59, 0 0 0 #0000; }
+.bt.is-pop:not(#_) { animation: btup .3s cubic-bezier(.3, 1.6, .5, 1); } @keyframes btup { 0% { transform: translateY(5px) scale(.985); } 55% { transform: translateY(-3px) scale(1.03); } }
+
+/* 크기 */
+:is(.deed footer, .two, .rs, .us, .vt, .tw, .cg figure, .gy__go, .cpi__b) > .bt:not(#_):not(#_) { flex: 0 1 auto; width: auto; min-width: 7.2em; min-height: 46px; padding-inline: 1.35em; border-radius: 15px; }
+:is(.deed footer, .two, .rs, .us, .vt, .tw, .cg figure, .gy__go) > .bt--go:not(#_):not(#_) { min-width: 8.4em; }
+:is(.deed footer, .two, .rs):not(#_):not(#_) { justify-content: center; gap: 14px; padding-bottom: 5px; }
+:is(.us, .vt, .tw) > .bt:not(#_):not(#_) { display: block; margin-inline: auto; }
+.gy__go > .bt:not(#_):not(#_) { min-width: 0; min-height: 54px; padding-inline: 1.5em; border-radius: 17px; }
+/* 첫 화면: 가장 많이 누르는 하나만 크게, 방 고르기는 두 줄로(한 줄로 길게 쌓지 않음) */
+.hm nav:not(#_):not(#_) { width: min(17.5em, 33vw); gap: 11px; padding: 11px 11px 16px; } .hm nav .two:not(#_):not(#_) { padding: 0; gap: 10px; } .hm nav .bt:not(#_):not(#_) { flex: 1 1 0; min-width: 0; padding-inline: .2em; }
+.hm nav > #mPlay:not(#_) { justify-self: center; width: 9.5em; min-height: 52px; border-radius: 17px; font-size: 1.2em; }
+.hm nav:has(#mMake):not(#_):not(#_) { width: max(min(20em, 37vw), 262px); grid-template-columns: 1fr 1fr; } .hm nav:has(#mMake) > :not(.bt, .two) { grid-column: 1 / -1; } .hm nav:has(#mMake) > .two:not(#_):not(#_) { display: contents; } .hm nav:has(#mMake) #mHome:not(#_) { order: 9; grid-column: 1 / -1; justify-self: center; width: 7em; }
+@media (prefers-reduced-motion: reduce) { .bt.is-pop:not(#_) { animation: none; } }
+@media (max-height: 400px) { .hm nav:not(#_):not(#_) { gap: 8px; padding: 8px 10px 13px; } .hm nav > #mPlay:not(#_) { min-height: 46px; } .hm nav .bt:not(#_):not(#_) { min-height: 44px; } }

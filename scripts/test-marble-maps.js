@@ -74,7 +74,7 @@ ok("동아리: 용원에서만 바뀌고 세계 여행 직업은 그대로", () 
   MP.use("world"); A.equal(CH.of("architect").name, "건축가"); A.equal(CH.rate("architect", 1, "build"), .15); MP.use("yongwon"); const keep = E.clubs; delete E.clubs; A.equal(CH.of("lawyer").name, "변호사"); E.clubs = keep; // 이 묶음이 없는 예전 경기
 });
 ok("로봇코딩부 · 음악줄넘기부 · 창의수학부", () => {
-  const i = B.at["seven-eleven"], s = at(club("architect", 3), "seven-eleven"), x = s.pend.lv.find((v) => v.lv === 1), b = G.invested(i, 1) - G.price(i); A.equal(x.off, R2(b * .2)); let r = at(club("traveler", 3), "yw-gym"); r = go(go(r, { k: "gym", taps: 26 }), { k: "lift" }, dice(3, 4)); A.equal(last(r, "gain").amt, 1400);
+  const i = B.at["seven-eleven"], s = at(club("architect", 3), "seven-eleven"), x = s.pend.lv.find((v) => v.lv === 1), b = G.invested(i, 1) - G.price(i); A.equal(x.off, R2(b * .2)); let r = at(club("traveler", 3), "yw-gym"); r = go(go(r, { k: "gym", taps: 26 }), { k: "lift" }, dice(3, 4)); A.equal(last(r, "gain").amt, 1400 * (last(r, "gain").up || 1));
   const m = shelf(club("strategist", 3)); A.equal(m.players[0].books.length, 2); A.equal(shelf(club("strategist", 1)).pend.k, "shelf"); A.equal(G.control(club("strategist", 3), 0), +(E.dice.control + .1).toFixed(4));
 });
 ok("로봇코딩부 만렙: 용원초를 지나면 공사, 2호점 1 · 3호점 2라운드 · 랜드마크 3라운드 뒤 완성", () => {
@@ -131,6 +131,7 @@ ok("마술공연부: 속을 보고 고르고, 만렙은 한 바퀴에 한 번 �
 ok("헬스 404: 누른 횟수로 성공량, 이어서 주사위 합만큼", () => {
   const g = game(); let s = at(g, "yw-gym"); A.deepEqual(G.fallback(s), { k: "gym", taps: 0 }); A.throws(() => go(s, { k: "lift" }));
   [[0, 20], [14, 20], [15, 60], [25, 100], [35, 160], [9999, 160], ["x", 20], [-3, 20]].forEach(([t, per]) => A.equal(go(s, { k: "gym", taps: t }).pend.per, per)); s = go(s, { k: "gym", taps: 26 }); s = go(s, { k: "lift" }, dice(3, 4)); A.equal(s.players[0].cash, 5000 + 700); A.equal(s.turn, 1); { const e = last(s, "gain"); A.deepEqual([e.sum, e.per, e.taps, e.book, e.x], [7, 100, 26, undefined, undefined]); }
+  [[1, 1], [2, 1], [3, 2], [4, 2], [5, 3], [9, 3]].forEach(([lap, up]) => { let x = game(); x.players[0].laps = lap - 1; x = at(x, "yw-gym"); const c = x.players[0].cash; x = go(go(x, { k: "gym", taps: 26 }), { k: "lift" }, dice(3, 4)); A.equal(x.players[0].cash - c, 700 * up); A.equal(last(x, "gain").up, up > 1 ? up : undefined); }); // 바퀴 배수
 });
 ok("컴퓨터: 새 칸에서도 둘 수 있는 수를 고름", () => { BOT.strict = true; for (const id of ["yw-library", "yw-gym", "yw-bus", "yw-school", "cu", "fish-market", "yw-claw", "yw-flea", "yw-gacha"]) for (const r0 of [.1, .6]) { let s = own(own(game(), "seven-eleven", 0), "yw-semyung", 1); s.players[0].laps = 2; s.players[0].items = ["horn"]; s = at(s, id, .3); if (s.pend) go(s, BOT.choose(s, G.actor(s), "smart", null, seq(r0, .4, .5))); } BOT.strict = false; });
 const cash = (s) => s.players.map((p) => p.cash);

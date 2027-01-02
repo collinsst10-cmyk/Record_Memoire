@@ -518,9 +518,10 @@
     log(s, "gym", { p: s.turn, taps, step, per }); ask(s, { k: "lift", per, taps, rec: rec && was });
   };
   ACT.shelf = (s, m) => { const { see, on } = s.pend, id = see[m.pick]; if (!id) bad("책을 하나 골라 주세요."); s.pend = null; read(s, id); if (!on) return done(s); land(s, true); delete me(s).blaze; };
+  const gymUp = (s, seat) => E.gym.laps.reduce((v, [n, r]) => (lapOf(s, seat) >= n ? r : v), 1); // 헬스 404 상금 배수: 지금 도는 바퀴
   ACT.lift = (s, m, rnd) => {
-    const d = D.roll(rnd), { per, taps } = s.pend, book = gain(s, s.turn, "gym"), x = perk(s, s.turn, "double") || 1, amt = won((d[0] + d[1]) * per * (1 + book) * x); s.pend = null; log(s, "cast", { p: s.turn, d });
-    give(s, s.turn, amt); log(s, "gain", { p: s.turn, amt, why: "gym", sum: d[0] + d[1], per, taps, ...(book && { book }), ...(x > 1 && { x }) }); /* 화면이 셈을 차례로 보여 줌 */ done(s);
+    const d = D.roll(rnd), { per, taps } = s.pend, book = gain(s, s.turn, "gym"), x = perk(s, s.turn, "double") || 1, up = gymUp(s, s.turn), amt = won((d[0] + d[1]) * per * up * (1 + book) * x); s.pend = null; log(s, "cast", { p: s.turn, d });
+    give(s, s.turn, amt); log(s, "gain", { p: s.turn, amt, why: "gym", sum: d[0] + d[1], per, taps, ...(up > 1 && { up, lap: lapOf(s, s.turn) }), ...(book && { book }), ...(x > 1 && { x }) }); /* 화면이 셈을 차례로 보여 줌 */ done(s);
   };
   function raise(s, t, o) { // 건설비를 내고 o.lv 단계로
     if (me(s).cash < o.cost) bad("돈이 모자라요.");
@@ -594,7 +595,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { goal: V.goal, surge, surges, lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
+  const X = { goal: V.goal, gymUp, surge, surges, lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -128,7 +128,7 @@
       else if (t === "play" && keen && GOAL) { // 구슬: 내가 이길 몫 − 거의 다 모은 상대에게 기회를 주는 것
         const up = (k) => near(GOAL - balls(k) - 1) - near(GOAL - balls(k)), odd = 1 / s.players.filter((p) => p.alive).length; v = 40 + up(seat) * odd * L.win - foes.reduce((a, k) => a + up(k) * odd * L.deny, 0);
       } else if (deep && (t === "airport" || t === "bus")) { memo[i] = W.square[t]; const far = (x) => (G.place(x.i).type && me.cash > 0 ? landing(x.i) : 0); v = Math.max(W.square[t], .6 * Math.max(...BUY.map(far))); } // 다음 차례에 원하는 곳으로
-      else v = W.square[t] || 0;
+      else v = (W.square[t] || 0) * (t === "gym" ? G.gymUp(s, seat) : 1);
       if (sooner && (i === site.t || t === "start")) v += sooner;
       return (memo[i] = v);
     }
