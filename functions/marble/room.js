@@ -169,7 +169,7 @@ function judge(node, uid, p, now, seed) {
       break;
     }
     case "leave":
-      if (r.status === "play" && r.game.players[seat].alive) { r.game = G.apply(r.game, seat, { k: "quit" }, { rnd, now }); r.odd = true; drive(r, style, rnd, now); if (r.game.phase === "end") r.status = "end"; }
+      if (r.status === "play" && !r.game.players[seat].quit && (r.game.players[seat].alive || r.game.map)) { r.game = G.apply(r.game, seat, { k: "quit" }, { rnd, now }); r.odd = true; drive(r, style, rnd, now); if (r.game.phase === "end") r.status = "end"; }
       if (r.status === "lobby") { r.seats[seat] = null; delete r.draw; unready(r); } else r.seats[seat] = Object.assign({}, r.seats[seat], { uid: null });
       if (host) { const n = heir(r); if (n) r.host = n.uid; }
       if (!r.seats.some((x) => x && x.uid) || (r.status === "lobby" && alone(r))) return { node: null, room: null }; // 아무도 없으면(대기실은 손님만 남아도) 방을 지움
