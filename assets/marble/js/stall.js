@@ -58,7 +58,7 @@
   /* 어시장: 둘 중 하나 */
   const T = (n) => `town/${n}.webp?v=1`, DOLL = ["doll-big", "doll-mid", "doll-small"];
   function market(s) {
-    const g = s.gull, mine = (s.traps || []).some((x) => x.o === s.turn), sum = F.gull.reduce((a, b) => a + b, 0);
+    const g = s.gull, mine = (s.traps || []).some((x) => x.o === s.turn), sum = G.items.gullFee(s).reduce((a, b) => a + b, 0);
     return `<article class="cs fs"><span class="clk"></span><header><small>용원어시장</small><h2>무엇을 할까요?</h2></header><div class="fs__c">
       ${hit(`<button class="ps" data-fish="trap"><img src="${T("trap-set")}" alt=""><b>통발 ${F.traps || 1}개 놓기</b><strong>하나에 ${M(G.items.trapFee(s))}</strong><span>${mine ? "먼저 놓은 통발은 거둬요" : "멈춘 상대가 줘요"}</span></button>`)}
       ${hit(`<button class="ps" data-fish="gull"><i class="gul is-cash"></i><b>갈매기 보내기</b><strong>모두 ${M(sum)}</strong><span>${g ? "지금 있는 갈매기는 떠나요" : `${F.gull.length}번 물어 와요`}</span></button>`)}</div></article>`;

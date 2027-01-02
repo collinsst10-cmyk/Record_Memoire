@@ -60,7 +60,7 @@
     return Math.min(v, E.tollCap);
   }
   // 용원: 누군가 마친 바퀴 수에 따라 모두의 통행료에 곱하는 수(없으면 1)
-  const farthest = (s) => Math.max(...s.players.map((p) => p.laps)), surgeAt = (n) => (E.step("surge") || []).reduce((v, [lap, rate]) => (n >= lap ? rate : v), 1), surge = (s) => surgeAt(farthest(s));
+  const farthest = (s) => Math.max(...s.players.map((p) => p.laps)), surges = (s) => (s.players.length === 4 && !s.opt.team && E.step("surgeQuad")) || E.step("surge") || [], surge = (s) => surges(s).reduce((v, [lap, rate]) => (farthest(s) >= lap ? rate : v), 1);
   // lv · seat 을 주면 「지으면 얼마」 미리 보기
   function toll(s, i, lv, seat) {
     if (seat != null) return toll(Object.assign({}, s, { own: Object.assign({}, s.own, { [i]: { o: seat, lv: lv || 0 } }) }), i); // 산 뒤의 모습으로 계산(독점 완성까지)
@@ -254,7 +254,7 @@
   function clearTiles(s, seat) { tilesOf(s, seat).forEach((i) => free(s, i)); }
   function bankrupt(s, seat, to, why) {
     const p = s.players[seat]; let left = p.cash + (E.bankrupt.sellFirst ? tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0) : 0);
-    F.release(s, seat); clearTiles(s, seat); p.cash = 0; p.alive = false; p.rest = 0; p.fly = false; delete p.books; Y.gone(s, seat); if (seat === s.turn) s.pend = null;
+    F.release(s, seat); clearTiles(s, seat); p.cash = 0; p.alive = false; p.away = 0; p.rest = 0; p.fly = false; delete p.books; Y.gone(s, seat); if (seat === s.turn) s.pend = null;
     if (to == null || !E.bankrupt.toCreditor) left = 0; else give(s, to, left);
     log(s, "bankrupt", { p: seat, to, amt: left, why });
     if (!judge(s) && seat === s.turn) nextTurn(s);
@@ -565,8 +565,9 @@
     if (!m || typeof m !== "object") bad("알 수 없는 요청이에요.");
     clean(s); s.rnd = rnd; s.seen = now; if (s.limit && now >= s.limit && !s.last) { s.last = true; log(s, "lastround", { r: s.round }); } // 시간이 다 되면 이번 라운드까지만
     if (m.k === "quit") { // 나가기(언제든 자기 자리만)
-      if (!s.players[seat] || !s.players[seat].alive) bad("이미 나갔어요.");
-      const cur = seat === s.turn; log(s, "quit", { p: seat }); bankrupt(s, seat, null, "quit"); if (!cur && s.phase === "ask") left(s, seat);
+      if (!s.players[seat] || s.players[seat].quit || (!s.players[seat].alive && !s.map)) bad("이미 나갔어요."); s.players[seat].quit = 1;
+      if (!s.players[seat].alive) { if (s.pend && s.pend.k === "match") { s.draw = (x) => F.draw(x, rnd); Y.left(s); delete s.draw; if (s.phase !== "end") judge(s); } } // 파산하고 미니게임만 하던 사람
+      else { const cur = seat === s.turn; log(s, "quit", { p: seat }); bankrupt(s, seat, null, "quit"); if (!cur && s.phase === "ask") left(s, seat); }
     } else {
       let out = false;
       if (m.k === "timeout") {
@@ -584,7 +585,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { goal: V.goal, surge, lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
+  const X = { goal: V.goal, surge, surges, lift, items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, gain, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
