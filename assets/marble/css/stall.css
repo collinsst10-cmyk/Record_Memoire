@@ -78,3 +78,6 @@ button.bk__c { display: inline-flex; align-items: center; gap: 4px; min-height: 
 /* PC처럼 높은 화면에서는 같은 모양 그대로 크게 */
 @media (min-height: 640px) and (min-width: 1000px) { .cs:is(.cpi, .vt, .us, .of) { zoom: 1.35; } }
 .vt__c .vt__p strong i { margin-right: 5px; font-style: normal; font-size: 13px; font-weight: 600; color: #4d6384; vertical-align: .22em; }
+
+/* 콜린스 선생님(가장 드문 인형): 꽃가루가 날리고 이름표가 함께 뜸 */
+.kw__w em { position: relative; padding: 3px 14px 4px; border-radius: 99px; background: #fff; color: #c2276a; font: 400 clamp(16px, 5.6vh, 26px)/1.2 "Black Han Sans", "Do Hyeon", sans-serif; animation: kwp .42s .25s cubic-bezier(.2, 1.5, .4, 1) both; } .kw__w.is-star { background: #3b0f52d9; } .kw__w.is-star img { height: calc(var(--h) * .58); } .kw__w.is-star::after { content: ""; position: absolute; inset: -60% 0 0; background: radial-gradient(circle, #ff7ab8 0 4px, #0000 4.5px) 0 0 / 74px 90px, radial-gradient(circle, #7fe3ff 0 4px, #0000 4.5px) 30px 40px / 96px 110px, radial-gradient(circle, #ffe15a 0 5px, #0000 5.5px) 55px 15px / 120px 84px; animation: kws 2.4s linear both; } @keyframes kws { from { transform: translateY(-30%); } to { transform: translateY(38%); } }

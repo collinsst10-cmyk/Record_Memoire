@@ -6,13 +6,13 @@
  */
 (function (root) {
   const CM = root.CM, M = CM.money, SL = CM.stall, I = CM.engine.items, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u), pop = (u) => 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2), mix = (a, b, u) => a + (b - a) * u, buzz = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
-  const EXIT = 91.5, TALL = { cap: .27, capy: .42, duck: .37, axolotl: .34, dumpling: .33 }, tall = (k) => TALL[k] || .36; // EXIT 출구의 자리(기계 폭 100 에서) · TALL 인형의 키(기계 높이 1 에서)
+  const EXIT = 91.5, TALL = { cap: .27, teacher: .42, capy: .42, duck: .37, axolotl: .34, dumpling: .33 }, tall = (k) => TALL[k] || .36; // EXIT 출구의 자리(기계 폭 100 에서) · TALL 인형의 키(기계 높이 1 에서)
   const ROWS = [[.17, 7], [.03, 8], [-.1, 7], [-.22, 8]]; // 무더기 네 줄 [바닥에서의 높이, 수]. 집게는 둘째 줄과 셋째 줄 사이로 들어감
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const src = (k, id) => (k === "cap" ? SL.orb(id) : SL.pic(SL.DOLL(k)));
-  function pile() { // 종류가 고루 섞인 무더기. 황금 돼지는 하나만 살짝 보임
-    const kinds = Object.keys(I.clawOf().dolls).filter((k) => k !== "pig"), orbs = shuffle(SL.ART), gold = Math.floor(Math.random() * 5) + 1; let bag = [];
-    return ROWS.map(([y, n], r) => `<div class="kw__p" style="z-index:${r < 2 ? 1 : 4}">${Array.from({ length: n }, (_, i) => { if (!bag.length) bag = shuffle(kinds); const k = r === 2 && i === gold ? "pig" : bag.pop(), x = (i + .5 + (Math.random() - .5) * .35) / n * 88 - 1; return `<img data-x="${x.toFixed(1)}" src="${src(k, orbs[(r * 8 + i) % orbs.length])}" alt="" style="left:${x.toFixed(1)}%;height:${tall(k) * 100}%;bottom:${((y + (Math.random() - .5) * .05) * 100).toFixed(1)}%;rotate:${Math.round((Math.random() - .5) * 56)}deg">`; }).join("")}</div>`).join("");
+  function pile() { // 종류가 고루 섞인 무더기. 황금 돼지와 선생님은 하나씩만 보임
+    const kinds = Object.keys(I.clawOf().dolls).filter((k) => k !== "pig" && k !== "teacher"), orbs = shuffle(SL.ART), gold = Math.floor(Math.random() * 5) + 1, star = Math.floor(Math.random() * 6) + 1; let bag = [];
+    return ROWS.map(([y, n], r) => `<div class="kw__p" style="z-index:${r < 2 ? 1 : 4}">${Array.from({ length: n }, (_, i) => { if (!bag.length) bag = shuffle(kinds); const k = r === 2 && i === gold ? "pig" : r === 1 && i === star ? "teacher" : bag.pop(), x = (i + .5 + (Math.random() - .5) * .35) / n * 88 - 1; return `<img data-x="${x.toFixed(1)}" src="${src(k, orbs[(r * 8 + i) % orbs.length])}" alt="" style="left:${x.toFixed(1)}%;height:${tall(k) * 100}%;bottom:${((y + (Math.random() - .5) * .05) * 100).toFixed(1)}%;rotate:${Math.round((Math.random() - .5) * 56)}deg">`; }).join("")}</div>`).join("");
   }
   function html(q, o = {}) {
     return `<article class="cs kw${o.mine ? "" : " is-watch"}"><span class="clk"></span><header><h2>${o.mine ? "무엇이 올라올까요?" : `${CM.cards.esc(o.name || "")} 인형뽑기`}</h2></header>
@@ -39,10 +39,10 @@
       const C = I.clawOf().dolls, kind = e.won && C[e.kind] ? e.kind : null, cap = kind === "cap", big = e.amt >= 1500;
       // 1. 오므리고 낑낑대며 조금 올라옴. 무엇이 걸렸는지는 아직 안 보임
       wide.hidden = true; shut.hidden = false; o.snd("press", .5); if (mine) buzz(14);
-      if (kind) { const im = new Image(); im.src = src(kind, e.id); im.alt = ""; im.className = "kw__h"; im.style.height = tall(kind) * 1.12 * 100 + "%"; if (kind === "pig") im.classList.add("is-gold"); held = { im, lean: cap ? 0 : (Math.random() - .5) * 16, px: 0, py: 0, rot: 0 }; room.append(im); }
+      if (kind) { const im = new Image(); im.src = src(kind, e.id); im.alt = ""; im.className = "kw__h"; im.style.height = tall(kind) * 1.12 * 100 + "%"; if (kind === "pig" || kind === "teacher") im.classList.add("is-gold"); held = { im, lean: cap ? 0 : (Math.random() - .5) * 16, px: 0, py: 0, rot: 0 }; room.append(im); }
       let beat = -1; await tween(820, (u) => { y = LOW - H * .1 * ease(u); swing = Math.sin(u * 26) * (2 + 3 * u); const b = Math.floor(u * 4); if (b !== beat) { beat = b; o.snd("tap", .32, .85 + b * .1); stir(15, "is-jig"); } });
       // 2. 쑥 올라옴
-      if (!box.isConnected) return; stir(26, "is-hop"); o.snd(kind ? "lift" : "hop", .5); const y1 = y, s1 = swing; if (kind) { say(cap ? "캡슐!" : `${C[kind][0]}!`, "is-top"); if (mine) buzz(big ? [20, 30, 40] : 22); }
+      if (!box.isConnected) return; stir(26, "is-hop"); o.snd(kind ? "lift" : "hop", .5); const y1 = y, s1 = swing; if (kind) { say(kind === "teacher" ? "선생님이다!" : cap ? "캡슐!" : `${C[kind][0]}!`, "is-top"); if (mine) buzz(big ? [20, 30, 40] : 22); }
       await tween(kind ? 420 : 300, (u) => { y = mix(y1, TOP, pop(u)); swing = s1 * (1 - u) + Math.sin(u * 7) * 5 * (1 - u); });
       if (!box.isConnected) return; if (!kind) { o.snd("bad", .4); say("빈손…", "is-low"); return tween(1000, (u) => { swing = Math.sin(u * 11) * 9 * (1 - u); if (u > .35 && wide.hidden) { shut.hidden = true; wide.hidden = false; } }); }
       o.snd(big ? "gold" : "good", .5); await tween(big ? 620 : 380, (u) => { swing = Math.sin(u * 9) * 6 * (1 - u); });
@@ -51,7 +51,7 @@
       held.free = true; const f = held.py; shut.hidden = true; wide.hidden = false; await tween(330, (u) => { held.py = mix(f, H * 1.05, u * u); });
       if (!box.isConnected) return; held.im.style.visibility = "hidden"; o.snd("land", .5); if (mine) buzz([20, 40, 30]); flap.insertAdjacentHTML("afterbegin", `<img src="${src(kind, e.id)}" alt="">`); flap.classList.add("is-in"); await tween(620, () => {}); // 통로로 떨어져 아래 문을 밀고 나옴
       // 4. 뽑은 것이 앞으로 크게
-      const w = document.createElement("div"); w.className = "kw__w"; w.innerHTML = `<i></i><span><img src="${src(kind, e.id)}" alt=""></span><b>${cap ? `${SL.name(e.id)} 캡슐!` : `+${M(e.amt)}`}</b>`; $(".kw__g").className = "kw__g"; room.append(w); o.snd(big ? "win" : "coin", .45); return tween(big ? 1500 : 1150, () => {});
+      const w = document.createElement("div"); w.className = "kw__w" + (kind === "teacher" ? " is-star" : ""); w.innerHTML = `<i></i><span><img src="${src(kind, e.id)}" alt=""></span>${kind === "teacher" ? "<em>선생님을 뽑았다!</em>" : ""}<b>${cap ? `${SL.name(e.id)} 캡슐!` : `+${M(e.amt)}`}</b>`; $(".kw__g").className = "kw__g"; room.append(w); o.snd(big ? "win" : "coin", .45); return tween(kind === "teacher" ? 2400 : big ? 1500 : 1150, () => {});
     }
     const tap = () => { btn.classList.add("is-in"); setTimeout(() => btn.classList.remove("is-in"), 190); };
     function press() { if (state !== "idle") return; tap(); btn.disabled = true; skip.disabled = true; buzz(14); o.snd("press", .6); o.tell("d" + Math.round(x)); dive = down(); o.drop(); }
