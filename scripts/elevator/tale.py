@@ -43,7 +43,7 @@ def shade(a):
     red = np.clip((a[..., 0] - 1.6 * np.maximum(a[..., 1], a[..., 2]) - 8) / 25, 0, 1); return np.clip(a * (f * (1 - red) + 1.25 * red)[..., None], 0, 255)
 # 등이 꺼질 때마다 가까워지는 네 모습(콜린스 2027-01-02 「호랑이부분 안무섭고 어색하다. 어렵지도 않고」 → 걷는 그림을 억지로 움직이지 않고, 원본 두 자세만 씀)
 # (그림 번호, 털의 밝기, 얼굴 · 이빨의 밝기, 청년의 밝기, 눈빛). 눈 EYE 는 (가로, 세로, 반지름) = 그림에 대한 비율
-LOOK = [(0, 1, 1.15, 1, .8), (0, .1, .3, .45, 1), (1, .5, .8, .8, .9), (0, .95, 1.25, 1, .8)]
+LOOK = [(0, 1, 1.15, 1, .8), (0, .1, .3, .45, 1)]
 EYE = [(.399, .239, .0085), (.558, .247, .0085)]
 def tiger(p1, p2, tall=640):
     from PIL import ImageDraw
@@ -56,6 +56,26 @@ def tiger(p1, p2, tall=640):
             d = np.hypot(x - cx * W, (y - cy * H) * 1.25) / (R0 * H); o = d < 1; A[o, :3] = (np.array([236, 226, 176]) * eye * (1 - .25 * d[o, None])).astype(np.uint8); A[(d < .36)] = (6, 6, 5, 255)          # 어둠 속에서 되비치는 눈
         im = Image.fromarray(A); im.save(R / f'img/who/chang-t{i}.webp', lossless=True, method=6)
     size({'chang-t0': {'w': round(im.width / im.height, 3), 'c': .5, 'neck': .95, 'k': round(TIGER, 3)}}); print(im.size)
+# 사람을 놓고 호랑이만 뛰어옴(콜린스 2027-01-02 「호랑이가 보이면서 호랑이만 엘베로 빠르게 뛰어와야지」 「장산범 같은 컨셉」): 493-2 에서 사람을 지우고 그늘진 가슴 털로 메움. 입을 벌린 500 이 오면 chang-j 로 마지막에 씀
+GONE = [(172, 236), (200, 226), (226, 240), (238, 262), (243, 286), (268, 296), (286, 288), (306, 292), (322, 284), (340, 282), (364, 288), (366, 318), (350, 346), (318, 350), (306, 368), (306, 405), (324, 560), (326, 632), (232, 632), (222, 520), (200, 476), (168, 476), (168, 404), (176, 340), (190, 312), (174, 284)]          # 493-2 의 사람(너비 500 자리)
+BELLY = [(150, 180), (380, 180), (380, 330), (322, 384), (300, 404), (262, 414), (210, 410), (176, 392), (150, 360)]          # 그 자리에 있어야 할 가슴과 배
+def alone(p, tall=640):
+    from PIL import ImageDraw
+    a0, m = mask(p); h, w = m.shape; z = w / 500; area = lambda q: np.asarray((lambda i: (ImageDraw.Draw(i).polygon([(x * z, y * z) for x, y in q], fill=1), i)[1])(Image.new('L', (w, h)))) > 0
+    G = area(GONE); B = area(BELLY); M = (m & ~G) | (G & B); M = nd.binary_opening(M, iterations=3); q, n = nd.label(M); M = q == 1 + np.argmax(nd.sum(M, q, range(1, n + 1))); a = shade(a0).astype(np.float32); yy, xx = np.mgrid[:h, :w]; src = m & ~G
+    # 둘레의 빛을 안으로 번지게 한 뒤, 왼쪽 어깨의 털결과 줄무늬를 옮겨 얹음
+    wt = src.astype(np.float32); f = np.zeros_like(a); k = np.zeros((h, w), np.float32)
+    for sg in (10, 24, 60): g = nd.gaussian_filter(wt, sg * z / 3.5); t = np.clip(g * 4, 0, 1) * (1 - k); f += np.dstack([nd.gaussian_filter(a[..., c] * wt, sg * z / 3.5) / np.maximum(g, 1e-4) for c in range(3)]) * t[..., None]; k += t
+    f /= np.maximum(k, 1e-3)[..., None]; d = nd.distance_transform_edt(G & B)[..., None] / z; L = a.mean(-1); hp = L - nd.gaussian_filter(L, 9 * z / 3.5); dx = int(112 * z); tex = np.roll(hp, dx, 1); tex[~np.roll(src, dx, 1)] = 0
+    low = np.clip((yy / z - 285) / 120, 0, 1)[..., None]; red0 = (f[..., 0] - f[..., 1])[..., None]; f = np.where(red0 > 6, f[..., 1:2], f); fill = f * (.95 - .35 * np.clip(d / 24, 0, 1)) * (1 - .35 * low) + 1.1 * tex[..., None]; a = np.where((G & B)[..., None], np.clip(fill, 3, 255), a)
+    t, b = span(m, 1); l, r = span(M, 0); s = tall / (b - t)
+    for name, fur, face, eye in (('chang-r0', .1, .34, 1), ('chang-r1', .3, 1.3, .95)):
+        u, v = (xx - l) / (r - l), (yy - t) / (b - t); q = np.clip(1.5 - np.hypot((u - .47) / .24, (v - .29) / .19), 0, 1); red = np.clip((a[..., 0] - 1.6 * np.maximum(a[..., 1], a[..., 2]) - 8) / 25, 0, 1); c = np.clip(a * ((fur + (face - fur) * q) * (1 - red) + 1.15 * red)[..., None], 0, 255)
+        im = cut2(c[t:b, l:r], M[t:b, l:r], s); A = np.asarray(im).copy(); H, W = A.shape[:2]; y, x = np.mgrid[:H, :W]
+        for cx, cy, R0 in EYE:
+            e = np.hypot(x - cx * W, (y - cy * H) * 1.25) / (R0 * H); o = e < 1; A[o, :3] = (np.array([236, 226, 176]) * eye * (1 - .25 * e[o, None])).astype(np.uint8); A[e < .36] = (6, 6, 5, 255)
+        im = Image.fromarray(A); im.save(R / f'img/who/{name}.webp', lossless=True, method=6)
+    size({'chang-r0': {'w': round(im.width / im.height, 3), 'c': .5, 'neck': .95, 'k': round(TIGER, 3)}}); print(im.size)
 def size(S): f = R / 'js/tale.js'; x = f.read_text(); old = json.loads(re.search(r'/\*SIZE\*/(.*?)/\*SIZE\*/', x, re.S).group(1)); old.update(S); f.write_text(re.sub(r'/\*SIZE\*/.*?/\*SIZE\*/', lambda _: '/*SIZE*/' + json.dumps(old) + '/*SIZE*/', x, flags=re.S)); print(S)
 def stand(k, p, deg):
     """기운 그림을 통째로 돌려 바로 세움(비틀지 않음). 창귀: 멀리서는 평범한 청년이고 발끝만 바닥에 끌림"""
@@ -65,5 +85,6 @@ def cut2(a, m, s):
     al = m.astype(np.float32); W, HH = round(m.shape[1] * s), round(m.shape[0] * s); d = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((W, HH), Image.BOX)); q = d(al); c = np.dstack([d(a[..., i] * al) for i in range(3)]) / np.maximum(q, .02)[..., None]
     z = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 8; c[z] = c[z][:, 1:2]; M = q > .5; o = np.clip(c, 0, 255) * M[..., None]; c = np.asarray(Image.fromarray(o.astype(np.uint8)).quantize(96, dither=0).convert('RGB')).copy(); v = o[..., 0] > 1.6 * np.maximum(o[..., 1], o[..., 2]) + 10; c[v] = (np.round(o[v] / 12) * 12).astype(np.uint8); return Image.fromarray(np.dstack([c, M.astype(np.uint8) * 255]))
 if __name__ == '__main__' and sys.argv[1] == 'tiger': tiger(*sys.argv[2:4])
+elif __name__ == '__main__' and sys.argv[1] == 'alone': alone(sys.argv[2])
 elif __name__ == '__main__' and sys.argv[1] == 'stand': stand(*sys.argv[2:5])
 elif __name__ == '__main__': main(*sys.argv[1:4], *map(float, sys.argv[4:5]))
