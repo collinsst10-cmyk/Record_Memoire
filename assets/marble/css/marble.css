@@ -3,7 +3,7 @@
 /* 도현 · Bebas 글꼴은 한글 · 숫자가 줄 가운데보다 1~2px 위에 그려져 모든 단추의 글자가 떠 보였음(사용자 2027-01-01 「버튼 안에 가운데 정렬좀해라」) → 글꼴 파일의 위 · 아래 높이를 0.06em 내려 맞춤(scripts/marble/fontcenter.py). 단추마다 여백으로 따로 맞추지 말 것 */
 /* 도현의 쉼표는 마침표처럼 보여(1,500 → 1.500) 쉼표만 Bebas Neue 에서 가져옴 */
 @font-face { font-family: "Comma"; src: url("../fonts/bebas-neue.woff2?v=2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+2C; }
-@font-face { font-family: "Black Han Sans"; src: url("../fonts/black-han-sans.woff2?v=6") format("woff2"); font-display: swap; } /* 큰 알림 글자만. 글자 추리기 scripts/marble/showfont.py */
+@font-face { font-family: "Black Han Sans"; src: url("../fonts/black-han-sans.woff2?v=7") format("woff2"); font-display: swap; } /* 큰 알림 글자만. 글자 추리기 scripts/marble/showfont.py */
 @font-face { font-family: "Do Hyeon Latin"; src: url("../fonts/do-hyeon-latin.woff2?v=2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Do Hyeon"; src: url("../fonts/do-hyeon.woff2?v=2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Bebas Neue"; src: url("../fonts/bebas-neue.woff2?v=2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -55,7 +55,7 @@ small { font-size: .82em; }
 
 /* 창 */
 #layer { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #12305533; padding: 12px calc(var(--sr) + 12px) 12px calc(var(--sl) + 12px); }
-#layer > * { animation: pop .22s both; }
+#layer > * { animation: pop .22s both; } #layer > :is(.us, .tw, .fs, .gp, .of, .vt, .ag, .sf, .rl, .rs, .kw) { max-width: 100%; } /* 폭을 vw 로 정한 창도 노치 여백을 뺀 자리를 넘지 않게 */
 .deed { --h: min(560px, 100vh - 24px); height: var(--h); display: flex; border-radius: 20px; background: var(--paper); box-shadow: 0 24px 60px #0c223f66; overflow: hidden; }
 .po { position: relative; height: 100%; aspect-ratio: 2 / 3; overflow: hidden; flex: none; container-type: size; background: var(--g); } .po__bg, .po__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .po__mini { position: absolute; left: -14%; width: 128%; bottom: 3cqh; filter: drop-shadow(0 1.5cqh 1.5cqh #0c223f44); }
