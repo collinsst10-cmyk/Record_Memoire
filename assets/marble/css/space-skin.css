@@ -78,3 +78,4 @@ html.is-space {
 @keyframes spcomet { from { transform: translate(560%, -90%); opacity: 1; } 32% { transform: translate(-100%, 330%); opacity: 1; } 32.1%, to { transform: translate(-100%, 330%); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .is-space #layer > .vic::before { animation: none; } }
 /* 별 표시: 현황판의 별과 도장 */
 .is-space .hp__x svg.is-mono { box-sizing: border-box; width: 1.25em; height: 1.25em; padding-left: 1.25em; margin: -.1em 0; background: url(../ui/sp-star.webp?v=1) 50% / contain no-repeat; }
+.is-space #layer.is-end .end__r .sty { color: #c3cdf5; }
