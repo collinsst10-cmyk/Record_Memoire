@@ -4,7 +4,7 @@
  *   run    앞 층에 서 있던 사람이 우리를 보고 뛰기 시작함 → 다음 층에서 이미 달려오고 있음 → 두 손으로 유리를 치고 붙잡음(승강기가 겨우 끌려 내려감) → 층이 올라가며 사라짐 → 지붕에 내려앉는 소리
  *   fall   창밖으로 사람이 떨어짐 → 승강기가 멎음 → 조용함 → 아래에서 손, 손, 얼굴이 기어올라 지붕으로 넘어감
  *   cling  지나가는 층에 선 여자. 층은 올라가는데 혼자 창 앞에 그대로 남음 → 입을 벌리고 유리에 달라붙음 → 등이 나갔다 켜지면 다음 층 저 끝에 서 있음
- *   crowd  등을 돌린 주민들 → 다음 층에 같은 사람들이 모두 이쪽을 봄 → 등이 나갔다 켜지면 모두 유리 앞(세 층 이상)
+ *   crowd  등을 돌린 주민들 → 다음 층에서 같은 사람들이 한꺼번에 홱 돌아서며 달려와 두 창을 가득 채움(세 층 이상)
  *   spider 층 사이에 멎음 → 위에서 손톱 소리 → 머리부터 거꾸로 유리를 기어 내려옴 → 얼굴을 들이밀고 아래로 사라짐
  * 걸리는 초와 자리는 아래 T. 무작위는 부르는 쪽(ride.js 의 plan · make)에서만. 등이 나가는 것은 한 번에 .14초, 한 장면에 한두 번
  */
@@ -15,7 +15,7 @@ EV.haunt = (function () {
     run: { v: .72, slow: .13, hold: 1.05, pound: .62, stand: 5.2, see: -.3, from: 9.2, sec: 1.8, at: -.03, roof: .9, glow: 1.5, who: "mask" },          // v 승강기 빠르기(층/초) · 붙잡힌 동안의 빠르기(비율)와 초 · 한 번 더 내리치는 때 · 앞 층에서 서 있는 자리(m) · 우리를 알아보는 때(그 층이 맞기 전 층 수) · 달려오는 거리와 초 · 부딪히는 때 · 지붕에 내려앉는 때(층 수)
     fall: { at: .58, body: .3, hand: [1.35, 1.8], face: 2.2, up: 3.0, roof: [3.35, 3.7], end: 4.15 },          // 모두 승강기가 멎은 뒤의 초
     cling: { turn: 1.2, bite: 1.38, sec: .45 },                                                     // 내려온 층 수: 고개를 움찔 · 달라붙음. sec 붙어 있는 초
-    crowd: { off: .75, hold: 2.1, hits: [0, .22, .5, .62, .95] },
+    crowd: { v: .52, slow: .12, hold: 1.5, at: .03, sec: .52, spin: .34, go: .5, stir: -.12, hits: [.3, .52, .68, .95, 1.1, 1.32] },          // spin 돌아서는 초 · go 돌다가 이만큼에서 뛰기 시작 · sec 뛰어오는 초 · stir 앞 층에서 이만큼 전에 모두 고개를 기울임 · hits 첫 부딪힘 뒤 유리를 치는 때
     spider: { at: .58, claw: [.55, .95, 1.2], step: [[1.45, .16], [1.62, .3], [2.05, .42], [2.17, .58]], face: 2.85, drop: 3.3, end: 3.95 },          // step [초, 머리가 창 위 끝에서 내려온 만큼(창 높이 비율)]
   };
   /** run 의 사람. near [가까운 그림, 높이 m, 위 끝 m, 가운데에서 비낀 만큼]: 유리에 닿은 뒤의 한 장(팔까지 이어진 그림) · k 밝기 */
@@ -111,14 +111,33 @@ EV.haunt = (function () {
       }, async (A, at) => {
         if (!await at(t1)) return false; A.hush && A.hush(t3 - t1 + .5); A.neck && A.neck(1.2, side * .4); if (!soft) { if (!await at(t2)) return false; A.jump && A.jump("face"); hit(.7, side); } if (!await at(t3)) return false; off0 = G.clock; A.snuff && A.snuff(0); await at(t3 + .5); return G.g != null; });
     }
-    if (kind === "crowd") {
-      const C = T.crowd, k = n - 1, r = road([[k, go(k) + .2], [null, C.hold], [n, go(1)]]), [, H, DOWN] = r.L, tb = H.t + C.off, W = [["park", "park", 1.76], ["nurse", "nurse", 1.66], ["hood", "hood", 1.74], ["guard", "guard", 1.74], ["jogger", "jogger", 1.64]];
-      const FAR = [[-.62, 4.2], [.5, 3.5], [-.15, 5.6], [.75, 6.6], [-.9, 7.4]], NEAR = [[-1, .08], [1, .08], [-.1, 1.1], [1.45, 1.5], [-1.5, 1.7]];
-      const set = (x, near, tilt) => W.map(([w, rig, h], i) => { const [a, y] = (near ? NEAR : FAR)[i], f = fig(w + x, rig, h, near ? a * pane().x : a * side, y, { glow: near ? (i < 2 ? 1.5 : 1) : 1.5, tilt: tilt * (i % 2 ? 1 : -1) }); if (near && i < 2) { f.loom = .15; EV.fx.hands(f, 1, { off: [0, 1].map((s) => .5 + .5 * Math.sin(G.clock * 21 + s * 3 + i * 1.7) > .55 ? 1 : 0) }); } return f; }).sort((a, b) => b.y - a.y);
-      return A0(r.d, r.at, (P, u) => {
-        rock(); const e = u - tb, dark = e >= 0 && e < OFF; P[k - 1] = { light: LIT, figs: set("-b", false, 0) }; P[k] = dark && !soft ? { light: NONE, figs: [] } : { light: e >= 0 && !soft ? [.5, .8, .9, .9, .8, .7] : LIT, figs: set("-x", e >= 0 && !soft, .1 * ss((u - H.t - .2) / .1)) }; st.cab = dark && !soft ? .3 : 1;
+    if (kind === "crowd") {          // 앞 층: 모두 등을 돌리고 가만히 → 다음 층: 같은 사람들이 더 가까이에서 한꺼번에 홱 돌아서며 달려와 두 창을 가득 채움. 승강기는 멈추지 않음
+      const C = T.crowd, k = n - 1, r = haul(n, k + C.at, C), tk = r.grab, when = (q) => { let u = 0; while (u < r.d && r.at(u) < q) u += .01; return u; }, LEN = S.TOP + EV.door.GAP, t1 = when(k - 1 + C.stir), w0 = tk - C.sec - C.spin * C.go;
+      /* [뒷모습, 그 몸, 앞모습, 몸, 키, 앞 층의 자리(창 가운데에서), 거리, 다음 층에서 선 거리, 유리까지 가는 쪽(없으면 뒤에서 기웃거림), 늦는 초] */
+      const W = [["mover-b", "mover-b", "gasp", "gasp", 1.74, -.1, 4.4, 2.7, side, 0], ["guard-b", "guard", "guard-z", "guard-x", 1.76, .12, 3.6, 3, -side, .13], ["jogger-b", "jogger-b", "jogger-x", "jogger-x", 1.68, .2, 5.6, 4.2, side, .22], ["hood-b", "hood", "hood-x", "hood-x", 1.78, -.16, 6.2, 4.6, -side, .3]].map(([bw, br, fw, fr, h, dx, y1, y2, s, late], i) => ({ bw, br, fw, fr, h, dx, y1, y2, s, late, i, front: i < 2, end: [.1, .1, .75, 1.5][i], run: EV.gait.dart({ from: y2 - (i < 2 ? 0 : [.75, 1.5][i - 2]), time: C.sec + late * .3, R: () => .5 }) }));
+      const lane = (s, y, dx) => (s * EV.fx.win().x + dx) * (1.9 + y) / 1.9, back = (p, y, tilt) => fig(p.bw, p.br, p.h, lane(p.s, y, p.dx * .5), y, { glow: 1.5, style: { face: -1 }, step: 0, tilt, breath: .004 * Math.sin(G.clock * 2 + p.i) });
+      const KEY = ["y", "ph", "amp", "run", "crouch", "pitch", "lean", "tilt", "style"], who = W.map((p) => fig(p.fw, p.fr, p.h, 0, p.y2, { noLit: false, glow: 1.5, step: null, hand: "park" }));
+      return Object.assign(A0(r.d, r.at, (P, u, q) => {
+        rock(); st.cab = 1; P[k - 1] = { light: LIT, figs: W.map((p) => back(p, p.y1, .2 * (p.i % 2 ? 1 : -1) * ss((u - t1 - p.i * .05) / .12))).sort((a, b) => b.y - a.y) };
+        const L = W.map((p) => {
+          const f = who[p.i], a = u - w0 - p.late, sp = cl(a / C.spin), yaw = Math.PI * ss(sp), g = a - C.spin * C.go; if (a <= 0) return back(p, p.y2, 0);
+          const z = p.run(Math.max(0, Math.min(g, p.run.total))), hit = C.sec + p.late * .3, e = g - hit; for (const c of KEY) f[c] = z[c]; const off = p.front ? 0 : p.end, y = Math.max(soft ? 2.2 : p.end, z.y + off);
+          f.y = y; f.style = z.style; f.who = p.fw; f.rig = p.fr; f.palms = null; f.noArm = false; f.yaw = 0;
+          if (sp < 1) { const fr = yaw > Math.PI / 2; f.yaw = (fr ? yaw - Math.PI : yaw) * (p.i % 2 ? -1 : 1); if (!fr) { f.who = p.bw; f.rig = p.br; f.style = { face: -1 }; f.run = 0; f.pitch = 0; } f.tilt = z.tilt * sp; }
+          let x = p.dx * .5 * cl(y / p.y2); if (!p.front) x += p.s * (p.i === 3 ? -.2 : .2) * (1 - cl((y - p.end) / 2));
+          if (e > 0 && !soft) {          /* 부딪힌 몸: 앞의 둘은 두 손으로 번갈아 치고, 뒤의 둘은 어깨 너머로 기웃거림 */
+            const m = Math.exp(-e * 13), b = C.hits.filter((t, i) => i % 2 === p.i % 2 && e >= t).pop(), h = e - (b || 0), to = { y: p.end + (p.front ? .05 * Math.exp(-h * 9) * Math.sin(h * 30) : 0), run: 0, amp: 0, pitch: .08, lean: (p.front ? .02 : .06) * Math.sin(e * 6 + p.i), crouch: p.front ? .09 * ss(e / .3) : 0, tilt: (p.front ? .12 : .24) * (p.i === 1 || p.i === 2 ? -1 : 1) * side * ss(e / .3) + .06 * Math.sin(e * 17 + p.i) };
+            for (const c in to) f[c] = to[c] + ((c === "y" ? y : z[c]) - to[c]) * m; f.loom = p.front ? .1 * (1 - m) : 0; f.breath = .014 * Math.sin(e * 11);
+          }
+          if (p.front && !soft) { const rise = ss((1.7 - f.y) / 1.2); if (rise > .02) { const wave = (s) => { if (e < 0) return 1; const nx = C.hits.find((t, i) => i % 2 === p.i % 2 && (i >> 1) % 2 === s && t > e), d = nx == null ? 9 : nx - e; return d < .07 ? d / .07 : d < .26 ? ss((.26 - d) / .15) : 0; }, v = [wave(0), wave(1)]; EV.fx.hands(f, rise, { at: p.s > 0 ? [[-.05, .1, -.16], [.07, -.2, .22]] : [[-.07, -.2, -.22], [.05, .1, .16]], off: e < 0 ? [1, 1] : v.map((a) => (a > 0 ? 1 : 0)), wind: e < 0 ? [0, 0] : v, drop: e < 0 ? 0 : Math.min(.5, Math.max(0, q - k - C.at) * LEN * .6), k: 1 }); if (f.palms) for (const h of f.palms) h.k *= .8; } }
+          f.x = lane(p.s, Math.max(0, f.y), x); return f;
+        });
+        P[k] = { light: LIT, figs: L.sort((a, b) => b.y - a.y) };
       }, async (A, at) => {
-        if (!await at(H.t - .1)) return false; A.stop(); A.hush && A.hush(C.hold); if (!await at(H.t + .2)) return false; A.neck && A.neck(2.5, 0); if (!await at(tb)) return false; if (!soft) { A.snuff && A.snuff(0); for (let i = 0; i < C.hits.length; i++) { if (!await at(tb + OFF + C.hits[i])) return false; A.slam(i ? 0 : 2, .1, "slide"); A.palm && A.palm(); hit(i ? .35 : .8, i % 2 ? 1 : -1); } } if (!await at(DOWN.t)) return false; G.jolt(.5); A.rideOn(.3); return true; });
+        if (!await at(t1)) return false; A.neck && A.neck(.5, 0); if (!await at(w0)) return false; A.neck && A.neck(.35, side * .3);
+        for (let i = 0; i < 5; i++) { if (!await at(w0 + C.spin * C.go + .06 + i * .1)) return false; A.dash ? A.dash(2.7 - i * .5, { shoe: i % 2 ? "snk" : "shoe", x: (i % 2 ? -side : side) * .3 }) : A.step(2, { run: true }); } if (!await at(tk)) return false; if (soft) return true;
+        A.slam(2, .1, "slide"); A.palm && A.palm(); hit(.9, side); if (!await at(tk + .17)) return false; A.slam(1, .15, "slide"); A.palm && A.palm(); hit(.6, -side);
+        for (let i = 0; i < C.hits.length; i++) { if (!await at(tk + C.hits[i])) return false; A.palm && A.palm(); if (i % 2) A.slam(0, .3, "slide"); hit(.3, i % 2 ? -side : side); } if (!await at(tk + C.hold)) return false; G.jolt(.5); A.claw && A.claw(.6, side * .4); return true; }), { k });
     }
     /* spider */
     const C = T.spider, k = Math.max(1, n - 1) - 1 + C.at, r = road([[k, go(k), .2], [null, C.end], [n, go(n - k)]]), [, H, DOWN] = r.L, N = C.step.length;
