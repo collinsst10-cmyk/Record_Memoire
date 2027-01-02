@@ -628,7 +628,7 @@
   function lay() {
     const q = S.pend, no = `<button class="bt" data-fish="back">다시 고르기</button>`; const max = Math.min(E.fish.traps || 1, q.tiles.length), left = max - nets.length; scene.pick(q.tiles, { sel: nets });
     const chips = nets.length ? `<small>${nets.map((i) => `<button class="chip" data-net="${i}">${esc(pname(i))} ×</button>`).join("")}</small>` : "";
-    ask(asking(`통발 ${nets.length} / ${max}`, left ? (nets.length ? `${left}개 더 숨겨요` : "어디에 숨길까요?") : "여기에 놓을까요?", nets.length ? "" : `상대가 멈출 때마다 ${M(E.fish.trap)}`) + chips, `${no}<button class="bt bt--go" data-m="trap" ${left ? "disabled" : ""}>통발 놓기</button>`);
+    ask(asking(`통발 ${nets.length} / ${max}`, left ? (nets.length ? `${left}개 더 숨겨요` : "어디에 숨길까요?") : "여기에 놓을까요?", nets.length ? "" : `상대가 멈출 때마다 ${M(G.items.trapFee(S))}`) + chips, `${no}<button class="bt bt--go" data-m="trap" ${left ? "disabled" : ""}>통발 놓기</button>`);
   }
   function grow() {
     const q = S.pend, no = `<button class="bt" data-m="pass">그대로 두기</button>`; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], aim: aimAt });

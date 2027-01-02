@@ -18,3 +18,14 @@ save(longer(box(cut('glove')),False,6),'glove',460); save(box(cut('ball')),'punc
 b=cut('bat-sword'); save(box(b,(0,0,W,H//2)),'bat',520); save(box(b,(0,H//2,W,H)),'sword',900)
 # 쥔 손 넉 장 · 공 던지는 기계(2027-01-02 두 번째 부탁)
 for n,w in (('bat-ready',640),('bat-hit',1000),('sword-ready',760),('sword-cut',1000),('pitching-machine',320)): i=box(cut(n)); save(i if n[0]=='p' else i.transpose(Image.FLIP_LEFT_RIGHT),n,w) # 원본은 왼손잡이라 뒤집어 오른손잡이로
+# 맞은 순간 · 기와 조각 · 받침돌 · 펀치 기계 윗머리(2027-01-02 세 번째 부탁). 터지는 그림은 가운데를 지키려고 자르지 않고 정사각형 그대로
+import os
+for n,w in (('hit-tile',640),('hit-bat',640),('hit-punch',640),('hit-slash',1400),('kiwa-block',240),('punch-head',640)):
+    if os.path.exists(f'{src}/{n}.png'): i=cut(n); save(i if n in ('hit-tile','hit-bat','hit-punch','tile-bits') else box(i),n,w)
+if os.path.exists(f'{src}/tile-bits.png'): # 조각 여덟 개를 하나씩 오려 정사각 칸 네 개씩 두 줄로
+    import numpy as np
+    from scipy import ndimage as nd
+    i=cut('tile-bits'); a=np.asarray(i).copy(); lab,n=nd.label(nd.binary_dilation(a[...,3]>40,iterations=6)); o=nd.find_objects(lab); big=sorted(range(n),key=lambda k:-(lab[o[k]]==k+1).sum())[:8]; sheet=Image.new('RGBA',(512,256))
+    for m,k in enumerate(big):
+        b=a[o[k]].copy(); b[lab[o[k]]!=k+1]=0; p=Image.fromarray(b); p.thumbnail((120,120),Image.LANCZOS); sheet.paste(p,(m%4*128+64-p.width//2,m//4*128+64-p.height//2))
+    save(sheet,'tile-bits',512)
