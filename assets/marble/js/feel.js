@@ -13,7 +13,8 @@
     const r = b.getBoundingClientRect(), i = D.createElement("i"); i.className = "rip"; i.style.setProperty("--x", e.clientX - r.left + "px"); i.style.setProperty("--y", e.clientY - r.top + "px"); i.style.setProperty("--d", Math.max(r.width, r.height) * 2.2 + "px");
     b.append(i); setTimeout(() => i.remove(), 520);
   }, { passive: true });
-  const up = () => D.querySelectorAll(".is-down").forEach((b) => { b.classList.remove("is-down"); if (root.CM && CM.sound) CM.sound.play("release", .5); if (!calm && b.matches(".bt, .roll, .ps")) { b.classList.add("is-pop"); setTimeout(() => b.classList.remove("is-pop"), 330); } });
+  let at0 = 0; D.addEventListener("pointerdown", () => { at0 = performance.now(); }, { passive: true, capture: true }); // 톡 건드려도 들어가는 것이 보이게 90ms 는 눌린 채로
+  const up = () => setTimeout(rise, Math.max(0, 90 - (performance.now() - at0))), rise = () => D.querySelectorAll(".is-down").forEach((b) => { b.classList.remove("is-down"); if (root.CM && CM.sound) CM.sound.play("release", .5); if (!calm && b.matches(".bt, .roll, .ps")) { b.classList.add("is-pop"); setTimeout(() => b.classList.remove("is-pop"), 330); } });
   ["pointerup", "pointercancel", "blur"].forEach((k) => addEventListener(k, up, { passive: true }));
 
   // 창이 닫힐 때: 사라지기 직전 모습을 잠깐 남겨 작아지며 사라지게

@@ -10,13 +10,14 @@
   const COUNT = 620, SAY = ["다음엔 더 빨리!", "좋아요!", "힘이 대단해요!", "최고 기록!"], RISE = [.5, .76, .9, 1]; // 성공량 단계마다: 끝난 뒤의 말 · 마지막에 들어 올리는 높이
   const PLATE = [["#e0322c", 1], ["#2264dc", .9], ["#f2b31d", .79], ["#25a35a", .68]]; // 원판 [색, 크기]. 안쪽부터, 한 단계에 한 쌍
 
+  const chip = ([name, mul]) => `<li><small>${name}</small><b>${mul}</b></li>`;
   // who = { char, seat, best: { n, name } 이 판의 최고 기록 }
   function html(who, q) { // q 가 있으면 운동이 끝난 모습: 같은 자리에서 주사위를 던짐
     const marks = steps().slice(1).map(([n, amt]) => `<li data-n="${n}" style="--at:${(n / top()) * 100}%"><b>${M(amt)}</b></li>`).join(""), best = who.best && who.best.n ? who.best : null;
     const pads = PAD === "one" ? `<i class="gy__k is-one">눌러!</i>` : `<i class="gy__k is-l">왼손</i><i class="gy__k is-r">오른손</i>`;
     return `<article class="gy${q ? " is-go is-rest" : ""}"${best ? ` data-best="${best.n}"` : ""}><div class="gy__bg"${BACK ? ` style="background-image:url(${BACK})"` : ""}></div><div class="gy__hot"></div><output class="gy__n">${q ? q.taps : 0}</output><canvas></canvas><div class="gy__red"></div><div class="gy__fl"></div>
-      <header><i class="gy__f">${A.face(who.seat, who.char)}</i><p><small>헬스 404</small><b>${q ? "운동 끝!" : `${E.gym.seconds}초 동안 빨리 눌러요!`}</b></p></header><div class="gy__g"><i></i><ul>${marks}</ul>${best ? `<u style="--at:${clamp(best.n / top()) * 100}%"><span>최고 ${best.n}번 ${CM.cards.esc(best.name)}</span></u>` : ""}</div>${q ? "" : `<div class="gy__t"><b>${E.gym.seconds}</b></div>`}<span class="clk"></span><p class="gy__say">${q ? (q.rec ? "새 기록!" : SAY[level(q.taps) - 1]) : ""}</p>
-      ${q ? `<div class="gy__go"><p>주사위 합 × <b>${M(q.per)}</b></p><button class="bt bt--go" data-m="lift">주사위 던지기</button></div>` : `<p class="gy__next"></p><b class="gy__cd"></b>${pads}`}</article>`;
+      <header><i class="gy__f">${A.face(who.seat, who.char)}</i><p><small>헬스 404${who.up > 1 ? ` · ${who.lap}바퀴 보너스 ${who.up}배` : ""}</small><b>${q ? "운동 끝!" : `${E.gym.seconds}초 동안 빨리 눌러요!`}</b></p></header><div class="gy__g"><i></i><ul>${marks}</ul>${best ? `<u style="--at:${clamp(best.n / top()) * 100}%"><span>최고 ${best.n}번 ${CM.cards.esc(best.name)}</span></u>` : ""}</div>${q ? "" : `<div class="gy__t"><b>${E.gym.seconds}</b></div>`}<span class="clk"></span><p class="gy__say">${q ? (q.rec ? "새 기록!" : SAY[level(q.taps) - 1]) : ""}</p>
+      ${q ? `<div class="gy__go"><p>한 번 들 때마다 <b>${M(q.per)}</b></p>${(who.extra || []).length ? `<ul class="gy__x">${who.extra.map(chip).join("")}</ul>` : ""}<button class="bt bt--go" data-m="lift">주사위 던지기</button></div>` : `<p class="gy__next"></p><b class="gy__cd"></b>${pads}`}</article>`;
   }
 
   /* ---------- 무대: 역기 · 불씨 · 송진 가루 ---------- */
@@ -54,6 +55,9 @@
 
     const held = (m) => { n = m; const k = level(n); hold = RISE[k - 1]; c.y = e.y = hold; for (let i = 0; i < k; i++) add[i] = 1; heat = .45; box.style.setProperty("--up", clamp(n / top())); box.querySelectorAll("li").forEach((li) => li.classList.toggle("is-on", n >= +li.dataset.n)); wake(); };
 
+    // 상금을 받을 때: 바닥까지 내렸다가 번쩍. 다 들린 순간 up()
+    const pump = (ms, up) => { hold = .05; wake(); setTimeout(() => { hold = RISE[level(n) - 1]; c.v += 8; heat = Math.min(1, heat + .05); quake = .7; wake(); up(); }, ms * .42); };
+
     function move(dt) {
       let goal = hold || clamp(heat * .3 + pulse * (.5 + heat * .3)); rv += (-roll * 300 - rv * 17) * dt; roll = clamp(roll + rv * dt, -.14, .14); pulse *= Math.exp(-dt / .085); if (!hold) heat *= Math.exp(-dt / 1.5); quake *= Math.exp(-dt / .09);
       if (fin) { fin.t += dt; const u = fin.t; goal = u < .3 ? 0 : RISE[fin.lv] + (u > .5 ? Math.sin(u * 46) * .012 : 0); heat = Math.max(heat, u < .3 ? .4 : .35 + fin.lv * .2); if (u > .3 && !fin.go) { fin.go = true; c.v = 9; } if (!fin.hit && u > .44) { fin.hit = true; quake = 1.3; snd("clang", 1, .86); snd(fin.lv > 1 ? "slam" : "thud", .5 + fin.lv * .12); if (fin.lv) snd("good", .5, .95 + fin.lv * .08); buzz([30, 30, 50]); const x = half() + R * .4, y = rest() - hop() * RISE[fin.lv]; dust(W / 2 - x, 12, y); dust(W / 2 + x, 12, y); $(".gy__say").textContent = best && n > best ? "새 기록!" : SAY[fin.lv]; box.classList.add("is-hit"); } if (u > 1.75) fin.ok(); }
@@ -81,7 +85,7 @@
     function frame(now) { if (!box.isConnected) { on = false; return; } const dt = clamp((now - last) / 1000, .001, .04); last = now; if (cv.clientWidth !== W || cv.clientHeight !== H) size(); move(dt); paint(); if (fin || bits.length || (heat > .02 && !hold) || Math.abs(e.v) > .02 || (e.y > .004 && !hold) || Math.abs(rv) > .01 || Math.abs(roll) > .002 || add.some((v) => v > 0 && v < 1)) requestAnimationFrame(frame); else on = false; }
     function wake() { if (on) return; on = true; last = performance.now() - 16; requestAnimationFrame(frame); }
     const face = box.querySelector(".gy__f img"); if (face) face.addEventListener("load", wake, { once: true }); addEventListener("resize", function f() { if (!box.isConnected) return removeEventListener("resize", f); wake(); });
-    next(); wake(); return { tap, finish, held, press, next };
+    next(); wake(); return { tap, finish, held, press, next, pump };
   }
 
   // 온라인에서 상대가 누르는 모습: 받은 횟수(g27)까지 고르게 나눠 누르고, 끝나면 함께 번쩍. end 는 기록(e.taps)이 온 뒤
@@ -107,5 +111,26 @@
     $(".gy__next").innerHTML = PAD === "one" ? "<span>준비! 손가락을 올려요</span>" : "<span>준비! 두 엄지를 올려요</span>"; setTimeout(count, 350, 3);
     box.addEventListener("pointerdown", (e) => { e.preventDefault(); const r = box.getBoundingClientRect(), x = e.clientX - r.left; hit(PAD === "one" ? 0 : x < r.width / 2 ? -1 : 1, x, e.clientY - r.top); }); box.addEventListener("contextmenu", (e) => e.preventDefault()); root.addEventListener("keydown", key, true);
   }
-  Object.assign(CM.town, { gymHtml: html, rest, mash, watch, shown: -1e9 });
+  /* 상금 받기(사용자 2027-01-02 「돈계산 저렇게 수학처럼 하는게 맞나. 게임성있게 바꿔」): 식을 보여 주지 않음. 주사위 수만큼 역기를 들고, 들 때마다 돈이 터져 나오며 금액이 오름 → 보너스가 하나씩 쾅 찍힐 때마다 금액이 불어남. 누르면 바로 끝으로
+     e = 기록(sum 드는 횟수 · per 한 번에 · amt) · o = { char, seat, extra: [[이름, 글, 배수]], snd, rate, fly 지폐 그림 } */
+  async function pay(e, o) {
+    const box = D.createElement("article"), T = (ms) => ms / o.rate, M0 = (v) => M(Math.round(v / 2) * 2); box.className = "gy is-go is-rest is-pay"; box.setAttribute("role", "status"); box.setAttribute("aria-label", `헬스 404 상금 ${M(e.amt)}`);
+    box.innerHTML = `<div class="gy__bg" style="background-image:url(${BACK})"></div><div class="gy__hot"></div><canvas aria-hidden="true"></canvas><output class="gy__n" hidden></output><div class="gy__fl"></div>
+      <header><i class="gy__f">${A.face(o.seat, o.char)}</i><p><small>헬스 404</small><b>${e.sum}번 들어요!</b></p></header><ul class="gy__pips">${"<li></li>".repeat(e.sum)}</ul><strong class="gy__won">0원</strong><ul class="gy__x">${o.extra.map(chip).join("")}</ul>`;
+    D.body.append(box); const S = stage(box, o.snd), won = box.querySelector(".gy__won"), pips = [...box.querySelectorAll(".gy__pips li")], chips = [...box.querySelectorAll(".gy__x li")]; S.held(e.taps); let skip = false; box.addEventListener("pointerdown", () => { skip = true; });
+    const wait = async (ms) => { for (const end = performance.now() + T(ms); !skip && performance.now() < end;) await new Promise((r) => setTimeout(r, 16)); }, again = (el, k) => { el.classList.remove(k); void el.offsetWidth; el.classList.add(k); };
+    const burst = (n) => { if (still.matches) return; for (let i = 0; i < n; i++) { const b = D.createElement("i"), a = Math.random() * Math.PI - Math.PI, far = .2 + Math.random() * .36; b.className = "gy__bill"; b.style.cssText = `--x:${Math.cos(a) * far * 100}vmax;--y:${Math.sin(a) * far * 62}vmax;--r:${Math.random() * 900 - 450}deg;--ms:${620 + Math.random() * 380}ms;background-image:url(${o.fly})`; box.append(b); setTimeout(() => b.remove(), 1050); } };
+    let v = 0; await wait(380);
+    for (let i = 0; i < e.sum && !skip; i++) { // 뒤로 갈수록 빨라짐
+      const ms = Math.max(150, 300 - i * 18); S.pump(T(ms), () => { if (skip) return; v += e.per; won.textContent = M(v); pips[i].classList.add("is-on"); again(won, "is-hit"); o.snd("lift", .8, .9 + i * .05); o.snd("coin", .3, .95 + i * .04); buzz(12); burst(3 + (i >> 2)); }); await wait(ms);
+    }
+    v = e.per * e.sum; pips.forEach((x) => x.classList.add("is-on")); won.textContent = M(v); await wait(320);
+    for (let i = 0; i < chips.length && !skip; i++) { // 보너스: 도장이 날아와 찍히고 숫자가 차르르 불어남
+      const from = v, to = i === chips.length - 1 ? e.amt : v * o.extra[i][2], st = D.createElement("b"); st.className = "gy__st"; st.innerHTML = `<small>${o.extra[i][0]}</small>${o.extra[i][1]}`; box.append(st); await wait(210);
+      chips[i].classList.add("is-on"); again(box, "is-bang"); o.snd("slam", .6, 1 + i * .08); o.snd("good", .4, 1 + i * .1); buzz([20, 20, 40]); burst(9 + i * 3); const t0 = performance.now(), dur = T(360); while (!skip && performance.now() - t0 < dur) { won.textContent = M0(from + (to - from) * ((performance.now() - t0) / dur)); await new Promise((r) => requestAnimationFrame(r)); }
+      v = to; won.textContent = M0(v); again(won, "is-hit"); await wait(300); st.remove();
+    }
+    chips.forEach((x) => x.classList.add("is-on")); won.textContent = M(e.amt); box.classList.add("is-end"); o.snd("slam", .5, .9); o.snd("coin", .5); burst(16); await new Promise((r) => setTimeout(r, skip ? 650 : T(1000))); box.classList.add("is-out"); setTimeout(() => box.remove(), 220);
+  }
+  Object.assign(CM.town, { pay, gymHtml: html, rest, mash, watch, shown: -1e9 });
 })(globalThis);
