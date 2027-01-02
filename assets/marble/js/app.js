@@ -315,7 +315,7 @@
     async nofare(e) { stamp(e.p == null ? D.turn : e.p, `${AIR()} 부족!`, pic(G.idOf(CM.board.at.airport)), "red"); await sleep(700); },
     async tax(e) { snd("bad", .4); if (!e.amt) { stamp(e.p, "세금 0원!", pic("tax"), "green"); return sleep(700); } const told = shout("세금!", { sub: `현금의 ${E.tax.rate * 100}%`, ms: 1100 }); await sleep(350); await scene.coins(...plateXY(e.p), ...scene.tileXY(CM.board.at.tax), 10); D.pot = e.amt; cash(e.p, -e.amt, "세금"); drawPlates(); note(e.p, `세금 ${M(e.amt)}`); await told; },
     async refund(e) { const [x, y] = scene.tileXY(CM.board.at.tax); snd("win", .4); scene.burst(x, y, "#ffd766"); const told = shout(`+${M(e.amt)}`, { sub: "13월의 월급!", ms: 1500 }); await sleep(500); await scene.coins(x, y, ...plateXY(e.p), 18); snd("coinBig", .5); D.pot = 0; cash(e.p, e.amt, "환급"); drawPlates(); await told; note(e.p, `연말정산 환급 ${M(e.amt)}`); },
-    async nobet(e) { if (D.map) { note(e.p, "인형뽑기 구경"); stamp(e.p, "돈 부족!", "empty", "red"); return sleep(700); } note(e.p, "마카오 구경"); stamp(e.p, "판돈 부족!", pic("casino"), "red"); await sleep(700); },
+    async nobet(e) { if (D.map === "yongwon") { note(e.p, "인형뽑기 구경"); stamp(e.p, "돈 부족!", "empty", "red"); return sleep(700); } note(e.p, "마카오 구경"); stamp(e.p, "판돈 부족!", pic("casino"), "red"); await sleep(700); },
     async usecard(e) { const from = plateXY(e.p); D.players[e.p].card = null; drawPlates(); snd("good", .45); note(e.p, `${esc(cardName(e.id))} 사용`); if (short()) { stamp(e.p, "카드 사용!", cardPic(e.id), "blue"); return sleep(600); } await CM.chanceShow.fly(C.front(e.id, "cf--s"), from, [innerWidth / 2, innerHeight / 2], true); },
     async slump(e) {
       if (e.off < 0) { // 성수기: 내 도시의 다음 통행료가 커짐
@@ -327,7 +327,7 @@
     async swap(e) { // 두 도시의 깃발과 카드가 서로 자리를 바꿈
       const gave = e.by == null ? e.p : e.by; // 팀원 도시를 내놓았으면 받은 도시도 그 팀원 것
       const [x, y] = scene.tileXY(e.mine), [a, b] = scene.tileXY(e.t), pic2 = (i) => A.card(G.idOf(i)); scene.focus(null); [e.mine, e.t].forEach((i) => scene.card.warmCard(pic2(i))); snd("flip", .7); setTimeout(() => snd("fly", .5, 1.1), 200); if (D.map) await scene.trade(e.mine, e.t, gave, e.to, () => { snd("fly", .7, .8); snd("hit", .8, .8); ST.shake(4); }, () => { snd("slam", .8); ST.shake(7); [D.own[e.mine].o, D.own[e.t].o] = [e.to, gave]; scene.redraw(D); }); else await scene.card.swap(e.mine, e.t, { seat: gave, card: pic2(e.mine) }, { seat: e.to, card: pic2(e.t) });
-      [D.own[e.mine].o, D.own[e.t].o] = [e.to, gave]; scene.redraw(D); scene.pop(e.mine); scene.pop(e.t); scene.burst(x, y, color(e.to)); scene.burst(a, b, color(e.p)); snd("buy", .6); drawPlates(); note(e.p, `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))} 교환`); await shout(D.map ? "가게 교환!" : "도시 교환!", { sub: `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))}`, ms: 1300 }); },
+      [D.own[e.mine].o, D.own[e.t].o] = [e.to, gave]; scene.redraw(D); scene.pop(e.mine); scene.pop(e.t); scene.burst(x, y, color(e.to)); scene.burst(a, b, color(e.p)); snd("buy", .6); drawPlates(); note(e.p, `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))} 교환`); await shout(D.map === "yongwon" ? "가게 교환!" : D.map ? "땅 교환!" : "도시 교환!", { sub: `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))}`, ms: 1300 }); },
     async forcesell(e) { // 깃발이 뽑히고 건물이 내려앉아 빈 땅이 됨 → 매각한 돈이 주인에게
       const [x, y] = scene.tileXY(e.t), off = closer([e.t]); if (off) await sleep(260); await scene.card.pull(e.t, e.to, true, () => snd("bad", .45)); delete D.own[e.t]; scene.fell(e.t); scene.redraw(D); if (off) { await sleep(250); off(); await sleep(200); }
       await scene.coins(x, y, ...plateXY(e.to), 10); snd("coin", .45); cash(e.to, e.amt); note(e.p, `${esc(name(e.to))}의 ${esc(pname(e.t))} 강제 매각 · ${M(e.amt)}`); await shout("강제 매각!", { sub: `${esc(name(e.to))}의 ${esc(pname(e.t))}`, ms: 1200 }); },
@@ -368,6 +368,7 @@
     },
   };
   const moreBy = (k) => { if (D.rule && G.items.ruleOf(D, k, "more")) return "학생자치회 정책"; const c = CH.of(D.players[k].char); return c && c.kind === "more" ? c.name : "책 능력치"; }; // 한 번 더 굴리기가 어디서 왔는지(용원은 책으로도 생김)
+  CM.maps.on((k) => { document.documentElement.dataset.world = k; }); // 맵마다 다른 바탕(css/haunt.css)
   const AIR = () => (CM.maps.info(D.map).busFare ? "버스 요금" : "항공권");
   function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.of(D.players[e.p].char); if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${(D.players[e.p].books || []).length ? "" : c.name + " "}할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.off)} 할인받아 ${M(e.amt)}`); }
   async function trend(from, to, first) { // 인기 여행지가 바뀜: 옛 불꽃이 꺼지고 가운데에서 새 도시로 날아감

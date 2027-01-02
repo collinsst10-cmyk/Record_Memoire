@@ -35,11 +35,11 @@
   const ASK = {
     hand(q, c) {
       const g = q.see && HZ.GHOSTS[q.see]; c.open(`<article class="cs hz hh">${head("톡투미", "손을 잡으면 누군가 들어와요")}<div class="hh__s"><span class="hh__h">${art("hand")}</span>${g ? `<p class="hh__o"><small>점술가의 눈에 보인 것</small><b>${g[0]}</b>${g[2]}</p>` : ""}</div><div class="hz__b"><button class="bt ps" data-hz="no">그냥 지나가기</button><button class="bt bt--go ps" data-hz="ok">손 잡기</button></div></article>`, "is-odd");
-      tap(c, { no: () => c.act({ k: "hand", no: 1 }), ok: (b) => { const h = b.closest(".hh"); h.classList.add("is-held"); c.snd("thud", .55, .7); c.buzz(18); setTimeout(() => c.act({ k: "hand" }), 420); } });
+      tap(c, { no: () => c.act({ k: "hand", no: 1 }), ok: (b) => { const h = b.closest(".hh"); h.classList.add("is-held"); c.snd("hz-breath", .6); c.buzz(18); setTimeout(() => c.act({ k: "hand" }), 420); } });
     },
     door(q, c) {
       c.open(rooms(q.n, q.first ? "백룸" : `백룸 · ${q.nth}번째`, "나가는 문은 하나", { btn: true, foot: q.first ? "" : `<div class="hz__b"><button class="bt ps" data-hz="pay" ${c.me.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 나가기</button></div>` }), "is-odd");
-      tap(c, { pay: () => c.act({ k: "door", pay: 1 }), door: (b) => { b.classList.add("is-hit"); c.snd("knock", .6, .8); c.buzz(12); setTimeout(() => c.act({ k: "door", pick: +b.dataset.n }), 260); } });
+      tap(c, { pay: () => c.act({ k: "door", pay: 1 }), door: (b) => { b.classList.add("is-hit"); c.snd("hz-handle", .7); c.buzz(12); setTimeout(() => c.act({ k: "door", pick: +b.dataset.n }), 260); } });
     },
     tales(q, c) {
       if (q.ride) return c.pick();
@@ -88,7 +88,7 @@
       ev.preventDefault(); const t = now(); if (!t0 || over || t < lock) return;
       if (e.dataset.who === "freddy") { e.classList.add("is-hit"); c.snd("good", .55); c.buzz(25); const v = Math.max(1, t - t0 - m.ms); setTimeout(() => fin(v), 420); over = false; lock = Infinity; } else { lock = t + 900; e.classList.add("is-miss"); c.snd("nope", .4); c.buzz(8); setTimeout(() => e.classList.remove("is-miss"), 900); }
     }));
-    setTimeout(() => { if (!el.isConnected) return; el.classList.add("is-on"); c.snd("zap", .3); t0 = now(); (function go() { if (!el.isConnected || over) return; const t = now() - t0; while (all.length && all[0].ms <= t) show(all.shift()); if (t > K().cam.sec * 1000 && lock !== Infinity) return fin(0); requestAnimationFrame(go); })(); }, 1500);
+    setTimeout(() => { if (!el.isConnected) return; el.classList.add("is-on"); c.snd("hz-lamp", .5); t0 = now(); (function go() { if (!el.isConnected || over) return; const t = now() - t0; while (all.length && all[0].ms <= t) show(all.shift()); if (t > K().cam.sec * 1000 && lock !== Infinity) return fin(0); requestAnimationFrame(go); })(); }, 1500);
     return { end: () => { over = true; } };
   }
 
@@ -104,7 +104,7 @@
       async ghost(e) {
         const g = HZ.GHOSTS[e.id], none = e.id === "empty"; (c.D().ghosts = c.D().ghosts || []).push(e.id); c.note(e.p, `톡투미 · ${g[0]}${none ? "" : ` · ${g[2]}`}`); if (c.short()) return void (await c.shout(g[0], { sub: g[2], ms: 1100, small: true }));
         const s = scene(`<div class="gh__f">${none ? art("hand") : face(e.id)}</div><div class="gh__t"><small>${none ? "" : esc(g[1])}</small><b>${g[0]}</b><p>${g[2]}</p></div>`, `gh ${none ? "is-none" : g[3] < 0 ? "is-bad" : g[3] > 0 ? "is-good" : ""}`);
-        c.snd("omen", .55, .85); await c.sleep(none ? 900 : 620); s.b.classList.add("is-in"); c.snd(none ? "slam" : "thud", none ? .7 : .6, none ? 1.1 : .6); if (none) c.buzz(40); await c.sleep(none ? 900 : 1650); s.end(); await c.sleep(180);
+        c.snd("hz-whisper", .6); await c.sleep(none ? 900 : 620); s.b.classList.add("is-in"); c.snd(none ? "hz-slam" : "hz-ghost", none ? .6 : .55); if (none) c.buzz(40); await c.sleep(none ? 900 : 1650); s.end(); await c.sleep(180);
       },
       async drift(e) { // 귀신이 옮긴 돈
         if (e.jar != null) c.D().jar = e.jar; const [x, y] = at(e.p), out = e.all.filter((a) => a.amt < 0), into = e.all.filter((a) => a.amt > 0); if (!e.all.length) return c.sleep(200);
@@ -115,7 +115,7 @@
       async door(e) {
         const p = P(e); if (e.jar != null) c.D().jar = e.jar;
         if (e.pay || e.free) { p.rest = 0; c.note(e.p, e.pay ? `백룸 탈출 · ${M(e.pay)}` : "백룸에서 나감"); if (e.pay) { c.snd("pay", .5); c.cash(e.p, -e.pay, "백룸"); } c.snd("free", .5); c.plates(); await c.shout("탈출", { sub: e.pay ? "" : "벽 사이로 길이 보였어요", ms: 900, small: true }); return; }
-        res(rooms(e.of, "백룸", `${who(e)}의 문`), ""); const d = [...box().querySelectorAll(".dr__d")]; d[e.pick].classList.add("is-hit"); c.snd("knock", .5, .8); await c.sleep(520);
+        res(rooms(e.of, "백룸", `${who(e)}의 문`), ""); const d = [...box().querySelectorAll(".dr__d")]; d[e.pick].classList.add("is-hit"); c.snd("hz-handle", .7); await c.sleep(520);
         d[e.pick].classList.add(e.ok ? "is-out" : "is-same"); c.snd(e.ok ? "unlock" : "slam", .6, e.ok ? 1 : .7); c.buzz(e.ok ? 10 : 30); await c.sleep(e.ok ? 500 : 620); if (!e.ok) d[e.exit].classList.add("is-was");
         box().querySelector("h2").textContent = e.ok ? "나왔어요!" : "또 같은 방이에요"; p.rest = e.ok ? 0 : e.first ? 1 : p.rest + 1; c.note(e.p, e.ok ? "백룸에서 바로 나감" : "백룸에 갇힘"); c.snd(e.ok ? "good" : "bad", .5); await c.sleep(1100); c.shut(); c.plates(); if (!e.ok) c.stamp(e.p, "백룸에 갇힘", "", "red");
       },
@@ -124,7 +124,7 @@
       async doll(e) {
         c.D().jar = e.jar; const n = e.seats.length, i = e.seats.indexOf(e.to); c.note(e.to < 0 ? e.p : e.to, e.to < 0 ? "저주 인형 · 빈자리" : `저주 인형 · −${M(e.amt)}`);
         res(ring(e.seats, c, "", "인형이 돌아요")); const el = box().querySelector(".dl"), t = el.querySelector(".dl__t"), turn = (360 / n) * i + 90 + (n % 2 ? 0 : 180 / n), ms = c.short() ? 700 : 2600, t0 = now(), to = 720 + turn - 90; let last = -1;
-        await Promise.race([c.sleep(ms), new Promise((ok) => (function go() { if (!el.isConnected) return ok(); const u = Math.min(1, (now() - t0) / (ms * .97)), a = to * (1 - Math.pow(1 - u, 3)) + 90; t.style.setProperty("--t", a + "deg"); t.style.setProperty("--lx", Math.cos(a * Math.PI / 180)); t.style.setProperty("--ly", Math.sin(a * Math.PI / 180)); const k = Math.floor(a / (360 / n)); if (k !== last) { last = k; c.snd("tick", .35, .7); } if (u < 1) requestAnimationFrame(go); else ok(); })())]);
+        await Promise.race([c.sleep(ms), new Promise((ok) => (function go() { if (!el.isConnected) return ok(); const u = Math.min(1, (now() - t0) / (ms * .97)), a = to * (1 - Math.pow(1 - u, 3)) + 90; t.style.setProperty("--t", a + "deg"); t.style.setProperty("--lx", Math.cos(a * Math.PI / 180)); t.style.setProperty("--ly", Math.sin(a * Math.PI / 180)); const k = Math.floor(a / (360 / n)); if (k !== last) { last = k; c.snd("hz-doll", .28, 1.1); } if (u < 1) requestAnimationFrame(go); else ok(); })())]);
         t.style.setProperty("--t", to + 90 + "deg"); await c.sleep(420); const s = el.querySelector(`[data-i="${i}"]`); s && s.classList.add("is-it"); el.classList.add("is-seen"); el.querySelector("h2").textContent = e.to < 0 ? "빈자리를 보고 있어요" : `${c.name(e.to)}, 눈이 마주쳤어요`; c.snd(e.to < 0 ? "good" : "slam", .6, .8); c.buzz(e.to < 0 ? 0 : 35); await c.sleep(1200); c.shut(); if (e.amt) { c.snd("pay", .5); c.cash(e.to, -e.amt, "저주 인형"); await c.sleep(700); }
       },
       async live(e) {

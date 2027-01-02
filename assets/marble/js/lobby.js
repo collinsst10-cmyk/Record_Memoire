@@ -19,7 +19,7 @@
   const SHAPE = ["architect", "investor", "strategist", "traveler"]; // 아직 고르지 않은 자리에 비치는 그림자
   // 맵마다의 한 줄 소개. 소개에 나오는 곳이 그 맵 그림에 그대로 서 있을 것(사용자 2027-01-02 「맵에 대한 간단한 설명과 그림은 거기에 맞게 보여줘야함」 「맵 그림은 캡컷으로 만들자」)
   //   그림은 board/map-{맵}.webp(굽기 scripts/marble/mapart.py), lobby.css 의 --pic 에 한 줄. 새 맵은 여기 한 줄과 lobby.css 의 --pic · 배경 한 줄씩, 소개가 없으면 maps.js 의 note
-  const SAY = { world: "파리, 뉴욕, 런던 같은 세계 도시를 사며 돌아요", yongwon: "용원초에서 출발해 CU, 다이소 같은 가게를 사요" }, count = (m) => CM.maps.info(m).sides.reduce((n, x) => n + x.tiles.length, 0) + "칸";
+  const SAY = { world: "파리, 뉴욕, 런던 같은 세계 도시를 사며 돌아요", yongwon: "용원초에서 출발해 CU, 다이소 같은 가게를 사요", horror: "자정부터 해 뜰 때까지 무서운 곳을 사며 돌아요" }, count = (m) => CM.maps.info(m).sides.reduce((n, x) => n + x.tiles.length, 0) + "칸";
   let open = false, fresh = false, sure = "", tSure = 0, again = () => {}; // open 게임 설정 창(방장) · sure 내보내기를 한 번 누른 사람(잘못 눌러 바로 나가지 않게 두 번)
   // 캐릭터 한 줄: 이름 아래에 능력(용원이면 동아리). 부르기 전에 그 방의 맵으로 바꿔 둘 것(draw)
   const two = (b, small) => `<span><b>${b}</b>${small ? `<small>${small}</small>` : ""}</span>`, job = (x) => { const c = x.char && CM.characters.of(x.char); return c ? X.icon(x.char) + two(c.name, c.ability) : x.any ? two("랜덤", "시작하면 알려 줘요") : two("고르는 중", "안 고르면 랜덤"); };
