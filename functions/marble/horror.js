@@ -84,7 +84,7 @@
         const q = s.pend, k = s.turn, p = me(s), D = K().door;
         if (m.pay) { if (q.first || p.cash < q.fee) bad("지금은 돈으로 나갈 수 없어요."); lose(s, k, q.fee); s.pend = null; p.rest = 0; s.phase = "roll"; return log(s, "door", { p: k, pay: q.fee, ok: 1, jar: s.jar }); }
         if (!Number.isInteger(m.pick) || m.pick < 0 || m.pick >= q.n) bad("문을 하나 골라 주세요."); const ok = s.rnd() < 1 / q.n + h.perk(s, k, "luck"), exit = ok ? m.pick : (m.pick + 1 + Math.floor(s.rnd() * (q.n - 1))) % q.n; s.pend = null; // 승부사는 나가는 문을 더 잘 찾음
-        log(s, "door", { p: k, n: q.n, pick: m.pick, exit, ok: ok ? 1 : 0, ...(q.first && { first: 1 }), ...(!ok && { left: D.turns - p.rest }) });
+        log(s, "door", { p: k, of: q.n, pick: m.pick, exit, ok: ok ? 1 : 0, ...(q.first && { first: 1 }), ...(!ok && { left: D.turns - p.rest }) });
         if (q.first) { p.rest = ok ? 0 : 1; return done(s); } if (ok) { p.rest = 0; s.phase = "roll"; return; } p.rest++; h.next(s);
       },
       tales(s, m) {
@@ -100,7 +100,7 @@
     // 차례가 시작될 때: 쉬는 차례면 true(넘김)
     function wake(s) { const p = me(s); if (!p.skip) return false; delete p.skip; log(s, "skipped", { p: s.turn }); return true; }
     function room(s) { const p = me(s), D = K().door; if (!on(s) || !p.rest) return false; if (p.rest > D.turns) { p.rest = 0; log(s, "door", { p: s.turn, ok: 1, free: 1 }); return true; } ask(s, { k: "door", n: D.later, fee: D.fee, nth: p.rest }); return true; } // 갇힌 차례
-    function steps(s, d) { const p = me(s); let n = d[0] + d[1]; if (p.one) { delete p.one; n = d[0]; log(s, "onedie", { p: s.turn, steps: n }); } if (p.twin) { delete p.twin; n *= 2; log(s, "twice", { p: s.turn, steps: n }); } return n; }
+    function steps(s, d) { const p = me(s); let n = d[0] + d[1]; if (p.one) { delete p.one; n = d[0]; log(s, "onedie", { p: s.turn, steps: n }); } if (p.twin) { delete p.twin; n *= 2; log(s, "stride", { p: s.turn, steps: n }); } return n; }
     const fame = (s, i) => (s.own[i] && s.players[s.own[i].o].fame ? 2 : 1);
     function veiled(s, t, to, amt) { if (!me(s).veil) return false; delete me(s).veil; log(s, "veiled", { p: s.turn, t, to, amt }); return true; }
     function gone(s, k) { ["one", "twin", "skip", "veil", "fame"].forEach((x) => delete s.players[k][x]); if (s.stared === k) delete s.stared; }
