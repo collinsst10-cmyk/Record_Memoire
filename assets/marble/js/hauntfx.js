@@ -1,6 +1,6 @@
 /**
- * CREW MARBLE — 공포맵 모서리 · 특별한 칸의 짧은 장면들(사용자 2027-01-03 「모서리, 특수기능칸들에 들어가는 연출들도 다 만들어」). 규칙 · 상태는 모름, 부르는 것은 haunt.js · wage.js · slam.js, 모양은 css/hauntfx.css
- *   midnight 자정(월급): 종이 울리고 바늘이 열두 시로 · stare 저주 인형이 이쪽을 봄 · found 프레디 얼굴이 화면 가득 · candle 심야괴담회 촛불 · through 백룸 문을 지나감 · lost 흉가 방송이 끊김 · seal SCP 격리문
+ * CREW MARBLE — 공포맵 모서리 · 특별한 칸의 짧은 장면들(사용자 2027-01-03 「모서리, 특수기능칸들에 들어가는 연출들도 다 만들어」). 규칙 · 상태는 모름, 부르는 것은 haunt.js · wage.js, 모양은 css/hauntfx.css
+ *   midnight 자정(월급): 종이 울리고 바늘이 열두 시로 · stare 저주 인형이 이쪽을 봄 · found 프레디 얼굴이 화면 가득 · candle 심야괴담회 촛불 · through 백룸 문을 지나감 · lost 흉가 방송이 끊김
  *   모두 1초 안팎, 지금 일이 끝나는 시간 안에 겹쳐 놓음(게임을 더 기다리게 하지 않음). 배경 그림이 오면 haunt.js 의 PIC 에 sc-… 를 적으면 뒤에 깔림
  * 어둠 · 정적 · 하나만 어긋난 것으로. 피 · 잔인한 것 · 붉은 번쩍임 · 빠른 깜박임 넣지 말 것
  */
@@ -16,7 +16,6 @@
     found(art, ms = 620) { if (still.matches || D.hidden) return; add("hx--found", `<span>${art}</span><i></i>`, ms); },
     // 고른 문으로 화면이 다가감. same = 들어가 보니 같은 방, out = 빛
     through(box, door, out) { if (still.matches) return; const a = box.querySelector(".dr"), r = a.getBoundingClientRect(), d = door.getBoundingClientRect(); a.style.setProperty("--ox", `${d.left + d.width / 2 - r.left}px`); a.style.setProperty("--oy", `${d.top + d.height / 2 - r.top}px`); a.classList.add(out ? "is-light" : "is-again"); },
-    seal: `<i class="hx__gate"></i><i class="hx__gate is-r"></i>`,
   };
   CM.hauntfx = X;
 })(globalThis);

@@ -8,7 +8,8 @@
   const CM = root.CM || (root.CM = {}), HZ = CM.horror, K = () => CM.economy.horror, M = (n) => CM.money(n), esc = (v) => String(v).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
   // 강령술의 귀신 그림(scripts/marble/horrorghost.py)과 앉을 자리: 방 그림(1000×500) 안의 [가운데 x, 위 y, 너비]. 사다코는 그림 속 의자가 방의 의자에 겹침
   const SIT = { sadako: [500, 0, 362], hanako: [512, -12, 400], kaonashi: [500, 2, 290], aooni: [492, -12, 374], ryuk: [500, -20, 372] };
-  const PIC = new Set(Object.keys(SIT)); // 도착한 그림 이름
+  const PIC = new Set(Object.keys(SIT)), VER = 3; // 도착한 그림 이름(귀신 말고는 뒤에 적음). sc-… = 장면 배경, cam-0~11 = 감시 화면 방, scp-번호 = 격리 장면
+  const src = (n) => `art/haunt/${n}.webp?v=${VER}`, back = (n) => (PIC.has(n) ? `<i class="hz__bg" style="background-image:url(${src(n)})"></i>` : "");
 
   /* ---------- 먹선 그림 ---------- */
   const svg = (box, body, cls = "") => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${body}</svg>`;
@@ -31,8 +32,8 @@
     hall: () => svg("0 0 640 300", `<path d="M0 0H640V300H0Z" fill="#1a2628"/><path d="M0 300 262 176H378L640 300Z" fill="#36443f"/><path d="M0 0 262 84V176L0 300ZM640 0 378 84V176L640 300Z" fill="#2a3937"/><path d="M262 84H378V176H262Z" fill="#22302f"/><path d="M299 100H341V176H299Z" fill="#05090a"/><path d="M286 50H354L346 62H294Z" fill="var(--hz-lamp)"/><path d="M294 62H346L470 300H170Z" fill="var(--hz-lamp)" opacity=".09"/><g stroke="var(--hz-line)" stroke-width="2.4" fill="none"><path d="M0 0 262 84H378L640 0M262 84V176H378V84M0 300 262 176M378 176 640 300M299 176V100H341V176"/><path d="M130 238H510M196 207H444M232 190H408M60 272H580M320 176V300M292 176 200 300M348 176 440 300"/><path d="M60 19V272M150 48V229M206 66V202M580 19V272M490 48V229M434 66V202"/><path d="M84 88 126 97V178L84 196ZM556 88 514 97V178L556 196Z"/><path d="M341 100 360 94V184L341 176"/></g><path d="M84 88 126 97V178L84 196ZM556 88 514 97V178L556 196Z" fill="#0a1214" opacity=".75"/>`),
     mic: () => svg("0 0 200 220", `<g stroke="var(--hz-line)" stroke-width="3" stroke-linejoin="round"><path d="M70 26Q100 4 130 26V92Q100 112 70 92Z" fill="var(--hz-bone)"/><path d="M58 84Q58 128 100 130Q142 128 142 84" fill="none" stroke="var(--hz-bone)" stroke-width="7"/><path d="M100 130V190" stroke="var(--hz-bone)" stroke-width="8"/><path d="M56 206Q60 188 100 188Q140 188 144 206Z" fill="var(--hz-bone)"/><path d="M70 46H130M70 62H130M70 78H130M86 16V102M100 12V106M114 16V102" stroke-width="2"/></g>`),
   };
-  const art = (n) => (PIC.has(n) ? `<img src="art/haunt/${n}.webp" alt="">` : ART[n] ? ART[n]() : ART.figure());
-  const seat = (id) => { const v = SIT[id]; return v ? `<div class="gh__f is-pic"><svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><image href="art/haunt/${id}.webp?v=2" x="${v[0] - v[2] / 2}" y="${v[1]}" width="${v[2]}" height="${v[2] * 1.5}"/></svg></div>` : `<div class="gh__f">${face(id)}</div>`; };
+  const art = (n) => (PIC.has(n) ? `<img src="${src(n)}" alt="">` : ART[n] ? ART[n]() : ART.figure());
+  const seat = (id) => { const v = SIT[id]; return v ? `<div class="gh__f is-pic"><svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><image href="${src(id)}" x="${v[0] - v[2] / 2}" y="${v[1]}" width="${v[2]}" height="${v[2] * 1.5}"/></svg></div>` : `<div class="gh__f">${face(id)}</div>`; };
   const face = (id) => (PIC.has(id) ? art(id) : art("figure"));
   const head = (small, big) => `<header>${small ? `<small>${small}</small>` : ""}<h2>${big}</h2></header>`;
   const now = () => performance.now(), FX = () => CM.hauntfx;
@@ -50,7 +51,7 @@
     },
     tales(q, c) {
       if (q.ride) return c.pick();
-      c.open(`<article class="cs hz tl">${head("심야괴담회", "둘 중 하나만 고를 수 있어요")}<div class="tl__c"><button class="ps" data-hz="prize"><span>${art("mic")}</span><b>상금 받기</b><strong>+${M(q.jar || 0)}</strong></button><button class="ps" data-hz="go"><span class="tl__d"><i></i></span><b>괴담 속으로</b><strong>땅이나 SCP 한 곳</strong></button></div></article>`, "is-odd");
+      c.open(`<article class="cs hz tl">${back("sc-tales")}${head("심야괴담회", "둘 중 하나만 고를 수 있어요")}<div class="tl__c"><button class="ps" data-hz="prize"><span>${art("mic")}</span><b>상금 받기</b><strong>+${M(q.jar || 0)}</strong></button><button class="ps" data-hz="go"><span class="tl__d"><i></i></span><b>괴담 속으로</b><strong>땅이나 SCP 한 곳</strong></button></div></article>`, "is-odd");
       tap(c, { prize: () => c.act({ k: "tales", prize: 1 }), go: () => c.pick() });
     },
     doll(q, c) {
@@ -64,13 +65,13 @@
   }
 
   /* ---------- 백룸 ---------- */
-  const rooms = (n, small, big, o = {}) => `<article class="cs hz dr">${head(small, big)}<div class="dr__r" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<${o.btn ? `button data-hz="door" data-n="${i}" aria-label="${i + 1}번 문"` : "span"} class="dr__d"><i class="dr__in"></i><i class="dr__l"></i></${o.btn ? "button" : "span"}>`).join("")}</div>${o.foot || ""}</article>`;
+  const rooms = (n, small, big, o = {}) => `<article class="cs hz dr">${back("sc-backroom")}${head(small, big)}<div class="dr__r" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<${o.btn ? `button data-hz="door" data-n="${i}" aria-label="${i + 1}번 문"` : "span"} class="dr__d"><i class="dr__in"></i><i class="dr__l"></i></${o.btn ? "button" : "span"}>`).join("")}</div>${o.foot || ""}</article>`;
 
   /* ---------- 저주 인형: 둘러앉은 사람들 가운데에서 도는 인형 ---------- */
-  function ring(seats, c, foot = "", sub = "") { const n = seats.length; return `<article class="cs hz dl">${head("저주 인형", sub)}<div class="dl__t"><i class="dl__g"></i><span class="dl__d">${art("doll")}</span>${seats.map((k, i) => `<div class="dl__p" data-i="${i}" style="--a:${(360 / n) * i + 90 + (n % 2 ? 0 : 180 / n)}deg;${k < 0 ? "" : `--c:${c.color(k)}`}">${k < 0 ? `<span class="dl__e"></span><b>빈자리</b>` : `<span>${c.face(k)}</span><b>${esc(c.name(k))}</b>`}</div>`).join("")}</div>${foot}</article>`; }
+  function ring(seats, c, foot = "", sub = "") { const n = seats.length; return `<article class="cs hz dl">${back("sc-doll")}${head("저주 인형", sub)}<div class="dl__t"><i class="dl__g"></i><span class="dl__d">${art("doll")}</span>${seats.map((k, i) => `<div class="dl__p" data-i="${i}" style="--a:${(360 / n) * i + 90 + (n % 2 ? 0 : 180 / n)}deg;${k < 0 ? "" : `--c:${c.color(k)}`}">${k < 0 ? `<span class="dl__e"></span><b>빈자리</b>` : `<span>${c.face(k)}</span><b>${esc(c.name(k))}</b>`}</div>`).join("")}</div>${foot}</article>`; }
 
   /* ---------- 흉가체험: 켜 둘수록 후원금이 쌓임 ---------- */
-  const phone = (who, mine) => `<article class="cs hz lv"><div class="lv__v">${art("hall")}<i class="lv__f">${art("figure")}</i><i class="lv__n"></i></div><header><em><i></i>LIVE</em><small>${esc(who)}의 흉가체험</small><small class="lv__w"></small></header><div class="lv__m"><small>후원금</small><strong>0</strong></div><ul class="lv__c"></ul>${mine ? `<button class="lv__b ps" data-hz="off"><i></i>방송 끄기</button>` : ""}</article>`;
+  const phone = (who, mine) => `<article class="cs hz lv"><div class="lv__v">${PIC.has("sc-live") ? art("sc-live") : art("hall")}<i class="lv__f">${art(PIC.has("live-near") ? "live-near" : "figure")}</i><i class="lv__n"></i></div><header><em><i></i>LIVE</em><small>${esc(who)}의 흉가체험</small><small class="lv__w"></small></header><div class="lv__m"><small>후원금</small><strong>0</strong></div><ul class="lv__c"></ul>${mine ? `<button class="lv__b ps" data-hz="off"><i></i>방송 끄기</button>` : ""}</article>`;
   const CHAT = ["방금 뒤에 뭐 지나감", "문 원래 열려 있었어요?", "소리 들렸어", "이제 나와요 제발", "저기 누구예요", "혼자 간 거 맞죠?", "화면 왼쪽 봐요", "조금만 더!"];
   function air(box, q, c, done) {
     const el = box.querySelector(".lv"), L = K().live, t0 = now(), end = q.end || L.sec * 1000, $ = (s) => el.querySelector(s), sum = $(".lv__m strong"), chat = $(".lv__c"); let over = false, sec = -1;
@@ -86,7 +87,7 @@
   }
 
   /* ---------- 프레디의 피자가게: 감시 화면 아홉 ---------- */
-  const wall = (seed, who) => `<article class="cs hz cm">${head(who ? `${esc(who)} 차례` : "프레디의 피자가게", "모자 쓴 곰을 먼저 찾기")}<div class="cm__g">${HZ.scan(seed).rooms.map((r, i) => `<button class="cm__c" data-i="${i}" aria-label="${HZ.ROOMS[r]}" style="--x:${(r * 37) % 100}%;--s:${r % 3}"><i class="cm__r"></i><span></span><small>CAM ${i + 1} ${HZ.ROOMS[r]}</small></button>`).join("")}</div><div class="cm__i"><span>${art("freddy")}</span><b>이 얼굴이에요</b></div></article>`;
+  const wall = (seed, who) => `<article class="cs hz cm">${back("sc-pizza")}${head(who ? `${esc(who)} 차례` : "프레디의 피자가게", "모자 쓴 곰을 먼저 찾기")}<div class="cm__g">${HZ.scan(seed).rooms.map((r, i) => `<button class="cm__c" data-i="${i}" aria-label="${HZ.ROOMS[r]}" style="--x:${(r * 37) % 100}%;--s:${r % 3}"><i class="cm__r${PIC.has("cam-" + r) ? ` is-pic" style="background-image:url(${src("cam-" + r)})` : ""}"></i><span></span><small>CAM ${i + 1} ${HZ.ROOMS[r]}</small></button>`).join("")}</div><div class="cm__i"><span>${art("freddy")}</span><b>이 얼굴이에요</b></div></article>`;
   function guard(box, q, c, done) {
     const el = box.querySelector(".cm"), m = HZ.scan(q.seed), cells = [...el.querySelectorAll(".cm__c")], all = [{ at: m.at, ms: m.ms, id: "freddy" }, ...m.fakes.map((f, i) => ({ ...f, id: (q.seed + i) % 2 ? "bunny" : "chick" }))].sort((a, b) => a.ms - b.ms); let t0 = 0, lock = 0, over = false;
     const show = (x) => { const e = cells[x.at], s = e.querySelector("span"); e.classList.add("is-blip"); setTimeout(() => e.classList.remove("is-blip"), 260); s.innerHTML = art(x.id); e.dataset.who = x.id; c.snd("tick", .25, .6); };
@@ -161,5 +162,5 @@
     };
   }
   const WAIT = { hand: "손을 잡을까 고민 중", door: "문 고르는 중", tales: "심야괴담회에서 고르는 중", doll: "인형 돌리는 중", live: "흉가 방송 중" };
-  CM.haunt = { has: (k) => k in ASK, ask: (q, c) => ASK[q.k](q, c), watch(q, c) { c.open(phone(c.me.name, false), "is-odd"); return air(c.layer(), q, c, null); }, events, WAIT, art };
+  CM.haunt = { has: (k) => k in ASK, ask: (q, c) => ASK[q.k](q, c), watch(q, c) { c.open(phone(c.me.name, false), "is-odd"); return air(c.layer(), q, c, null); }, events, WAIT, art, PIC, src };
 })(globalThis);
