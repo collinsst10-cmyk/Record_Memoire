@@ -2,6 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+// 휴대폰은 늘 가로로 보이는 틀(land.html)에서 엶 — 누워서 해도 세로로 바뀌지 않음. 자동 확인(webdriver)은 틀 없이
+if (self !== top) { try { top.LAND.join(document); } catch (e) { /* 다른 틀 */ } } else if (!navigator.webdriver && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600) location.replace("land.html" + location.search + location.hash);
+</script>
+<base target="_top">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#3f8fd9">
@@ -19,20 +24,20 @@
 <link rel="stylesheet" href="css/polish.css?v=9"><!-- 마감 층: marble.css 다음에 읽혀야 함 -->
 <link rel="stylesheet" href="css/backdrop.css?v=8"><!-- 배경 그림 -->
 <link rel="stylesheet" href="css/deed.css?v=20270101-v981a">
-<link rel="stylesheet" href="css/town.css?v=20270101-v981a"><!-- 용원: 도서관 책 -->
+<link rel="stylesheet" href="css/town.css?v=20270102-v9126"><!-- 용원: 도서관 책 -->
 <link rel="stylesheet" href="css/gym.css?v=20270101-v981a"><!-- 용원: 헬스 404 -->
-<link rel="stylesheet" href="css/stall.css?v=20270102-v9111"><!-- 용원: 어시장 · 인형뽑기 · 캡슐뽑기 · 캡슐 -->
-<link rel="stylesheet" href="css/summon.css?v=20270102-v9111"><!-- 용원: 캡슐 연출 -->
-<link rel="stylesheet" href="css/cast.css?v=20270101-v981a"><!-- 용원: 캡슐을 쓸 때 -->
-<link rel="stylesheet" href="css/play.css?v=20270102-play8"><!-- 용원 미니게임(js/play.js) -->
+<link rel="stylesheet" href="css/stall.css?v=20270102-v9126"><!-- 용원: 어시장 · 인형뽑기 · 캡슐뽑기 · 캡슐 -->
+<link rel="stylesheet" href="css/summon.css?v=20270102-v9126"><!-- 용원: 캡슐 연출 -->
+<link rel="stylesheet" href="css/cast.css?v=20270102-v9126"><!-- 용원: 캡슐을 쓸 때 -->
+<link rel="stylesheet" href="css/play.css?v=20270102-v9127"><!-- 용원 미니게임(js/play.js) -->
 <link rel="stylesheet" href="css/rules.css?v=20270101-v990">
 <link rel="stylesheet" href="css/sound.css?v=1">
 <link rel="stylesheet" href="css/holdings.css?v=20270102-v9111"><!-- 가진 부동산 카드 -->
 <link rel="stylesheet" href="css/crew.css?v=24">
 <link rel="stylesheet" href="css/team.css?v=20270101-v980p"><!-- 2대2 팀전 -->
-<link rel="stylesheet" href="css/feel.css?v=20270101-v981a"><!-- 손맛 층: 단추 누르는 느낌 · 창 전환 · 효과(js/feel.js) -->
+<link rel="stylesheet" href="css/feel.css?v=20270102-v9126"><!-- 손맛 층: 단추 누르는 느낌 · 창 전환 · 효과(js/feel.js) -->
 <link rel="stylesheet" href="css/voice.css?v=5">
-<link rel="stylesheet" href="css/lobby.css?v=20270102-v9110"><!-- 대기실 · 경기 기록 -->
+<link rel="stylesheet" href="css/lobby.css?v=20270102-v9126"><!-- 대기실 · 경기 기록 -->
 <link rel="stylesheet" href="css/draw.css?v=5"><!-- 선공 카드 고르기 -->
 <link rel="stylesheet" href="css/clean.css?v=5"><!-- 라운드 · 설정 -->
 <link rel="stylesheet" href="css/plate.css?v=20270101-v9101a"><!-- 플레이어 현황판(js/hud.js): 맨 마지막에 읽힘 -->
@@ -46,7 +51,7 @@
 <link rel="stylesheet" href="css/flight.css?v=1"><!-- 비행 장면(js/flight.js) -->
 <link rel="stylesheet" href="css/notice.css?v=3"><!-- 떠 있는 알림 모양: 맨 마지막에 읽힘 -->
 <link rel="stylesheet" href="css/levelup.css?v=2"><!-- 레벨 업 장면(js/levelup.js) -->
-<link rel="stylesheet" href="css/pop.css?v=20270101-v981a"><!-- 큰 글자 · 도장 · 지폐 뭉치(js/pop.js) -->
+<link rel="stylesheet" href="css/pop.css?v=20270102-v9126"><!-- 큰 글자 · 도장 · 지폐 뭉치(js/pop.js) -->
 <link rel="stylesheet" href="css/wage.css?v=1">
 <link rel="stylesheet" href="css/card3d.css?v=3"><!-- 찬스카드 입체 -->
 <link rel="stylesheet" href="css/comshow.css?v=20261231-v930">
@@ -78,12 +83,12 @@
 <script src="../js/game-config.js"></script>
 <script src="js/board.js?v=20270101-v950"></script>
 <script src="js/places.js?v=9"></script>
-<script src="js/economy.js?v=20270102-v9124"></script>
+<script src="js/economy.js?v=20270102-v9127"></script>
 <script src="js/maps.js?v=20270101-v9101a"></script>
 <script src="js/lingo.js?v=20270101-v981a"></script>
 <script src="js/chance.js?v=20261231-v931"></script>
 <script src="js/chance-fx.js?v=20270101-v981a"></script>
-<script src="js/victory.js?v=20270102-v9111"></script>
+<script src="js/victory.js?v=20270102-v9127"></script>
 <script src="js/dice.js?v=4"></script>
 <script src="js/characters.js?v=20270101-v981a"></script>
 <script src="js/hot.js?v=1"></script>
@@ -117,7 +122,7 @@
 <script src="js/holdings.js?v=20270102-v9111"></script>
 <script src="js/talk.js?v=2"></script>
 <script src="js/voice.js?v=6"></script>
-<script src="js/lobby.js?v=20270102-v9110"></script>
+<script src="js/lobby.js?v=20270102-v9127"></script>
 <script src="js/draw.js?v=5"></script>
 <script src="js/menu.js?v=20270101-v973"></script>
 <script src="js/records.js?v=3"></script>
@@ -133,7 +138,7 @@
 <script src="js/blow.js?v=20270102-v9122"></script><!-- 캡슐마다 큰 움직임 하나 -->
 <script src="js/paint.js?v=20270102-v9111"></script><!-- 캡컷 그림으로 움직이는 캡슐 연출 -->
 <script src="js/play-stage.js?v=20270102-play8"></script>
-<script src="js/play.js?v=20270102-v9124"></script>
+<script src="js/play.js?v=20270102-v9127"></script>
 <script src="js/town.js?v=20270101-v981a"></script>
 <script src="js/gym.js?v=20270101-v981a"></script>
 <script src="js/stage.js?v=20270102-v9125"></script>
@@ -149,9 +154,9 @@
 <script src="js/wage.js?v=20270101-v981a"></script>
 <script src="js/comshow.js?v=20270101-v981a"></script>
 <script src="js/live.js?v=20270101-v981a"></script>
-<script src="js/news.js?v=20270102-v9125"></script>
-<script src="js/guide.js?v=20270102-v9111"></script>
-<script src="js/app.js?v=20270102-v9124"></script>
+<script src="js/news.js?v=20270102-v9127"></script>
+<script src="js/guide.js?v=20270102-v9127"></script>
+<script src="js/app.js?v=20270102-v9127"></script>
 <script src="js/feel.js?v=20270101-v9101a"></script>
 <script src="js/alert.js?v=20270102-v9111"></script>
 <script src="js/result.js?v=20270101-v981a"></script>

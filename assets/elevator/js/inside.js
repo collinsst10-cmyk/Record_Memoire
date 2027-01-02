@@ -25,7 +25,7 @@ EV.inside = (function () {
   const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/inside/${n}.webp?v=2`; });
   const has = (n) => (n === "creep" ? !!pics.crawl && !!pics["crawl-reach"] : n === "wall" || !!pics[n]) && (n !== "hatch" || !!pics.hair1 && !!pics.hair2);
   async function looks(list = ["hatch", "hatch-hands", "rider", "box", "box-hand", "box-arm", "box-head", "rear", "../shroud/hair1", "../shroud/hair2", "../who/guard-z", "../who/jogger-x", "../who/park-x", "../who/nurse-x", "../who/crawl", "../who/crawl-reach"]) { (await Promise.all(list.map(get))).forEach((i, n) => { pics[list[n].replace(/.*\//, "")] = i; }); WALL.forEach((n) => get("../who/" + n).then((i) => { if (i) pics["who-" + n] = i; })); }          // 벽을 보고 선 모습은 뒤에서 천천히 받음. 없으면 그 사람은 앞을 봄
-  const WALL = ["guard-b", "hood-b", "jogger-b", "park-b", "nurse-b", "cello-b", "grandpa-b", "mover-b", "granny-b", "walker-b", "doyun-b"];
+  const WALL = ["guard-b", "hood-b", "jogger-b", "park-b", "nurse-b", "cello-b", "grandpa-b", "mover-b", "granny-b", "walker-b", "doyun-b", "parcel-e"];          // parcel-e 상자를 내려놓은 택배 기사
 
   /* ---------- 천장 ---------- */
   let W, H, D, eye;                                                          // 점 단위 화면 너비 · 높이, 점 하나(px), 눈높이가 천장 그림 아래 끝에서 얼마나 밑인지(점)
