@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 승인 (PR #437) | claude/project-thread-els0ro | **v9.12.12** CREW MARBLE 용원 그림: 순서 카드(`board/yw-order-*`, `assets.js` 의 order) · 승리 배경(vic) · 「용돈날!」 · 설명서 그림, 용원에서는 월급 → 용돈(`maps.js` 의 money), 겹치던 「게임 방법」 창(`play.css` 의 svg.gd) | a5fb4b6 | 낮음 | 원본 그림은 프로젝트 파일 `assets/yongwon/scenes/` |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-ywp20x | **v9.12.11** CREW MARBLE 용원 4명 판 동아리 승률(`economy.js` 의 clubs: 줄넘기 · 수학 · 놀이 · 방송 값) | a5fb4b62 | 없음 | 에코드림부는 돌아올 확률을 올려도 승률이 안 바뀜 |
 | Claude | 병합 · 배포(PR #435) | claude/project-thread-ywp20x | **v9.12.10** CREW MARBLE 용원 1:1 승률: 학생자치회 활동비(`policy.wage` · `wagePair`, `yongwon.js` 의 actFee) · 마술공연부 1:1 캡슐 확률(`pocketPair`) | a39e0cc9 | 없음 | 승률 재는 법은 동아리 하나를 고정하고 200판 |
 | Claude | 병합 · 배포(PR #434) | claude/project-thread-ywp20x | **v9.12.9** CREW MARBLE 용원 동아리 만렙 셋: 에코드림부(`scoop`) · 교실놀이부(`prize`) · 마술공연부 바꿔치기(`yongwon.js` 의 trick → `offer`, 창 `stall.js` 의 offer) | 2e4a9abf | PR #433 과 같은 파일 | `docs/marble/RULES.md` 동아리 표 |

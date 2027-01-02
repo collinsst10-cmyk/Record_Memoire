@@ -1,7 +1,7 @@
 /* CREW MARBLE — 승리 화면(2026-12-26, 사용자 제작 배경 board/victory.webp · 순위 배지 rank/1~4.webp). 왼쪽 시상대에 이긴 캐릭터, 오른쪽에 순위표. result.js 가 .vic 을 넣음 */
 #layer.is-end { --w: max(100vw, 177.8vh); --h: calc(var(--w) * .5625); background: #14204a; justify-items: end; padding-right: calc(var(--sr) + 3vw); }
 #layer.is-end::before { display: none; }
-#layer > .vic { position: absolute; width: var(--w); height: var(--h); left: calc((100vw - var(--w)) * .3); top: calc((100vh - var(--h)) * .72); background: url(../board/victory.webp) 0 0 / 100% 100%; animation: none; }
+#layer > .vic { position: absolute; width: var(--w); height: var(--h); left: calc((100vw - var(--w)) * .3); top: calc((100vh - var(--h)) * .72); background: url(../board/victory.webp) 0 0 / 100% 100%; animation: none; } #layer > .vic.is-yw { background-image: url(../board/yw-victory.webp); } /* 용원: 세계 명소 대신 신항 */
 .vic > img { position: absolute; left: calc(25.2% + var(--i) * 14.5%); bottom: 19%; height: calc(65% - (var(--n) - 1) * 4%); translate: -50% 0; transform-origin: 50% 94%; animation: mmleap .34s calc(.81s + (var(--i) + var(--n) / 2 - .5) * .1s) cubic-bezier(.55, 0, .95, .6) both, mmland .55s calc(1.15s + (var(--i) + var(--n) / 2 - .5) * .1s) forwards; } .vic > img.is-pawn { bottom: 11%; }
 /* 오른쪽: 큰 「승리!」 → 이긴 사람과 방법 한 줄 → 순위표. 글자는 순위표가 쓰고 남은 높이만큼 커지고, 줄이 많으면(네 명 · 팀전) 알아서 줄어듦 */
 #layer.is-end .end { z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: .55em; width: min(37em, 57vw); height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; padding: 0; background: none; box-shadow: none; color: var(--nv-ink); }
