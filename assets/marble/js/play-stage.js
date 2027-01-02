@@ -14,11 +14,9 @@
   const pics = {}, pic = (u) => { let i = pics[u]; if (!i) { i = pics[u] = new Image(); i.src = u; } return i.complete && i.naturalWidth ? i : null; };
   const masks = {}, mask = (i, col) => { const k = i.src + col; if (masks[k]) return masks[k]; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 400; g.drawImage(i, 0, 0, 400, 400); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, 400, 400); return (masks[k] = c); };
   const puffs = {}, smoke = (col) => { if (puffs[col]) return puffs[col]; const c = document.createElement("canvas"), g = c.getContext("2d"), l = g.createRadialGradient(32, 32, 2, 32, 32, 32); c.width = c.height = 64; l.addColorStop(0, col); l.addColorStop(.45, col + "b0"); l.addColorStop(1, col + "00"); g.fillStyle = l; g.fillRect(0, 0, 64, 64); return (puffs[col] = c); };
-  const figure = (who, back) => A.dyed(who.char || "architect", back ? "token-back" : "token", who.seat), warm = (who) => { pic(figure(who)); sat(who); ["ready", "hit"].forEach((p) => foil(who, p)); };
-  // 순간 승부의 상대: 목검을 쥔 모습(ready) · 맞고 날아가는 모습(hit). play/duel/ 은 scripts/marble/duelart.py. 그림이 없는 직업은 null(말 그림으로 대신함)
+  const figure = (who, back) => A.dyed(who.char || "architect", back ? "token-back" : "token", who.seat), warm = (who) => { pic(figure(who)); ["ready", "fall"].forEach((p) => foil(who, p)); };
+  // 순간 승부의 상대: 목검을 쥔 모습(ready) · 맞고 나가떨어지는 모습(fall · 목검은 따로 sword.webp). play/duel/ 은 scripts/marble/duelart.py. 그림이 없는 직업은 null(말 그림으로 대신함)
   const foil = (who, p) => { const m = /club\/(\w+)\/seat\/token-(\d)/.exec(figure(who)); return m ? pic(`play/duel/${m[1]}-${p}-${m[2]}.webp`) : null; };
-  // 주저앉은 모습(순간 승부에서 짐): 동아리 그림에서 둥근 받침을 뺀 것(모양은 play/sit-{직업}.webp, scripts/marble/sitmask.py). 없으면 null
-  const sat = (who) => { const u = A.dyed(who.char || "architect", "sad", who.seat), m = /club\/(\w+)\//.exec(u); if (!m) return null; if (masks["sit" + u]) return masks["sit" + u]; const i = pic(u), n = pic(`play/sit-${m[1]}.webp`); if (!i || !n) return null; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = 400; c.height = 600; g.drawImage(i, 0, 0, 400, 600); g.globalCompositeOperation = "destination-in"; g.drawImage(n, 0, 0, 400, 600); return (masks["sit" + u] = c); };
 
   function stage(el, { bg, sky }) {
     const cv = document.createElement("canvas"), q = cv.getContext("2d"), w = el.clientWidth, h = el.clientHeight, U = Math.min(h / 200, w / 330), d = Math.min(2, root.devicePixelRatio || 1), W = w / U, H = h / U, TOP = 200 - H, MID = 200 - H / 2;
@@ -56,8 +54,7 @@
       q.drawImage(o.tint ? mask(i, o.tint) : i, -z / 2, -z * .844, z, z); q.restore();
     };
     // 칼을 든 상대: x · y 발끝 가운데, h 선 키. 칼이 내 칼과 겹치지 않게 좌우를 뒤집어 오른쪽에 둠
-    X.foil = (who, p, x, y, mh, o = {}) => { const i = foil(who, p); if (!i) return false; const z = mh / 420, w = i.naturalWidth * z, h = i.naturalHeight * z; if (!o.air) X.shade(x, y - 1, mh * .29); q.save(); q.translate(x, y + (o.dy || 0) - (p === "hit" ? mh / 2 : 0)); q.rotate(o.r || 0); q.scale(-(o.sx || 1), o.sy || 1); q.drawImage(o.tint ? X.tint(i, o.tint) : i, -w / 2, p === "hit" ? -h / 2 : -h, w, h); q.restore(); return true; };
-    X.sit = (who, x, y, h, sx = 1, sy = 1) => { const i = sat(who); if (!i) return false; X.shade(x, y - 6, h * .3); q.save(); q.translate(x, y); q.scale(sx, sy); q.drawImage(i, -h / 3, -h * .9, h / 1.5, h); q.restore(); return true; };
+    X.foil = (who, p, x, y, mh, o = {}) => { const i = foil(who, p); if (!i) return false; const z = mh / 420, w = i.naturalWidth * z, h = i.naturalHeight * z; if (!o.air) X.shade(x, y - 1, mh * .29); q.save(); q.translate(x, y + (o.dy || 0) - (p === "fall" ? mh / 2 : 0)); q.rotate(o.r || 0); q.scale(-(o.sx || 1), o.sy || 1); q.drawImage(o.tint ? X.tint(i, o.tint) : i, -w / 2, p === "fall" ? -h / 2 : -h, w, h); q.restore(); return true; };
     // 소매 낀 팔: 어깨 → 손. 옷은 자리 색
     X.arm = (who, x1, y1, x2, y2, t = 9) => { q.lineCap = "round"; [[INK, t + 3.4], [A.SEATS[who.seat].color, t]].forEach(([c, l]) => { q.strokeStyle = c; q.lineWidth = l; q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.stroke(); }); };
     X.fist = (x, y, r) => X.shape((p) => p.arc(x, y, r, 0, TAU), X.ball(x, y, r, [0, "#ffe9d6"], [.7, "#f7c9a6"], [1, "#d99a75"]), 1.7);
