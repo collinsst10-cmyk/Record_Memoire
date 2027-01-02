@@ -67,6 +67,7 @@ node --check functions/index.js || err "functions/index.js 문법 오류"
 # 8) 조안이네 농장: 규칙 · 두 휴대폰 잇기
 node scripts/test-farm.js >/tmp/farm.txt 2>&1 || err "농장 규칙 시험 실패 $(tail -5 /tmp/farm.txt | tr '\n' ' ')"
 node scripts/test-farm-sync.js >/tmp/farm.txt 2>&1 || err "농장 두 휴대폰 잇기 시험 실패 $(tail -5 /tmp/farm.txt | tr '\n' ' ')"
+node scripts/test-capital-watch.js >/tmp/watch.txt 2>&1 || err "캐피탈 딜 알림 구독 시험 실패 $(tail -5 /tmp/watch.txt | tr '\n' ' ')"
 node scripts/test-game-boot.js >/tmp/farm.txt 2>&1 || err "게임 서버 연결 시험 실패 $(tail -5 /tmp/farm.txt | tr '\n' ' ')"
 node scripts/test-jewel.js >/tmp/jewel.txt 2>&1 || err "주얼 컬렉터 규칙 시험 실패 $(tail -5 /tmp/jewel.txt | tr '\n' ' ')"
 

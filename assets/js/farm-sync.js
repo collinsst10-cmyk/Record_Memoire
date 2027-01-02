@@ -3,7 +3,7 @@
  * ---------------------------------------------------------
  * 추억 부자와 같은 Firebase Realtime Database 의 `memoire-game/farm` = { rev, s: 농장 상태 JSON 글자, by, tx, m: 방금 한 일, at }
  *   (이미 게시된 `memoire-game` 규칙 안이라 새 설정이 필요 없음 · 로그인 연결은 game-sync.js 의 boot 를 그대로 씀)
- * 누르면 내 화면에 먼저 보이고, 모아서 트랜잭션 한 번으로 저장 — 트랜잭션 안에서 규칙(farm-engine)을 다시 적용하므로
+ * 누르면 내 화면에 먼저 보이고, 0.6초 모아서 트랜잭션 한 번으로 저장 — 트랜잭션 안에서 규칙(farm-engine)을 다시 적용하므로
  *   둘이 같은 밭을 동시에 눌러도 하나만 되고 나머지는 조용히 빠짐
  * 로컬 미리보기(?preview)는 Firebase 대신 localStorage — 탭 두 개(?preview&as=0 · as=1)로 시험
  */
@@ -79,7 +79,7 @@ JJ.farmSync = (function () {
       const x = { who: o.who, m, t: now() };
       const s = E.apply(view(), x.who, x.m, x.t); // 안 되는 수면 여기서 이유를 알림
       wait.push(x); o.onState(s);
-      if (!timer && !inflight) timer = setTimeout(flush, local ? 0 : 120);
+      if (!timer && !inflight) timer = setTimeout(flush, local ? 0 : 600);
       return s;
     }
 
