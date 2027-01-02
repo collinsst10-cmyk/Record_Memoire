@@ -1,0 +1,27 @@
+# CREW MARBLE 공포맵 (일반 버전)
+
+36칸 · 돈 단위 만원. 사용자 기획안과 결정의 원문은 프로젝트 메모리 `crew-marble-horror.md` 와 `/mnt/project-files/크루마블-공포맵/`. 이번 범위 밖: 손전등 · 수칙 · 하드코어(사용자 2027-01-02 「다음에 하자」).
+
+## 어디에 무엇이 있나
+| 파일 | 하는 일 |
+| --- | --- |
+| `js/maps.js` 의 `horror` | 칸 36개 · 한 줄 괴담(`mark`) · 무리 색 · 글 바꾸기(`swap`: 랜드마크 → 실체, 관광지 → SCP …) |
+| `js/horror.js` | 규칙(순수 함수): 톡투미 · 백룸 · 심야괴담회 · 저주 인형 · 프레디 · 흉가체험, 귀신 24종 |
+| `js/economy.js` 의 `horror` · `stages.horror` | 숫자 전부. 모두 시작값이라 해 보고 맞출 것 |
+| `js/haunt.js` · `css/haunt.css` | 특별한 칸의 창 · 맵 바탕색 |
+| `js/hauntfx.js` · `css/hauntfx.css` | 모서리 · 특별한 칸 연출(자정 종 · 촛불 · 인형 시선 · 프레디 · 문 · SCP 격리) |
+| `js/casefile.js` · `css/casefile.css` | 사건 기록 카드(구매 · 건설 · 인수 · 이용료). 단추만 흘러내리는 피 |
+| `js/hz-show.js` · `css/horror-skin.css` | 함께 쓰는 화면의 공포맵 색. **css 는 `scripts/marble/horrorskin.py` 가 만듦** — 공용 css 를 고치면 다시 돌릴 것, 직접 고치지 말 것 |
+| `js/scene.js` 의 `SKIN.horror` | 판 · 배경 그림과 테두리 색 |
+
+## 결정(다시 바꾸지 말 것)
+- 건물 단계 = 소문 → 목격담 → 영상 → 실체, 구매 단추 = 피(사용자 2027-01-03). 피는 단추에만, 그림에는 상처 · 피 · 잔인함 없음.
+- SCP 다섯을 다 모으면 승리. 톡투미 명단은 24종 + 빈손. 잃는 돈은 가진 만큼만(파산 없음), 절반이 심야괴담회 상금에 쌓임.
+- 이 맵에 보이는 화면은 모두 공포맵 모습이고, 다른 맵의 화면은 바뀌지 않음. 쌍둥이 그림은 이름 앞에 `hz-`.
+- 판 · 배경 · 모서리는 네 방향 30도. 새 그림은 `scripts/marble/horrorlay.py` 로 넣고 게임판에서 확인.
+
+## 그림이 오면
+미니어처 → `assets.js` 의 `DONE`. 땅 카드 한 장 → `scripts/marble/horrorcase.py` + `casefile.js` 의 `PHOTO`, 단계 그림 다섯 장 → `DRAWN`. 귀신 · 연출 그림 → `haunt.js` 의 `PIC`. 지금 임시(코드로 그림): 미니어처 · 모서리 · 귀신 모습 · 판 위 물건 · 나머지 땅 카드.
+
+## SCP 출처와 조건
+SCP 다섯은 [SCP 재단 위키](https://scp-wiki.wikidot.com/)의 글을 바탕으로 함: [SCP-173](https://scp-wiki.wikidot.com/scp-173) Moto42 · [SCP-682](https://scp-wiki.wikidot.com/scp-682) Dr Gears, Epic Phail Spy · [SCP-049](https://scp-wiki.wikidot.com/scp-049) Gabriel Jade, djkaktus · [SCP-096](https://scp-wiki.wikidot.com/scp-096) Dr Dan · [SCP-999](https://scp-wiki.wikidot.com/scp-999) ProfSnider. 조건은 CC BY-SA 3.0: 이름 · 작가 · 링크를 적고, **우리가 만든 SCP 그림 · 글도 같은 조건으로 공개**(코드는 해당 없음, https://05command.wikidot.com/games-licensing-guidelines ). SCP-173 의 원래 사진은 쓰지 않음.

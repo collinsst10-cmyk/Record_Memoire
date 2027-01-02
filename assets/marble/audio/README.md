@@ -83,3 +83,5 @@
 `bus`(용원 마을버스 출발)는 OpenGameArt 「Car Engine Start Up」 https://opengameart.org/content/car-engine-start-up-02 (CC0, 2027-01-02 확인).
 
 `dice-1` · `dice-2` · `build` · `landmark` · `drop` · `pop`(랜드마크 장면의 바람 · 불꽃)은 처음 소리 그대로 둠(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28). 굽는 법은 `sound.py` 의 `AS_IS`, 다시 고르게 굽지 말 것. 나머지 효과음은 모두 휴대폰 스피커에서 같은 크기로 들리게 구움(`sound.py` 의 `even`). 크고 작음은 `js/sound.js` 의 `SFX` 표에서만 정함.
+
+`bgm/hz-*` · `sfx/hz-*`(공포맵)는 심야 승강기(`assets/elevator/audio`)의 CC0 녹음으로 구움 — 짝은 `scripts/marble/horrorsound.sh`, 원본 목록은 승강기 README.

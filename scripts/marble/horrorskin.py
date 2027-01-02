@@ -10,7 +10,7 @@ SKIP = {"haunt", "casefile", "horror-skin", "summon", "cast", "strike", "deed", 
 files = [f for f in re.findall(r'css/([a-z0-9-]+)\.css', html) if f not in SKIP and (css / f"{f}.css").exists()]; files = list(dict.fromkeys(files))
 W, W2 = ':where(html[data-world="horror"])', ':where([data-world="horror"])'
 PAIR = ["effects/rays", "effects/mult", "effects/impact", "effects/fx-bits", "effects/digits", "rank/1", "rank/2", "rank/3", "rank/4", "board/victory"]  # 짝이 있는 그림
-SWAP = {"board/sky": "board/hz-title", "board/title": "board/hz-title", "board/title-tall": "board/hz-title", **{k: "/hz-".join(k.split("/")) for k in PAIR}}
+SWAP = {"board/center": "board/hz-floor", "board/sky": "board/hz-title", "board/title": "board/hz-title", "board/title-tall": "board/hz-title", **{k: "/hz-".join(k.split("/")) for k in PAIR}}
 def shade(r, g, b):
     h, l, s = colorsys.rgb_to_hls(r, g, b); d = h * 360; c = max(r, g, b) - min(r, g, b)
     if c < .05 and l > .97: return (.91, .93, .88) if l < .999 else (r, g, b)

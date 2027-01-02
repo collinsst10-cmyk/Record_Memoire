@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-sz488c | **v9.13.0** CREW MARBLE 공포맵(일반 버전): `assets/marble/js/horror.js` · `haunt.js` · `hauntfx.js` · `casefile.js` · `maps.js` · `economy.js`, `css/horror-skin.css`(만들어진 파일) | 98afb58b | 없음 | 미니어처 · 카드 · 귀신 그림은 임시. `docs/marble/HORROR.md`, `handoff/HANDOFF_FROM_CLAUDE_20270103_marble-horror.md` |
 | Claude | 사용자 「배포」 승인 (PR #441) | claude/marble-late-smooth | **v9.12.16** CREW MARBLE 후반 버벅거림: `assets/marble/js/scene.js`(trim · snip · lay1 · spun, 가운데 바다를 base 에) · `piles.js`(칠해진 자리만) | 최신 main | 중간(#438 과 scene.js) | `handoff/HANDOFF_FROM_CLAUDE_20270102_marble-late-smooth.md` |
 | Claude | 병합 · 배포 (PR #440) | claude/project-thread-73xn1y | **v9.12.15** 앱을 나가면 소리가 남지 않게: 새 `assets/js/on-screen.js`, `assets/marble/js/sound.js` · `voice.js` · `capital-sound.js` · `farm-sound.js` · `assets/elevator/js/sound.js` | a5fb4b62 | PR #436~#439 와 버전 · 소식 줄만 겹침 | handoff/HANDOFF_FROM_CLAUDE_20261231_bgm-stop.md |
 | Claude | 사용자 「배포」 승인 (PR #438) | claude/project-thread-7yy1a5 | **v9.12.13** CREW MARBLE 판 여는 로딩 화면(`stage.js` 의 load · `app.js` 의 enter) · 온라인은 모두 준비된 뒤 시작(`functions/marble/room.js` 의 load · begin, 함수도 함께 배포) | a5fb4b62 | PR #436 · #437 과 버전 · 소식 줄 | `handoff/HANDOFF_FROM_CLAUDE_20270101_marble-cloud-stuck.md` 끝 |
