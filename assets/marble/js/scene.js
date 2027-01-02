@@ -17,6 +17,8 @@
   const at = (t, al, aw) => [t.c[0] + t.d[0] * al + t.a[0] * aw, t.c[1] + t.d[1] * al + t.a[1] * aw];
   const place = (i) => P.PLACES[B.TILES[i].id];
   const FACE = getComputedStyle(document.documentElement).getPropertyValue("--face").trim() || "sans-serif", font = (px, w = 700) => `${w} ${px}px ${FACE}`; // 글꼴은 marble.css 의 --face 한 곳
+  // 한 번 그려 두고 쓰는 그림은 그래픽 장치가 아니라 보통 메모리에 그림: 아이폰(웹킷)은 캔버스마다 그래픽 메모리를 따로 잡고 그리기가 밀리면 화면 전체가 기다림 — 첫 판에 300장이 몰려 구름에서 멈췄음(2027-01-02). 매 장면 새로 그리는 것만 그냥 getContext
+  const pen = (c) => c.getContext("2d", { willReadFrequently: true }), toss = (c) => { c.width = c.height = 0; }; // toss: 다 쓴 중간 그림의 메모리를 바로 놓음(안 그러면 아이폰에서 한참 남음)
   // 받자마자 풀어 둠(decode) — 안 그러면 구름이 덮은 사이 판을 처음 그릴 때 큰 그림을 한꺼번에 푸느라 화면이 멈춤. 12초가 지나도 안 오는 그림은 비워 두고 시작하고, 늦게 오면 late 로 넣음
   const load = (src, late) => new Promise((ok) => { const im = new Image(); let gone = false; const tm = setTimeout(() => { gone = true; console.warn("그림 늦음", src); ok(null); }, late ? 12000 : 60000), done = (v) => { clearTimeout(tm); if (gone) { if (v && late) late(v); } else ok(v); };
     im.onload = () => { const end = () => done(im); im.decode ? Promise.race([im.decode(), new Promise((k) => setTimeout(k, 1500))]).then(end, end) : end(); }; im.onerror = () => { console.warn("그림 없음", src); done(null); }; im.src = src; });
@@ -37,7 +39,7 @@
       Object.assign(list, { board: A.board.src, base: A.base.src, plane: A.plane, "plane-back": A.planeBack, spin: A.spin.src, aurora: A.aurora, frames: A.frames, chance: A.chanceTile, rim: A.tileRim, wallHot: "board/wall-hot.webp?v=3", wallOly: "board/wall-oly.webp?v=3", chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray });
       if (FX) FX.ready(); const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k], (im) => { const t = k.startsWith("m:") && T.find((x) => "m:" + x.id === k); if (t && lot(t)) img["t:" + t.id] = plot(t, im); else img[k] = im; dirty = true; ask(); }); step && step(++n / ks.length); }));
-      ["spin", "aurora"].forEach((k) => { const m = img[k]; if (!m || !m.naturalWidth) return; const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); img[k] = c; }); // 여러 장을 모은 그림은 캔버스로 바꿔 둠(매 장면 다시 풀지 않게)
+      ["spin", "aurora"].forEach((k) => { const m = img[k]; if (!m || !m.naturalWidth) return; const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; pen(c).drawImage(m, 0, 0); img[k] = c; }); // 여러 장을 모은 그림은 캔버스로 바꿔 둠(매 장면 다시 풀지 않게)
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
     }
@@ -51,7 +53,7 @@
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half).
     const BESIDE = { "yw-school": [442, 430, 198, 96] }; // 말이 서도 안 가리게 칸 바로 옆에 세운 간판(그림 안 x · y · 너비 · 높이): 땅 밖이라 잘리는 것을 그 자리만 되살림
     function plot(t, im = img["m:" + t.id], from = PLOT) {
-      if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = t.corner ? 0 : (PLOT.d - PW(t)) / PW(t), m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+      if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = t.corner ? 0 : (PLOT.d - PW(t)) / PW(t), m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = pen(c); q.imageSmoothingQuality = "high";
       const put = () => q.drawImage(im, bx - 320 * m, by - from.bot * fy * m, 640 * m, 640 * fy * m), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
       // 남는 땅: 앞 가장자리를 거울처럼 접어 바깥으로 STRETCH 배 늘임. e = 이름 띠 쪽(f = -1 왼쪽 아래, 1 오른쪽 아래)
       const ex = f * hx, ey = hy, STRETCH = 2.5, sx = bx + f * hx, sy = by - hy; q.save(); poly([[bx, by], [sx, sy], [sx + ex * ext, sy + ey * ext], [bx + ex * ext, by + ey * ext]]); q.clip();
@@ -60,14 +62,14 @@
       q.transform(a, b, cc, dd, bx - a * bx - cc * by, by - b * bx - dd * by); put(); q.restore();
       q.save(); poly([[0, 0], [size, 0], [size, by - (size - bx) * SY], [bx, by + .8], [0, by - bx * SY]]); q.clip(); put(); q.restore();
       // 땅의 모서리를 판의 칸처럼 둥글림(뒤쪽 가장자리 위로 솟은 건물은 그대로)
-      const o = document.createElement("canvas"); o.width = o.height = size; const w = o.getContext("2d"), ty = by - 2 * hy, up = (x) => ty + Math.abs(x - bx) * SY; w.beginPath(); w.moveTo(0, 0); w.lineTo(size, 0); w.lineTo(size, up(size)); w.lineTo(bx, ty); w.lineTo(0, up(0)); w.fill();
-      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); const s = BESIDE[t.id]; if (s) { q.globalCompositeOperation = "source-over"; q.save(); q.beginPath(); q.rect(bx + (s[0] - 320) * m, by + (s[1] - from.bot) * fy * m, s[2] * m, s[3] * fy * m); q.clip(); put(); q.restore(); } return c;
+      const o = document.createElement("canvas"); o.width = o.height = size; const w = pen(o), ty = by - 2 * hy, up = (x) => ty + Math.abs(x - bx) * SY; w.beginPath(); w.moveTo(0, 0); w.lineTo(size, 0); w.lineTo(size, up(size)); w.lineTo(bx, ty); w.lineTo(0, up(0)); w.fill();
+      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); toss(o); const s = BESIDE[t.id]; if (s) { q.globalCompositeOperation = "source-over"; q.save(); q.beginPath(); q.rect(bx + (s[0] - 320) * m, by + (s[1] - from.bot) * fy * m, s[2] * m, s[3] * fy * m); q.clip(); put(); q.restore(); } return c;
     }
     // 다른 맵의 그림: 그 맵을 고르거나 그 맵의 경기에 들어올 때 받음(이미 있으면 그대로)
     function warm(id) { gears(); CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || flat(id)) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
     const wait = {};
     // 맵마다 다른 주사위 · 시계 · 버스(assets.js 의 purse). 그 맵을 열 때 받아 두고, 여러 장을 모은 그림은 캔버스로 풀어 둠
-    const unroll = (m) => { const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); return c; };
+    const unroll = (m) => { const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; pen(c).drawImage(m, 0, 0); return c; };
     function gear(k) { const src = A.purse()[k], id = "g:" + src; if (!img[id] && !wait[id]) { wait[id] = 1; load(src).then((im) => { if (!im) return; img[id] = k === "dice" ? unroll(im) : im; dirty = true; ask(); }); } return id; }
     function gears() { gear("dice"); gear("clock"); const b = A.purse().bus; if (b) ["se", "sw", "ne", "nw"].forEach((k) => { const id = "bus-" + k; if (img[id] || wait[id]) return; wait[id] = 1; load(b(k)).then((im) => { img[id] = im; }); }); }
     function bld(id, lv, seat) { const src = A.piece(lv, seat, id), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
@@ -82,13 +84,13 @@
     function pre(k, size) {
       const px = Math.max(8, Math.round(size * dpr)), key = k + "@" + px; if (small[key]) return small[key];
       const im = img[k]; if (!im) return null;
-      let c = document.createElement("canvas"); c.width = c.height = px; let q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+      let c = document.createElement("canvas"); c.width = c.height = px; let q = pen(c); q.imageSmoothingQuality = "high";
       let src = im, s = im.naturalWidth || im.width; // 절반씩 줄여 매끈하게
-      while (s / 2 > px) { const h = document.createElement("canvas"); h.width = h.height = s / 2; const e = h.getContext("2d"); e.imageSmoothingQuality = "high"; e.drawImage(src, 0, 0, s / 2, s / 2); src = h; s /= 2; }
-      q.drawImage(src, 0, 0, px, px); return (small[key] = c);
+      while (s / 2 > px) { const h = document.createElement("canvas"); h.width = h.height = s / 2; const e = pen(h); e.imageSmoothingQuality = "high"; e.drawImage(src, 0, 0, s / 2, s / 2); if (src !== im) toss(src); src = h; s /= 2; }
+      q.drawImage(src, 0, 0, px, px); if (src !== im) toss(src); return (small[key] = c);
     }
-    function shade(k, size) { const key = "s" + k + "@" + Math.round(size * dpr); if (small[key]) return small[key]; const s = pre(k, size); if (!s) return null; const c = document.createElement("canvas"); c.width = s.width; c.height = s.height; const q = c.getContext("2d"); q.drawImage(s, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#1b2b4a"; q.fillRect(0, 0, c.width, c.height); return (small[key] = c); }
-    function sil(im, c) { const m = im.sil || (im.sil = {}); if (m[c]) return m[c]; const o = document.createElement("canvas"); o.width = im.width; o.height = im.height; const q = o.getContext("2d"); q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, o.width, o.height); return (m[c] = o); } // 그림 윤곽을 한 색으로
+    function shade(k, size) { const key = "s" + k + "@" + Math.round(size * dpr); if (small[key]) return small[key]; const s = pre(k, size); if (!s) return null; const c = document.createElement("canvas"); c.width = s.width; c.height = s.height; const q = pen(c); q.drawImage(s, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#1b2b4a"; q.fillRect(0, 0, c.width, c.height); return (small[key] = c); }
+    function sil(im, c) { const m = im.sil || (im.sil = {}); if (m[c]) return m[c]; const o = document.createElement("canvas"); o.width = im.width; o.height = im.height; const q = pen(o); q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, o.width, o.height); return (m[c] = o); } // 그림 윤곽을 한 색으로
     let dark = 0; // 정전된 칸: 그림 모양 그대로 어둡게(js/chance-show.js 의 dark)
     // 바닥 (x, y) 에 그림 세우기. span = 그림 한 변이 몇 칸
     function stand(q, k, x, y, span, o = {}) {
@@ -162,7 +164,7 @@
     const SIGHT = { nature: 1, premium: 1 };
     /* 판 바탕은 세 겹으로 나눠 바뀐 것만 다시 그림(사용자 「버벅거리는거 개선」 2026-12-29: 차례가 넘어갈 때마다 40칸을 모두 다시 그려 멈칫했음)
        ground = 아무도 사지 않은 판(크기 · 확대 · 그림이 바뀔 때만), base = 그 위에 산 칸의 건물 자리와 건물 그림자, tags = 이름표. key 가 같으면 그대로 씀 — 바탕 모양에 새로 영향을 주는 값이 생기면 key 에도 넣을 것 */
-    let multKey = ""; const keys = {}, sheet = (c, n, key, draw) => { if (c && keys[n] === key) return c; keys[n] = key; if (!c) c = document.createElement("canvas"); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const q = c.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high"; draw(q); return c; };
+    let multKey = ""; const keys = {}, sheet = (c, n, key, draw) => { if (c && keys[n] === key) return c; keys[n] = key; if (!c) c = document.createElement("canvas"); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const q = pen(c); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high"; draw(q); return c; };
     CM.maps.on((id) => { Object.keys(keys).forEach((k) => delete keys[k]); Object.keys(small).forEach((k) => { if (/^[hf]\d/.test(k)) delete small[k]; }); dirty = true; if (ground) warm(id); }); // 칸 모양대로 구워 둔 빛 · 테두리도 새로
     function drawBase() {
       const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !t.corner && !POPUP[P.get(t.id).type]), land = size + ["board", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("") + port();
@@ -272,7 +274,7 @@
     function halo(q, t, c, w, al) {
       const key = "h" + [t.i, c, w.toFixed(2), dpr], z = U * 2.4, [mx, my] = pt(...t.c); let s = small[key];
       if (!s) {
-        s = small[key] = document.createElement("canvas"); s.width = s.height = Math.ceil(z * 2 * dpr); const o = s.getContext("2d"), f = new Path2D(); o.setTransform(dpr, 0, 0, dpr, (z - mx) * dpr, (z - my) * dpr);
+        s = small[key] = document.createElement("canvas"); s.width = s.height = Math.ceil(z * 2 * dpr); const o = pen(s), f = new Path2D(); o.setTransform(dpr, 0, 0, dpr, (z - mx) * dpr, (z - my) * dpr);
         f.rect(mx - z, my - z, z * 2, z * 2); fit(f, t); o.clip(f, "evenodd"); o.shadowColor = o.fillStyle = c; shape(o, t); [.7, .3].forEach((k) => { o.shadowBlur = U * w * k * dpr; o.fill(); });
       }
       q.save(); q.globalAlpha = Math.min(1, al); q.drawImage(s, mx - z, my - z, z * 2, z * 2); q.restore();
@@ -290,11 +292,11 @@
       const im = img.frames; if (!im || al <= 0) return; const key = "f" + [t.i, n, dpr], z = U * 2, [mx, my] = pt(...t.c); let s = small[key];
       if (!s) {
         const [w, h] = sizeOf(t), out = .02, a = w / 2 + out, b = h / 2 + out, P0 = (x, y) => pt(...at(t, x, y)), O = P0(0, 0), X = P0(1, 0), Y = P0(0, 1), kx = a * 2 / FRM.w, ky = b * 2 / FRM.h, cw = FRM.w + FRM.pad * 2, ch = FRM.h + FRM.pad * 2;
-        const e = 2, big = document.createElement("canvas"); big.width = big.height = Math.ceil(z * 2 * dpr) * e; const o = big.getContext("2d"); o.imageSmoothingQuality = "high"; o.setTransform(dpr * e, 0, 0, dpr * e, (z - mx) * dpr * e, (z - my) * dpr * e); // 두 배로 눕힌 뒤 반으로 줄여 가장자리를 매끈하게
+        const e = 2, big = document.createElement("canvas"); big.width = big.height = Math.ceil(z * 2 * dpr) * e; const o = pen(big); o.imageSmoothingQuality = "high"; o.setTransform(dpr * e, 0, 0, dpr * e, (z - mx) * dpr * e, (z - my) * dpr * e); // 두 배로 눕힌 뒤 반으로 줄여 가장자리를 매끈하게
         o.transform((X[0] - O[0]) * kx, (X[1] - O[1]) * kx, (Y[0] - O[0]) * ky, (Y[1] - O[1]) * ky, O[0], O[1]); o.drawImage(im, n * cw, 0, cw, ch, -cw / 2, -ch / 2, cw, ch);
-        s = small[key] = document.createElement("canvas"); s.width = s.height = big.width / e; const c = s.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(big, 0, 0, s.width, s.height);
+        s = small[key] = document.createElement("canvas"); s.width = s.height = big.width / e; const c = pen(s); c.imageSmoothingQuality = "high"; c.drawImage(big, 0, 0, s.width, s.height); toss(big);
       }
-      if (run && s.getContext("2d").createConicGradient) { // 테두리 그림 가운데 달리는 자리만 남김: 빛 · 불길이 칸 둘레를 따라 돎
+      if (run && pen(s).createConicGradient) { // 테두리 그림 가운데 달리는 자리만 남김: 빛 · 불길이 칸 둘레를 따라 돎
         if (!lap) lap = document.createElement("canvas"); if (lap.width !== s.width) lap.width = lap.height = s.width; const c = lap.getContext("2d"), m = s.width / 2, [u, count, tail, low] = run; c.globalCompositeOperation = "copy"; c.drawImage(s, 0, 0); c.globalCompositeOperation = "destination-in";
         const g = c.createConicGradient(u * 6.2832, m, m); for (let k = 0; k < count; k++) { const a = k / count, w = 1 / count; g.addColorStop(a, `rgba(0,0,0,${low})`); g.addColorStop(a + w * (1 - tail), `rgba(0,0,0,${low})`); g.addColorStop(a + w * .95, "#000"); } g.addColorStop(1, `rgba(0,0,0,${low})`); c.fillStyle = g; c.fillRect(0, 0, lap.width, lap.height); s = lap;
       }
@@ -310,7 +312,7 @@
     }
     // 빛나는 칸에서 피어오르는 불티(인기 여행지) · 금빛 가루(올림픽). 점 하나를 미리 구워 얹기만 함
     let dots = null; function embers(q, now) {
-      if (calm()) return; dots = dots || ["#ff7a1c", "#ffd766"].map((c) => { const o = document.createElement("canvas"); o.width = o.height = 48; const x = o.getContext("2d"), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, "#fffbe6"); g.addColorStop(.22, c); g.addColorStop(1, c + "00"); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return o; });
+      if (calm()) return; dots = dots || ["#ff7a1c", "#ffd766"].map((c) => { const o = document.createElement("canvas"); o.width = o.height = 48; const x = pen(o), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, "#fffbe6"); g.addColorStop(.22, c); g.addColorStop(1, c + "00"); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return o; });
       q.save(); q.globalCompositeOperation = "lighter"; T.forEach((t) => { const hot = hotAt(t.i); if (!hot && !olyAt(t.i)) return; const [w, h] = sizeOf(t);
         for (let k = 0; k < 6; k++) { const v = now / (1900 + seeded(k, 4) * 900) + seeded(t.i + k, 2), id = Math.floor(v), u = v - id, e = seeded(id * 9 + k, 6), a = (e - .5) * w, b = k % 3 ? h / 2 : (seeded(id + k, 8) - .5) * h, [x, y] = pt(...(k % 3 ? at(t, a, b) : at(t, (k % 2 ? .5 : -.5) * w, b))), r = U * (.07 + seeded(k, 3) * .06) * (1 - u * .5); q.globalAlpha = Math.sin(Math.PI * Math.min(1, u * 1.15)) * .95; q.drawImage(dots[hot ? 0 : 1], x + Math.sin(u * 5 + k) * U * .08 - r, y - u * U * (.7 + seeded(k, 5) * .5) - r, r * 2, r * 2); } }); q.restore();
     }
@@ -380,7 +382,7 @@
     const WAD = { l: .6, w: .29, h: .126, cell: 1.9 / 1.62 }; let heapN = 0, wadIm = null; // cell: 그림 한 칸이 뭉치 길이의 몇 배인지(scripts/marble/cash.py)
     function heap(q, t) {
       const pot = view && view.phase !== "end" ? view.pot || 0 : 0, goal = pot ? Math.max(1, Math.min(16, Math.round(pot / 35))) : 0; if (!pot && !heapN || !img.cashStack) return; heapN += Math.sign(goal - heapN) * Math.min(.34, Math.abs(goal - heapN)); if (heapN !== goal) ask(); const n = Math.ceil(heapN); if (!n) return;
-      const w = U * WAD.l * WAD.cell, px = Math.ceil(w * dpr); if (!wadIm || wadIm.height !== px) { wadIm = document.createElement("canvas"); wadIm.width = px * 2; wadIm.height = px; const c = wadIm.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(img.cashStack, 0, 0, 400, 200, 0, 0, px * 2, px); }
+      const w = U * WAD.l * WAD.cell, px = Math.ceil(w * dpr); if (!wadIm || wadIm.height !== px) { wadIm = document.createElement("canvas"); wadIm.width = px * 2; wadIm.height = px; const c = pen(wadIm); c.imageSmoothingQuality = "high"; c.drawImage(img.cashStack, 0, 0, 400, 200, 0, 0, px * 2, px); }
       const al0 = shown(t) ? -t.w * .13 : 0, aw0 = .27, two = n > 4, along = t.d[0] * t.d[1] === 0 && Math.abs(t.d[0]) > 0 ? 0 : 1, L = [];
       for (let k = 0; k < n; k++) { const tower = two ? (Math.floor(k / 2) % 2 ? -1 : 1) : 0, layer = two ? Math.floor(k / 4) : Math.floor(k / 2), s = k % 2 ? 1 : -1, turn = layer % 2, jx = (seeded(k, 3) - .5) * .05, jy = (seeded(k, 5) - .5) * .05; L.push({ al: al0 + (turn ? s * WAD.w * .52 : 0) + jx, aw: aw0 + tower * .31 + (turn ? 0 : s * WAD.w * .52) + jy, turn, layer }); }
       q.save(); q.fillStyle = "#0b1a3350"; q.beginPath(); const e = (al, aw) => q.lineTo(...pt(...at(t, al0 + al, aw0 + aw))), a = .36, b = two ? .68 : .36; [[-a, -b], [a, -b], [a, b], [-a, b]].forEach((v) => e(...v)); q.closePath(); q.fill();

@@ -10,7 +10,7 @@
  */
 (function (root) {
   const CM = root.CM || (root.CM = {}), V = "?v=1", S = { light: [3, 320], dust: [3, 256], bits: [4, 128], sight: [3, 320] }, img = {};
-  const shrink = (im, sx, sy, z, to) => { const c = document.createElement("canvas"); c.width = c.height = to; const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(im, sx, sy, z, z, 0, 0, to, to); return c; };
+  const shrink = (im, sx, sy, z, to) => { const c = document.createElement("canvas"); c.width = c.height = to; const q = c.getContext("2d", { willReadFrequently: true }); q.imageSmoothingQuality = "high"; q.drawImage(im, sx, sy, z, z, 0, 0, to, to); return c; };
   const cut = (m, n, z) => Array.from({ length: n * n }, (_, i) => { const a = shrink(m, i % n * z, Math.floor(i / n) * z, z, z), b = shrink(a, 0, 0, z, z / 2); return [a, b, shrink(b, 0, 0, z / 2, z / 4)]; });
   const load = (k) => { if (img[k]) return img[k].ready; const m = new Image(); img[k] = { m, ok: false, ready: null, cell: [] }; m.src = `effects/fx-${k}.webp` + V; return (img[k].ready = m.decode().then(() => { img[k].cell = cut(m, ...S[k]); img[k].m = null; img[k].ok = true; }, () => {})); };
   // (x, y) = 가운데, s = 한 변. o = { a 투명도, r 기울기, sx · sy 늘임, py 기준점(0 위 ~ 1 아래, 기본 .5), show 왼쪽부터 보일 비율 }
