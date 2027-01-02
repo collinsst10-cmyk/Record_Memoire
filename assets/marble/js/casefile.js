@@ -7,7 +7,7 @@
  */
 (function (root) {
   const CM = root.CM, P = CM.places, E = CM.economy, G = CM.engine, A = CM.assets, M = CM.money;
-  const DRAWN = Object.fromEntries("gonjiam jayuro hostel amityville kisaragi inunaki salmokji oksu".split(" ").map((id) => [id, id === "gonjiam" ? 1 : 4]));
+  const DRAWN = Object.fromEntries("gonjiam jayuro hostel amityville kisaragi inunaki salmokji oksu".split(" ").map((id) => [id, id === "gonjiam" ? 1 : 5]));
   const PHOTO = Object.fromEntries("juon hz-it annabelle the-nun conjuring train-busan walking-dead daruma red-mask jangsan dracula diablo".split(" ").map((id) => [id, 1 + ["juon", "the-nun", "red-mask", "daruma"].includes(id)])); // 그림이 한 장뿐인 땅(scripts/marble/horrorcase.py): 단계마다 조금씩 밝아지고 영상 · 실체에 사람 그림자
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), on = () => CM.maps.now === "horror", say = (t) => CM.maps.say(t);
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M4 10h16v11H4z" fill="currentColor"/></svg>';
