@@ -91,7 +91,7 @@
       const k = s.turn, p = h.perk(s, k, "ad"); if (!p || (s.ads || []).some((x) => x.by === k && adOf(s, x.t))) return; const a = h.tilesOf(s, k).filter((i) => h.isCity(i) && !adOf(s, i)); if (!a.length || s.rnd() >= p) return;
       const tiles = [], n = h.perk(s, k, "spots") || 1, until = s.round + E.clubs.ad.rounds; while (a.length && tiles.length < n) tiles.push(...a.splice(Math.floor(s.rnd() * a.length), 1)); s.ads = (s.ads || []).filter((x) => x.by !== k).concat(tiles.map((t) => ({ t, o: k, by: k, until }))); log(s, "onair", { p: k, tiles, until });
     }
-    const wide = (s, k, id) => +(h.perk(s, k, "wide") + h.gain(s, k, id)).toFixed(4); // 미니게임(play) · 인형뽑기(claw)의 성공 폭
+    const wide = (s, k, id) => +(h.perk(s, k, "wide") + h.gain(s, k, id)).toFixed(4); // 미니게임(play)의 성공 폭
     // 에코드림부: 내가 쓴 캡슐이 돌아옴(recycle). 만렙은 상대가 쓴 캡슐도(scoop). 이노스케는 빼앗은 캡슐이 들어올 자리를 남김. 이미 가진 캡슐은 안 주움
     function recycle(s, k, id) {
       const back = (i, p, room, from) => { if (!p || items(s, i).length >= room || holds(s, i, id) || s.rnd() >= p) return false; s.players[i].items = items(s, i).concat(id); log(s, "recycle", { p: i, id, ...(from != null && { from }) }); return true; };
@@ -126,11 +126,15 @@
     /* ---------- 인형뽑기 ---------- */
     // 놓일 인형을 무게대로 서로 다르게 뽑음 → [[종류, (캡슐이면 그 캡슐)]]
     const grip = (luck = 0) => Math.min(.95, (1 - CL().none) * (1 + luck)); // 빈손이 아닐 확률
-    function haul(s) { const C = CL().dolls, pool = Object.keys(C).filter((k) => k !== "cap" || items(s, s.turn).length < E.items.max); let r = s.rnd() * pool.reduce((n, k) => n + C[k][2], 0), i = 0; while (i < pool.length - 1 && (r -= C[pool[i]][2]) >= 0) i++; return pool[i]; } // 무더기에서 올라오는 것
+    // 무더기에서 올라오는 것. rare(흔한남매) 희귀 · 영웅 · 전설이 나올 확률이 꼭 이만큼 배로 늘도록 무게를 키움(줄어드는 것은 일반과 캡슐)
+    function haul(s, rare = 0) {
+      const C = CL().dolls, pool = Object.keys(C).filter((k) => k !== "cap" || items(s, s.turn).length < E.items.max), high = (k) => "rel".includes(C[k][3] || "-"), sum = (l) => l.reduce((n, k) => n + C[k][2], 0), hi = sum(pool.filter(high)), lo = sum(pool) - hi, f = rare && lo > rare * hi ? (1 + rare) * lo / (lo - rare * hi) : 1, w = (k) => C[k][2] * (high(k) ? f : 1);
+      let r = s.rnd() * (lo + hi * f), i = 0; while (i < pool.length - 1 && (r -= w(pool[i])) >= 0) i++; return pool[i];
+    }
 
     const LAND = {
       market, capsule, flea, play,
-      claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = +(wide(s, s.turn, "claw") + h.perk(s, s.turn, "luck")).toFixed(4); ask(s, { k: "claw", cost: E.claw.cost, ...(w && { wide: w }) }); },
+      claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = +(h.perk(s, s.turn, "wide") + h.perk(s, s.turn, "luck")).toFixed(4), rare = h.gain(s, s.turn, "claw"); ask(s, { k: "claw", cost: E.claw.cost, ...(w && { wide: w }), ...(rare && { rare }) }); },
     };
     const ACT = {
       play(s, m) { if (!s.pend.list.includes(m.game)) bad("놀이를 하나 골라 주세요."); begin(s, m.game); }, // 고르던 때에 시작해 묻는 중이던 판만
@@ -146,7 +150,7 @@
         else bad("통발과 갈매기 중에 골라 주세요."); s.pend = null; done(s);
       },
       claw(s, m) {
-        const q = s.pend, k = s.turn, won = s.rnd() < grip(q.wide || 0), kind = won ? haul(s) : null, id = kind === "cap" ? roll(s, k) : null, amt = won ? CL().dolls[kind][1] : 0;
+        const q = s.pend, k = s.turn, won = s.rnd() < grip(q.wide || 0), kind = won ? haul(s, q.rare) : null, id = kind === "cap" ? roll(s, k) : null, amt = won ? CL().dolls[kind][1] : 0;
         s.pend = null; give(s, k, amt - q.cost); if (id) s.players[k].items = items(s, k).concat(id); log(s, "claw", { p: k, cost: q.cost, amt, ...(won && { won: 1, kind }), ...(id && { id }) }); return id && choices(s, k, id) ? ask(s, { k: "usenow", id }) : done(s);
       },
       capsule(s, m) {
