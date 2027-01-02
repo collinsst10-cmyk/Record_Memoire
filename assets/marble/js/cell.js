@@ -25,7 +25,7 @@
   async function play(o) {
     if (still.matches || D.hidden || !o.k) return; const no = o.id.slice(4), [grade, line] = CM.places.get(o.id).mark.split(/\. (.*)/), F = files(no), el = D.createElement("div"), mini = !CM.haunt.PIC.has("scp-" + no);
     el.className = `ce is-${no}${mini ? " is-mini" : ""}`; el.style.cssText = `--c:${o.color};--hit:${HIT}ms`;
-    el.innerHTML = `<div class="ce__r"${F[1] ? ` style="background-image:url(${F[1]})"` : ""}><div class="ce__f"><img src="${F[0]}" alt=""></div>${no === "682" ? CRACK : ""}<i class="ce__g"></i><i class="ce__k"></i></div><div class="ce__i"><small>${esc(grade)}</small><b>SCP-${no}</b><p>${esc(line)}</p></div><i class="ce__d"></i><i class="ce__d is-r"></i>`
+    el.innerHTML = `<div class="ce__r"><div class="ce__w" style="background-image:url(${F[1] || ""})"><div class="ce__x"><div class="ce__f"><img src="${F[0]}" alt=""></div>${no === "682" ? CRACK : ""}<i class="ce__g"></i></div><i class="ce__k"></i></div></div><div class="ce__i"><small>${esc(grade)}</small><b>SCP-${no}</b><p>${esc(line)}</p></div><i class="ce__d"></i><i class="ce__d is-r"></i>`
       + `<div class="ce__t"><small>${o.name}</small><b>격리 완료</b><span>${o.got}</span><span>이용료 <strong>${o.toll}</strong></span></div>`;
     await ready(o.id); D.body.append(el); el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = 1 / o.k; });
     const jobs = [], at = (ms, f) => jobs.push(setTimeout(f, ms * o.k)); let ok; const tap = new Promise((r) => { ok = r; }); el.addEventListener("pointerdown", () => ok(), { once: true });

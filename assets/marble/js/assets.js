@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=60";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=61";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", library: "corners", gym: "corners", bus: "specials", chance: "specials", backroom: "corners", tales: "corners", doll: "corners", hand: "specials", freddy: "specials", live: "specials" };
   // 맵마다 다른 돈 그림. 없는 것은 원화 뭉치 그대로. one = 한 뭉치(만원) · coin = 남은 돈 이만큼마다 동전 한 더미 · rich = 금빛 띠지 · 번짐
@@ -13,7 +13,7 @@
   const WON = { btn: "ui/dice-button.webp?v=2", gauge: "ui/dice-gauge.webp?v=1", dice: "effects/dice.webp" + V, clock: "board/clock.webp" + V, stack: "effects/cash-stack.webp?v=2", fly: "effects/cash.webp?v=2", icon: "ui/coin.webp?v=1", coins: null, one: 400, most: 32, cents: null, rich: [5000, 10000] };
   // 용원: 큰돈은 천 원 묶음, 천 원이 못 된 나머지는 500원 · 100원 동전(cents = [천 원, 500원, 100원]을 만원 단위로). 동전 그림 coins 는 정면에서 본 둥근 앞면 [500, 100], 없으면 코드로 그림. btn · gauge · dice · clock = 그 맵의 주사위 버튼 · 세기 막대 · 주사위 · 시계(자리와 크기는 모두 같음), bus = 마을버스 네 방향(scene.js 의 drawCar)
   const PURSE = { yongwon: { one: 500, most: 12, cents: [20, 10, 2], stack: "effects/yw-note.webp?v=2", fly: "effects/yw-fly.webp?v=2", coins: ["effects/yw-coin-500.webp?v=1", "effects/yw-coin-100.webp?v=1"], icon: "ui/yw-coin.webp?v=1", btn: "ui/yw-dice-button.webp?v=1", gauge: "ui/yw-dice-gauge.webp?v=1", dice: "effects/yw-dice.webp?v=1", clock: "board/yw-clock.webp?v=1", bus: (k) => `effects/bus-${k}.webp?v=1` },
-    horror: { stack: "effects/hz-cash-stack.webp?v=1", fly: "effects/hz-cash.webp?v=1", icon: "ui/hz-coin.webp?v=1", btn: "ui/hz-dice-button.webp?v=1", gauge: "ui/hz-dice-gauge.webp?v=1", dice: "effects/hz-dice.webp?v=1", clock: "board/hz-clock.webp?v=1" } }; // 공포맵: 낡은 지폐 · 뼈 주사위 · 녹슨 쇠(scripts/marble/hzprops.cjs)
+    horror: { stack: "effects/hz-cash-stack.webp?v=1", fly: "effects/hz-cash.webp?v=1", icon: "ui/hz-coin.webp?v=2", btn: "ui/hz-dice-button.webp?v=2", gauge: "ui/hz-dice-gauge.webp?v=1", dice: "effects/hz-dice.webp?v=1", clock: "board/hz-clock.webp?v=2" } }; // 공포맵: 낡은 지폐 · 뼈 주사위 · 녹슨 쇠(scripts/marble/hzprops.cjs)
   const purse = () => ({ ...WON, ...(root.CM.maps && PURSE[root.CM.maps.now]) });
   const BARE = new Set(["yw-gacha", "yw-claw", "yw-flea", "yw-play", "fish-market", "hz-hand"]), EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // 미니어처 그림이 없는 특별한 칸
   // 그 칸에 세우는 미니어처(사용자 2027-01-01 「가능한 미니어처 느낌을 많이 활용하자」): cities/{id}/mini.webp 를 넣고 여기에 { id: [판번호, 크기, 바닥 너비(점)] } 를 적으면 섬. 640 정사각 · 투명 · 받침 없이 · 바닥 맨 아래 y = 560 · 가로 가운데 320
@@ -38,7 +38,7 @@
   ]);
   Object.keys(P).forEach((id) => { if (P[id].as && !TWIN[id] && !BARE.has(id)) READY.add(dir(id) + "/mini"); if (P[id].as && P[id].type === "city" && !HAUNT.has(id)) READY.add(dir(id) + "/card"); }); // 용원처럼 maps.js 가 더한 장소. 가게 21곳은 카드 그림도 있음
   // 공포맵: 땅 · SCP 미니어처는 먹선 그림체 말고 입체 모형으로 다시 만드는 중(사용자 2027-01-03). 오기 전에는 빈 건물 · 격리실(scripts/marble/horrorart.py). 그림이 오면 DONE 에 아이디만 적음, 카드는 아직 없음
-  const DONE = "juon hz-it annabelle the-nun conjuring train-busan walking-dead daruma red-mask jangsan siren-head dracula diablo jayuro hostel amityville kisaragi inunaki oksu gonjiam".split(" "); HAUNT.forEach((id) => { const k = P[id].type; if (!DONE.includes(id) && (k === "city" || k === "nature")) LENT[id] = k === "city" ? "cities/hz-house/mini" : "attractions/hz-cell/mini"; });
+  const DONE = "juon hz-it annabelle the-nun conjuring train-busan walking-dead daruma red-mask jangsan siren-head dracula diablo jayuro hostel amityville kisaragi inunaki salmokji oksu gonjiam scp-999 scp-049 scp-096 scp-173 scp-682".split(" "); HAUNT.forEach((id) => { const k = P[id].type; if (k === "nature") READY.add(dir(id) + "/mini"); if (!DONE.includes(id) && (k === "city" || k === "nature")) LENT[id] = k === "city" ? "cities/hz-house/mini" : "attractions/hz-cell/mini"; });
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {}; // 그림마다의 크기 · 기준점 보정(용원 모서리는 scripts/marble/cornerart.py 가 그림 안에서 맞춤)
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)
@@ -78,7 +78,7 @@
     POSES: { joy: DRAWN, sad: DRAWN }, pose(who, k, seat) { const char = body(who); return !this.POSES[k].includes(char) ? this.full(char) : seat != null ? X.dyed(char, k, seat) : `characters/${at(char)}/${k}.webp` + V; }, // joy = 독점 · 승리 · 시상대, sad = 파산
     WORDS: ["logo", "mono", "broke", "win", "alert", "landmark", "build", "payday"], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="${k === "payday" && shops() ? "words/yw-payday.webp" : hzf("words/" + k)}${V}" alt="${text}">` : ""; }, // logo · mono · broke · win · alert
     art: (k) => (k === "jackpot" ? X.macauJackpot : hzf("words/" + k) + V), // 글자 그림 하나의 주소: levelup · lv-1~4(레벨 업 장면)
-    order: (n) => (hz() ? `board/hz-order-${n}.webp` : `board/${shops() ? "yw-" : ""}order-${n}.webp`), // 순서 정하기 카드: n = 1~6 또는 back. 용원은 동네 그림(굽기 scripts/marble/orderart.py)
+    order: (n) => (hz() ? `board/hz-order-${n}.webp?v=2` : `board/${shops() ? "yw-" : ""}order-${n}.webp`), // 순서 정하기 카드: n = 1~6 또는 back. 용원은 동네 그림(굽기 scripts/marble/orderart.py)
     fx: hzf, vic: () => (shops() ? " is-yw" : ""), // 승리 화면 배경: 용원은 신항(css/victory.css)
     logo() { return `<h1 class="logo${this.WORDS.includes("logo") ? " is-art" : ""}">${this.word("logo", "CREW MARBLE") || "<span>CREW</span><span>MARBLE</span>"}</h1>`; },
     crew: at, pawn: (char) => `characters/${at(body(char))}/token.webp` + V, // 판 위의 말. 사람 구분은 자리 색 옷(dyed) + 발밑 고리(scene.js)

@@ -140,11 +140,11 @@
 :where(html[data-world="horror"]) #layer .cs--rs { background: linear-gradient(#d3dcde 0, #e8ede0 42%, #d3d6cb); }
 :where(html[data-world="horror"]) #layer .cs--rs header small { background: #374d52; color: #ffffff; }
 :where(html[data-world="horror"]) #home .nm .kd.is-com { background: linear-gradient(#28393d, var(--navy)); color: #ebeec3; }
-:where(html[data-world="horror"]) body { background: #6c898f url(../board/hz-title.webp?v=1) 50% 15% / cover no-repeat; }
+:where(html[data-world="horror"]) body { background: #6c898f url(../board/hz-title.webp?v=2) 50% 15% / cover no-repeat; }
 :where(html[data-world="horror"]) body::before { background: radial-gradient(9% 5% at 30% 17%, #ffffff 0, #ffffff00 72%), radial-gradient(6% 3.4% at 35% 20%, #ffffff 0, #ffffff00 72%), radial-gradient(8% 4% at 58% 11%, #ffffffc0 0, #ffffff00 72%), radial-gradient(10% 5% at 86% 24%, #ffffff 0, #ffffff00 72%); }
-:where(html[data-world="horror"]) #home { background: radial-gradient(46% 70% at 50% 50%, #19232538 0, #19232500 100%), #88a0a5 url(../board/hz-title.webp?v=1) 50% 6% / cover no-repeat; }
+:where(html[data-world="horror"]) #home { background: radial-gradient(46% 70% at 50% 50%, #19232538 0, #19232500 100%), #88a0a5 url(../board/hz-title.webp?v=2) 50% 6% / cover no-repeat; }
 @media (max-aspect-ratio: 8/5) {
-:where(html[data-world="horror"]) #home { background-image: radial-gradient(46% 70% at 50% 50%, #19232538 0, #19232500 100%), url(../board/hz-title.webp?v=1); background-position: 50% 100%; }
+:where(html[data-world="horror"]) #home { background-image: radial-gradient(46% 70% at 50% 50%, #19232538 0, #19232500 100%), url(../board/hz-title.webp?v=2); background-position: 50% 100%; }
 }
 :where(html[data-world="horror"]) .hm__k { color: #ffffff; }
 :where(html[data-world="horror"]) .hm__p, :where(html[data-world="horror"]) .hm__b { color: #ffffff; text-shadow: 0 0 4px #192325, 0 1px 6px #192325; }
@@ -209,15 +209,16 @@
 :where(html[data-world="horror"]) .gy__bill { background-size: auto 100%; background-position: 0 0; background-repeat: no-repeat; }
 :where(html[data-world="horror"]) .hx--mid { background: radial-gradient(34vh 34vh at var(--x) var(--y), #00000000, #05090b99 100%); }
 :where(html[data-world="horror"]) .hx--mid.is-big { background: radial-gradient(70% 90% at 50% 44%, #05090b66, #05090bcc); }
+:where(html[data-world="horror"]) .hx__bg { background: 50% / cover; }
+:where(html[data-world="horror"]) .hx__bg::after { background: radial-gradient(#05090b33, #05090bb3); }
 :where(html[data-world="horror"]) .hx--stare { background: radial-gradient(50% 62% at 50% 46%, #141c1df2, #020506 78%); }
 :where(html[data-world="horror"]) .hx--found { background: #05090b; }
 :where(html[data-world="horror"]) .hx--found .lit { fill: #f0f4b8; }
 :where(html[data-world="horror"]) .hx--found i { background: repeating-linear-gradient(#00000000 0 3px, #cfe0dc24 3px 5px), radial-gradient(#00000000 46%, #020506e6); }
 :where(html[data-world="horror"]) .cs.hz.dr.is-light::after { background: radial-gradient(circle at var(--ox) var(--oy), #fbfde0, #f5f9cf 60%, #e3ea9c); }
 :where(html[data-world="horror"]) .gh.is-tell .gh__t b { color: var(--hz-ink); }
-:where(html[data-world="horror"]) .gh.is-blown { background: #020506f0; }
+:where(html[data-world="horror"]) .gh > .hz__bg { background: 50% / cover; }
 :where(html[data-world="horror"]) .lv.is-lost .lv__n { background: repeating-linear-gradient(2deg, #10191b 0 3px, #5d6f70 3px 4px, #131b1c 4px 8px); }
-:where(html[data-world="horror"]) .hx__gate { background: repeating-linear-gradient(135deg, #14191a 0 3.4vh, #93a5a7 3.4vh 6.8vh) 100% 0 / 2.6vh 100% no-repeat, repeating-linear-gradient(0deg, #00000000 0 21vh, #0a1114 21vh 21.6vh), linear-gradient(90deg, #131a1c, #313b3d 82%, #475355); box-shadow: 0 0 0 .5vh #0a1114, 0 0 5vh #000000; }
 html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k: #2e393b !important; background: linear-gradient(120deg, #222e31, #141c1f) !important; }
 :where(html[data-world="horror"]) .gg .roll rect { fill: #e8ede0; }
 :where(html[data-world="horror"]) .gg .roll circle { fill: #263538; }
@@ -443,7 +444,7 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .rc li.is-win > b { color: #1f7a4a; }
 :where(html[data-world="horror"]) .rc li small { color: #44585c; }
 :where(html[data-world="horror"]) .rc dl div { border-top: 1px solid #c8cbbd; }
-:where(html[data-world="horror"]) .draw { background: radial-gradient(ellipse at 50% 55%, #131b1d26 20%, #101618d9 100%), url(../board/hz-floor.webp?v=1) 50% 50% / cover; --gold: linear-gradient(170deg, #ced1c5, #d4da7f 45%, #687d7f 75%, #e2e6a9); }
+:where(html[data-world="horror"]) .draw { background: radial-gradient(ellipse at 50% 55%, #131b1d26 20%, #101618d9 100%), url(../board/hz-floor.webp?v=2) 50% 50% / cover; --gold: linear-gradient(170deg, #ced1c5, #d4da7f 45%, #687d7f 75%, #e2e6a9); }
 :where(html[data-world="horror"]) .draw header { background: var(--panel); box-shadow: inset 0 0 0 1px var(--gd-line), 4px 8px 20px #0c111299; }
 :where(html[data-world="horror"]) .draw header > i { background: color-mix(in srgb, var(--c) 40%, #ffffff); box-shadow: 0 0 0 2px var(--c), 0 0 0 4px var(--gd-line); color: var(--nv-2); }
 :where(html[data-world="horror"]) .draw header h2 { color: var(--gd-1); }
@@ -457,7 +458,7 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .draw__x s { background: radial-gradient(circle, #e1e3db 0 14%, #eaedc2e6 30%, #d3d97d80 48%, transparent 70%); }
 :where(html[data-world="horror"]) .draw__x u { background: linear-gradient(135deg, #d4d7cc, #dadf90 50%, #7f9496); box-shadow: 0 0 calc(var(--w) * .06) #dadf90aa; }
 :where(html[data-world="horror"]) .draw__w { background: radial-gradient(circle at 34% 55%, #2b3d4166, #0f1617cc 70%); }
-:where(html[data-world="horror"]) .draw__ray { background: url(../effects/hz-rays.webp?v=1) center / 100% 100% no-repeat; }
+:where(html[data-world="horror"]) .draw__ray { background: url(../effects/hz-rays.webp?v=2) center / 100% 100% no-repeat; }
 :where(html[data-world="horror"]) .draw__r h2 { background: linear-gradient(#d4d7cc, #dadf90 48%, #7f9496); background-clip: text; color: transparent; }
 :where(html[data-world="horror"]) .draw__r li { background: linear-gradient(90deg, #172123e6, #17212399); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 65%, transparent); color: var(--nv-ink); }
 :where(html[data-world="horror"]) .draw__r li > em:not(.tm) { background: 50% / contain no-repeat; }
@@ -505,18 +506,18 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .hp .vc { box-shadow: 0 0 0 1.5px var(--nv-2), 0 0 0 2.5px var(--gd-line), var(--sh-1); }
 :where(html[data-world="horror"]) .hp:has(.vc.is-talk) .hp__o::after { box-shadow: 0 0 0 2.5px #3ccf80; }
 :where(html[data-world="horror"]) #layer.is-end { background: #192426; }
-:where(html[data-world="horror"]) #layer > .vic { background: url(../board/hz-victory.webp?v=1) 0 0 / 100% 100%; }
+:where(html[data-world="horror"]) #layer > .vic { background: url(../board/hz-victory.webp?v=2) 0 0 / 100% 100%; }
 :where(html[data-world="horror"]) #layer > .vic.is-yw { background-image: url(../board/yw-victory.webp); }
 :where(html[data-world="horror"]) #layer.is-end .end { background: none; box-shadow: none; color: var(--nv-ink); }
 :where(html[data-world="horror"]) #layer.is-end .end__h h2 { color: var(--gd-1); }
 :where(html[data-world="horror"]) .end__h p { text-shadow: 0 1px 2px #0c1112, 0 2px 10px #0c1112; }
 :where(html[data-world="horror"]) .end__h p span { color: var(--gd-1); }
 :where(html[data-world="horror"]) .end__b { background: var(--panel); box-shadow: var(--edge), var(--sh-2); }
-:where(html[data-world="horror"]) .end__r em { background: url(../rank/hz-4.webp?v=1) 50% / contain no-repeat; }
+:where(html[data-world="horror"]) .end__r em { background: url(../rank/hz-4.webp?v=2) 50% / contain no-repeat; }
 :where(html[data-world="horror"]) #layer .end__r em, :where(html[data-world="horror"]) #layer .end__r .is-win em { color: #ffffff; }
-:where(html[data-world="horror"]) .end__r div:nth-child(1) em { background-image: url(../rank/hz-1.webp?v=1); }
-:where(html[data-world="horror"]) .end__r div:nth-child(2) em { background-image: url(../rank/hz-2.webp?v=1); }
-:where(html[data-world="horror"]) .end__r div:nth-child(3) em { background-image: url(../rank/hz-3.webp?v=1); }
+:where(html[data-world="horror"]) .end__r div:nth-child(1) em { background-image: url(../rank/hz-1.webp?v=2); }
+:where(html[data-world="horror"]) .end__r div:nth-child(2) em { background-image: url(../rank/hz-2.webp?v=2); }
+:where(html[data-world="horror"]) .end__r div:nth-child(3) em { background-image: url(../rank/hz-3.webp?v=2); }
 :where(html[data-world="horror"]) #layer.is-end .end__r div { background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1c; color: var(--nv-ink); }
 :where(html[data-world="horror"]) #layer.is-end .end__r .is-win { background: linear-gradient(90deg, #e3e7ac3d, #e3e7ac14); box-shadow: inset 0 0 0 1.5px var(--gd-line); }
 :where(html[data-world="horror"]) #layer.is-end .end__r span { color: var(--nv-ink); }
@@ -686,7 +687,7 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .tn::before { background: var(--c); box-shadow: 0 0 0 1.5px #ffffffb3; }
 :where(html[data-world="horror"]) .hp__u { box-shadow: 0 0 0 1px var(--gd-line), var(--sh-1); }
 :where(html[data-world="horror"]) .lvup { --x: 29vw; color: #ffffff; background: radial-gradient(64vh 70vh at var(--x) 56%, color-mix(in srgb, var(--k) 42%, #d6dc8759) 0, #11191ae6 74%, #11191aee); }
-:where(html[data-world="horror"]) .lvup__r::before, :where(html[data-world="horror"]) .lvup__r::after { background: url(../effects/hz-rays.webp?v=1) center / 100% 100% no-repeat; }
+:where(html[data-world="horror"]) .lvup__r::before, :where(html[data-world="horror"]) .lvup__r::after { background: url(../effects/hz-rays.webp?v=2) center / 100% 100% no-repeat; }
 :where(html[data-world="horror"]) .lvup__g { background: radial-gradient(circle, #d9dbd1 0, #d9de8ed9 22%, #99aaac66 42%, #99aaac00 68%); }
 :where(html[data-world="horror"]) .lvup__o { box-shadow: 0 0 0 1.2vh #ced1c5, 0 0 5vh 2vh #dadf90; }
 :where(html[data-world="horror"]) .lvup__s { background: #e4e7ae; }
@@ -728,7 +729,7 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .mtitle { background: none; }
 :where(html[data-world="horror"]) .mtitle b { color: #e3e7ac; -webkit-text-stroke: .22em #192426; }
 :where(html[data-world="horror"]) .mtitle small { color: #ffffff; -webkit-text-stroke: .28em #192426; }
-:where(html[data-world="horror"]) .mlt { background: url(../effects/hz-mult.webp?v=1) 0 0 / 300% 300% no-repeat; }
+:where(html[data-world="horror"]) .mlt { background: url(../effects/hz-mult.webp?v=2) 0 0 / 300% 300% no-repeat; }
 :where(html[data-world="horror"]) #home:has(.hm)::after { color: #ffffff; text-shadow: 0 0 4px #192325, 0 1px 4px #192325; }
 :where(html[data-world="horror"]) .wg__p { background: linear-gradient(#e7ebb900, #e7ebb999 62%, #d8dbd1); }
 :where(html[data-world="horror"]) .wg__r { box-shadow: inset 0 0 0 .3vh #d3d6ca, inset 0 0 2.4vh 1vh #d2d97b; }
@@ -753,7 +754,7 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .cf-k[data-kind="defend"] { --k: #658186; }
 :where(html[data-world="horror"]) .c3 .c3__g { background: linear-gradient(112deg, #ffffff00 38%, #ffffff80 48%, #ffffff26 54%, #ffffff00 62%) 130% 0 / 260% 100% no-repeat; }
 :where(html[data-world="horror"]) .c3__s { background: radial-gradient(closest-side, #090d0db3, #090d0d00); }
-:where(html[data-world="horror"]) .c3__y { background: url(../effects/hz-rays.webp?v=1) center / 100% 100% no-repeat; }
+:where(html[data-world="horror"]) .c3__y { background: url(../effects/hz-rays.webp?v=2) center / 100% 100% no-repeat; }
 :where(html[data-world="horror"]) .cf--s { --m1: #e8ede0; --m2: #cbcec1; --m3: #949b80; --ln: #7a9092; box-shadow: 0 1px 0 1px var(--m3), 0 5px 0 0 var(--m3), 0 12px 18px #090d0d80; }
 :where(html[data-world="horror"]) .cf--s.cf--gold { --m1: #eaedc0; --m2: #879b9d; --m3: #4a532f; --ln: #d0d3c7; }
 :where(html[data-world="horror"]) .cf--s::after, :where(html[data-world="horror"]) .cf--s.cf--gold::after { box-shadow: none; background: linear-gradient(135deg, var(--m1), var(--m2) 34%, var(--m3) 54%, var(--m2) 72%, var(--m1)); }
@@ -839,7 +840,7 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .sco[data-win="1"] { --fc: #ff6274; }
 :where(html[data-world="horror"]) .flp__ray { background: radial-gradient(#ffffff 12%, var(--fc) 45%); }
 :where(html[data-world="horror"]) .flp__glow { background: radial-gradient(closest-side, var(--fc) 30%, #ffffff00); }
-:where(html[data-world="horror"]) .flp__hit { background: url(../effects/hz-impact.webp?v=1) center / contain no-repeat; }
+:where(html[data-world="horror"]) .flp__hit { background: url(../effects/hz-impact.webp?v=2) center / contain no-repeat; }
 :where(html[data-world="horror"]) .flp__sp { background: linear-gradient(90deg, #ffffff00, var(--fc) 40%, #ffffff); }
 :where(html[data-world="horror"]) .flp__sp.is-gold { background: linear-gradient(90deg, #ffffff00, #d2d97b 40%, #d8dbd1); }
 :where(html[data-world="horror"]) #hud #gear { color: #ecefc7; }
@@ -872,9 +873,9 @@ html[data-world="horror"]:where([data-world="horror"]) .cp__d:has(.is-any) { --k
 :where(html[data-world="horror"]) .sm__v .vo input::-webkit-slider-thumb { border: 3px solid #00000000; background: radial-gradient(circle at 40% 28%, #e8ede0, #c7cabc 75%) padding-box, var(--rim) border-box; box-shadow: 0 0 0 1px #0f151699, 0 2px 5px #0f1516; }
 :where(html[data-world="horror"]) .sm__v .vo input::-moz-range-thumb { border: 3px solid #899c9e; background: #e8ede0; }
 :where(html[data-world="horror"]) #mid .sum.is-art { -webkit-text-stroke: 0; color: transparent; }
-:where(html[data-world="horror"]) .dg { background: url(../effects/hz-digits.webp?v=1) calc(var(--x) * 25%) calc(var(--y) * 100%) / 500% 200% no-repeat; }
+:where(html[data-world="horror"]) .dg { background: url(../effects/hz-digits.webp?v=2) calc(var(--x) * 25%) calc(var(--y) * 100%) / 500% 200% no-repeat; }
 :where(html[data-world="horror"]) #mid .sum.is-art::before { background: url(../effects/fx-light.webp?v=1) 0 0 / 300% 300%; }
-:where(html[data-world="horror"]) .conf, :where(html[data-world="horror"]) .conf:nth-of-type(n) { background: url(../effects/hz-fx-bits.webp?v=1) calc(var(--k, 0) * 33.333%) calc(var(--l, 0) * 33.333%) / 400% 400%; }
+:where(html[data-world="horror"]) .conf, :where(html[data-world="horror"]) .conf:nth-of-type(n) { background: url(../effects/hz-fx-bits.webp?v=2) calc(var(--k, 0) * 33.333%) calc(var(--l, 0) * 33.333%) / 400% 400%; }
 :where(html[data-world="horror"]) .conf:nth-of-type(4n + 1) { --k: 1; }
 :where(html[data-world="horror"]) .conf:nth-of-type(4n + 2) { --k: 2; }
 :where(html[data-world="horror"]) .conf:nth-of-type(4n + 3) { --k: 3; }

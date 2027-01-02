@@ -6,7 +6,7 @@ from PIL import Image
 from scipy import ndimage as nd
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/marble'); BASE, CX, CY = 448, 320, 440  # miniart.py 와 같은 받침
-DIR = {'yw-bus': 'specials', 'yw-flea': 'specials', 'yw-claw': 'specials', 'fish-market': 'specials', 'yw-school': 'corners', 'yw-library': 'corners', 'yw-gym': 'corners'}
+DIR = {**{'hz-' + k: 'corners' for k in ('start', 'backrooms', 'tales', 'doll')}, **{'hz-' + k: 'specials' for k in ('freddy', 'live')}, **{'scp-' + k: 'attractions' for k in ('999', '049', '096', '173', '682')}, 'yw-bus': 'specials', 'yw-flea': 'specials', 'yw-claw': 'specials', 'fish-market': 'specials', 'yw-school': 'corners', 'yw-library': 'corners', 'yw-gym': 'corners'}
 for arg in sys.argv[2:]:
     name, v, soft = (arg.split(':') + ['v1', ''])[:3] if arg.count(':') else (arg, 'v1', ''); a = np.asarray(Image.open(f'{sys.argv[1]}/{name}-{v}.png').convert('RGB')).astype(float); H, W = a.shape[:2]
     bg = np.median(a[-60:].reshape(-1, 3), 0); d = np.abs(a - bg).max(2); lab, m = nd.label(d < 11); edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]); out = np.isin(lab, edge[edge > 0])

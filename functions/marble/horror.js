@@ -18,8 +18,9 @@
     ghostface: ["고스트페이스", "스크림", "심야괴담회로 끌려가요", 1], dementor: ["디멘터", "해리 포터", "한 차례 쉬어요", -1], demogorgon: ["데모고르곤", "기묘한 이야기", "백룸에 갇혀요", -1], valak: ["수녀 귀신 발라크", "더 넌", "가장 가까운 내 땅으로 가요", 1],
     pennywise: ["페니와이즈", "그것", `앞으로 ${g.front}칸 가요`, 0], jason: ["제이슨", "13일의 금요일", "자정으로 가요", 1], megan: ["메간", "메간", `모두에게서 ${g.all}만씩 받아요`, 1], venom: ["베놈", "베놈", "다음에 두 배로 가요", 0], empty: ["빈손", "", "아무도 없었어요", 0],
   };
+  const LATE = ["megan", "venom"]; // 그림이 아직 없어 나오지 않는 귀신(사용자가 정하면 여기서 지움)
   // 심야괴담회에서 들려주는 첫 줄. 이동을 고르면 그 땅의 한 줄(maps.js 의 mark)이 이어짐
-  const ROOMS = ["입구", "주방", "무대", "복도", "창고", "파티룸", "화장실", "환풍구", "사무실", "오락실", "분장실", "뒷문"];
+  const ROOMS = ["무대", "홀", "주방", "오락실", "커튼 뒤", "파티룸", "왼쪽 복도", "오른쪽 복도", "화장실", "환풍구", "사무실", "부품실"]; // 차례 = art/haunt/cam-0~11
   const mix = (a) => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   // 감시 화면의 모습: 씨앗 하나로 어느 기기나 같음 → { rooms 방 아홉, at 프레디가 나올 자리, ms 나오는 때, fakes [{ at, ms }] 가짜 인형 }
   function scan(seed) { let n = seed * 31; const r = () => mix(n++), C = E.horror.cam, bag = ROOMS.map((_, i) => i), rooms = []; while (rooms.length < C.rooms) rooms.push(bag.splice(Math.floor(r() * bag.length), 1)[0]); const at = Math.floor(r() * C.rooms), ms = Math.round((C.from + r() * (C.to - C.from)) * 1000), fakes = [], k = r() < .5 ? 1 : 2; while (fakes.length < k) { const a = Math.floor(r() * C.rooms); if (a !== at && !fakes.some((x) => x.at === a)) fakes.push({ at: a, ms: Math.round(900 + r() * (ms + 400)) }); } return { rooms, at, ms, fakes }; }
@@ -55,7 +56,7 @@
     function hurt(s, id, list) { const all = list.map(([p, amt]) => ({ p, amt: -lose(s, p, amt) })).filter((x) => x.amt); log(s, "drift", { p: s.turn, id, all, jar: s.jar }); }
     function draw(s, k) {
       let seen = s.ghosts || [], left = Object.keys(GHOSTS).filter((id) => id !== "empty" && !seen.includes(id)); if (!left.length) { seen = seen.filter((id) => id === "empty"); s.ghosts = seen.slice(); if (!seen.length) delete s.ghosts; left = Object.keys(GHOSTS).filter((id) => id !== "empty"); }
-      for (let n = seen.filter((id) => id === "empty").length; n < K().ghost.none; n++) left.push("empty"); const ok = left.filter((id) => !CAN[id] || CAN[id](s, k)); return one(s, ok.length ? ok : ["empty"]);
+      for (let n = seen.filter((id) => id === "empty").length; n < K().ghost.none; n++) left.push("empty"); const ok = left.filter((id) => !LATE.includes(id) && (!CAN[id] || CAN[id](s, k))); return one(s, ok.length ? ok : ["empty"]);
     }
 
     /* ---------- 칸 ---------- */
@@ -109,7 +110,7 @@
     function left(s) { const q = s.pend; if (!["hand", "door", "tales", "doll", "live", "cam"].includes(q.k)) return false; if (q.k === "cam") cam(s, q); return true; }
     return { on, LAND, ACT, wake, room, steps, fame, veiled, gone, fallback, left, draw, lose };
   }
-  const X = { make, GHOSTS, ROOMS, scan };
+  const X = { make, GHOSTS, LATE, ROOMS, scan };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).horror = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

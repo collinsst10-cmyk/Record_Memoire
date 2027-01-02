@@ -9,7 +9,7 @@
 (function (root) {
   const CM = root.CM, A = CM.assets, D = document, cv = D.getElementById("board"), still = matchMedia("(prefers-reduced-motion: reduce)");
   // 무대 그림(16:9)에서 윗면 마름모의 가운데 x · y 와 너비(그림 크기에 대한 비율)
-  const HZ = { src: "board/hz-landmark-stage.webp", x: .687, y: .8, w: .5, at: .78, r: 9 / 16 }, LAND = { src: "board/landmark-stage.webp", x: .687, y: .556, w: .528, at: .78, r: 9 / 16 }, VIEW = { src: "board/stage-sight.webp", x: .7125, y: .556, w: .4, at: .8, r: 81 / 160 }, BASE = 448 / 640; // at = 화면이 그림보다 좁을 때 보여 줄 가로 자리, BASE = 미니어처 그림에서 받침이 차지하는 너비
+  const HZ = { src: "board/hz-landmark-stage.webp?v=2", x: .687, y: .8, w: .5, at: .78, r: 9 / 16 }, LAND = { src: "board/landmark-stage.webp", x: .687, y: .556, w: .528, at: .78, r: 9 / 16 }, VIEW = { src: "board/stage-sight.webp", x: .7125, y: .556, w: .4, at: .8, r: 81 / 160 }, BASE = 448 / 640; // at = 화면이 그림보다 좁을 때 보여 줄 가로 자리, BASE = 미니어처 그림에서 받침이 차지하는 너비
   const burst = (k) => `<i class="slam__fx slam__fx--${k}"><img src="${A.fx("effects/impact")}" alt=""><img src="${A.fx("effects/impact")}" alt=""></i>`;
   const dust = (k) => `<i class="slam__fx slam__fx--${k} is-dust"><img src="effects/impact-dust.webp" alt=""></i>`; // 바닥을 따라 밀려나는 먼지구름
   const conf = (n) => Array.from({ length: n }, (_, i) => `<i class="conf" style="--x:${(i * 61) % 100};--y:0;--d:${((i * 37) % 50) / 10}s;--s:${.5 + (i % 5) * .18}"></i>`).join("");

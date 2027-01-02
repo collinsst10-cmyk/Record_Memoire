@@ -6,7 +6,7 @@
 import re, colorsys, pathlib, tinycss2
 from tinycss2.color3 import parse_color
 css = pathlib.Path(__file__).resolve().parents[2] / "assets/marble/css"; html = (css.parent / "index.html").read_text()
-SKIP = {"haunt", "casefile", "claim", "horror-skin", "summon", "cast", "strike", "deed", "macau", "orb", "yongwon", "stall", "town", "play", "flea", "claw", "gacha", "strings"}
+SKIP = {"haunt", "casefile", "claim", "cell", "horror-skin", "summon", "cast", "strike", "deed", "macau", "orb", "yongwon", "stall", "town", "play", "flea", "claw", "gacha", "strings"}
 files = [f for f in re.findall(r'css/([a-z0-9-]+)\.css', html) if f not in SKIP and (css / f"{f}.css").exists()]; files = list(dict.fromkeys(files))
 W, W2 = ':where(html[data-world="horror"])', ':where([data-world="horror"])'
 PAIR = ["effects/rays", "effects/mult", "effects/impact", "effects/fx-bits", "effects/digits", "rank/1", "rank/2", "rank/3", "rank/4", "board/victory"]  # 짝이 있는 그림
@@ -30,7 +30,7 @@ def one(m):
     r, g, b = (min(1, max(0, v)) for v in shade(c.red, c.green, c.blue)); a = f"{round(c.alpha * 255):02x}" if c.alpha < 1 else ""
     return "#%02x%02x%02x%s" % (round(r * 255), round(g * 255), round(b * 255), a)
 def tint(v):
-    v = re.sub(r'url\(\.\./([\w/-]+)\.webp(\?v=\w+)?\)', lambda m: f"url(../{SWAP[m[1]]}.webp?v=1)" if m[1] in SWAP else m[0], v)
+    v = re.sub(r'url\(\.\./([\w/-]+)\.webp(\?v=\w+)?\)', lambda m: f"url(../{SWAP[m[1]]}.webp?v=2)" if m[1] in SWAP else m[0], v)
     return re.sub(r'url\([^)]*\)|' + TOK.pattern, lambda m: m.group(0) if m.group(0).startswith("url") else one(m), v)
 NAMED = re.compile(r'\b(white|black|gold|navy|ivory)\b'); PROP = re.compile(r'^(color|fill|stroke|background.*|border(?!.*radius).*|box-shadow|text-shadow|outline.*|caret-color|-webkit-text-stroke.*|-webkit-text-fill-color|accent-color)$')
 text = {f: (css / f"{f}.css").read_text() for f in files}

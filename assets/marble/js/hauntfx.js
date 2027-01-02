@@ -11,7 +11,7 @@
   const CANDLE = `<svg viewBox="0 0 120 220"><radialGradient id="hxg"><stop offset="0" stop-color="#e3ea9c" stop-opacity=".55"/><stop offset="1" stop-color="#e3ea9c" stop-opacity="0"/></radialGradient><circle class="hx__glow" cx="60" cy="56" r="120" fill="url(#hxg)"/><path class="hx__flame" d="M60 20Q84 56 60 82Q36 56 60 20Z" fill="#f0f4b8" ${L} stroke-width="3"/><path class="hx__smoke" d="M60 78Q44 60 62 44Q78 30 60 8" fill="none" stroke="#a9bab8" stroke-width="5" stroke-linecap="round"/><path d="M60 80V94" ${L} stroke-width="4"/><path d="M36 96Q48 88 60 96Q72 106 84 96V186H36Z" fill="#d9ddcc" ${L} stroke-width="4"/><path d="M44 100V134M76 104V122" stroke="#8fa3a4" stroke-width="4" stroke-linecap="round"/><path d="M14 186H106L92 208H28Z" fill="#3a4c4f" ${L} stroke-width="4"/></svg>`;
   const X = {
     CANDLE,
-    midnight(at, big) { if (still.matches || D.hidden) return; add(`hx--mid${big ? " is-big" : ""}`, `<span>${CLOCK}</span>`, big ? 1250 : 900, `--x:${at[0]}px;--y:${at[1]}px`); CM.sound.play("hz-far", .6); },
+    midnight(at, big) { if (still.matches || D.hidden) return; add(`hx--mid${big ? " is-big" : ""}`, `${big ? `<i class="hx__bg" style="background-image:url(${CM.haunt.src("sc-midnight")})"></i>` : ""}<span>${CLOCK}</span>`, big ? 1250 : 900, `--x:${at[0]}px;--y:${at[1]}px`); CM.sound.play("hz-far", .6); },
     stare(art, ms = 760) { if (still.matches || D.hidden) return; add("hx--stare", `<span>${art}</span>`, ms); },
     found(art, ms = 620) { if (still.matches || D.hidden) return; add("hx--found", `<span>${art}</span><i></i>`, ms); },
     // 고른 문으로 화면이 다가감. same = 들어가 보니 같은 방, out = 빛

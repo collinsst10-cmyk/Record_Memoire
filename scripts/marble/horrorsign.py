@@ -1,4 +1,4 @@
-"""공포맵 모서리: horrorart.py 가 그린 그림(1280)에 세계 여행 · 용원과 같은 이름 간판을 세워 640 으로. 사용: python3 horrorsign.py <그림 폴더> <noto-sans-kr 폴더>"""
+"""공포맵 모서리: shopart.py 가 맞춘 입체 미니어처(corners/hz-*/mini.webp, 간판 없는 것)나 horrorart.py 그림에 세계 여행 · 용원과 같은 이름 간판을 세워 640 으로. 사용: python3 horrorsign.py <그림 폴더> <noto-sans-kr 폴더>"""
 import sys, os, re
 from PIL import Image, ImageDraw
 here = os.path.dirname(os.path.abspath(__file__)); IN = sys.argv[1]; ROOT = os.path.join(here, '../../assets/marble/')

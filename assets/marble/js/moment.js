@@ -12,7 +12,7 @@
     mono: { src: "board/mono-stage.webp", x: .73, y: .715, w: .37 },
     broke: { src: "board/broke-stage.webp", x: .745, y: .765, w: .31 },
   };
-  const HZ = { mono: { src: "board/hz-mono-stage.webp", x: .73, y: .93, w: .37 }, broke: { src: "board/hz-broke-stage.webp", x: .7, y: .88, w: .31 } }, set = () => (CM.maps.now === "horror" ? HZ : ART); // 공포맵: 사건 벽 · 형광등 복도
+  const HZ = { mono: { src: "board/hz-mono-stage.webp?v=2", x: .73, y: .93, w: .37 }, broke: { src: "board/hz-broke-stage.webp?v=2", x: .7, y: .88, w: .31 } }, set = () => (CM.maps.now === "horror" ? HZ : ART); // 공포맵: 사건 벽 · 형광등 복도
   const LEN = { mono: 3800, broke: 3600 }, HIT = { mono: 1500, broke: 700 }; // css/moment.css 가 이 길이에 맞춰 적혀 있음. HIT = 캐릭터가 무대에 닿는 순간
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
   // 닿는 순간의 충격 빛 · 먼지(slam.css 의 것을 낮은 눈높이에 맞춰 납작하게). k = back · front
