@@ -49,5 +49,5 @@ button.dr__d:active .dr__l, .dr__d.is-hit .dr__l { transform: rotateY(-7deg); } 
 html[data-world="horror"] body.is-play, html[data-world="horror"] body:has(> .ld) { background: #16242a; } html[data-world="horror"] body::before { opacity: 0; }
 html[data-world="horror"] .ld__s i { background: radial-gradient(60% 55% at 50% 46%, #31464a 0, #16242a 60%, #080f12 100%); } html[data-world="horror"] .ld__s img { opacity: .1; filter: brightness(.5); }
 html[data-world="horror"] :is(.ld .boot b, .ld__n) { color: #e9efe6; } html[data-world="horror"] .ld__d s { background: #e3ea9c; } html[data-world="horror"] .ld .boot .boot__f i { background: linear-gradient(90deg, #c9d27e, #e3ea9c) 0 / calc(var(--p, 0) * 100%) 100% no-repeat, #e9efe62e; }
-#home:has(> .lb--r[data-map="horror"])::before { inset: -8px; background: linear-gradient(#05090be0, #05090b73 30%, #05090b59 62%, #05090be0), url(../board/hz-outer.webp?v=3) 50% 0 / cover; filter: blur(2.5px); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#home:has(> .lb--r[data-map="horror"])::before { inset: -8px; background: linear-gradient(#05090be0, #05090b73 30%, #05090b59 62%, #05090be0), url(../board/hz-outer.webp?v=4) 50% 0 / cover; filter: blur(2.5px); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .lb--r[data-map="horror"], .lb__ms [data-map="horror"] { --pic: url(../board/map-horror.webp?v=1); }

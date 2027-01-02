@@ -17,7 +17,7 @@
      gap 칸 사이 홈 · side 칸 옆면 셋 · pale 땅 바닥에 섞는 색 [색, 비율] · rim 칸 가장자리를 물들이는 색 · soil 랜드마크가 선 칸의 바닥 · fall 판 그림자
      공포맵(사용자 2027-01-02 「뭔가 좀 휑하고 잘 안보이는 느낌도 있다」): 배경 · 가운데는 어둡게, 칸 바닥과 틀은 밝게 — 어두운 미니어처가 묻히지 않게. 칸까지 어둡게 하지 말 것 */
   const SKIN = { world: {}, yongwon: { port: "board/yw-port.webp?v=1", base: "board/yw-base.webp?v=1", soil: "#ece0c8", fall: "rgba(4,30,60,.55)" },
-    horror: { port: "board/hz-outer.webp?v=3", base: "board/hz-base.webp?v=3", floor: true, gap: "#101a1d", side: ["#4d5b5e", "#879598", "#b4c0c0"], pale: ["#d3dcda", .6], rim: "#aebfc0", soil: "#a4b0b0", fall: "rgba(0,6,10,.7)" } }, skin = () => SKIN[CM.maps.now] || SKIN.world;
+    horror: { port: "board/hz-outer.webp?v=4", base: "board/hz-base.webp?v=4", floor: true, gap: "#101a1d", side: ["#4d5b5e", "#879598", "#b4c0c0"], pale: ["#d3dcda", .6], rim: "#aebfc0", soil: "#a4b0b0", fall: "rgba(0,6,10,.7)" } }, skin = () => SKIN[CM.maps.now] || SKIN.world;
   const BAND = .58, WIDE = .83; // 이름 띠의 깊이 · 배수가 걸린 칸의 띠
   const at = (t, al, aw) => [t.c[0] + t.d[0] * al + t.a[0] * aw, t.c[1] + t.d[1] * al + t.a[1] * aw];
   const place = (i) => P.PLACES[B.TILES[i].id];

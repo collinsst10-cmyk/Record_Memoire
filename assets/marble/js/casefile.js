@@ -8,7 +8,7 @@
 (function (root) {
   const CM = root.CM, P = CM.places, E = CM.economy, G = CM.engine, A = CM.assets, M = CM.money;
   const DRAWN = { gonjiam: 1 };
-  const PHOTO = { oksu: 1, "train-busan": 1 }; // 그림이 한 장뿐인 땅(scripts/marble/horrorcase.py): 단계마다 조금씩 밝아지고 영상 · 실체에 사람 그림자
+  const PHOTO = Object.fromEntries("hz-it insidious annabelle the-nun conjuring train-busan walking-dead daruma red-mask jangsan dracula diablo jayuro hostel amityville kisaragi inunaki salmokji oksu".split(" ").map((id) => [id, 1])); // 그림이 한 장뿐인 땅(scripts/marble/horrorcase.py): 단계마다 조금씩 밝아지고 영상 · 실체에 사람 그림자
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), on = () => CM.maps.now === "horror", say = (t) => CM.maps.say(t);
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M4 10h16v11H4z" fill="currentColor"/></svg>';
   const art = (id, k, strip) => `art/casefile/${id}-${strip ? "s" : ""}${k}.webp?v=${DRAWN[id]}`;
