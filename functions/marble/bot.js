@@ -224,18 +224,14 @@
     const mineT = fees(seat), foeT = mean(fees), cash = mean((k) => s.players[k].cash), w = W.visit * t / 2, bags = (k) => (s.players[k].items || []).length, lim = (x, m) => Math.max(-m, Math.min(m, x)), poor = (k) => Math.max(0, v - s.players[k].cash * .1), near = (k) => (N - s.players[k].pos <= 8 * t ? 1 : .2), wage = (k) => near(k) * v * G.salaryOf(s, k, G.lapOf(s, k) + 1).base;
     if (id === "half") return (foeT - mineT) * v * w; if (id === "twofold") return (mineT - foeT) * (v - 1) * w;
     if (id === "cheap" || id === "sale") return lim((me.cash - cash) * .16 * v, 150) + 15; if (id === "costly") return lim((cash - me.cash) * .16 * v, 120); if (id === "nobuild") return lim((cash - me.cash) * .03 * t, 100);
-    if (id === "nocap") return (mean(bags) - bags(seat)) * 25 * t; if (id === "seize") return (mean((k) => Math.min(v, bags(k))) - Math.min(v, bags(seat))) * 120; if (id === "gift") return bags(seat) < E.items.max ? 55 : 10;
+    if (id === "nocap") return (mean(bags) - bags(seat)) * 25 * t; if (id === "mix") { const rank = { n: 1, r: 2, e: 3, l: 4 }; return (s.players[seat].items || []).reduce((a, x) => a + 2 - (rank[G.items.gradeOf(x)] || 2), 0) * 25; } // 내 것이 흔한 등급이면 이로움(상대 것은 보지 않음)
+    if (id === "gift") return bags(seat) < E.items.max ? 55 : 10;
     if (id === "bonus") return poor(seat) - mean(poor) + 20; if (id === "fee") return mean(poor) - poor(seat); if (id === "raise") return wage(seat) - mean(wage); if (id === "cut") return mean(wage) - wage(seat); return id === "more" ? 12 : 0;
-  }
-  // 주사위를 던지기 전에 실시할 정책. 바퀴 초반에는 확실히 이로울 때만, 용원초가 가까워지면(곧 바뀌므로) 조금만 이로워도
-  function policy(s, seat, A, top) {
-    const list = G.items.policies(s, seat); if (!list.length) return null; const [v, id] = top(list, (x) => bill(s, seat, A, x)), soon = s.last || s.players[seat].pos >= N - 12;
-    return v + (soon ? G.items.actFee(s, seat) : 0) > (soon ? 5 : 70) ? { k: "policy", id } : null;
   }
   const norm = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()); // 손이 어긋나는 정도(표준정규)
   function pick(s, seat, level, style, rnd) {
     const q = s.pend, A = make(s, seat, level, style), { L, me } = A, wob = (v) => v * (1 + (rnd() * 2 - 1) * L.noise), top = (list, f) => { const a = list.map((x) => [wob(f(x)), x]).sort((a, b) => b[0] - a[0]); return a[a.length > 1 && L.slip && rnd() < L.slip ? 1 : 0]; }; // slip: 드물게 두 번째로 좋은 것을 고름
-    if (s.phase === "roll") { const it = item(s, seat, A, rnd) || policy(s, seat, A, top); if (it) return it; // 주사위 목표를 정하고, 사람처럼 손이 어긋남
+    if (s.phase === "roll") { const it = item(s, seat, A, rnd); if (it) return it; // 주사위 목표를 정하고, 사람처럼 손이 어긋남
       const v = A.aims(s.dbl), aim = top(A.AIMS, (n) => v[n - 2])[1]; return { k: "roll", aim: A.turn(aim + Math.round(L.hand.aim * norm(rnd))) };
     }
     if (q.k === "buy" || q.k === "build") {
@@ -252,7 +248,7 @@
     if (q.k === "shelf" && A.keen) return { k: "shelf", pick: top(q.see.map((id, k) => k), (k) => A.bookWorth(E.books[q.see[k]][1]))[1] };
     if (q.k === "shelf") { const w = ["take", "build", "mark", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
     if (q.k === "robot") return { k: "robot", t: top(q.tiles, (t) => A.grow({ t, lv: E.up(s.own[t].lv), cost: 0, toll: G.toll(s, t, E.up(s.own[t].lv), seat) }))[1] };
-    if (q.k === "agenda") return { k: "agenda", id: top(q.list, (x) => bill(s, seat, A, x))[1] }; // 용원초에서 고르던 때에 시작한 판만
+    if (q.k === "agenda") return { k: "agenda", id: top(q.list, (x) => bill(s, seat, A, x))[1] }; // 학생자치회 만렙
     if (q.k === "gym") return { k: "gym", taps: Math.max(5, Math.min(E.gym.max, Math.round(L.hand.tap[0] + L.hand.tap[1] * norm(rnd)))) }; // 난이도마다의 손 빠르기
     if (q.k === "lift") return { k: "lift" };
     if (q.k === "fish") { // 통발은 상대들이 곧 지나갈 칸에, 갈매기는 현금이 가장 많은 사람에게
