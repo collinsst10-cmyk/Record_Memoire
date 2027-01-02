@@ -15,7 +15,7 @@
     return ROWS.map(([y, n], r) => `<div class="kw__p" style="z-index:${r < 2 ? 1 : 4}">${Array.from({ length: n }, (_, i) => { if (!bag.length) bag = shuffle(kinds); const k = r === 2 && i === gold ? "pig" : r === 1 && i === star ? "teacher" : bag.pop(), x = (i + .5 + (Math.random() - .5) * .35) / n * 88 - 1; return `<img data-x="${x.toFixed(1)}" src="${src(k, orbs[(r * 8 + i) % orbs.length])}" alt="" style="left:${x.toFixed(1)}%;height:${tall(k) * 100}%;bottom:${((y + (Math.random() - .5) * .05) * 100).toFixed(1)}%;rotate:${Math.round((Math.random() - .5) * 56)}deg">`; }).join("")}</div>`).join("");
   }
   function html(q, o = {}) {
-    return `<article class="cs kw${o.mine ? "" : " is-watch"}"><span class="clk"></span><header><h2>${o.mine ? "무엇이 올라올까요?" : `${CM.cards.esc(o.name || "")} 인형뽑기`}</h2></header>
+    return `<article class="cs kw${o.mine ? "" : " is-watch"}"><span class="clk"></span><header><h2>${o.mine ? `무엇이 올라올까요?${q.rare ? `<small>★★ 이상 +${Math.round(q.rare * 100)}%</small>` : ""}` : `${CM.cards.esc(o.name || "")} 인형뽑기`}</h2></header>
     <div class="kw__m"><div class="kw__r">${pile()}<div class="kw__a"><u></u><img src="${SL.pic("claw-open")}" alt=""><img src="${SL.pic("claw-shut")}" alt="" hidden></div><div class="kw__x"></div><b class="kw__g"></b></div>
     <div class="kw__s"><b class="kw__l">${M(q.cost)}</b>${SL.hit(`<button class="kw__b" ${o.mine ? "data-claw" : "disabled"} aria-label="${M(q.cost)} 내고 인형 뽑기"><i>뽑기!</i></button>`)}${o.mine ? `<button class="kw__n" data-m="pass">안 할래요</button>` : ""}<div class="kw__f"><i></i></div></div></div></article>`;
   }
