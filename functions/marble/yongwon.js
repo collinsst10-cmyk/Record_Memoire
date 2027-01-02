@@ -68,8 +68,9 @@
     function open(s) { s.players.forEach((_, k) => { if (h.perk(s, k, "agenda")) deal(s, k, 1); }); } // 경기를 시작할 때
     const policies = (s, k) => (s.phase === "roll" && s.turn === k && h.perk(s, k, "agenda") ? s.players[k].policy || [] : []).filter((id) => !s.rule || s.rule.by === k || ONCE.includes(id)); // 지금 실시할 수 있는 것. 내가 실시한 정책은 새 정책으로 바꿀 수 있음
     function policy(s, m) { const k = s.turn; if (!policies(s, k).includes(m.id)) bad(s.rule ? "지금 정책이 끝나야 새 정책을 실시할 수 있어요." : "지금은 실시할 수 없는 정책이에요."); s.players[k].policy = 0; enact(s, k, m.id); }
+    const actFee = (s, k) => ((s.players.length === 2 && polOf().wagePair) || polOf().wage || 0) * foes(s, k).length; // 회장 활동비: 상대 수만큼
     function enact(s, k, id) {
-      const lv = might(s, k), v = force(id, lv), left = lasts(id, lv), who = s.players.map((_, i) => i).filter((i) => s.players[i].alive); log(s, "agenda", { p: k, id, lv, ...(left && { left }) });
+      const lv = might(s, k), v = force(id, lv), left = lasts(id, lv), who = s.players.map((_, i) => i).filter((i) => s.players[i].alive); amt = actFee(s, k); log(s, "agenda", { p: k, id, lv, ...(left && { left }), ...(amt && { amt }) }); give(s, k, amt);
       if (id === "gift") who.forEach((i) => { for (let n = 0; n < v; n++) { if (items(s, i).length >= E.items.max) { give(s, i, E.items.full); log(s, "gift", { p: i, amt: E.items.full }); } else { const x = roll(s, i); s.players[i].items = items(s, i).concat(x); log(s, "gift", { p: i, id: x }); } } });
       else if (id === "seize") { const all = who.map((i) => { const ids = []; while (ids.length < v && items(s, i).length) { const x = one(s, items(s, i)); drop(s, i, x); ids.push(x); } return { p: i, ids }; }).filter((x) => x.ids.length); log(s, "strip", { p: k, all }); }
       else if (id === "bonus" || id === "fee") { const all = who.map((i) => ({ p: i, amt: id === "bonus" ? v : -Math.min(s.players[i].cash, v) })).filter((x) => x.amt); all.forEach((x) => give(s, x.p, x.amt)); log(s, "allot", { p: k, id, v, all }); } // 회비는 가진 만큼만(파산하지 않음)
@@ -98,7 +99,7 @@
       if (!back(k, h.perk(s, k, "recycle"), E.items.max - (id === "ttakji" ? 1 : 0))) foes(s, k).some((i) => back(i, h.perk(s, i, "scoop"), E.items.max, k));
     }
     const one = (s, a) => a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))], rich = (s, k) => foes(s, k).filter((i) => items(s, i).length);
-    function pocket(s, k) { const r = E.clubs && E.clubs.pocket; if (!r || s.map !== "yongwon" || h.charKind(s, k) !== "omen" || items(s, k).length >= E.items.max || s.rnd() >= r) return; const id = roll(s, k); s.players[k].items = items(s, k).concat(id); log(s, "wincap", { p: k, id, lap: 1 }); } // 마술공연부: 용원초를 지날 때 가끔 캡슐 하나
+    function pocket(s, k) { const r = E.clubs && ((s.players.length === 2 && E.clubs.pocketPair) || E.clubs.pocket); if (!r || s.map !== "yongwon" || h.charKind(s, k) !== "omen" || items(s, k).length >= E.items.max || s.rnd() >= r) return; const id = roll(s, k); s.players[k].items = items(s, k).concat(id); log(s, "wincap", { p: k, id, lap: 1 }); } // 마술공연부: 용원초를 지날 때 가끔 캡슐 하나
     function prize(s, k) { if (items(s, k).length >= E.items.max || s.rnd() >= h.perk(s, k, "prize")) return; const id = roll(s, k); s.players[k].items = items(s, k).concat(id); log(s, "wincap", { p: k, id }); } // 교실놀이부 만렙
     const canTrick = (s, k) => h.perk(s, k, "trick") && s.players[k].trick !== h.lapOf(s, k) && items(s, k).length && !halted(s, k, "nocap") ? rich(s, k) : []; // 마술공연부 만렙: 바꿀 수 있는 사람들
     // 내 캡슐 하나를 내놓으면 상대 캡슐 하나가 무작위로 나오고, 보고 나서 바꿀지 정함. 안 바꿔도 그 바퀴의 기회는 씀
@@ -264,7 +265,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule" || k === "usenow" || k === "twice" || k === "offer") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { pocket, grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, open, deal, policy, policies, might, force, lasts, polOf, ruleOf, payMul, buildMul, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, gullFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
+    return { pocket, actFee, grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, open, deal, policy, policies, might, force, lasts, polOf, ruleOf, payMul, buildMul, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, gullFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;

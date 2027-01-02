@@ -24,7 +24,7 @@ ok("도서관을 두 번 지나치면 책 한 권, 멈춘 것은 도장이 아�
   A.ok(!last(roll(game(), L - 3), "libpass")); A.ok(!last(roll(game(), L), "libpass"));
 });
 ok("마술공연부: 용원초를 지날 때 가끔 캡슐 하나, 다른 동아리와 가득 찬 사람은 아님", () => {
-  const run = (char, p, items) => { const g = game(); g.players[0].char = char; g.players[0].pos = B.SIZE - 1; if (items) g.players[0].items = items; g.phase = "roll"; g.pend = null; const was = E.clubs.pocket; E.clubs.pocket = p; try { return last(go(g, { k: "roll" }, seq(.1, .3, .3, .3, .3)), "wincap"); } finally { E.clubs.pocket = was; } };
+  const run = (char, p, items) => { const g = game(); g.players[0].char = char; g.players[0].pos = B.SIZE - 1; if (items) g.players[0].items = items; g.phase = "roll"; g.pend = null; const was = E.clubs.pocket, wp = E.clubs.pocketPair; E.clubs.pocket = E.clubs.pocketPair = p; try { return last(go(g, { k: "roll" }, seq(.1, .3, .3, .3, .3)), "wincap"); } finally { E.clubs.pocket = was; E.clubs.pocketPair = wp; } };
   A.equal(run("fortuneteller", 1).lap, 1); A.ok(!run("fortuneteller", 0)); A.ok(!run("architect", 1)); A.ok(!run("fortuneteller", 1, ["top", "dash"])); E.clubs.pocket = 1; let w = G.create({ players: [{ char: "fortuneteller" }, {}] }, G.rng(3), 0); w.turn = 0; w.phase = "roll"; w.pend = null; w.players[0].pos = B.SIZE - 1; w = go(w, { k: "roll" }, seq(.1, .3, .3, .3, .3)); A.ok(last(w, "salary") && !last(w, "wincap")); MP.use("yongwon"); E.clubs.pocket = .3; // 세계 여행의 점술가는 그대로
 });
 ok("없는 칸의 카드는 덱에서 빠지고 카드 글의 칸 이름이 바뀜", () => {
@@ -105,6 +105,7 @@ ok("학생자치회: 정책 둘을 갖고 다니다 내 차례에 하나, 레벨
   const walk = hold(copy(g), ["half", "fee"], 1); walk.players[0].pos = B.SIZE - 2; let w = go(walk, { k: "roll" }, seq(.1, .3)); A.ok(last(w, "policy")); A.equal(w.players[0].policy.length, 2); A.ok(!w.pend || w.pend.k !== "agenda"); // 용원초를 지나면 바로 새 둘, 묻지 않음
   let s = hold(copy(g), ["half", "twofold"]); A.throws(() => run(s, "cheap")); s = run(s, "half"); A.equal(s.phase, "roll"); A.equal(s.turn, 0); A.equal(s.rule.left, 3); A.equal(s.players[0].policy, 0); A.equal(f(s, i, 1), R2(a / 2)); A.equal(f(s, c, 0), R2(b / 2)); A.throws(() => run(s, "twofold")); // 한 바퀴에 하나
   const again = run(hold(copy(s), ["sale", "twofold"]), "twofold"); A.equal(again.rule.id, "twofold"); const his = hold(copy(s), ["sale", "fee"]); his.rule.by = 1; A.deepEqual(G.items.policies(his, 0), ["fee"]); A.throws(() => run(his, "sale")); // 내 것은 바꿀 수 있고, 남의 것이 이어지는 동안은 바로 끝나는 것만
+  { const w0 = hold(copy(g), ["half", "twofold"]), w1 = run(w0, "half"), n = w0.players.length; A.equal(w1.players[0].cash - w0.players[0].cash, P.wage * (n - 1)); let d = G.create({ map: "yongwon", players: [{ char: "negotiator" }, {}] }, G.rng(3), 0); d.turn = 0; d.phase = "roll"; d.pend = null; d.players[0].policy = ["half", "twofold"]; const c = d.players[0].cash; A.equal(run(d, "half").players[0].cash - c, P.wagePair); } // 활동비
   s = next(s); A.equal(s.rule.left, 2); s = next(s); s = next(s); A.ok(!s.rule); A.ok(last(s, "adjourn"));
   A.deepEqual([0, 1, 2, 3].map((l) => f(run(hold(copy(g), ["half", "twofold"], l), "twofold"), i, 1)), P.twofold.map((v) => R2(a * v))); // 레벨마다 세기
   s = run(hold(copy(g), ["half", "twofold"], 3), "half"); A.equal(f(s, i, 1), R2(a * (1 - P.half[3]))); A.equal(f(s, c, 0), R2(b * (1 - P.half[3]))); const big = copy(walk); big.players[0].laps = 2; const three = go(big, { k: "roll" }, seq(.1, .3)).players[0].policy; A.equal(new Set(three).size, 3); // 만렙은 셋
@@ -114,7 +115,7 @@ ok("학생자치회: 정책 둘을 갖고 다니다 내 차례에 하나, 레벨
   s = run(hold(copy(g), ["half", "nobuild"], 3), "nobuild"); A.equal(s.rule.left, 4); [0, 1].forEach((k) => { s.turn = k; A.equal(at(copy(s), "seven-eleven").pend.lv.length, 1); });
   s = run(hold(copy(g), ["half", "nocap"]), "nocap"); s.turn = 1; s.players[1].items = ["dash"]; A.throws(() => go(s, { k: "item", id: "dash" }));
   s = hold(copy(g), ["gift", "seize"], 1); s.players[1].items = ["dash", "top"]; const z = run(copy(s), "seize"); A.equal(z.players[1].items.length, 1); s = run(s, "gift"); A.equal(s.players[0].items.length, 1); A.equal(s.players[2].items.length, 1); A.equal(s.log.filter((e) => e.k === "gift").length, 3); A.ok(!s.rule);
-  const cash = (id) => { const x = hold(copy(g), ["bonus", "fee"], 3); x.players.forEach((p, k) => { p.cash = [2000, 50, 1200][k]; }); return run(x, id).players.map((p) => p.cash); }; A.deepEqual(cash("bonus"), [3000, 1050, 2200]); A.deepEqual(cash("fee"), [1000, 0, 200]);
+  const cash = (id) => { const x = hold(copy(g), ["bonus", "fee"], 3); x.players.forEach((p, k) => { p.cash = [2000, 50, 1200][k]; }); return run(x, id).players.map((p) => p.cash); }; A.deepEqual(cash("bonus"), [3400, 1050, 2200]); A.deepEqual(cash("fee"), [1400, 0, 200]); // 실시한 사람은 활동비 400 을 더 받음
   s = hold(copy(g), ["half", "twofold"]); s.turn = 1; A.throws(() => run(s, "half")); // 내 차례에만
 });
 ok("교실놀이부: 놀이 폭이 넓어지고, 만렙은 이기면 절반 확률로 캡슐 하나", () => {

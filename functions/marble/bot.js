@@ -230,7 +230,7 @@
   // 주사위를 던지기 전에 실시할 정책. 바퀴 초반에는 확실히 이로울 때만, 용원초가 가까워지면(곧 바뀌므로) 조금만 이로워도
   function policy(s, seat, A, top) {
     const list = G.items.policies(s, seat); if (!list.length) return null; const [v, id] = top(list, (x) => bill(s, seat, A, x)), soon = s.last || s.players[seat].pos >= N - 12;
-    return v > (soon ? 5 : 70) ? { k: "policy", id } : null;
+    return v + (soon ? G.items.actFee(s, seat) : 0) > (soon ? 5 : 70) ? { k: "policy", id } : null;
   }
   const norm = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()); // 손이 어긋나는 정도(표준정규)
   function pick(s, seat, level, style, rnd) {

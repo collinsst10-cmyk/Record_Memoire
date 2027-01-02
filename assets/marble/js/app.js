@@ -176,7 +176,7 @@
     /* ---------- 용원의 동아리 ---------- */
     async agenda(e) {
       const t = TW.title(e.id, e.lv); D.players[e.p].policy = 0; note(e.p, `정책 실시 · ${t}`); drawBag(); const on = () => { if (e.left) { D.rule = { id: e.id, by: e.p, lv: e.lv, left: e.left }; drawPlates(); scene.redraw(D); } };
-      await CM.decree.enact({ id: e.id, title: t, who: `${esc(name(e.p))} · 학생자치회`, lasts: e.left, rate: rate(), plain: short(), snd, buzz, chip: () => $("#rule"), on });
+      await CM.decree.enact({ id: e.id, title: t, who: `${esc(name(e.p))} · 학생자치회`, lasts: e.left, rate: rate(), plain: short(), snd, buzz, chip: () => $("#rule"), on }); if (e.amt) { snd("coin", .5); cash(e.p, e.amt, "활동비"); await sleep(420); }
     },
     async adjourn(e) { const t = D.rule ? TW.title(e.id, D.rule.lv) : TW.title(e.id); delete D.rule; note(e.p, `정책 끝 · ${t}`); drawPlates(); scene.redraw(D); },
     async gift(e) { snd("card", .5); if (e.amt) { note(e.p, `캡슐이 가득 차서 ${M(e.amt)}`); cash(e.p, e.amt, "캡슐 대신"); } else { D.players[e.p].items = (D.players[e.p].items || []).concat(e.id); drawPlates(); note(e.p, `${SL.name(e.id)} 캡슐 선물`); stamp(e.p, `${SL.name(e.id)} 캡슐!`, "star", "blue"); } await sleep(420); },
