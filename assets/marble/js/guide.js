@@ -11,7 +11,8 @@
       ["주사위", ["단추를 꾹 눌러 막대를 맞추고 놓으면 원하는 숫자가 더 잘 나와요", "더블이면 한 번 더 굴리고, 세 번 이어지면 리조트에서 쉬어요"]],
       ["땅과 건물", ["빈 땅은 사고, 내 땅에 다시 오면 건물을 올려요", `한 바퀴 돌 때마다 큰 건물이 풀려요 (${up.map(([n, l]) => `${n} ${l}바퀴`).join(", ")})`, `같은 색을 모두 가지면 통행료가 ${E.monopoly.rate}배예요`, "통행료를 낸 뒤에는 그 도시를 인수할 수 있어요", "관광지는 건물 없이 통행료만 받아요", ...(E.step("sell") ? ["돈이 모자라 땅을 팔면 땅값은 그대로, 건물은 반값을 받아요"] : [])]],
       ["특별한 칸", ["START를 지나면 월급을 받고, 딱 도착하면 내 도시 하나를 키워요", "찬스는 카드 한 장, 국세청은 세금, 공항은 원하는 곳으로", `올림픽은 내 도시 한 곳의 통행료를 ${E.olympics.rate}배로 올려요`, `마카오는 홀짝을 맞혀 건 돈의 ${E.macau.mult.join(", ")}배까지 도전해요`]],
-      E.gym && ["용원 맵", ["36칸이라 더 빨리 돌고, 용원초에 딱 멈추면 공짜로 하나를 키워요", "어시장은 통발과 갈매기 중 하나, 벼룩시장은 가게 맞바꾸기", `헬스 404는 ${E.gym.seconds}초 연타로 운동하고, 인형뽑기는 집게를 가운데에서 멈춰요`, `버스는 다음 차례에 어디든! 요금은 한 칸에 ${M(E.bus.per)}이에요`, ...(((Y) => (Y && Y.surge ? [`누군가 ${Y.surge.map(([l, r]) => `${l}바퀴를 돌면 ${r}배`).join(", ")}로 모든 이용료가 올라요`, `핫플레이스는 누군가 ${Y.hotAfter}바퀴를 돈 뒤에 열려요`] : []))((E.stages || {}).yongwon))]],
+      // 첫 화면에서는 맵이 아직 세계 여행이라 용원 돈(1만 = 50원, maps.js 의 won)으로 직접 적음
+      E.gym && ["용원 맵", ["36칸이라 더 빨리 돌고, 용원초에 딱 멈추면 공짜로 하나를 키워요", "어시장은 통발과 갈매기 중 하나, 벼룩시장은 가게 맞바꾸기", `헬스 404는 ${E.gym.seconds}초 연타로 운동하고, 인형뽑기는 집게를 움직여 인형 위에서 내려요`, `버스는 다음 차례에 어디든! 요금은 한 칸에 ${(E.bus.per * 50).toLocaleString("ko-KR")}원이에요`, ...(((Y) => (Y && Y.surge ? [`누군가 ${Y.surge.map(([l, r]) => `${l}바퀴를 돌면 ${r}배`).join(", ")}로 모든 이용료가 올라요`, `핫플레이스는 누군가 ${Y.hotAfter}바퀴를 돈 뒤에 열려요`] : []))((E.stages || {}).yongwon))]],
       E.items && root.CM && root.CM.stall && ((SL) => ["캡슐", ["캡슐뽑기의 손잡이를 돌려 얻고, 내 차례에 주사위 옆 단추로 써요", "황금 캡슐 넷과 검은 캡슐 넷은 드물게 나와요", ...E.items.list.map((id) => `${SL.gold(id) ? "황금 " : SL.dark(id) ? "검은 캡슐 " : ""}${SL.who(id)}: ${SL.ITEMS[id][1]}`)]])(root.CM.stall),
       K && ["따라잡기", [`주사위로 상대 말과 같은 칸에 도착하면 ${pct(K.chance)} 확률로 돈을 뺏어요`, `뺏는 돈은 상대 현금의 ${[].concat(K.rate).map((r) => Math.round(r * 100)).join(", ")}%${[].concat(K.rate).length > 1 ? " 가운데 하나가 무작위로 나와요" : "예요"}`]],
       ["팀전", ["같은 팀은 색도 하나! 땅을 합쳐 독점하고 함께 이겨요", ...(E.team.joint ? [E.team.share ? "팀원 땅도 내 땅처럼! 통행료는 무료, 내 돈으로 건물을 올려 줘요" : "팀원 땅은 무료, 도시라면 내 돈으로 건물을 지어 줘요", ...(E.team.share ? ["START 개발 · 올림픽 · 찬스카드도 팀원 도시에 쓸 수 있어요"] : [])] : ["팀원 땅은 무료예요"]), ...(E.team.meet ? [`주사위로 팀원과 같은 칸에 서면 하이파이브! 둘 다 ${M(E.team.meet)}`] : []), `돈이 모자라면 팀원에게 ${E.team.aidUses}번까지 부탁할 수 있어요`]],
@@ -21,7 +22,7 @@
   if (typeof module === "object" && module.exports) { module.exports = { text }; return; }
   const CM = root.CM, esc = CM.cards.esc;
   // 주제마다 그림 하나(캡컷 guide-v1.png 한 벌, 주사위는 던지기 단추 그림. 제목으로 찾으므로 제목을 바꾸면 여기도)
-  const ART = { "이기는 법": "ui/guide-win.webp", "팀전": "ui/guide-win.webp", "주사위": "ui/dice-button.webp?v=2", "땅과 건물": "ui/guide-land.webp", "특별한 칸": "ui/guide-tiles.webp", "따라잡기": "ui/guide-catch.webp", "후반전": "ui/guide-late.webp" };
+  const ART = { "이기는 법": "ui/guide-win.webp", "팀전": "ui/guide-win.webp", "주사위": "ui/dice-button.webp?v=2", "땅과 건물": "ui/guide-land.webp", "특별한 칸": "ui/guide-tiles.webp", "따라잡기": "ui/guide-catch.webp", "후반전": "ui/guide-late.webp", "용원 맵": "ui/guide-yongwon.webp" };
   function show(open) {
     const all = text(CM.economy, CM.money); let at = 0;
     open(`<article class="set gd" data-gfx-on><h2>게임 방법</h2><nav class="gd__t" role="tablist">${all.map(([h], k) => `<button role="tab" data-at="${k}">${esc(h)}</button>`).join("")}</nav><div class="gd__b"></div><div class="two"><button class="bt" data-x>닫기</button><button class="bt bt--go" id="gNext">다음</button></div></article>`, "is-info");

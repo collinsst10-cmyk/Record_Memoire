@@ -132,7 +132,7 @@
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
   X.first = () => { const u = getComputedStyle(D.getElementById("home")).backgroundImage.match(/url\("?([^")]+title[^")]*)"?\)/); return Promise.race([u ? get(u[1]) : 0, nap(2500)]); }; // 대표 그림이 먼저 보인 뒤에 게임 그림을 받기 시작
   X.clouds = () => Promise.all([0, 1, 2].map((n) => get(`effects/cloud-${n}.webp`)));
-  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); Object.values(CM.moment.art).forEach((a) => get(a.src)); ["board/landmark-stage", "effects/impact", "effects/impact-dust"].forEach((n) => get(n + ".webp")); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
+  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get(CM.assets.vic() ? "board/yw-victory.webp" : "board/victory.webp"); Object.values(CM.moment.art).forEach((a) => get(a.src)); ["board/landmark-stage", "effects/impact", "effects/impact-dust"].forEach((n) => get(n + ".webp")); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤(팀전은 총자산 명판에서 터지므로 빼고 — flip.js). 진행을 멈추지 않음
   addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".mm, .sky, .lit, .sco")) star(d.seat, 1500); });
