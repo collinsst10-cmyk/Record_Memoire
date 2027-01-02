@@ -25,7 +25,7 @@ JJ.farmSound = (function () {
       s.buffer = b; s.playbackRate.value = .95 + Math.random() * .1; g.gain.value = VOL[k] || .5; s.connect(g).connect(ctx.destination); s.start();
     });
   }
-  const may = () => on && want && !document.hidden && !document.body.classList.contains("is-locked");   // 앱을 나가거나 로그인 화면이 덮으면 조용히
+  const may = () => on && want && window.onScreen.on && !document.body.classList.contains("is-locked");   // 앱을 나가거나 로그인 화면이 덮으면 조용히
   function music() {
     if (!may()) { if (song) song.pause(); return; }
     if (!song) { song = new Audio(`${DIR}${SONGS[0]}.mp3`); song.volume = .5; song.setAttribute("playsinline", ""); song.addEventListener("ended", () => { turn = (turn + 1) % SONGS.length; song.src = `${DIR}${SONGS[turn]}.mp3`; music(); }); song.addEventListener("play", (e) => { if (!may()) e.target.pause(); }); }
@@ -38,8 +38,7 @@ JJ.farmSound = (function () {
     if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
     music();
   }
-  document.addEventListener("visibilitychange", () => { music(); if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
-  window.addEventListener("pagehide", () => { if (song) song.pause(); }); window.addEventListener("pageshow", music);
+  window.onScreen.watch((v) => { music(); if (ctx) (v ? ctx.resume() : ctx.suspend()).catch(() => {}); });
   new MutationObserver(music).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   return {
     play, unlock, on: () => on,

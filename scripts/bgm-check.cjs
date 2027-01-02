@@ -5,7 +5,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI(q.
 const hide = (p, v) => p.evaluate((v) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => v }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v ? "hidden" : "visible" }); document.dispatchEvent(new Event("visibilitychange")); }, v);
 (async () => {
   const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
-  const mk = async (js, dir="/") => { const p = await b.newPage(); await p.addInitScript(() => { window.els = []; const A = window.Audio; window.Audio = function (s) { const e = s ? new A(s) : new A(); els.push(e); return e; }; }); await p.goto("http://localhost:8771/"); await p.addScriptTag({ url: js }); return p; };
+  const mk = async (js, dir="/") => { const p = await b.newPage(); await p.addInitScript(() => { window.els = []; const A = window.Audio; window.Audio = function (s) { const e = s ? new A(s) : new A(); els.push(e); return e; }; }); await p.goto("http://localhost:8771/"); await p.addScriptTag({ url: "/assets/js/on-screen.js" }); await p.addScriptTag({ url: js }); return p; };
   const loud = (p) => p.evaluate(() => els.some((e) => !e.paused));
   { const p = await mk("/assets/js/capital-sound.js");
     await p.evaluate(() => JJ.capitalSound.bgm.want(true)); await p.waitForTimeout(800); console.log("cap 재생", await loud(p));
@@ -25,6 +25,10 @@ const hide = (p, v) => p.evaluate((v) => { Object.defineProperty(document, "hidd
     await p.goto("http://localhost:8771/assets/marble/index.html"); await p.waitForTimeout(2500); await p.mouse.click(200, 400); await p.waitForTimeout(4500); console.log("marble 소리 크기", await lv());
     await hide(p, true); await p.waitForTimeout(300); console.log("marble 숨김, suspend 안 들어도(0)", await lv()); await p.mouse.click(5, 5); console.log("marble 숨은 채 터치(0)", await lv());
     await hide(p, false); await p.waitForTimeout(500); console.log("marble 돌아옴(>0)", await lv());
+    await p.evaluate(() => { window.raf0 = requestAnimationFrame; window.requestAnimationFrame = () => 0; }); await p.waitForTimeout(2600); console.log("marble 알림 없이 화면만 사라짐(0)", await lv()); // 아이폰이 알림을 빠뜨린 경우
+    await p.evaluate(() => { window.requestAnimationFrame = raf0; }); await hide(p, true); await hide(p, false); await p.waitForTimeout(500); console.log("marble 돌아옴(>0)", await lv());
+    await p.evaluate(() => { const t = performance.now(); while (performance.now() - t < 5500); }); // 코드가 얼어 있는 동안에도 소리 길은 저절로 꺼짐: 4.5초 뒤 크기를 소리 쪽 시계로 확인
+    console.log("marble 얼었다 깨어남(>0)", await (await p.waitForTimeout(1200), lv()));
     await p.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }))); await p.waitForTimeout(300); console.log("marble pagehide(0)", await lv());
     await p.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))); await p.waitForTimeout(400); console.log("marble pageshow(>0)", await lv(), er); }
   await b.close(); srv.close();

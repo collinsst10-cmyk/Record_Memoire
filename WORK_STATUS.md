@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #440) | claude/project-thread-73xn1y | **v9.12.15** 앱을 나가면 소리가 남지 않게: 새 `assets/js/on-screen.js`, `assets/marble/js/sound.js` · `voice.js` · `capital-sound.js` · `farm-sound.js` · `assets/elevator/js/sound.js` | a5fb4b62 | PR #436~#439 와 버전 · 소식 줄만 겹침 | handoff/HANDOFF_FROM_CLAUDE_20261231_bgm-stop.md |
 | Claude | 사용자 「배포」 승인 (PR #438) | claude/project-thread-7yy1a5 | **v9.12.13** CREW MARBLE 판 여는 로딩 화면(`stage.js` 의 load · `app.js` 의 enter) · 온라인은 모두 준비된 뒤 시작(`functions/marble/room.js` 의 load · begin, 함수도 함께 배포) | a5fb4b62 | PR #436 · #437 과 버전 · 소식 줄 | `handoff/HANDOFF_FROM_CLAUDE_20270101_marble-cloud-stuck.md` 끝 |
 | Claude | 사용자 「배포」 승인 (PR #437) | claude/project-thread-els0ro | **v9.12.12** CREW MARBLE 용원 그림: 순서 카드(`board/yw-order-*`, `assets.js` 의 order) · 승리 배경(vic) · 「용돈날!」 · 설명서 그림, 용원에서는 월급 → 용돈(`maps.js` 의 money), 겹치던 「게임 방법」 창(`play.css` 의 svg.gd) | a5fb4b6 | 낮음 | 원본 그림은 프로젝트 파일 `assets/yongwon/scenes/` |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-ywp20x | **v9.12.11** CREW MARBLE 용원 4명 판 동아리 승률(`economy.js` 의 clubs: 줄넘기 · 수학 · 놀이 · 방송 값) | a5fb4b62 | 없음 | 에코드림부는 돌아올 확률을 올려도 승률이 안 바뀜 |
