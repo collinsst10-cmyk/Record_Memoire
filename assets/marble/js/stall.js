@@ -68,14 +68,15 @@
   const gullTo = (s, q) => `<article class="cs vt"><span class="clk"></span><header><small>갈매기 보내기</small><h2>누구에게 보낼까요?</h2></header><div class="vt__c">${q.who.map((k) => person(s, k, "data-gull")).join("")}</div><button class="bt is-mini" data-fish="back">뒤로</button></article>`;
 
   /* 캡슐뽑기: 기계는 gacha.js. 이 창은 점술가에게 속이 보이는 캡슐 셋이 나왔을 때만 */
-  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "캡슐뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button class="ps" data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b><small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
+  const capsule = (q) => `<article class="cs gp"><span class="clk"></span><header><small>${q.see ? "마술공연부라서 속이 보여요" : "캡슐뽑기"}</small><h2>캡슐 하나를 골라요</h2></header><div class="gp__c">${[0, 1, 2].map((k) => `<button class="ps" data-cap="${k}" aria-label="${k + 1}번 캡슐" style="--h:${["#e2574c", "#f2b632", "#3d7fd6"][k]}"><i class="gp__o">${q.see ? icon(q.see[k]) : ""}</i>${q.see ? `<b>${who(q.see[k])}</b>${rank(q.see[k])}<small>${ITEMS[q.see[k]][0]}</small>` : ""}</button>`).join("")}</div></article>`;
   /* 아이템 가방: 주사위 옆 단추 → 쓰는 창 */
-  const SWAP = svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>'), bag = (list, trick, bill = "") => `<div class="bag">${bill}${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기${trick ? " · 바꿔치기" : ""}">${icon(id)}${trick ? `<i class="bag__s">${SWAP}</i>` : ""}<b>${name(id)}</b></button>`).join("")}</div>`; // trick = 마술공연부 만렙: 누르면 뜨는 창에 「바꿔치기」가 함께 나옴(app.js)
+  const SWAP = svg('<path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/>'), bag = (list, trick) => `<div class="bag">${list.map((id) => `<button data-item="${id}" aria-label="${name(id)} 쓰기${trick ? " · 바꿔치기" : ""}">${icon(id)}${trick ? `<i class="bag__s">${SWAP}</i>` : ""}<b>${name(id)}</b></button>`).join("")}</div>`; // trick = 마술공연부 만렙: 누르면 뜨는 창에 「바꿔치기」가 함께 나옴(app.js)
   // 판 네 줄 가운데 어디인지: 마름모 판에서 그 변만 굵게(0 = 출발점 다음 줄)
   const side = (x) => `<svg viewBox="0 0 44 26" aria-hidden="true"><path d="M22 2L42 13 22 24 2 13z"/><path class="on" d="${SIDES[x]}"/></svg>`, SIDES = ["M22 24L2 13", "M2 13L22 2", "M22 2L42 13", "M42 13L22 24"];
   const why = (s, k, id) => (G.items.halted(s, k, "nocap") ? "지금은 정책 때문에 캡슐을 못 써요." : id === "umbrella" || id === "slip" ? "통행료를 낼 때 쓰기 단추가 나와요." : id === "mirror" ? "빌런이 공격하면 저절로 써요." : id === "cure" ? "지금은 걸린 나쁜 효과가 없어요." : id === "hand" && !G.tilesOf(s, k).length ? "내 가게가 있어야 쓸 수 있어요." : "지금은 쓸 곳이 없어요."); // 지금 못 쓰는 까닭
   const tier = (id) => (dark(id) ? " is-dark" : evil(id) ? " is-bad" : gold(id) ? " is-gold" : ""), kind = (id) => (dark(id) ? "검은 캡슐 빌런" : evil(id) ? "빌런" : gold(id) ? "황금 캡슐" : "");
-  const one = (id, say, btn, top = "", now = false) => `<article class="cs cpi${tier(id)}" data-id="${id}"${now ? " data-now" : ""}>${top}<div class="cpi__a"><img src="${art(id)}" alt="">${kind(id) ? `<small>${kind(id)}</small>` : ""}</div><div class="cpi__t"><div class="cap-h"><h2>${name(id)}</h2><span class="cap-p">${ITEMS[id][0]}</span></div><p>${say}</p><div class="cpi__b">${btn}</div></div></article>`;
+  const rank = (id) => CM.grade.badge(G.items.gradeOf(id), true); // 등급 이름표(grade.js)
+  const one = (id, say, btn, top = "", now = false) => `<article class="cs cpi${tier(id)}" data-id="${id}"${now ? " data-now" : ""}>${top}<div class="cpi__a"><img src="${art(id)}" alt="">${kind(id) ? `<small>${kind(id)}</small>` : ""}</div><div class="cpi__t"><div class="cap-h"><h2>${name(id)}</h2>${rank(id)}<span class="cap-p">${ITEMS[id][0]}</span></div><p>${say}</p><div class="cpi__b">${btn}</div></div></article>`;
   function use(s, k, id, now) { // now = 방금 뽑음: 바로 쓰기 · 갖고 있기
     const c = G.items.choices(s, k, id); let list = "";
     if (c && c.who) list = `<div class="vt__c">${c.who.map((x) => person(s, x, "data-use", id === "hand" ? ((g) => `${esc(G.place(g.t).name)} · ${M(g.amt)}`)(G.items.pull(s, k, x)) : id === "vswap" ? esc(G.place(s.players[x].pos).name) : id === "ttakji" ? (s.players[x].items || []).map(name).join(" · ") || "캡슐 없음" : "")).join("")}</div>`;
@@ -83,13 +84,13 @@
     else if (c && c.sides) list = `<div class="us__t us__l">${c.sides.map((x) => { const a = id === "vcool" ? null : G.items.lines(s, k, id, x); return `<button data-use="${x}">${side(x)}<span><b>${esc(G.place(x * G.N / 4).name)} 다음 줄</b><small>${a ? `상대 가게 ${a.length}곳 · 통행료 ${M(a.reduce((v, i) => v + G.due(s, i), 0))}` : esc(G.items.rowWho(s, k, x).map((i) => s.players[i].name).join(" · "))}</small></span></button>`; }).join("")}</div>`;
     const shut = now ? `<button class="bt" data-keep>갖고 있기</button>` : `<button class="bt" data-x>닫기</button>`;
     if (!list) return one(id, c ? ITEMS[id][1] : why(s, k, id), `${c ? `<button class="bt bt--go" data-use="0">${now ? "바로 쓰기" : "쓰기"}</button>` : ""}${shut}`, `<span class="clk"></span>`, now);
-    return `<article class="cs us${tier(id)}" data-id="${id}"${now ? " data-now" : ""}><span class="clk"></span><header>${icon(id)}<div><div class="cap-h"><h2>${name(id)}</h2><span class="cap-p">${ITEMS[id][0]}</span></div><small>${ITEMS[id][1]}</small></div></header>${list}${shut.replace('"bt"', '"bt is-mini"')}</article>`;
+    return `<article class="cs us${tier(id)}" data-id="${id}"${now ? " data-now" : ""}><span class="clk"></span><header>${icon(id)}<div><div class="cap-h"><h2>${name(id)}</h2>${rank(id)}<span class="cap-p">${ITEMS[id][0]}</span></div><small>${ITEMS[id][1]}</small></div></header>${list}${shut.replace('"bt"', '"bt is-mini"')}</article>`;
   }
   // 캡슐 하나가 무엇인지(사용자 2027-01-02 「캡슐 누르면 뭔지 볼 수 있게해줘」). 보기만 하고 쓰지는 않음
   const info = (id) => one(id, ITEMS[id][1], `<button class="bt" data-x>닫기</button>`);
   // 마술공연부 만렙: 무작위로 나온 상대 캡슐을 보고 바꿀지 말지만 고름(사용자 2027-01-02 「랜덤으로 하는데 주어진걸 선택할지 말지를 선택하게 해야한다고」)
   const offer = (s, q) => {
-    const card = (x, who, c) => `<div class="of__c ${c}"><small>${who}</small>${icon(x)}<b>${name(x)}</b><p>${ITEMS[x][1]}</p></div>`;
+    const card = (x, who, c) => `<div class="of__c ${c}"><small>${who}</small>${icon(x)}<b>${name(x)}</b>${rank(x)}<p>${ITEMS[x][1]}</p></div>`;
     return `<article class="cs of"><span class="clk"></span><h2>바꿔치기</h2><div class="of__g">${card(q.id, "내 캡슐", "")}<i>${SWAP}</i>${card(q.got, `${esc(s.players[q.to].name)}의 캡슐`, "is-got")}</div><div class="two"><button class="bt" data-offer="">안 바꾸기</button><button class="bt bt--go" data-offer="1">바꾸기</button></div></article>`;
   };
 

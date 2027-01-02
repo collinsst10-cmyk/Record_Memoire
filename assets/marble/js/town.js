@@ -54,16 +54,11 @@
     fee: { name: (v) => `회비 ${CM.money(v)}`, say: "모두 은행에 돈을 내요", icon: ico('<path d="M4 8h16v12H4zM4 8l2.500-4h11L20 8M9 13h6M9 16.500h6"/>') },
     cut: { name: (v) => `용돈 ${pc(v)} 깎기`, say: "용원초를 지나면 모두 덜 받아요", icon: ico('<path d="M12 4v15M6 13l6 6 6-6M5 4h14"/>') },
     seize: { name: (v) => `캡슐 ${v}개 압수`, say: "모두 가진 캡슐을 잃어요", icon: ico('<path d="M3 13h18v7H3zM9 16.500h6"/><circle cx="8.500" cy="9" r="3.500"/><circle cx="15.500" cy="9" r="3.500"/>') },
-  }, BILL = ico('<path d="M6 3h9l4 4v14H6zM14.500 3v4.500H19M9 12h7M9 16h7"/>');
+  };
   const ARTS = [...Object.keys(AGENDA), "stamp"], title = (id, lv) => AGENDA[id].name(CM.engine.items.force(id, lv || 3)), picOf = (id) => (ARTS.includes(id) ? `<img src="town/policy/${id}.webp?v=1" alt="">` : AGENDA[id] ? AGENDA[id].icon : ""); // ARTS: 그림이 있는 정책(없으면 표시 그림)
   const span = (id, lv) => { const n = CM.engine.items.lasts(id, lv); return n ? `${n}라운드 동안` : "바로 한 번"; };
   const sheet = (lv, head, list, can, end) => `<article class="cs ag"><span class="clk"></span><header><small>학생자치회 Lv.${lv}</small><h2>${head}</h2></header><div class="ag__c" style="--n:${list.length}">${list.map((id) => `<button data-agenda="${id}" class="ps ${AGENDA[id].good ? "is-good" : "is-bad"}"${can(id) ? "" : " disabled"}><em>${AGENDA[id].good ? "모두에게 좋은 정책" : "모두에게 힘든 정책"}</em><u class="ag__p">${picOf(id)}<i>${span(id, lv)}</i></u><b>${title(id, lv)}</b><small>${AGENDA[id].say}</small></button>`).join("")}</div>${end}</article>`;
-  // 가진 정책 둘. 굴리기 전 내 차례에만 누를 수 있고, 그 밖에는 무엇인지 보기만 함
-  function policy(s, k, mine) {
-    const I = CM.engine.items, can = mine ? I.policies(s, k) : [], why = can.length === s.players[k].policy.length ? (s.rule && s.rule.by === k ? "지금 내 정책 대신 새 정책이 시작돼요." : "한 바퀴에 하나만 실시해요. 레벨이 오를수록 세져요.") : mine ? "다른 정책이 실시 중이라 바로 끝나는 것만 할 수 있어요." : "내 차례에 주사위를 던지기 전에 하나를 실시해요.";
-    return sheet(I.might(s, k), mine ? "어떤 정책을 실시할까요?" : "이번 바퀴의 정책", s.players[k].policy, (id) => can.includes(id), `<footer><p>${why}</p><button class="bt" data-x>${mine ? "나중에" : "닫기"}</button></footer>`);
-  }
-  const agenda = (s, q) => sheet(CM.engine.items.might(s, s.turn), "어떤 정책을 실시할까요?", q.list.filter((id) => AGENDA[id]), () => true, ""); // 용원초에서 고르던 때에 시작한 판만
+  const agenda = (s, q) => sheet(CM.engine.items.might(s, s.turn), "어떤 정책을 실시할까요?", q.list.filter((id) => AGENDA[id]), () => true, ""); // 만렙: 둘 중 하나
   // 지금까지 오른 능력치: [[이름, +6%]] — 현황판을 누르면 보임(holdings.js)
   const gains = (s, seat) => Object.keys(UP).map((u) => [UP[u], CM.engine.gain(s, seat, u)]).filter((x) => x[1]).map(([u, v]) => [u[0], u[1] + pct(v)]);
   // 책 한 권이 나오고 오른 능력치가 크게 뜸. 누르면 바로 넘어감
@@ -72,5 +67,5 @@
     b.innerHTML = `<div><span class="sf__b">${glow(o.id)}${cover(o.id)}</span><p>${o.who ? `<span>${esc(o.who)}</span>` : ""}${gives(o.id)}</p></div>`; D.body.append(b);
     await Promise.race([new Promise((r) => setTimeout(r, o.ms)), new Promise((r) => b.addEventListener("click", r, { once: true }))]); b.classList.add("is-out"); setTimeout(() => b.remove(), 220);
   }
-  CM.town = { REAL, shelf, pick, agenda, policy, BILL, AGENDA, title, picOf, span, book, name, up, gains, cover };
+  CM.town = { REAL, shelf, pick, agenda, AGENDA, title, picOf, span, book, name, up, gains, cover };
 })(globalThis);
