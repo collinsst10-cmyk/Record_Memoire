@@ -9,11 +9,11 @@
     //   risk 파산 위험 · win 내 독점 · deny 상대 독점 방해 · lead 1등이거나 이기기 직전인 상대를 더 견제하는 정도 · acquire 인수 · hit 상대의 벌이를 줄이는 값 · mate 팀원 수입 · ask 지원을 부탁할 만큼 더 이로워야 하는 정도(만원)
     //   save 통행료를 막는 캡슐 · 카드를 판에서 가장 큰 통행료의 이 몫보다 클 때 씀 · wait 캡슐을 좋은 때까지 아끼는 정도(1 이면 items 의 값만큼 이로울 때)
     //   hand 손으로 하는 것(사용자 「인간처럼 하자 … 어려움으로 올라갈수록 피지컬이 좋다고」 「주사위 맞추는 것도 인간같게」). 모두 표준편차라 매우 어려움도 빗나감
-    //     aim 주사위 막대가 어긋나는 칸(한 칸 약 45ms) · tap 헬스 404 연타 [평균, 퍼짐] · claw 집게가 어긋나는 정도(7 로 나눈 것이 기계 폭 100 에서의 퍼짐) · rich 인형뽑기를 할 만큼 가진 돈 · play 미니게임 { off 어긋남 배수 · late 순간 승부에서 가장 빠른 반응(ms) · miss 아예 놓칠 확률 }
+    //     aim 주사위 막대가 어긋나는 칸(한 칸 약 45ms) · tap 헬스 404 연타 [평균, 퍼짐] · rich 인형뽑기를 할 만큼 가진 돈 · play 미니게임 { off 어긋남 배수 · late 순간 승부에서 가장 빠른 반응(ms) · miss 아예 놓칠 확률 }
     LEVELS: {
-      normal: { name: "보통", see: 0, laps: 3, noise: .1, slip: .06, risk: 1, win: .85, deny: .55, lead: 0, acquire: .9, hit: .25, mate: .7, ask: 100, save: 0, wait: .5, hand: { aim: 1.5, tap: [22, 4], claw: 24, rich: 700, play: { off: 1.15, late: 345, miss: .1 } } },
-      smart: { name: "어려움", see: 1, laps: 3.4, noise: .03, slip: .01, risk: 1.1, win: 1, deny: .95, lead: .25, acquire: 1, hit: .45, mate: .85, ask: 60, save: .35, wait: .8, hand: { aim: 1.1, tap: [27, 4], claw: 19, rich: 500, play: { off: .9, late: 318, miss: .06 } } },
-      master: { name: "매우 어려움", see: 3, laps: 3.6, noise: 0, slip: 0, risk: 1.1, win: 1.1, deny: 1.1, lead: .5, acquire: 1, hit: .6, mate: .9, ask: 40, save: .5, wait: 1, hand: { aim: .8, tap: [32, 4], claw: 15, rich: 400, play: { off: .7, late: 290, miss: .04 } } },
+      normal: { name: "보통", see: 0, laps: 3, noise: .1, slip: .06, risk: 1, win: .85, deny: .55, lead: 0, acquire: .9, hit: .25, mate: .7, ask: 100, save: 0, wait: .5, hand: { aim: 1.5, tap: [22, 4], rich: 700, play: { off: 1.15, late: 345, miss: .1 } } },
+      smart: { name: "어려움", see: 1, laps: 3.4, noise: .03, slip: .01, risk: 1.1, win: 1, deny: .95, lead: .25, acquire: 1, hit: .45, mate: .85, ask: 60, save: .35, wait: .8, hand: { aim: 1.1, tap: [27, 4], rich: 500, play: { off: .9, late: 318, miss: .06 } } },
+      master: { name: "매우 어려움", see: 3, laps: 3.6, noise: 0, slip: 0, risk: 1.1, win: 1.1, deny: 1.1, lead: .5, acquire: 1, hit: .6, mate: .9, ask: 40, save: .5, wait: 1, hand: { aim: .8, tap: [32, 4], rich: 400, play: { off: .7, late: 290, miss: .04 } } },
     },
     ahead: 3,              // 매우 어려움이 내다보는 차례 수(bot.js 의 trail)
     again2: 2.3,             // 통발: 그 뒤로 더 지나갈 바퀴 수의 어림
