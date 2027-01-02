@@ -16,7 +16,7 @@
 
 ## 결정(다시 바꾸지 말 것)
 - 건물 단계 = 소문 → 목격담 → 영상 → 실체, 구매 단추 = 피(사용자 2027-01-03). 피는 단추에만, 그림에는 상처 · 피 · 잔인함 없음.
-- 강령술의 방은 탁자 앞에서 맞은편을 보는 시점(사용자 2027-01-03 「이런 시점이 더 좋을듯」): 세 겹 `art/haunt/room · crowd · desk`(`scripts/marble/hzroom.py`), 귀신은 맞은편 빈 의자에 앉음. 튀어나오는 얼굴 · 비명을 다시 넣지 말 것.
+- 강령술의 방은 탁자 앞에서 맞은편을 보는 시점(사용자 2027-01-03 「이런 시점이 더 좋을듯」): 캡컷 그림 `art/haunt/room.webp` 위에 촛불 · 손을 얹음(`scripts/marble/hzroom.py`, 지켜보는 사람들 그림은 오면 더함), 귀신은 맞은편 빈 의자에 앉음. 튀어나오는 얼굴 · 비명을 다시 넣지 말 것.
 - 귀신이 나오는 순간: 촛불이 꺼짐 → 깜깜 · 음악 멈춤 → 귀신과 이름(사용자 2027-01-03 「너무 무섭게 연출하지 마」 「적당한 연출로」 — 코앞에 튀어나오는 얼굴 · 비명을 다시 넣지 말 것). 나오는 모습 셋은 `haunt.js` 의 `HOW`.
 - 톡투미라고 부르던 칸은 「강령술」(사용자 2027-01-03). 손은 글씨 가득한 석고 손이 손목에서 꺾여 선 모습 + 촛불.
 - SCP 다섯을 다 모으면 승리. 강령술 명단은 24종 + 빈손. 잃는 돈은 가진 만큼만(파산 없음), 절반이 심야괴담회 상금에 쌓임.
@@ -31,3 +31,4 @@
 SCP 다섯은 [SCP 재단 위키](https://scp-wiki.wikidot.com/)의 글을 바탕으로 함: [SCP-173](https://scp-wiki.wikidot.com/scp-173) Moto42 · [SCP-682](https://scp-wiki.wikidot.com/scp-682) Dr Gears, Epic Phail Spy · [SCP-049](https://scp-wiki.wikidot.com/scp-049) Gabriel Jade, djkaktus · [SCP-096](https://scp-wiki.wikidot.com/scp-096) Dr Dan · [SCP-999](https://scp-wiki.wikidot.com/scp-999) ProfSnider. 조건은 CC BY-SA 3.0: 이름 · 작가 · 링크를 적고, **우리가 만든 SCP 그림 · 글도 같은 조건으로 공개**(코드는 해당 없음, https://05command.wikidot.com/games-licensing-guidelines ). SCP-173 의 원래 사진은 쓰지 않음.
 - 장소가 아닌 땅 열세 곳은 주인공이 크게 보이는 그림(`casefile.js` 의 `WHO`), 단계마다 밝아지며 다가옴. 귀신은 저마다 다른 모습(사용자 2027-01-03 「너는 그려라하면 그 특유의 귀신만 그리더라」) — 기준은 프로젝트 파일 `crew-marble/assets/horror/귀신-모습.md`.
 - 칸 자리(사용자 2027-01-03 「흉가체험을 인시디어스 자리로 옮기고. 피자가게를 흉가체험 라인으로 옮겨」 「드라쿨라, 디아블로 그리고 괴물 하나 추가」, 카드에서 「사이렌 헤드」 선택): 3 = Live 흉가체험, 32 = 피자가게, 19 = 사이렌 헤드 330만(값은 Claude 가 정함). 인시디어스는 빠짐(에이리언도 넣지 말 것). 19번 이름을 바꾸려면 `maps.js` 한 줄, 값은 `economy.js` 의 `scp` 에 있는 `osaka`.
+- 땅 미니어처(캡컷 2048 원본) 넣기: 원본을 `아이디-v1.png` 로 두고 `python3 scripts/marble/shopart.py <폴더> <아이디>` → `assets.js` 의 `DONE`.
