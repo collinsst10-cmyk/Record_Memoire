@@ -8,11 +8,11 @@
   const CM = root.CM, D = document, still = matchMedia("(prefers-reduced-motion: reduce)"), POP = "cubic-bezier(.2, 1.35, .4, 1)", IN = "cubic-bezier(.6, 0, .9, .4)";
   const add = (cls, html = "") => { const e = D.createElement("div"); e.className = cls; e.innerHTML = html; D.body.append(e); return e; };
   const TOOL = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dcw" x1="0" x2="1"><stop stop-color="#7a4424"/><stop offset=".35" stop-color="#d08a4e"/><stop offset="1" stop-color="#5f3218"/></linearGradient></defs><path d="M50 4c12 0 19 8 19 18 0 11-9 15-9 28 0 8 4 11 10 13v13H30V63c6-2 10-5 10-13 0-13-9-17-9-28C31 12 38 4 50 4z" fill="url(#dcw)"/><path d="M16 74h68q5 0 5 5v9H11v-9q0-5 5-5z" fill="url(#dcw)"/><path d="M13 88h74v7H13z" fill="#b71c2b"/></svg>`;
-  // o = { id, title, who, out, lasts, rate, plain, snd, buzz, chip: 표시를 돌려주는 함수, on: 도장이 찍히는 순간에 부를 것 }
+  // o = { id, title, who, lasts, rate, plain, snd, buzz, chip: 표시를 돌려주는 함수, on: 도장이 찍히는 순간에 부를 것 }
   async function enact(o) {
     const T = CM.town, a = T.AGENDA[o.id], k = o.rate || 1, calm = o.plain || still.matches, wait = (ms) => CM.stage.wait(ms / k), go = (e, f, ms, x) => e.animate(f, { duration: ms / k, fill: "both", easing: POP, ...x });
     const im = new Image(); im.src = (T.picOf(o.id).match(/src="([^"]+)/) || [])[1] || ""; if (im.src && im.decode) await Promise.race([im.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
-    const dim = add(`dc__d ${a.good ? "is-good" : "is-bad"}`), el = add(`dc ${a.good ? "is-good" : "is-bad"}`, `<div class="dc__p"><em>${o.who}</em><u>${T.picOf(o.id)}</u><b>${CM.maps.money(o.title)}</b><small>${CM.maps.money(a.say)}</small>${o.out ? `<small class="dc__o">${o.out}</small>` : ""}<i class="dc__s">실시</i></div><div class="dc__t">${T.picOf("stamp") || TOOL}</div>`);
+    const dim = add(`dc__d ${a.good ? "is-good" : "is-bad"}`), el = add(`dc ${a.good ? "is-good" : "is-bad"}`, `<div class="dc__p"><em>${o.who}</em><u>${T.picOf(o.id)}</u><b>${CM.maps.money(o.title)}</b><small>${CM.maps.money(a.say)}</small><i class="dc__s">실시</i></div><div class="dc__t">${T.picOf("stamp") || TOOL}</div>`);
     el.setAttribute("role", "status"); const [p, seal, tool] = [".dc__p", ".dc__s", ".dc__t"].map((q) => el.querySelector(q)), gone = () => { el.remove(); dim.remove(); };
     try {
       if (calm) { seal.style.opacity = 1; tool.remove(); o.snd("stamp", .5); o.on(); await wait(900); return; }
@@ -27,10 +27,10 @@
   }
   // o = { list, lv, from: 말 자리, to: 단추, rate, snd }
   async function deal(o) {
-    const T = CM.town, k = o.rate || 1, r = o.to.getBoundingClientRect(), x1 = r.left + r.width / 2, y1 = r.top + r.height / 2, [x0, y0] = o.from, wait = (ms) => CM.stage.wait(ms / k); if (still.matches) return wait(300); const mx = Math.max(150, Math.min(innerWidth - 150, x0)), my = Math.min(innerHeight * .56, y0 - 60);
-    const cards = o.list.map((id, i) => { const c = add(`dl ${T.AGENDA[id].good ? "is-good" : "is-bad"}`, `<u>${T.picOf(id)}</u><b>${CM.maps.money(T.title(id, o.lv))}</b>`), d = i ? 1 : -1, hold = `translate(${mx + d * 70}px, ${my}px) translate(-50%, -50%) rotate(${d * 5}deg)`; setTimeout(() => o.snd("card", .5), i * 90 / k);
+    const T = CM.town, k = o.rate || 1, r = o.to.getBoundingClientRect(), x1 = r.left + r.width / 2, y1 = r.top + r.height / 2, [x0, y0] = o.from, wait = (ms) => CM.stage.wait(ms / k); if (still.matches) return wait(300); const side = 10 + 70 * o.list.length, mx = Math.max(side, Math.min(innerWidth - side, x0)), my = Math.min(innerHeight * .56, y0 - 60);
+    const cards = o.list.map((id, i) => { const c = add(`dl ${T.AGENDA[id].good ? "is-good" : "is-bad"}`, `<u>${T.picOf(id)}</u><b>${CM.maps.money(T.title(id, o.lv))}</b>`), d = (i - (o.list.length - 1) / 2) * 2, hold = `translate(${mx + d * 70}px, ${my}px) translate(-50%, -50%) rotate(${d * 5}deg)`; setTimeout(() => o.snd("card", .5), i * 90 / k);
       c.animate([{ transform: `translate(${x0}px, ${y0}px) translate(-50%, -50%) scale(.2)`, opacity: 0, easing: POP }, { transform: hold, opacity: 1, offset: .24 }, { transform: hold, opacity: 1, offset: .76, easing: IN }, { transform: `translate(${x1}px, ${y1}px) translate(-50%, -50%) scale(.16)`, opacity: .3 }], { duration: 1180 / k, delay: i * 90 / k, fill: "both" }); return c; });
-    await wait(1270); cards.forEach((c) => c.remove()); o.snd("pop", .5); o.to.animate([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: 260, easing: "ease-out" });
+    await wait(1180 + 90 * (o.list.length - 1)); cards.forEach((c) => c.remove()); o.snd("pop", .5); o.to.animate([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: 260, easing: "ease-out" });
   }
   CM.decree = { enact, deal };
 })(globalThis);

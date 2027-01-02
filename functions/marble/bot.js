@@ -219,18 +219,18 @@
     all.sort((a, b) => MOVES.includes(a[0]) - MOVES.includes(b[0]) || b[1][0] - a[1][0]); return all.length ? Object.assign({ k: "item", id: all[0][0] }, all[0][1][1]) : null;
   }
   // 학생자치회의 정책이 나에게 이로운 만큼: 내 가게가 벌어 줄 돈과 내가 낼 돈, 상대와 나의 현금을 견줌
-  function bill(s, seat, A, id, out) {
+  function bill(s, seat, A, id) {
     const { me, foes } = A, n = foes.length || 1, mean = (f) => foes.reduce((a, k) => a + f(k), 0) / n, fees = (k) => G.tilesOf(s, k).reduce((a, i) => a + G.due(s, i), 0), lv = G.items.might(s, seat), v = G.items.force(id, lv), t = G.items.lasts(id, lv) || 1;
     const mineT = fees(seat), foeT = mean(fees), cash = mean((k) => s.players[k].cash), w = W.visit * t / 2, bags = (k) => (s.players[k].items || []).length, lim = (x, m) => Math.max(-m, Math.min(m, x)), poor = (k) => Math.max(0, v - s.players[k].cash * .1), near = (k) => (N - s.players[k].pos <= 8 * t ? 1 : .2), wage = (k) => near(k) * v * G.salaryOf(s, k, G.lapOf(s, k) + 1).base;
-    if (id === "half") return (foeT * v - (out ? 0 : mineT * v)) * w; if (id === "twofold") return (mineT - (out ? 0 : foeT)) * (v - 1) * w;
-    if (id === "cheap" || id === "sale") return lim((me.cash - cash) * .16 * v, 150) + 15; if (id === "costly") return lim((cash - me.cash) * .16 * v, 120) + (out ? 60 : 0); if (id === "nobuild") return lim((cash - me.cash) * .03 * t, 100) + (out ? 90 : 0);
-    if (id === "nocap") return (mean(bags) - (out ? 0 : bags(seat))) * 25 * t; if (id === "seize") return (mean((k) => Math.min(v, bags(k))) - (out ? 0 : Math.min(v, bags(seat)))) * 120; if (id === "gift") return bags(seat) < E.items.max ? 55 : 10;
-    if (id === "bonus") return poor(seat) - mean(poor) + 20; if (id === "fee") return mean(poor) - (out ? 0 : poor(seat)) + (out ? v * .15 : 0); if (id === "raise") return wage(seat) - mean(wage); if (id === "cut") return mean(wage) - (out ? 0 : wage(seat)); return id === "more" ? 12 : 0;
+    if (id === "half") return (foeT - mineT) * v * w; if (id === "twofold") return (mineT - foeT) * (v - 1) * w;
+    if (id === "cheap" || id === "sale") return lim((me.cash - cash) * .16 * v, 150) + 15; if (id === "costly") return lim((cash - me.cash) * .16 * v, 120); if (id === "nobuild") return lim((cash - me.cash) * .03 * t, 100);
+    if (id === "nocap") return (mean(bags) - bags(seat)) * 25 * t; if (id === "seize") return (mean((k) => Math.min(v, bags(k))) - Math.min(v, bags(seat))) * 120; if (id === "gift") return bags(seat) < E.items.max ? 55 : 10;
+    if (id === "bonus") return poor(seat) - mean(poor) + 20; if (id === "fee") return mean(poor) - poor(seat); if (id === "raise") return wage(seat) - mean(wage); if (id === "cut") return mean(wage) - wage(seat); return id === "more" ? 12 : 0;
   }
   // 주사위를 던지기 전에 실시할 정책. 바퀴 초반에는 확실히 이로울 때만, 용원초가 가까워지면(곧 바뀌므로) 조금만 이로워도
   function policy(s, seat, A, top) {
-    const list = G.items.policies(s, seat); if (!list.length) return null; const [v, id] = top(list, (x) => bill(s, seat, A, x, G.items.mayOut(s, seat, x))), soon = s.last || s.players[seat].pos >= N - 12;
-    return v > (soon ? 5 : 70) ? { k: "policy", id, ...(G.items.mayOut(s, seat, id) && { out: 1 }) } : null;
+    const list = G.items.policies(s, seat); if (!list.length) return null; const [v, id] = top(list, (x) => bill(s, seat, A, x)), soon = s.last || s.players[seat].pos >= N - 12;
+    return v > (soon ? 5 : 70) ? { k: "policy", id } : null;
   }
   const norm = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()); // 손이 어긋나는 정도(표준정규)
   function pick(s, seat, level, style, rnd) {
@@ -252,7 +252,7 @@
     if (q.k === "shelf" && A.keen) return { k: "shelf", pick: top(q.see.map((id, k) => k), (k) => A.bookWorth(E.books[q.see[k]][1]))[1] };
     if (q.k === "shelf") { const w = ["take", "build", "mark", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
     if (q.k === "robot") return { k: "robot", t: top(q.tiles, (t) => A.grow({ t, lv: E.up(s.own[t].lv), cost: 0, toll: G.toll(s, t, E.up(s.own[t].lv), seat) }))[1] };
-    if (q.k === "agenda") return { k: "agenda", id: top(q.list, (x) => bill(s, seat, A, x, !!q.out))[1] }; // 용원초에서 고르던 때에 시작한 판만
+    if (q.k === "agenda") return { k: "agenda", id: top(q.list, (x) => bill(s, seat, A, x))[1] }; // 용원초에서 고르던 때에 시작한 판만
     if (q.k === "gym") return { k: "gym", taps: Math.max(5, Math.min(E.gym.max, Math.round(L.hand.tap[0] + L.hand.tap[1] * norm(rnd)))) }; // 난이도마다의 손 빠르기
     if (q.k === "lift") return { k: "lift" };
     if (q.k === "fish") { // 통발은 상대들이 곧 지나갈 칸에, 갈매기는 현금이 가장 많은 사람에게
