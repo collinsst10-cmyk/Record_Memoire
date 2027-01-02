@@ -28,7 +28,7 @@
 
 /* 화면 전체의 우주 옷: 선공 카드 · 승리 · 장면이 바뀔 때(그림 이름은 js/assets.js 의 SKIN) */
 .is-space .draw { background: radial-gradient(ellipse at 50% 55%, #0b0d3300 30%, #070a2acc 100%), url(../board/sp-draw.webp?v=1) 50% 50% / cover; }
-.is-space #layer.is-end { background: #0b0d33; } .is-space #layer > .vic { background-image: url(../board/sp-victory.webp?v=1); }
+.is-space #layer.is-end { background: #0b0d33; } .is-space #layer > .vic { background-image: url(../board/sp-victory.webp?v=2); }
 .is-space .sky > i, .is-space .fog { background: radial-gradient(90% 80% at 50% 45%, #3a3f9e 0, #1f2268 55%, #0b0d33 100%); }
 /* 줄무늬 별(js/stage.js 의 warp) · 첫 로딩의 점선 궤도와 로켓 */
 .sky--w canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .is-space .sky--w > i { background: radial-gradient(90% 90% at 50% 50%, #2f3590 0, #151a52 45%, #0b0d33 100%); }
