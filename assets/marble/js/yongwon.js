@@ -1,14 +1,14 @@
 /**
  * CREW MARBLE — 용원 맵만의 규칙 (순수 함수, engine.js 가 자기 계산 함수 h 를 넘겨 만듦). 숫자는 economy.js, 칸은 maps.js, 화면은 town.js · app.js, 결정과 까닭은 docs/marble/RULES.md
  *   market 용원어시장: 통발(아무 칸에나 한 번에 fish.traps 개까지)과 갈매기(상대 한 명에게 보냄) 중 하나 · s.traps = [{ o 주인, t 칸 }] · s.gull = { on 따라다니는 사람, by 보낸 사람, left 남은 차례 }
- *   claw 인형뽑기: 놓인 인형 q.dolls = [[종류, 자리 0~100]], 사람이 집게를 내린 자리 x 를 보내면 그 아래 인형과 확률로 판정(뽑혔는지는 규칙이 정함) · capsule 캡슐뽑기: 화면에서 손잡이를 돌리면 아이템 하나(점술가 능력이 나오면 속이 보이는 셋 중 하나) → p.items(두 개까지, 빈 목록은 두지 않음) · flea 벼룩시장: 가게를 맞바꾸고 차액을 주고받음
+ *   claw 인형뽑기: 단추를 누르면 무더기에서 빈손 · 인형 · 캡슐 가운데 하나가 확률로 올라옴 · capsule 캡슐뽑기: 화면에서 손잡이를 돌리면 아이템 하나(점술가 능력이 나오면 속이 보이는 셋 중 하나) → p.items(두 개까지, 빈 목록은 두지 않음) · flea 벼룩시장: 가게를 맞바꾸고 차액을 주고받음
  *   play 미니게임: 놀이 하나가 저절로 뽑히고(기록 play) 살아 있는 모두가 함께 겨룸(k match · wait 아직 안 한 사람 · got 저마다의 값). 1등이 구슬 하나(p.marbles), victory.js 의 goal(s) 개면 승리(victory.js 의 marble)
  *   아이템은 내 차례에 주사위를 던지기 전에 씀(우산만 통행료를 낼 때). s.locks = [{ t, o 주인, until }](주인이 바뀌면 풀림)
  *   통발의 자리는 상태에 그대로 있고 화면이 주인에게만 보여 줌(engine.js 처럼 숨길 정보를 따로 두지 않음)
  */
 (function (root) {
   const node = typeof module === "object" && module.exports, need = (n) => (node ? require("./" + n + ".js") : root.CM[n]), E = need("economy"), PG = need("games"), W = need("com");
-  const POL0 = E.clubs && E.clubs.policy, PLAY0 = E.play, PL = () => E.play || PLAY0, CLAW0 = E.claw, CL = () => (E.claw.prize ? E.claw : CLAW0); // 예전 숫자 묶음(pack.js)으로 이어 하는 판에는 play 가 없음
+  const POL0 = E.clubs && E.clubs.policy, PLAY0 = E.play, PL = () => E.play || PLAY0, CLAW0 = E.claw, CL = () => (E.claw.dolls ? E.claw : CLAW0); // 예전 숫자 묶음(pack.js)으로 이어 하는 판에는 play 가 없음
   function make(h) {
     const { bad, log, ask, done, give, won } = h, foes = (s, k) => s.players.map((_, i) => i).filter((i) => s.players[i].alive && h.teamOf(s, i) !== h.teamOf(s, k));
     const items = (s, k) => s.players[k].items || [], holds = (s, k, id) => items(s, k).includes(id);
@@ -124,17 +124,13 @@
     }
 
     /* ---------- 인형뽑기 ---------- */
-    // 인형을 섞어 빈틈 없이 고르게 늘어놓음. 폭은 잡히는 폭(half)의 두 배
-    function rack(s) { const C = CL(), a = C.list.slice(), out = []; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(s.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } if (items(s, s.turn).length >= E.items.max || !C.belt) a.forEach((k, i) => { if (k === 3) a[i] = 2; }); const room = (C.belt ? C.belt.long : 100) - a.reduce((n, k) => n + C.half[k] * 2, 0), gap = room / (a.length + (C.belt ? 0 : 1)); let x = C.belt ? gap / 2 : gap; a.forEach((k) => { out.push([k, Math.round((x + C.half[k]) * 10) / 10, ...(k === 3 ? [roll(s, s.turn)] : [])]); x += C.half[k] * 2 + gap; }); return out; }
-    // 벨트를 타고 ms 만큼 간 인형들의 자리(-25 ~ 125, 기계 안은 0 ~ 100). 화면(claw.js) · 컴퓨터(bot.js)도 이 셈을 씀
-    const ride = (dolls, ms) => { const b = CL().belt, m = b ? (b.long - 100) / 2 : 0; return b ? dolls.map((d) => [d[0], Math.round(((d[1] + b.speed * ms / 1000) % b.long - m) * 10) / 10, ...d.slice(2)]) : dolls; };
-    const far = (d, x) => Math.abs(d[1] - x) / CL().half[d[0]]; // 0 한가운데 ~ 1 끝
-    const under = (dolls, x) => dolls.reduce((b, d, i) => (far(d, x) <= 1 && (b < 0 || far(d, x) < far(dolls[b], x)) ? i : b), -1); // 집게 아래 인형(없으면 -1)
-    const grip = (d, x, luck = 0) => { const f = far(d, x); return Math.min(1, CL().odds[d[0]] * (1 + luck)) * (f <= .35 ? 1 : Math.max(0, (1 - f) / .65)); }; // 뽑힐 확률: 가운데 3분의 1은 그대로, 끝으로 갈수록 줄어듦
+    // 놓일 인형을 무게대로 서로 다르게 뽑음 → [[종류, (캡슐이면 그 캡슐)]]
+    const grip = (luck = 0) => Math.min(.95, (1 - CL().none) * (1 + luck)); // 빈손이 아닐 확률
+    function haul(s) { const C = CL().dolls, pool = Object.keys(C).filter((k) => k !== "cap" || items(s, s.turn).length < E.items.max); let r = s.rnd() * pool.reduce((n, k) => n + C[k][2], 0), i = 0; while (i < pool.length - 1 && (r -= C[pool[i]][2]) >= 0) i++; return pool[i]; } // 무더기에서 올라오는 것
 
     const LAND = {
       market, capsule, flea, play,
-      claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = wide(s, s.turn, "claw"), dolls = rack(s); ask(s, { k: "claw", cost: E.claw.cost, dolls, ...(E.claw.belt && { belt: 1 }), ...(w && { wide: w }) }); },
+      claw(s) { if (s.players[s.turn].cash < E.claw.cost) { log(s, "nobet", { p: s.turn, bet: E.claw.cost }); return done(s); } const w = +(wide(s, s.turn, "claw") + h.perk(s, s.turn, "luck")).toFixed(4); ask(s, { k: "claw", cost: E.claw.cost, ...(w && { wide: w }) }); },
     };
     const ACT = {
       play(s, m) { if (!s.pend.list.includes(m.game)) bad("놀이를 하나 골라 주세요."); begin(s, m.game); }, // 고르던 때에 시작해 묻는 중이던 판만
@@ -150,8 +146,8 @@
         else bad("통발과 갈매기 중에 골라 주세요."); s.pend = null; done(s);
       },
       claw(s, m) {
-        const q = s.pend, C = CL(), x = Number.isFinite(+m.x) && m.x != null ? Math.max(0, Math.min(100, Math.round(+m.x * 10) / 10)) : -99, k = s.turn, at = q.belt && Number.isFinite(+m.at) ? Math.max(0, Math.min(3e5, Math.round(+m.at))) : 0, raw = q.dolls || [[1, 50]], dolls = q.belt ? ride(raw, at + C.fall) : raw, i = under(dolls, x), won = i >= 0 && s.rnd() < grip(dolls[i], x, h.perk(s, k, "luck") + (q.wide || 0)), amt = won ? C.prize[dolls[i][0]] : 0, id = won && dolls[i][0] === 3 ? dolls[i][2] : null;
-        s.pend = null; give(s, k, amt - q.cost); if (id) s.players[k].items = items(s, k).concat(id); log(s, "claw", { p: k, x, dolls: raw, i, cost: q.cost, amt, ...(q.belt && { at, near: i < 0 ? 9 : Math.round(far(dolls[i], x) * 100) / 100 }), ...(id && { id }) }); return id && choices(s, k, id) ? ask(s, { k: "usenow", id }) : done(s);
+        const q = s.pend, k = s.turn, won = s.rnd() < grip(q.wide || 0), kind = won ? haul(s) : null, id = kind === "cap" ? roll(s, k) : null, amt = won ? CL().dolls[kind][1] : 0;
+        s.pend = null; give(s, k, amt - q.cost); if (id) s.players[k].items = items(s, k).concat(id); log(s, "claw", { p: k, cost: q.cost, amt, ...(won && { won: 1, kind }), ...(id && { id }) }); return id && choices(s, k, id) ? ask(s, { k: "usenow", id }) : done(s);
       },
       capsule(s, m) {
         const q = s.pend, k = s.turn; if (![0, 1, 2].includes(m.pick)) bad("캡슐을 하나 골라 주세요."); const id = q.see ? q.see[m.pick] : roll(s, k); s.pend = null;
@@ -264,7 +260,7 @@
     }
     // 고르는 사이 다른 사람이 나감 → 고를 것을 다시 만듦
     function left(s) { const k = s.pend.k; if (k === "match") { match(s, s.pend); return true; } if (k === "play" || k === "agenda" || k === "robot" || k === "shelf" || k === "claw" || k === "capsule" || k === "usenow" || k === "twice" || k === "offer") return true; if (k !== "fish" && k !== "flea") return false; s.pend = null; (k === "fish" ? market : flea)(s); return true; }
-    return { pocket, actFee, grip, under, ride, clawOf: CL, digOf, finish, hurry, halted, vote, open, deal, policy, policies, might, force, lasts, polOf, ruleOf, payMul, buildMul, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, gullFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
+    return { pocket, actFee, grip, clawOf: CL, digOf, finish, hurry, halted, vote, open, deal, policy, policies, might, force, lasts, polOf, ruleOf, payMul, buildMul, adjourn, ruled, adOf, onAir, wide, trick, canTrick, sold, LAND, ACT, trapFee, gullFee, snare, gullMove, gullBite, gone, expire, locked, holds, choices, useItem, umbrella, fallback, left, gap, fair, pull, half, banned, lines: (s, k, id, side) => foes(s, k).flatMap((i) => line(s, i, id, side)), rowWho: (s, k, side) => foes(s, k).filter((i) => rowed(s, i, side)), wake, slip, dash, ill };
   }
   const X = { make };
   if (node) module.exports = X;

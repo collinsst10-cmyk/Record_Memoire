@@ -260,7 +260,7 @@
       const hit = (t) => 1 - Math.exp(-q.who.reduce((v, k) => v + A.soon(k, t, W.ahead) + W.visit * W.again2, 0)), each = q.who.reduce((v, k) => v + left(G.items.trapFee(s), k), 0) / q.who.length * (old ? .4 : 1), best = q.tiles.map((t) => [hit(t) * each + rnd() * 6, t]).sort((a, b) => b[0] - a[0]).slice(0, E.fish.traps || 1), trap = best.reduce((v, x) => v + x[0], 0);
       return (A.keen ? gull[0] >= trap * (.75 + .5 * rnd()) : rnd() < .5) ? { k: "fish", how: "gull", to: gull[1] } : { k: "fish", how: "trap", tiles: best.map((x) => x[1]) };
     }
-    if (q.k === "claw") return me.cash < L.hand.rich ? { k: "pass" } : ((d, C) => { let at = 0, x = d[1]; if (q.belt) { const on = (t) => G.items.ride([d], t + C.fall)[0][1]; at = 1600; while (at < 14000 && !(on(at) > 22 && on(at) < 78)) at += 200; at += Math.floor(rnd() * 900); x = on(at); } return { k: "claw", at, x: Math.max(0, Math.min(100, x + L.hand.claw / 7 * norm(rnd))) }; })(top(q.dolls || [[1, 50]], (d) => G.items.grip(d, d[1], q.wide || 0) * (d[0] === 3 ? Math.max(200, want(d[2])) : G.items.clawOf().prize[d[0]]) + rnd() * L.hand.claw * 12)[1], G.items.clawOf()); // 고른 인형과 내리는 자리만 정함. 뽑혔는지는 규칙이 정함
+    if (q.k === "claw") return { k: me.cash < L.hand.rich ? "pass" : "claw" }; // 할지 말지만 정함. 결과는 규칙이 확률로 정함
     if (q.k === "offer") return { k: "offer", yes: want(q.got) > want(q.id) ? 1 : 0 };
     if (q.k === "twice") { const v = q.see.map((x) => A.go(x[0] + x[1])); return { k: "twice", pick: v[1] > v[0] ? 1 : 0 }; }
     if (q.k === "usenow") { const u = A.useValue(q.id), full = (me.items || []).length >= E.items.max; return u && u[0] > 0 && u[0] >= want(q.id) * L.wait * (full ? .5 : 1) * (s.last ? .2 : 1) ? Object.assign({ k: "usenow" }, u[1]) : { k: "usenow", skip: 1 }; }

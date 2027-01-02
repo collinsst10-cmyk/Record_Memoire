@@ -7,7 +7,7 @@
 (function (root) {
   const CM = root.CM, A = CM.assets, E = CM.economy, G0 = CM.games.GAMES, S0 = CM.playStage, { clamp, mix, out, pop, pic } = S0, ART = ["fist", "tile", "tile-half", "glove", "punchball", "bat", "sword", "bat-ready", "bat-hit", "sword-ready", "sword-cut", "pitching-machine", "hit-tile", "hit-bat", "hit-punch", "hit-slash", "punch-head", "tile-bits", "kiwa-block", "duel/sword"], esc = CM.cards.esc, LIMIT = 5000, rnd = (seed) => CM.engine.rng(seed), r1 = (v) => Math.round(v * 10) / 10;
   const marbles = (n, all = CM.victory.goal()) => all > 7 ? `<span class="mbs mbs--n" role="img" aria-label="구슬 ${n}개, ${all}개면 승리"><u class="mb is-on"></u>${n}<small>/${all}</small></span>` : `<span class="mbs" role="img" aria-label="구슬 ${n}개">${Array.from({ length: Math.max(all, n) }, (_, i) => `<u class="mb${i < n ? " is-on" : ""}"></u>`).join("")}</span>`;
-  const buzz = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
+  let quietHand = false; const buzz = (v) => { try { if (!quietHand && navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
   const word = (p) => (p >= 97 ? "완벽!" : p >= 85 ? "훌륭해요!" : p >= 60 ? "좋아요!" : "아쉬워요!"); // p = 100 점 만점
   // 방망이 · 칼을 쥔 내 두 손(그림 한 장). x · y 는 쥔 곳이 놓일 자리, a 기울기. GRIP = [그림 안에서 쥔 곳 가로 · 세로(0~1), 그릴 너비]
   const GRIP = { "bat-ready": [.49, .745, 257], "bat-hit": [.263, .35, 300], "sword-ready": [.551, .755, 194], "sword-cut": [.347, .19, 280] };
@@ -228,7 +228,7 @@
           X.shape((c) => c.roundRect(gx - 15, y0 - SEG * gh - 7, 30, SEG * gh + 13, 9), "#0c1330", 2.2); for (let i = 0; i < SEG; i++) { const c = i > 12 ? "#ff3d3d" : i > 8 ? "#ffb02e" : i > 4 ? "#ffe14d" : "#58c8ff"; q.globalAlpha = i < n ? 1 : .16; q.fillStyle = c; q.beginPath(); q.roundRect(gx - 10, y0 - (i + 1) * gh + 1.2, 20, gh - 2.4, 2); q.fill(); q.globalAlpha = 1; }
           // 점수판
           const sx = Math.max(48, bx - 140), sy = 50; if (X.on) { X.shape((c) => c.roundRect(sx - 42, sy - 14, 94, 52, 9), "#0c1330", 2.4); q.strokeStyle = "#ffc93c"; q.lineWidth = 1.6; q.beginPath(); q.roundRect(sx - 38.5, sy - 10.5, 87, 45, 7); q.stroke(); const blink = v > 90 && k > 620 && Math.floor(k / 110) % 2, on = v > 90 ? (blink ? "#fff3b0" : "#ffc93c") : "#ff5a4a"; for (let i = 0; i < 3; i++) digit(sx - 31 + i * 27, sy - 3, hit > 0 || !X.on ? Math.floor(face / Math.pow(10, 2 - i)) % 10 : null, on); }
-          if (k > 560) X.say(word(v), sx + 5, sy + 58, W < 390 ? 23 : 27, v >= 85 ? "hot" : "ice", pop((k - 560) / 240)); if (soft) X.say("시간이 지났어요!", W / 2, 60, 28); else if (X.on && !hit && !held) tell(X, hint && X.t - hint < 900 ? "더 당겨요!" : "아래로 당겨요!", Math.max(W * .2, 78), 158); else if (X.on && !hit && p > .85) tell(X, "가운데 오면 놓아요!", Math.max(W * .2, 84), 158, .9);
+          if (k > 560) X.say(word(v), sx + 5, sy + 58, W < 390 ? 23 : 27, v >= 85 ? "hot" : "ice", pop((k - 560) / 240)); if (soft) X.say("시간이 지났어요!", W / 2, 60, 28); else if (X.on && !hit && !held) tell(X, hint && X.t - hint < 900 ? "더 당겨요!" : "아래로 당겨요!", Math.max(W * .2, 134), 158); else if (X.on && !hit && p > .85) tell(X, "가운데 오면 놓아요!", Math.max(W * .2, 138), 158, .9);
         },
       }), { down() { if (hit == null) { held = true; o.hush(9000); } }, move(dx, dy) { if (held && hit == null) want = clamp((Math.max(0, dy) + Math.abs(dx) * .3) / 48); }, up() { if (!held || hit != null) return; held = false; p = Math.max(p, want); if (p < .3) { hint = X.t; want = 0; o.hush(0); return; } shoot(); }, cancel() { held = false; want = 0; o.hush(0); }, key(on) { if (hit != null) return; if (on) { held = true; want = 1; } else if (held) { p = want; shoot(); } } });
     },
@@ -247,24 +247,43 @@
   const face = (s, k) => `<span class="vt__f">${A.face(k, s.players[k].char)}</span>`, row = (s, k, more, cls = "", css = "") => `<li class="${cls}" data-p="${k}" style="--c:${A.SEATS[k].color};${css}">${face(s, k)}<b>${esc(s.players[k].name)}</b>${more}</li>`;
   const state = (q, k) => (q.wait.includes(k) ? "하는 중" : "끝!");
   const TAP = !navigator.vibrate && navigator.maxTouchPoints > 0 ? '<input class="tap" type="checkbox" switch tabindex="-1" aria-hidden="true">' : ""; // 아이폰 진동(stall.js 와 같은 방법)
-  // 시작 전 손놀림 안내: 손가락이 그 놀이의 움직임을 되풀이함(css 의 .gd)
-  const SHOW = (id) => `<svg class="gd" data-id="${id}" viewBox="0 0 96 72" aria-hidden="true">${{ kiwa: '<circle class="gd__r" cx="44" cy="24" r="18" pathLength="100"/>', duel: '<circle class="gd__o" cx="44" cy="24" r="14"/>', homer: '<path class="gd__p" d="M16 24h60m-10-9 10 9-10 9"/>', punch: '<path class="gd__p" d="M44 8v40m-9-10 9 10 9-10"/>' }[id]}<path class="gd__f" d="M39 46V25a5.500 5.500 0 0 1 11 0v13l13 3.500c4 1.100 6 4 5.500 8L66.500 64c-.5 4-3.500 6-7 6H47c-3 0-5-1-7-3.500L29.500 53c-2.500-3.500 1.500-8 5.500-5.500z"/></svg>`;
+  // 시작 전 시범(사용자 2027-01-02 「미니게임들이 많은 편이라 이해하기가 어려운가봐」): 실제 무대에서 손가락이 먼저 해 보임. 소리 · 진동 없이 「시작」을 누를 때까지 되풀이. 놀이마다 [씨, [때(ms), 손놀림, 값…]]. 손가락은 조작 자리(.pl__k) 위에 있음
+  const HAND = '<svg class="gd" viewBox="0 0 96 80" aria-hidden="true"><circle class="gd__r" cx="44" cy="22" r="19"/><path class="gd__f" d="M39 46V25a5.500 5.500 0 0 1 11 0v13l13 3.500c4 1.100 6 4 5.500 8L66.500 64c-.5 4-3.500 6-7 6H47c-3 0-5-1-7-3.500L29.500 53c-2.500-3.500 1.500-8 5.500-5.500z"/></svg>';
+  const SHOW = {
+    kiwa: () => [3, [[700, "down"], [1830, "up"]]],
+    duel: () => { let n = 1; while (CM.games.cues(n).length !== 2) n++; return [n, [[CM.games.cues(n)[1].t + 230, "down"], [CM.games.cues(n)[1].t + 420, "up"]]]; },
+    homer: () => { const r = rnd(5), at = 700 + r() * 900 + 750 + r() * 250; return [5, [[at - 600, "down"], [at - 10, "move", 0, 0], [at, "move", 60, 0], [at + 160, "up"]]]; },
+    punch: () => [3, [[700, "down"], ...[12, 24, 36, 48, 56].map((y, i) => [800 + i * 90, "move", 0, y]), [1780, "up"]]],
+  };
+  // 조작 자리(사용자 2027-01-02 「어디에서 조작해야할지 모르잖아」): 놀이마다 누를 단추를 아래에 늘 보여 줌. 밀기 · 당기기는 갈 길도 그리고 손가락을 따라 움직임. 화면의 다른 곳을 눌러도 똑같이 됨
+  const PAD = { kiwa: "꾹", duel: "톡", homer: "밀기", punch: "당기기" }, REACH = { homer: [60, 0], punch: [0, 48] };
+  const padHtml = (id) => `<div class="pl__k"><span></span><b>${PAD[id]}</b><div class="pl__d">${HAND}</div></div>`;
+  function knob(box, id) { const el = box.querySelector(".pl__k"), [rx, ry] = REACH[id] || [0, 0]; return (n, dx = 0, dy = 0) => { if (n === "down") el.classList.add("is-down", "is-used"); else if (n !== "move") el.classList.remove("is-down"); const on = n === "move"; el.style.setProperty("--x", on && rx ? clamp(dx / rx) : 0); el.style.setProperty("--y", on && ry ? clamp(dy / ry) : 0); }; }
+  function demo(box, q, o) {
+    const room = box.querySelector(".pl__s"), fin = box.querySelector(".pl__d"), look = { ...LOOK[q.game] }, [seed, steps] = SHOW[q.game](), pad = knob(box, q.game); let live = true;
+    (function round() {
+      if (!live || !box.isConnected) return; quietHand = true; room.querySelectorAll("canvas").forEach((c) => c.remove()); fin.className = "pl__d"; pad("up"); const X = S0(room, look), at = steps.slice(); let over = false;
+      const act = RUN[q.game](X, { hush() {}, ease: (v) => v, seed, snd() {}, me: o.me, foe: o.foe, end: (v, ms = 0) => { if (over) return; over = true; setTimeout(round, ms + 700); } }), H = typeof act === "function" ? { down: act } : act; X.go();
+      (function tick() { if (!live || !box.isConnected || (over && !at.length)) return; while (at.length && X.now() >= at[0][0]) { const [, n, ...a] = at.shift(); if (n === "down") fin.classList.add("is-down"); if (n === "up") fin.classList.remove("is-down"); pad(n, ...a); if (H[n]) H[n](...a, a[0] || 0); } requestAnimationFrame(tick); })();
+    })();
+    return () => { live = false; quietHand = false; pad("up"); box.querySelector(".pl__k").classList.remove("is-used"); room.querySelectorAll("canvas").forEach((c) => c.remove()); };
+  }
   // k = 지금 하는 자리. 한 기기에서 여럿이 하면 누구 차례인지 적음
-  const html = (s, q, k, many) => `<article class="pl" data-game="${q.game}" style="--c:${A.SEATS[k].color};--bg:url(${new URL(LOOK[q.game].bg, location.href)})"><div class="pl__s"></div><header><small>${many ? `${esc(s.players[k].name)} 차례` : "미니게임"}</small><h2>${G0[q.game].name}</h2></header><ul class="pl__p">${q.all.filter((x) => s.players[x].alive || (q.ghost || []).includes(x)).map((x) => row(s, x, `<em>${state(q, x)}</em>`)).join("")}</ul><span class="clk"></span><div class="pl__g"><div class="pl__w">${SHOW(q.game)}<p>${G0[q.game].how}</p></div><span class="kpad"><button class="bt bt--go pl__b" type="button">시작</button>${TAP}</span></div><div class="pl__t"><i></i>${TAP}</div></article>`;
+  const html = (s, q, k, many) => `<article class="pl" data-game="${q.game}" style="--c:${A.SEATS[k].color};--bg:url(${new URL(LOOK[q.game].bg, location.href)})"><div class="pl__s"></div>${padHtml(q.game)}<header><small>${many ? `${esc(s.players[k].name)} 차례` : "미니게임"}</small><h2>${G0[q.game].name}</h2></header><ul class="pl__p">${q.all.filter((x) => s.players[x].alive || (q.ghost || []).includes(x)).map((x) => row(s, x, `<em>${state(q, x)}</em>`)).join("")}</ul><span class="clk"></span><div class="pl__g"><p><small>이렇게 해요</small>${G0[q.game].how}</p><span class="kpad"><button class="bt bt--go pl__b" type="button">시작</button>${TAP}</span></div><div class="pl__t"><i></i>${TAP}</div></article>`;
   const marks = (box, q) => q.all.forEach((k) => { const e = box.querySelector(`.pl__p [data-p="${k}"] em`); if (e) e.textContent = state(q, k); }); // 다른 사람이 끝냄: 표시만 바꿈
   const KEY = "cm.play.", tried = (id) => { try { return !!localStorage.getItem(KEY + id); } catch (e) { return true; } };
-  // 「시작」을 누르면 놀이가 흐르고, 그다음부터는 화면 어디를 눌러도 됨 → 끝나면 done(값)
+  // 「시작」을 누르면 놀이가 흐르고, 그다음부터는 화면 어디를 눌러도 됨(조작 자리는 길잡이) → 끝나면 done(값)
   function run(box, q, o) { // o = { snd, me · foe { char, seat }, done }
-    const btn = box.querySelector(".pl__b"), pad = box.querySelector(".pl__t"), tag = box.querySelector("header small"), first = !o.real && !tried(q.game); let over = false, dead = false; if (first) { tag.dataset.was = tag.textContent; tag.textContent = "처음이니 연습 한 번"; btn.textContent = "연습하기"; } S0.warm(o.me); S0.warm(o.foe); early(); const X = S0(box.querySelector(".pl__s"), LOOK[q.game]);
+    const btn = box.querySelector(".pl__b"), pad = box.querySelector(".pl__t"), tag = box.querySelector("header small"), first = !o.real && !tried(q.game); let over = false, dead = false; if (first) { tag.dataset.was = tag.textContent; tag.textContent = "처음이니 연습 한 번"; btn.textContent = "연습하기"; } S0.warm(o.me); S0.warm(o.foe); early(); let X = { on: false }, H = {}; const stop = demo(box, q, o);
     const wide = ((q.wide || []).find((x) => x[0] === o.me.seat) || [0, 0])[1], end = (v, ms = 0) => { if (over) return; over = true; box.classList.add("is-over"); setTimeout(() => { if (!box.isConnected) return; if (first) again(); else o.done(v); }, ms + 250); };
     // 이 기기에서 처음 하는 놀이: 기록에 넣지 않는 연습이 끝나면 무대를 새로 깔고 진짜를 시작함
     const again = () => { dead = true; try { localStorage.setItem(KEY + q.game, 1); } catch (e) {} const b = btn.cloneNode(true); b.textContent = "진짜 시작!"; btn.replaceWith(b); pad.replaceWith(pad.cloneNode(true)); box.querySelector(".pl__s").replaceChildren(); tag.textContent = tag.dataset.was; box.classList.remove("is-over", "is-go"); run(box, q, { ...o, real: true }); };
     // 치기 직전 음악을 낮춰 타격음이 살아나게 함(0 이면 바로 되돌림)
     let quiet = 0; const hush = (ms) => { const S = CM.sound; if (!S || !S.hold) return; clearTimeout(quiet); S.hold("play", ms > 0); if (ms > 0) quiet = setTimeout(() => S.hold("play", false), ms); };
-    const act = RUN[q.game](X, { hush, ease: (v) => CM.games.ease(q.game, v, wide), seed: first ? q.seed + 1 : q.seed, snd: (...a) => { if (box.isConnected) o.snd(...a); }, me: o.me, foe: o.foe, end });
-    btn.addEventListener("click", () => { if (X.on) return; o.snd("tap", .5); box.classList.add("is-go"); btn.blur(); X.go(); });
+    const begin = () => { stop(); box.classList.add("is-go"); X = S0(box.querySelector(".pl__s"), LOOK[q.game]); const act = RUN[q.game](X, { hush, ease: (v) => CM.games.ease(q.game, v, wide), seed: first ? q.seed + 1 : q.seed, snd: (...a) => { if (box.isConnected) o.snd(...a); }, me: o.me, foe: o.foe, end }); H = typeof act === "function" ? { down: act } : act; X.go(); };
+    btn.addEventListener("click", () => { if (X.on) return; o.snd("tap", .5); btn.blur(); begin(); });
     // 손놀림: 손가락 하나만 따라감. 화면 가장자리에서 시작한 손짓은 사파리의 「뒤로 가기」가 되지 않게 막음
-    const H = typeof act === "function" ? { down: act } : act, call = (n, ...a) => { if (X.on && !over && H[n]) H[n](...a); }, unit = () => Math.min(2.2, box.querySelector("canvas").getBoundingClientRect().height / 200); let p = null, mash = false;
+    const call = (n, ...a) => { if (!X.on) return; ctl(n, ...a); if (!over && H[n]) H[n](...a); }, unit = () => Math.min(2.2, box.querySelector("canvas").getBoundingClientRect().height / 200), ctl = knob(box, q.game); let p = null, mash = false;
     pad.addEventListener("pointerdown", (e) => { if (!e.target.matches("input.tap")) e.preventDefault(); if (p || e.button > 0) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY, u: unit(), log: [] }; try { pad.setPointerCapture(e.pointerId); } catch (x) {} call("down"); });
     pad.addEventListener("pointermove", (e) => { if (!p || e.pointerId !== p.id) return; const n = performance.now(); p.log = p.log.filter((l) => n - l[0] < 90); p.log.push([n, e.clientX]); call("move", (e.clientX - p.x) / p.u, (e.clientY - p.y) / p.u, (e.clientX - p.log[0][1]) / p.u); });
     for (const n of ["pointerup", "pointercancel"]) pad.addEventListener(n, (e) => { if (!p || e.pointerId !== p.id) return; p = null; call(n === "pointerup" ? "up" : "cancel"); });
