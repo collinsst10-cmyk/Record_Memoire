@@ -1,5 +1,6 @@
 /* CREW MARBLE — 용원 미니게임(js/play.js): 놀이 정해지기 · 놀이(화면 전체) · 결과 · 구슬 */
 .mbs { display: inline-flex; gap: .28em; vertical-align: -.12em; } .mb { width: .95em; height: .95em; border-radius: 50%; background: #0b1f3f59; box-shadow: inset 0 0 0 1px #ffffff66; text-decoration: none; }
+.mbs--n { align-items: center; gap: .25em !important; font-weight: 700; line-height: 1; } .mbs--n small { font-size: .82em; opacity: .8; margin-left: -.15em; }
 .mb.is-on { background: radial-gradient(circle at 32% 26%, #fff 0 12%, #fff0 26%), radial-gradient(ellipse 34% 90% at 58% 50%, #ffd84d 0 40%, #fff0 70%), radial-gradient(circle at 60% 70%, #7fe3ff, #1f77d6 60%, #0c3c86); box-shadow: 0 1px 3px #04122a80; }
 /* 놀이: 화면 전체가 무대(헬스 404 와 같은 방식). 캔버스는 .pl__s, 시작하기 전에는 아래에 하는 법과 단추 */
 #layer.is-play { padding: 0; background: #0a0e1a; } #layer.is-play > .pl { animation: plin .28s both; } @keyframes plin { from { opacity: 0; scale: 1.06; } } #layer.is-play.is-out > .pl { animation: shut .19s ease-in both; }
@@ -27,3 +28,4 @@
 @media (orientation: portrait) and (max-width: 700px) { .pl__s { inset: 50% 0 auto; height: 62vw; translate: 0 -50%; } .pl__p b { display: none; } .rl__c { grid-template-columns: repeat(2, 1fr); } .rl figure { height: 26vw; } .cs.rs { padding: 16px 14px; } .rs__w { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pl, .gd *, .rs *, .rl figure { animation: none !important; transition: none !important; } }
 .match__s .mb { width: 62%; height: 62%; margin: auto; } .hp__s .mbt { display: flex; align-items: center; padding-inline: .6em; font-size: .57em; } .hp__s .mbs { gap: .17em; vertical-align: 0; }
+.hp__s .mbt:has(.mbs--n) { font-size: .9em; }

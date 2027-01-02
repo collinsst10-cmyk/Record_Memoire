@@ -756,7 +756,7 @@
   }
   const mapOf = (next, back) => L.maps({ show, sel: last.map, back, done: (m) => { last.map = m; next(); } }), make = () => mapOf(() => who(null), play); // 어떻게 하든 맵부터 따로 한 화면에서 고름(js/lobby.js 의 maps)
   const field = (k) => (A.team(last.team && last.n === 4), `<label class="nm" style="--c:${color(k)}"><i>${A.face(k)}</i><input maxlength="10" value="${esc(last.names[k])}" data-n="${k}" aria-label="${A.SEATS[k].name} 이름" ${last.kinds[k] === "human" ? "" : "hidden"}>${last.kinds[k] === "human" ? "" : `<b>컴퓨터 ${k + 1}</b>`}${k ? `<button class="kd${last.kinds[k] === "human" ? "" : " is-com"}" type="button" data-kind="${k}">${U.levelName(last.kinds[k])}</button>` : ""}${last.team && last.n === 4 ? TU.badge(k % 2) : ""}</label>`);
-  const rules = (o) => `<div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), o.mode)}${o.map === "yongwon" ? `<small class="opt__m">구슬 ${V.goal({ opt: o })}개 모으면 승리</small>` : ""}</div>`;
+  const rules = (o) => `<div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), o.mode)}${o.map === "yongwon" ? `<small class="opt__m">구슬 ${V.goal({ opt: o, n: o.n })}개 모으면 승리</small>` : ""}</div>`;
   function local(solo) { // 컴퓨터와(나머지 자리는 모두 컴퓨터) · 한 기기로(두 번째 자리는 사람부터, 나머지는 하던 대로)
     last.solo = solo; last.kinds = last.kinds.map((x, k) => (!k ? "human" : solo ? (x === "human" ? "normal" : x) : k === 1 ? "human" : x)); mapOf(setup, CM.config.online ? play : menu);
   }
