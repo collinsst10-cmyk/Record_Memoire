@@ -145,6 +145,7 @@
     function flag(q, t, seat, now) { // out(용원): 가게 간판이 가려지지 않게 뒤쪽 바깥 모서리에 꽂고 건물 반대쪽(바다 · 탁자)으로 날림. 첫 줄은 예전 자리도 바다라 그대로(옮기면 가진 캡슐 · 다이소 깃발과 겹침)
       const my = seat === me, out = CM.maps.now === "yongwon" && t.i > 9 && Math.sign(pt(...at(t, 0, 1))[0] - pt(...at(t, 0, -1))[0]), left = CM.maps.key(t.id) === FLAG.left, c = A.SEATS[seat].color, u = pulse[t.i] && !still ? Math.min(1, Math.max(0, (now - pulse[t.i]) / 420)) : 1, z = u < 1 ? (1 - u * u) * 1.5 : 0, al = (pt(...at(t, 1, 0))[0] > pt(...at(t, -1, 0))[0] ? -1 : 1) * (out > 0 ? -1 : 1) * (t.w / 2 - FLAG.gap);
       const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (out || (left ? -1 : 1)) * U * (my ? .5 : .42), h = U * (my ? .35 : .29), H0 = U * (my ? .98 : .9), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
+      if (CM.maps.now === "horror") return rag(q, { x, y, y0, top, w, h, s, my, col: VIVID[A.hue(seat)] || c, i: t.i });
       q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(8,18,44,.4)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .11, U * .055, 0, 0, 7); q.fill();
       [["#0b1a36", .09], ["#c9952f", .052], ["#fff0bd", .02]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
       const cloth = () => { q.beginPath(); q.moveTo(x, top); q.bezierCurveTo(x + w * .35, top - U * .05 - s, x + w * .65, top + U * .05 + s, x + w, top + s); q.lineTo(x + w * .84, top + h * .5 + s); q.lineTo(x + w, top + h + s); q.bezierCurveTo(x + w * .65, top + h + U * .05 + s, x + w * .35, top + h - U * .05 - s, x, top + h); q.closePath(); };
@@ -152,6 +153,22 @@
       const g = q.createLinearGradient(x, 0, x + w, 0); [[0, "rgba(6,16,44,.24)"], [.22, "rgba(255,255,255,.14)"], [.52, "rgba(6,16,44,.16)"], [.8, "rgba(255,255,255,.1)"], [1, "rgba(6,16,44,.1)"]].forEach((v) => g.addColorStop(...v)); q.fillStyle = g; q.fill(); // 천의 주름
       q.fillStyle = "#0b1a36"; q.beginPath(); q.arc(x, top - U * .035, U * .068, 0, 7); q.fill(); q.fillStyle = "#ffd766"; q.beginPath(); q.arc(x, top - U * .035, U * .046, 0, 7); q.fill();
       if (my) { q.font = font(h * .84, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const m = q.measureText("나"), tx = x + w * .46 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, ty = top + h / 2 + s * .5 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; q.fillStyle = "rgba(8,18,44,.5)"; q.fillText("나", tx, ty + U * .025); q.fillStyle = "#fff"; q.fillText("나", tx, ty); }
+      q.restore();
+    }
+    // 공포맵의 깃발(사용자 2027-01-03 「깃발도 좀 컨셉에 맞게 바꿔봐」): 말라 죽은 나뭇가지에 묶은 해진 천. 자리 · 크기는 그대로, 천은 주인 색 그대로 밝게(누구 땅인지가 먼저), 찢긴 자국과 얼룩만 더함
+    const TEAR = [[1, .04], [.93, .3], [1.01, .44], [.95, .78], [1, 1.22], [.86, .95], [.74, 1.02], [.67, 1.36], [.55, .98], [.4, 1.05], [.33, 1.24], [.22, .97]];
+    function rag(q, { x, y, y0, top, w, h, s, my, col, i }) {
+      const wv = (u) => s * u * 1.5 + Math.sin(u * 5 + i) * U * .016 * u, X = (u) => x + w * u, Y = (u, v) => top + U * .05 + h * v + wv(u), d = Math.sign(w), line = (pts) => { q.beginPath(); pts.forEach(([a, b], n) => (n ? q.lineTo(a, b) : q.moveTo(a, b))); };
+      q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(2,8,10,.5)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .12, U * .055, 0, 0, 7); q.fill();
+      const H = y - top, pole = [[x - d * U * .012, y], [x + d * U * .022, y - H * .3], [x - d * U * .018, y - H * .62], [x + d * U * .012, y - H * .86], [x - d * U * .03, top - U * .1]], twig = [[x + d * U * .004, y - H * .8], [x - d * U * .1, top + U * .02], [x - d * U * .12, top - U * .07]], nub = [[x - d * U * .012, y - H * .5], [x - d * U * .085, y - H * .6]];
+      [["#0a0d0d", .1], ["#6f5c45", .056], ["#b39a78", .016]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); line(pole); q.stroke(); q.lineWidth *= .72; line(twig); q.stroke(); line(nub); q.stroke(); });
+      const cloth = () => { q.beginPath(); q.moveTo(X(0), Y(0, .02)); for (let n = 1; n <= 8; n++) q.lineTo(X(n / 8), Y(n / 8, Math.sin(n / 8 * 3.14) * .07)); TEAR.forEach(([a, b]) => q.lineTo(X(a), Y(a, b))); q.lineTo(X(0), Y(0, .96)); q.closePath(); };
+      cloth(); q.strokeStyle = "#07090a"; q.lineWidth = U * .105; q.stroke(); q.strokeStyle = "#e8dfc9"; q.lineWidth = U * .046; q.stroke(); q.fillStyle = col; q.fill();
+      q.save(); cloth(); q.clip(); const g = q.createLinearGradient(x, 0, x + w, 0); [[0, "rgba(0,0,0,.4)"], [.2, "rgba(255,255,255,.1)"], [.5, "rgba(0,0,0,.14)"], [.75, "rgba(255,255,255,.1)"], [1, "rgba(0,0,0,.3)"]].forEach((v) => g.addColorStop(...v)); q.fillStyle = g; q.fillRect(Math.min(x, x + w * 1.1), top - h, Math.abs(w) * 1.1, h * 3);
+      q.strokeStyle = "rgba(6,8,9,.8)"; q.lineWidth = Math.max(.7, U * .016); [[.55, 1, .5, .7], [.86, 1, .84, .74]].forEach(([a, b, c, e]) => { line([[X(a), Y(a, b)], [X((a + c) / 2) + U * .008, Y(a, (b + e) / 2)], [X(c), Y(c, e)]]); q.stroke(); }); q.restore();
+      q.fillStyle = "#07090a"; q.beginPath(); q.ellipse(X(.8), Y(.8, .3), Math.abs(w) * .05, h * .08, .5, 0, 7); q.fill(); // 구멍
+      q.strokeStyle = "#07090a"; q.lineWidth = U * .05; for (const v of [.1, .84]) { line([[x - U * .035, Y(0, v) + U * .012], [x + U * .035, Y(0, v) - U * .012]]); q.stroke(); } q.strokeStyle = "#d8c49a"; q.lineWidth = U * .026; for (const v of [.1, .84]) { line([[x - U * .035, Y(0, v) + U * .012], [x + U * .035, Y(0, v) - U * .012]]); q.stroke(); } // 끈
+      if (my) { q.font = font(h * .78, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const m = q.measureText("나"), tx = X(.43) + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, ty = Y(.43, .5) + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; q.lineWidth = U * .04; q.strokeStyle = "rgba(6,8,9,.75)"; q.strokeText("나", tx, ty); q.fillStyle = "#fff"; q.fillText("나", tx, ty); }
       q.restore();
     }
     /* 바닥 40칸 한 벌(사용자 2026-12-28 「게임판 바닥칸 들도 다 점검해. 어색한게 한두개가 아니다」): 모든 칸이 같은 순서 — 어두운 홈(틈) → 상아색 옆면 → 에나멜 바닥 → 이름 띠 → 황동 가장자리(board/tile-rim.webp) → 왼쪽 위에서 오는 빛.

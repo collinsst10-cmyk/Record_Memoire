@@ -29,3 +29,5 @@
 ## SCP 출처와 조건
 출처를 적고 원작 이름 그대로 씀(사용자 결정 2027-01-03).
 SCP 다섯은 [SCP 재단 위키](https://scp-wiki.wikidot.com/)의 글을 바탕으로 함: [SCP-173](https://scp-wiki.wikidot.com/scp-173) Moto42 · [SCP-682](https://scp-wiki.wikidot.com/scp-682) Dr Gears, Epic Phail Spy · [SCP-049](https://scp-wiki.wikidot.com/scp-049) Gabriel Jade, djkaktus · [SCP-096](https://scp-wiki.wikidot.com/scp-096) Dr Dan · [SCP-999](https://scp-wiki.wikidot.com/scp-999) ProfSnider. 조건은 CC BY-SA 3.0: 이름 · 작가 · 링크를 적고, **우리가 만든 SCP 그림 · 글도 같은 조건으로 공개**(코드는 해당 없음, https://05command.wikidot.com/games-licensing-guidelines ). SCP-173 의 원래 사진은 쓰지 않음.
+- 강령술의 방은 탁자 앞에서 맞은편을 보는 시점(사용자 2027-01-03 「이런 시점이 더 좋을듯」): 세 겹 `art/haunt/room · crowd · desk`(`scripts/marble/hzroom.py`), 귀신은 맞은편 빈 의자에 앉음. 튀어나오는 얼굴 · 비명을 다시 넣지 말 것.
+- 장소가 아닌 땅 열세 곳은 주인공이 크게 보이는 그림(`casefile.js` 의 `WHO`), 단계마다 밝아지며 다가옴. 귀신은 저마다 다른 모습(사용자 2027-01-03 「너는 그려라하면 그 특유의 귀신만 그리더라」) — 기준은 프로젝트 파일 `crew-marble/assets/horror/귀신-모습.md`.
