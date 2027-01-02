@@ -7,7 +7,7 @@
 (function (root) {
   const CM = root.CM || (root.CM = {}), HZ = CM.horror, K = () => CM.economy.horror, M = (n) => CM.money(n), esc = (v) => String(v).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
   // 강령술의 귀신 그림(scripts/marble/horrorghost.py)과 앉을 자리: 방 그림(1000×500) 안의 [가운데 x, 위 y, 너비]. 사다코는 그림 속 의자가 방의 의자에 겹침
-  const SIT = { sadako: [500, 0, 362], hanako: [512, -12, 400], kaonashi: [500, -24, 420], aooni: [499, -42, 400] };
+  const SIT = { sadako: [500, 0, 362], hanako: [512, -12, 400], kaonashi: [500, 2, 290], aooni: [492, -12, 374], ryuk: [500, -20, 372] };
   const PIC = new Set(Object.keys(SIT)); // 도착한 그림 이름
 
   /* ---------- 먹선 그림 ---------- */
@@ -32,7 +32,7 @@
     mic: () => svg("0 0 200 220", `<g stroke="var(--hz-line)" stroke-width="3" stroke-linejoin="round"><path d="M70 26Q100 4 130 26V92Q100 112 70 92Z" fill="var(--hz-bone)"/><path d="M58 84Q58 128 100 130Q142 128 142 84" fill="none" stroke="var(--hz-bone)" stroke-width="7"/><path d="M100 130V190" stroke="var(--hz-bone)" stroke-width="8"/><path d="M56 206Q60 188 100 188Q140 188 144 206Z" fill="var(--hz-bone)"/><path d="M70 46H130M70 62H130M70 78H130M86 16V102M100 12V106M114 16V102" stroke-width="2"/></g>`),
   };
   const art = (n) => (PIC.has(n) ? `<img src="art/haunt/${n}.webp" alt="">` : ART[n] ? ART[n]() : ART.figure());
-  const seat = (id) => { const v = SIT[id]; return v ? `<div class="gh__f is-pic"><svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><image href="art/haunt/${id}.webp?v=1" x="${v[0] - v[2] / 2}" y="${v[1]}" width="${v[2]}" height="${v[2] * 1.5}"/></svg></div>` : `<div class="gh__f">${face(id)}</div>`; };
+  const seat = (id) => { const v = SIT[id]; return v ? `<div class="gh__f is-pic"><svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><image href="art/haunt/${id}.webp?v=2" x="${v[0] - v[2] / 2}" y="${v[1]}" width="${v[2]}" height="${v[2] * 1.5}"/></svg></div>` : `<div class="gh__f">${face(id)}</div>`; };
   const face = (id) => (PIC.has(id) ? art(id) : art("figure"));
   const head = (small, big) => `<header>${small ? `<small>${small}</small>` : ""}<h2>${big}</h2></header>`;
   const now = () => performance.now(), FX = () => CM.hauntfx;
