@@ -22,6 +22,8 @@ def mt(name, col, rough, metal=0, coat=0):
 
 
 GOLD, NAVY, FACE, IVORY = mt('gold', '#dcb878', .2, 1), mt('navy', '#12305f', .35, 0, .8), mt('face', '#0b2148', .75), mt('ivory', '#efe6d2', .42, 0, .4)
+HZ = 'hz' in sys.argv[2:]  # 공포맵: 녹슨 쇠와 꺼진 문자판 → hz-clock.webp
+if HZ: GOLD, NAVY, FACE, IVORY = mt('iron', '#6f7f80', .5, .9), mt('coal', '#141b1d', .5), mt('dark', '#0a1012', .8), mt('stone', '#8b9896', .9)
 e = math.radians(kit.ELEV); r2 = math.sqrt(.5)
 D = Vector((math.cos(e) * r2, -math.cos(e) * r2, math.sin(e))); R = Vector((r2, r2, 0)); U = D.cross(R)   # 보는 쪽 · 화면 오른쪽 · 화면 위
 HEAD = Vector((-r2, r2, 0)) * .34 + Vector((0, 0, 1.06))
@@ -52,5 +54,5 @@ w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes
 area((-5, -3, 7), 3, 270, '#fff3dc'); area((6, -4, 3), 2.5, 70, '#dcecff'); area((2, 5, 6), 2, 120)   # 빛은 왼쪽 위(다른 그림과 같음)
 c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = SPAN; o = bpy.data.objects.new('c', c); s.collection.objects.link(o); s.camera = o
 mid = HEAD + U * -.17; o.matrix_world = Matrix.Translation(mid + D * 12) @ Matrix((R, U, D)).transposed().to_4x4()
-s.render.resolution_x = s.render.resolution_y = SIZE; s.render.filepath = '/tmp/clock.png'; bpy.ops.render.render(write_still=True)
-Image.open('/tmp/clock.png').save(os.path.join(OUT, 'clock.webp'), quality=92, alpha_quality=100, method=6)
+s.render.resolution_x = s.render.resolution_y = SIZE; s.render.filepath = ('/tmp/hz-clock.png' if HZ else '/tmp/clock.png'); bpy.ops.render.render(write_still=True)
+Image.open(('/tmp/hz-clock.png' if HZ else '/tmp/clock.png')).save(os.path.join(OUT, 'hz-clock.webp' if HZ else 'clock.webp'), quality=92, alpha_quality=100, method=6)

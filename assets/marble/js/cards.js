@@ -50,6 +50,7 @@
   }
   const GO = { buy: (c) => `${M(c)}에 구매하기`, build: (c) => `${M(c)}에 짓기`, mate: (c) => `${M(c)}에 지어 주기`, helpAid: (c) => `팀원에게 ${M(c)} 부탁` };
   function deed(s, i, mode, q, seat) {
+    if (CM.casefile && CM.casefile.on()) return CM.casefile.deed(s, i, mode, q, seat); // 공포맵은 창이 따로
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build";
     const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${q && q.mate != null ? "팀원 " : ""}${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
     if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}${p.type === "tax" && s.pot ? `<p class="potn"><i class="cn"></i>쌓인 세금 <b>${M(s.pot)}</b></p>` : ""}<p class="deed__txt">${esc(typeof SPECIAL[p.type] === "function" ? SPECIAL[p.type](s) : SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;

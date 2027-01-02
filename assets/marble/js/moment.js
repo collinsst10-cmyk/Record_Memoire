@@ -12,14 +12,15 @@
     mono: { src: "board/mono-stage.webp", x: .73, y: .715, w: .37 },
     broke: { src: "board/broke-stage.webp", x: .745, y: .765, w: .31 },
   };
+  const HZ = { mono: { src: "board/hz-mono-stage.webp?v=2", x: .73, y: .93, w: .37 }, broke: { src: "board/hz-broke-stage.webp?v=2", x: .7, y: .88, w: .31 } }, set = () => (CM.maps.now === "horror" ? HZ : ART); // 공포맵: 사건 벽 · 형광등 복도
   const LEN = { mono: 3800, broke: 3600 }, HIT = { mono: 1500, broke: 700 }; // css/moment.css 가 이 길이에 맞춰 적혀 있음. HIT = 캐릭터가 무대에 닿는 순간
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
   // 닿는 순간의 충격 빛 · 먼지(slam.css 의 것을 낮은 눈높이에 맞춰 납작하게). k = back · front
-  const blast = (k, dust = true) => `<div class="mm__fx"><i class="slam__fx slam__fx--${k}"><img src="effects/impact.webp" alt=""><img src="effects/impact.webp" alt=""></i>${dust ? `<i class="slam__fx slam__fx--${k} is-dust"><img src="effects/impact-dust.webp" alt=""></i>` : ""}</div>`;
+  const blast = (k, dust = true) => `<div class="mm__fx"><i class="slam__fx slam__fx--${k}"><img src="${CM.assets.fx("effects/impact")}" alt=""><img src="${CM.assets.fx("effects/impact")}" alt=""></i>${dust ? `<i class="slam__fx slam__fx--${k} is-dust"><img src="effects/impact-dust.webp" alt=""></i>` : ""}</div>`;
 
   /** o = { kind, color, small, title, line, who: 캐릭터 그림, cards: [{ src, mini, name }], ms, snd } */
   async function moment(o) {
-    const ST = CM.stage, a = ART[o.kind], W = innerWidth, H = innerHeight; if (D.hidden) return ST.wait(700); if (still.matches) return CM.pop.shout(o.title, { sub: o.line || o.small, ms: 1300 }); // 움직임 줄이기면 글자만
+    const ST = CM.stage, a = set()[o.kind], W = innerWidth, H = innerHeight; if (D.hidden) return ST.wait(700); if (still.matches) return CM.pop.shout(o.title, { sub: o.line || o.small, ms: 1300 }); // 움직임 줄이기면 글자만
     const sw = Math.max(W, H * 1.06 * 16 / 9) /* 흔들려도 위가 비지 않게 조금 크게 */, sh = sw * 9 / 16, sx = (W - sw) * .82, sy = (H - sh) * .8, x = sx + sw * a.x, y = sy + sh * a.y, w = sw * a.w, rate = LEN[o.kind] / o.ms, mono = o.kind === "mono";
     const n = (o.cards || []).length, ch = Math.min((y - H * .05) * .74, w * .92), cw = ch * 2 / 3, room = W - x - cw * .66, gap = Math.min(cw * .94, w * (n > 2 ? .5 : .84), room / Math.max(1, (n - 1) / 2)), left = x - (n ? (n - 1) / 2 * gap + cw * .72 : w * .5); // 카드 높이 · 너비 · 간격, 글자가 쓸 수 있는 오른쪽 끝
     const el = D.createElement("div"); el.className = `mm is-${o.kind}`;
@@ -40,5 +41,5 @@
 
   // 승리 화면의 시상대(.vic): 캐릭터 뒤 · 앞에 충격 빛을 끼움
   moment.land = (v) => { if (still.matches) return; v.insertAdjacentHTML("afterbegin", `<i class="vic__lamp"></i>${blast("back")}`); v.insertAdjacentHTML("beforeend", blast("front")); };
-  moment.art = ART; CM.moment = moment;
+  Object.defineProperty(moment, "art", { get: set }); CM.moment = moment;
 })(globalThis);

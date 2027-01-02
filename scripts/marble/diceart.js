@@ -2,14 +2,14 @@
 // 세 번째 경로를 주면 여섯 면만 펼친 그림(192px 칸 6개, 모서리 둥글게 → effects/dice-face.webp, 마카오에서 던지는 주사위가 씀)도 만듦
 // 사용: node diceart.js <나올 png> [면 png]   (Playwright · assets/vendor/three 사용, webp 로는 webp.py 나 Pillow 로 바꿈)
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), http = require("http");
-const root = path.join(__dirname, "../.."), [out, flat] = process.argv.slice(2);
+const root = path.join(__dirname, "../.."), [out, flat, skin] = process.argv.slice(2), dir = skin || path.join(__dirname, "dice"); // skin = 다른 면 그림 폴더(공포맵: hzprops.cjs 의 die-*.png 를 face · one · pip 으로)
 const page = `<body style="margin:0"><script type="module">
 import * as T from "/assets/vendor/three/three.module.min.js";
 const im = {}; for (const n of ["face", "one", "pip"]) { im[n] = new Image(); im[n].src = "/" + n; await im[n].decode(); }
 const N = 1024, PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
 function face(n) {
-  const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"); g.fillStyle = "#b98a35"; g.fillRect(0, 0, N, N); g.drawImage(im.face, -8, -8, N + 16, N + 16);
-  g.shadowColor = "#5b431c99"; g.shadowBlur = 22; g.shadowOffsetY = 10; const z = n === 1 ? N * .66 : N * (n === 6 ? .27 : .3), d = n === 6 ? .235 : .22;
+  const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"); g.fillStyle = "${skin ? "#3b2f1f" : "#b98a35"}"; g.fillRect(0, 0, N, N); g.drawImage(im.face, -8, -8, N + 16, N + 16);
+  g.shadowColor = "${skin ? "#2b201499" : "#5b431c99"}"; g.shadowBlur = 22; g.shadowOffsetY = 10; const z = n === 1 ? N * .66 : N * (n === 6 ? .27 : .3), d = n === 6 ? .235 : .22;
   PIP[n].forEach(([a, b]) => g.drawImage(n === 1 ? im.one : im.pip, N / 2 + a * N * d - z / 2, N / 2 + b * N * (n === 6 ? .25 : d) - z / 2, z, z));
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; return t;
 }
@@ -25,7 +25,7 @@ const F = 192, fc = document.createElement("canvas"); fc.width = F * 6; fc.heigh
 for (let n = 1; n < 7; n++) { fg.save(); fg.beginPath(); fg.roundRect((n - 1) * F, 0, F, F, F * .11); fg.clip(); fg.drawImage(face(n).image, (n - 1) * F, 0, F, F); fg.restore(); }
 window.flat = fc.toDataURL("image/png"); window.done = o.toDataURL("image/png");
 </script>`;
-const srv = http.createServer((q, s) => { const u = q.url.split("?")[0]; if (u === "/") { s.setHeader("content-type", "text/html"); return s.end(page); } if (/^\/(face|one|pip)$/.test(u)) return s.end(fs.readFileSync(path.join(__dirname, "dice", u + ".png"))); s.setHeader("content-type", "text/javascript"); s.end(fs.readFileSync(path.join(root, u))); }).listen(0, async () => {
+const srv = http.createServer((q, s) => { const u = q.url.split("?")[0]; if (u === "/") { s.setHeader("content-type", "text/html"); return s.end(page); } if (/^\/(face|one|pip)$/.test(u)) return s.end(fs.readFileSync(path.join(dir, u + ".png"))); s.setHeader("content-type", "text/javascript"); s.end(fs.readFileSync(path.join(root, u))); }).listen(0, async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on("pageerror", (e) => console.log(e.message)); await p.goto("http://localhost:" + srv.address().port); await p.waitForFunction(() => window.done, null, { timeout: 60000 });
   fs.writeFileSync(out, Buffer.from((await p.evaluate(() => window.done)).split(",")[1], "base64")); if (flat) fs.writeFileSync(flat, Buffer.from((await p.evaluate(() => window.flat)).split(",")[1], "base64")); await b.close(); srv.close();
 });

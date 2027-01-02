@@ -35,7 +35,16 @@
       // surge: 누군가 그 바퀴 수를 마치면 모두의 이용료에 곱함(뒤로 갈수록 무서워지게, 모두에게 똑같이) · hotAfter: 누군가 이만큼 바퀴를 마친 다음 라운드부터 핫플레이스가 생김(초반에 2배로 무너지지 않게). 사용자 2027-01-01 「개선해봐」 「완벽한 밸런스를 원해」
       surge: [[5, 1.5], [7, 2]], hotAfter: 2,
       // 네 명 개인전: 7바퀴부터 더 가파르게. 돈이 남아 긴장이 풀리던 것(「아쉬운점 개선하고」 2027-01-02). 랜드마크 이용료가 가진 현금의 몫으로 9바퀴에 18% → 30%(대전 130판)
-      surgeQuad: [[5, 1.5], [7, 3], [9, 5]] } },
+      surgeQuad: [[5, 1.5], [7, 3], [9, 5]] },
+      // 공포맵(기획안은 docs/marble/HORROR.md): 땅값 · 건축비 · 통행료는 용원과 같은 표를 그대로 씀(on 에서 채움). 건물 이름은 소문 → 목격담 → 영상 → 실체(사용자 2027-01-03 「이름도 그대로」)
+      //   scp 용원과 다른 땅값(SCP 다섯과 19번 땅) · nature SCP 다섯의 값과 통행료: 모은 수만큼 커지고 다섯을 다 모으면 승리
+      horror: { like: "yongwon", levels: ["빈 땅", "소문", "목격담", "영상", "실체"], levelsEn: ["LAND", "RUMOR", "WITNESS", "FOOTAGE", "THE REAL"], hotAfter: 0,
+        scp: { "scp-999": 250, "scp-049": 300, "scp-096": 350, "scp-173": 450, "scp-682": 550, osaka: 330 /* 19번 땅: 장산범 320 과 드라큘라 340 사이 */ },
+        nature: { toll: { "scp-999": 200, "scp-049": 240, "scp-096": 276, "scp-173": 340, "scp-682": 420 }, growth: [1, 1.8, 3] } } },
+    // 공포맵의 특별한 칸(만원). 숫자는 모두 시작값: 해 보고 사용자와 맞춤. 진행은 horror.js
+    //   jar 심야괴담회 상금의 시작 · keep 잃은 돈에서 상금에 쌓이는 몫 · sec 고르는 시간(초) · ghosts 귀신마다의 금액과 칸 수(horror.js 의 GHOSTS)
+    //   door 백룸: first 도착했을 때의 문 수 · later 그 뒤 · fee 돈 내고 나가기 · turns 묶이는 차례의 끝 · doll 저주 인형 · live 흉가체험: 1초에 per, 1초마다 들킬 확률 risk(2초부터), sec 이면 저절로 끝남 · cam 프레디
+    horror: { jar: 444, keep: .5, sec: 10, ghost: { give: 200, all: 100, lose: 200, back: 3, front: 3, rush: 5, none: 2 }, door: { first: 5, later: 3, fee: 200, turns: 2 }, doll: 200, live: { per: 50, risk: .08, sec: 12, lose: 200 }, cam: { prize: 300, sec: 10, rooms: 9, from: 2, to: 6 } },
     startBuild: true,                  // [확정 2026-12-27] START 에 딱 도착하면 내 도시 하나를 골라 한 단계(건설비는 그대로 · 안 해도 됨)
     homeCure: true,                    // [확정 2026-12-27] 내 땅에 내가 도착하면 그 칸의 불리한 효과(통행료를 줄이는 카드: 정전 · 황사 · 전염병)가 풀림
 
@@ -178,7 +187,7 @@
     players: { min: 2, max: 4 },
   };
   // 지금 맵의 건물 단계(maps.js 가 on 으로 알려 줌). 배열을 바꾸지 않고 골라 읽으므로 규칙 버전(pack.js)과 섞이지 않음
-  let map = "world"; const own = (k) => { const S = (X.stages || {})[map]; return S && S[k]; };
+  let map = "world"; const own = (k) => { const S = (X.stages || {})[map]; if (!S) return undefined; if (k === "price" && S.scp) return Object.assign({}, X.stages[S.like].price, S.scp); return S[k] != null || !S.like ? S[k] : X.stages[S.like][k]; }; // like = 나머지 숫자를 그대로 빌리는 맵
   X.on = (id) => { map = id; };
   X.map = () => map;
   X.step = (k) => (own(k) != null ? own(k) : X[k]);

@@ -38,7 +38,7 @@
       const step = (a, one) => { const b = Array(N).fill(0); for (let i = 0; i < N; i++) if (a[i]) { if (one) for (let d = 1; d <= 6; d++) b[(i + d) % N] += a[i] / 6; else for (let n = 2; n <= 12; n++) b[(i + n) % N] += a[i] * dist.sum[n]; } return b; };
       for (let n = 0; n < W.ahead; n++) {
         if (nap) { nap = 0; out.push(Array(N).fill(0)); continue; } if (fly) { fly = false; at = Array(N).fill(1 / N); out.push(Array(N).fill(0)); continue; } // 타고 갈 곳은 그 사람이 고름
-        const stay = Array(N).fill(0); for (let i = 0; i < N; i++) if (at[i]) { const ty = type(i); if (ty === "resort" && (n || p.rest)) { stay[i] = at[i] * .6; at[i] *= .4; } else if (n && (ty === "airport" || ty === "bus")) { const v = at[i] / N; at[i] = 0; for (let j = 0; j < N; j++) stay[j] += v; } }
+        const stay = Array(N).fill(0); for (let i = 0; i < N; i++) if (at[i]) { const ty = type(i); if ((ty === "resort" || ty === "backroom") && (n || p.rest)) { stay[i] = at[i] * .6; at[i] *= .4; } else if (n && (ty === "airport" || ty === "bus")) { const v = at[i] / N; at[i] = 0; for (let j = 0; j < N; j++) stay[j] += v; } }
         const a = step(at, !n && p.web), b = step(a.map((v) => v * dist.double)); out.push(a.map((v, i) => v + b[i])); at = a.map((v, i) => v * (1 - dist.double) + b[i] + stay[i]);
       }
       return (trails[k] = out);
@@ -120,7 +120,7 @@
         else if (o.o === seat || (o.o === mate && E.team.share && E.team.joint)) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) + (G.canX2(s, i) ? (G.toll(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: 0 }) }), i) - G.toll(s, i)) * W.visit * foes.length : 0) : 0;
         else if (o.o === mate) v = E.team.joint && isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] : 0;
         else if (foes.includes(o.o)) { const c = G.fare(s, i, seat); v = -c * (c > me.cash ? 1.8 : 1); if (keen) { if (c >= bar() && G.items.holds(s, seat, "umbrella")) v *= .3; if (isCity(i) && o.lv < TOP && !G.items.locked(s, i)) { const cost = G.takeCost(s, i, seat); if (me.cash - c >= cost) v += Math.max(0, takeOver(i, cost)); } } } // 통행료를 낸 뒤 인수할 수 있으면 그 값까지
-      } else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);
+      } else if (t === "tales" && E.horror) v = Math.max(s.jar || 0, W.square.tales); else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);
       else if (t === "olympics") v = Math.max(0, ...G.hostTiles(s, seat).map(hostGain));
       else if (t === "start" && E.startBuild) v = Math.max(0, ...G.growable(s, seat).map(grow));
       else if (t === "capsule" && (me.items || []).length >= E.items.max) v = E.items.full;
@@ -133,7 +133,7 @@
     }
     const bar = () => (keen ? Math.max(100, most * L.save) : 150); // 통행료를 막는 캡슐 · 카드를 쓸 만한 금액(더 큰 통행료가 판에 있으면 아껴 둠)
     // 그 칸에 선 다음 차례에 만날 것(매우 어려움만): 상대 가게가 늘어선 줄 앞에는 서지 않고, 좋은 칸이 모인 곳 앞에 섬
-    const then = {}, after = (i) => { if (!deep) return 0; i %= N; if (i in then) return then[i]; if (["resort", "airport", "bus"].includes(type(i))) return (then[i] = 0); let v = 0; for (let n = 2; n <= 12; n++) v += dist.sum[n] * (landing((i + n) % N) + (i + n >= N ? pay : 0)); return (then[i] = v * W.then); };
+    const then = {}, after = (i) => { if (!deep) return 0; i %= N; if (i in then) return then[i]; if (["resort", "airport", "bus", "backroom"].includes(type(i))) return (then[i] = 0); let v = 0; for (let n = 2; n <= 12; n++) v += dist.sum[n] * (landing((i + n) % N) + (i + n >= N ? pay : 0)); return (then[i] = v * W.then); };
     const go = (n) => landing((me.pos + n) % N) + (me.pos + n >= N ? pay : 0) + after(me.pos + n);
     const AIMS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], turn = (v) => Math.max(2, Math.min(12, v > 12 ? 25 - v : v < 2 ? 3 - v : v)); // 막대는 끝에서 되돌아옴
     function rollValue(aim, dbl) { // 목표를 aim 으로 했을 때의 기댓값
@@ -246,6 +246,12 @@
     }
     if (q.k === "shelf" && A.keen) return { k: "shelf", pick: top(q.see.map((id, k) => k), (k) => A.bookWorth(E.books[q.see[k]][1]))[1] };
     if (q.k === "shelf") { const w = ["take", "build", "mark", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
+    // 공포맵
+    if (q.k === "hand") return q.see && need("horror").GHOSTS[q.see][3] < 0 ? { k: "hand", no: 1 } : { k: "hand" }; // 누군지 보였을 때만 피함
+    if (q.k === "door") return !q.first && me.cash >= q.fee * 8 ? { k: "door", pay: 1 } : { k: "door", pick: Math.floor(rnd() * q.n) };
+    if (q.k === "tales") { const b = top(q.tiles.filter((i) => i !== me.pos), (i) => A.landing(i) + (i < me.pos ? A.pay : 0)); return !q.ride && b[0] < (s.jar || 0) ? { k: "tales", prize: 1 } : { k: "tales", t: b[1] }; }
+    if (q.k === "doll") return { k: "doll" }; if (q.k === "cam") return { k: "cam", v: 0 };
+    if (q.k === "live") return { k: "live", ms: Math.round((3.2 + rnd() * 5) * 1000) }; // 언제 나타나는지 모르는 채로 끔
     if (q.k === "robot") return { k: "robot", t: top(q.tiles, (t) => A.grow({ t, lv: E.up(s.own[t].lv), cost: 0, toll: G.toll(s, t, E.up(s.own[t].lv), seat) }))[1] };
     if (q.k === "agenda") return { k: "agenda", id: top(q.list, (x) => bill(s, seat, A, x))[1] }; // 학생자치회 만렙
     if (q.k === "gym") return { k: "gym", taps: Math.max(5, Math.min(E.gym.max, Math.round(L.hand.tap[0] + L.hand.tap[1] * norm(rnd)))) }; // 난이도마다의 손 빠르기
@@ -278,7 +284,7 @@
     if (q.k === "olympics") { const b = top(q.tiles, A.hostGain); return q.skip && b[0] <= 0 ? { k: "pass" } : { k: "olympics", t: b[1] }; }
     if (q.k === "develop") { const b = top(q.list, A.grow); return b[0] <= 0 ? { k: "pass" } : { k: "develop", t: b[1].t }; }
     if (q.k === "invite" && A.keen) return (G.TILES[q.t].type !== "casino" || me.cash >= 1500) && A.landing(q.t) + A.after(q.t) > A.walk() ? { k: "invite" } : { k: "pass" };
-    if (q.k === "invite") return (["chance", "capsule"].includes(G.TILES[q.t].type) || me.cash >= 1500) && rnd() < .6 ? { k: "invite" } : { k: "pass" };
+    if (q.k === "invite") return (["chance", "capsule", "hand"].includes(G.TILES[q.t].type) || me.cash >= 1500) && rnd() < .6 ? { k: "invite" } : { k: "pass" };
     if (q.k === "fly") {
       const cost = (t) => (q.per ? q.per * ((t - me.pos + N) % N) : q.fee), worth = (t) => { const n = (t - me.pos + N) % N; return (q.per ? -cost(t) : 0) + A.landing(t) + A.after(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort" && cost(t) <= me.cash), worth);
       return !q.stay || b[0] - (q.per ? 0 : q.fee) > A.walk() ? { k: "fly", t: b[1] } : { k: "pass" };

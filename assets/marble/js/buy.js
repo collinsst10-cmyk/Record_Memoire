@@ -11,7 +11,7 @@
 
   // 창을 잠그고 결과를 기다림. 구매 창이 아니면 false(부르는 쪽이 평소처럼 닫음)
   function hold(m, rev, late) {
-    const d = layer.querySelector(".deed"); if (layer.hidden || !d || !KINDS[m.k]) return false;
+    const d = layer.querySelector(".deed, .hzd"); if (layer.hidden || !d || !KINDS[m.k]) return false;
     const b = d.querySelector(`footer [data-m="${m.k === "acquire" && m.card ? "acquireCard" : m.k}"]`); if (b) b.classList.add("is-hit");
     d.classList.add("is-busy"); d.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
     held = { d, rev, tm: setTimeout(() => { if (held) late(); }, 8000) }; return true;
@@ -23,10 +23,12 @@
     if (!held) return false; const d = held.d; drop(); if (!d.isConnected) return false;
     if (!o.k || still.matches) { await wait(120); o.shut(); return true; }
     let k, fast = false; const skip = new Promise((ok) => { k = () => { fast = true; ok(); }; }); document.addEventListener("pointerdown", k, { once: true }); // 누르면 넘어감. 모두 1초 안쪽
-    const po = d.querySelector(".po"), now = s.players[e.p].cash, purse = d.querySelector("[data-purse]"), hit = d.querySelector(".is-hit"), t0 = performance.now(), T = 260 * o.k;
-    d.classList.add("is-paid"); if (hit) { hit.classList.add("is-ok"); hit.textContent = { buy: "구매 완료", build: "건설 완료", acquire: "인수 완료" }[e.k]; }
-    const g = d.querySelector(".dg"); if (g) g.outerHTML = C.group(s, e.t); const n = d.querySelector(".dn"); if (n) n.outerHTML = C.progress(s, e.t, "info", e.p); // 이 창의 그룹 현황도 산 뒤의 모습으로
+    const po = d.querySelector(".po, .hc"), now = s.players[e.p].cash, purse = d.querySelector("[data-purse]"), hit = d.querySelector(".is-hit"), t0 = performance.now(), T = 260 * o.k;
+    d.classList.add("is-paid"); if (hit) { hit.classList.add("is-ok"); hit.textContent = { buy: "구매 완료", build: CM.claim.on() ? "키우기 완료" : "건설 완료", acquire: "인수 완료" }[e.k]; }
+    const g = d.querySelector(".dg"); if (g) g.outerHTML = C.group(s, e.t); const n = d.querySelector(".dn"); if (n) n.outerHTML = C.progress(s, e.t, "info", e.p); const hg = d.querySelector(".hg"); if (hg) hg.outerHTML = CM.casefile.group(s, e.t); // 이 창의 그룹 현황도 산 뒤의 모습으로
     await new Promise((ok) => { (function f() { const v = Math.min(1, (performance.now() - t0) / T); if (purse) purse.textContent = M(Math.round(now + e.amt * (1 - v) * (1 - v))); if (v < 1 && d.isConnected && !fast) requestAnimationFrame(f); else ok(); })(); setTimeout(ok, T + 200); skip.then(() => { if (purse) purse.textContent = M(now); ok(); }); });
+    if (CM.claim.on() && po.matches(".hc")) { // 공포맵: 도장 대신 손자국 장면(js/claim.js)
+      document.removeEventListener("pointerdown", k); await CM.claim.ready(G.idOf(e.t), e.lv || 0); const r = po.getBoundingClientRect(), show = o.claim ? o.claim({ rect: r }) : null; await Promise.resolve(); o.shut(); await show; return true; }
     const st = document.createElement("b"); st.className = "sold"; st.style.setProperty("--c", A.SEATS[e.p].color); st.textContent = e.k === "build" ? E.step("levels")[e.lv] : s.players[e.p].name + " 소유"; po.append(st); o.snd("buy", .7);
     st.animate([{ transform: "translate(-50%, -50%) rotate(-10deg) scale(2.3)", opacity: 0 }, { transform: "translate(-50%, -50%) rotate(-10deg)", opacity: 1 }], { duration: 160 * o.k, easing: "ease-in", fill: "both" });
     await Promise.race([wait(420 * o.k), skip]); if (!d.isConnected) return true;

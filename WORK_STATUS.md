@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-sz488c | **v9.13.0** CREW MARBLE 공포맵(일반 버전): `assets/marble/js/horror.js` · `haunt.js` · `hauntfx.js` · `casefile.js` · `maps.js` · `economy.js`, `css/horror-skin.css`(만들어진 파일) | 98afb58b | 없음 | 미니어처 · 카드 · 귀신 그림은 임시. `docs/marble/HORROR.md`, `handoff/HANDOFF_FROM_CLAUDE_20270103_marble-horror.md` |
 | Claude | 사용자 「배포」 승인 (PR #447) | claude/project-thread-els0ro | **v9.12.25** CREW MARBLE 용원 책 능력치 막대: 새 `js/reads.js` · `css/reads.css`(고르기 · 읽은 순간 · 현황판 옆 「책」 단추 · 가진 땅 창), `town.js` 의 shelf, `app.js` 의 book · drawBag. 규칙 · 숫자는 그대로 | e2d4876 | #449 과 버전 · 소식 줄 | |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-ywp20x | **v9.12.24** CREW MARBLE 용원: 캡슐 등급(`economy.js` items.grade · rate, `yongwon.js` gradeOf, `summon.js` · `stall.js`) · 학생자치회는 용원초를 지나면 하나 실시(`yongwon.js` lap · vote) · 구슬 개수(`play.goals`) | PR #446 위 | PR #446 먼저 | `docs/marble/RULES.md` 동아리 · 캡슐 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-79va6q | **v9.12.19** CREW MARBLE 「1위 탈환」 빛: 따로 얹던 네모 테를 없애고 현황판 자체 테가 켜짐(`stage.js` 의 star · `stage.css` 의 is-lit · `plate.css`) | 98afb58b | PR #444 와 버전 · `?v=` 줄 | 실제 휴대폰 확인 전 |

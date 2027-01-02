@@ -29,12 +29,15 @@
     chase: ["chase", 1.7], chaseEnd: ["chase-end", 1.2], allin: ["allin", 1.6], bounty: ["bounty", 1.4], catchTop: ["catch-top", 1.7], tally: ["tally", 1.2], badge: ["badge", 1.2], join: ["join", 1.1], leave: ["leave", .9], ready: ["ready", 1], signal: ["signal", 1.1],
     win: ["win", 2.1], lose: ["lose", 1.6], bankrupt: ["bankrupt", 1.9],
   };
+  // 공포맵에서만 받는 소리(심야 승강기의 CC0 녹음을 다듬음)
+  const DARK = ["ghost", "whisper", "door", "handle", "doll", "lamp", "breath", "knock", "far", "slam", "note", "blow", "behind", "crack", "feet"]; DARK.forEach((k) => { SFX["hz-" + k] = ["hz-" + k, 1]; });
   const VARY = { swing: .05, lift: .03, clang: .05, press: .03, release: .03, tap: .03, tick: .03, hop: .035, arrive: .04, coin: .06, coinBig: .03, pay: .04, card: .05, flip: .04, thud: .04, firework: .1, stamp: .04, count: 0 }; // 높이를 ±이만큼 — 기계처럼 똑같이 되풀이되지 않게
   const ROOM = { pluck: .34, crumble: .22, bash: .16, bat: .24, slash: .3, tile: .08, clang: .14, plate: .2, slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, quake: .2, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
   const PLAIN = { dice: 1, build: 1, landmark: 1, drop: 1, pop: 1 }; // 예전 소리 그대로 가운데에서
   // 곡: 처음부터 b 까지 가면 a 로 되돌아감(초 — sound.py 가 알려 준 값. 파일 뒤에 여유가 있어 mp3 여백만큼 밀려도 이음매가 안 들림)
-  const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 } };
-  const NEXT = { tour: "compete", compete: "final" }; // 다음에 쓸 곡을 미리 받아 둠
+  const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 },
+    "hz-tour": { name: "자정의 오르골", a: 4, b: 80.97, vol: .85 }, "hz-compete": { name: "아무도 없는 복도", a: 4, b: 100.97, vol: .9 }, "hz-final": { name: "누가 오고 있다", a: 4, b: 62.97, vol: 1 } }; // 공포맵(scripts/marble/horrorsound.sh)
+  const NEXT = { tour: "compete", compete: "final", "hz-tour": "hz-compete", "hz-compete": "hz-final" }, dark = () => !!CM.maps && CM.maps.now === "horror"; // 다음에 쓸 곡을 미리 받아 둠
   const VOICE = ["start", "levelup", "landmark", "gold", "alert", "final", "over", "win", "lose", "tie"], NUM = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => "num-" + n); // num-2~12 = 주사위 합(「일곱!」)
 
   // 진행자(사용자 「더블이면 더블! 이런 소리도 넣고 싶긴한데」 2026-12-28): 큰 순간을 한마디로 외침. 이름 → [큰 말이면 1, 몇 ms 뒤에, 되풀이해도 되면 1]. 녹음 파일(voice/cry-이름.mp3)이 생긴 이름을 CRIES 에 적으면 그때부터 받아서 틀고 설정에 줄이 생김(비어 있으면 아무 일 없음)
@@ -58,7 +61,7 @@
         const n = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const u = i / n; y += ((Math.random() * 2 - 1) - y) * (.55 - .4 * u); d[i] = y * Math.exp(-5.5 * u) * Math.min(1, i / (ctx.sampleRate * .008)); } }
         const v = ctx.createConvolver(), hp = ctx.createBiquadFilter(); v.buffer = ir; hp.type = "highpass"; hp.frequency.value = 180; bus.room = ctx.createGain(); bus.room.connect(v).connect(hp).connect(bus.sfx);
       } catch (e) { bus.room = null; }
-      Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.num) loadNum(); if (vol.voice) loadVoice(); if (vol.cry) loadCry();
+      Object.keys(SFX).forEach((k) => { if (!/^hz-/.test(k)) [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f)); }); if (dark()) loadDark(); if (vol.num) loadNum(); if (vol.voice) loadVoice(); if (vol.cry) loadCry();
     }
     if (away) back();
     if (ctx.state !== "running" && !away) { ctx.resume().catch(() => {}); try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {} }
@@ -79,7 +82,7 @@
   const fetchRaw = (f) => raw[f] || (raw[f] = fetch(DIR + f + ".mp3" + V).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).catch((e) => { delete raw[f]; throw e; }));
   const decode = (b) => new Promise((ok, no) => { const p = ctx.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); });
   const load = (f) => buf[f] ? Promise.resolve(buf[f]) : wait[f] || (wait[f] = fetchRaw(f).then(decode).then((b) => { buf[f] = b; delete raw[f]; return b; }).finally(() => { delete wait[f]; }));
-  const quiet = (p) => p.catch(() => {}), loadVoice = () => VOICE.forEach((k) => quiet(load("voice/" + k))), loadNum = () => NUM.forEach((k) => quiet(load("voice/" + k))), loadCry = () => CRIES.forEach((k) => quiet(load("voice/cry-" + k)));
+  const quiet = (p) => p.catch(() => {}), loadDark = () => DARK.forEach((k) => quiet(load("sfx/hz-" + k))), loadVoice = () => VOICE.forEach((k) => quiet(load("voice/" + k))), loadNum = () => NUM.forEach((k) => quiet(load("voice/" + k))), loadCry = () => CRIES.forEach((k) => quiet(load("voice/cry-" + k)));
 
   /* ---------- 효과음 ---------- */
   const last = {}, turnOf = {}; let swap = {};
@@ -113,7 +116,7 @@
 
   /* ---------- 배경음악 ---------- */
   let want = "tour", forced = null, now = null, tight = 0, late = false, game = null, asked = 0;
-  const target = () => (on && vol.bgm > 0 ? forced || want : null);
+  const target = () => { const k = on && vol.bgm > 0 ? forced || want : null; return k && dark() && BGM["hz-" + k] ? "hz-" + k : k; };
   function fade(m, to, sec) { const g = m.g.gain, t = ctx.currentTime, a = m.at + (m.to - m.at) * Math.min(1, Math.max(0, (t - m.t0) / m.sec)); g.cancelScheduledValues(t); g.setValueAtTime(a, t); g.linearRampToValueAtTime(to, t + sec); Object.assign(m, { at: a, to, t0: t, sec }); }
   function drop(m, sec = FADE) { fade(m, 0, sec); setTimeout(() => { try { m.s.stop(); } catch (e) {} m.s.disconnect(); m.g.disconnect(); if (!now || now.k !== m.k) delete buf["bgm/" + m.k]; }, sec * 1000 + 200); } // 다 쓴 곡은 메모리에서 내림(한 곡 약 30MB)
   function tune() {
@@ -127,7 +130,7 @@
   }
   // 말하는 동안 음악을 낮춤: 이유(팀 음성 · 아나운서 · 큰 소리)가 하나라도 남아 있으면 낮은 채로
   const holds = new Set();
-  function hold(why, v) { if (v) holds.add(why); else holds.delete(why); if (!duckN) return; const g = duckN.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(holds.size ? (holds.has("talk") ? .22 : .4) : 1, t, holds.size ? .12 : .5); }
+  function hold(why, v) { if (v) holds.add(why); else holds.delete(why); if (!duckN) return; const g = duckN.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(holds.size ? (holds.has("hush") ? .03 : holds.has("talk") ? .22 : .4) : 1, t, holds.size ? .12 : .5); }
   let dip = 0; const dipFor = (ms) => { hold("big", true); clearTimeout(dip); dip = setTimeout(() => hold("big", false), ms); };
   root.addEventListener("cm:talk", (e) => hold("talk", !!(e.detail && e.detail.on)));
 
@@ -144,7 +147,7 @@
   function state(s) { // 처음에는 WORLD TOUR → 중반부터 COMPETITION → 승부 직전 · 파산 위기 · 마지막 1분에 FINAL MOMENT
     if (!s || s.phase === "end") forced = null; // 판이 끝나거나 나가면 붙잡아 둔 음악을 놓음(승리 임박 알림이 켜진 채 끝날 수 있음)
     if (!s) { game = null; late = false; tight = 0; want = "tour"; return tune(); }
-    if (game !== s.id) { game = s.id; late = false; tight = 0; } if (s.phase === "end") { want = null; return tune(); }
+    if (game !== s.id) { game = s.id; late = false; tight = 0; if (ctx && dark()) loadDark(); } if (s.phase === "end") { want = null; return tune(); }
     const left = s.limit ? s.limit - clock() : Infinity, all = (CM.economy.modes[s.opt && s.opt.mode] || 0) * 60000, sold = Object.keys(s.own).length;
     if (!late && ((all && left < all * .65) || sold >= 14 || s.players.some((p) => p.laps >= 3))) late = true;
     let hot = s.last || left < 60000 || (s.pend && s.pend.k === "debt"); try { hot = hot || near(s); } catch (e) {}
@@ -185,7 +188,7 @@
     const left = Math.ceil((s.due - n.now()) / 1000); if (left === sec) return; sec = left; if (left > 0 && left <= 10) play("count", left <= 3 ? .8 : .5, left <= 3 ? 1.25 : 1);
   }, 200);
 
-  CM.sound = {
+  CM.sound = { hush: (v) => hold("hush", v),
     play, at, say, cry, get cries() { return CRIES.length; }, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
     mood(k) { forced = k && BGM[k] ? k : null; tune(); },
     get(k) { return vol[k]; },

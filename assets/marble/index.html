@@ -30,6 +30,11 @@ if (self !== top) { try { top.LAND.join(document); } catch (e) { /* 다른 틀 *
 <link rel="stylesheet" href="css/gym.css?v=20270102-v9129"><!-- 용원: 헬스 404 -->
 <link rel="stylesheet" href="css/grade.css?v=20270103-v91224"><!-- 등급 이름표(인형 · 캡슐) -->
 <link rel="stylesheet" href="css/stall.css?v=20270103-v91224"><!-- 용원: 어시장 · 인형뽑기 · 캡슐뽑기 · 캡슐 -->
+<link rel="stylesheet" href="css/haunt.css?v=20270103-v9130"><!-- 공포맵: 특별한 칸 여섯 -->
+<link rel="stylesheet" href="css/hauntfx.css?v=20270103-v9130">
+<link rel="stylesheet" href="css/casefile.css?v=20270103-v9130"><!-- 공포맵: 땅 카드와 구매 창 -->
+<link rel="stylesheet" href="css/claim.css?v=20270103-v9130"><!-- 공포맵: 땅을 산 순간(js/claim.js) -->
+<link rel="stylesheet" href="css/cell.css?v=20270103-v9130"><!-- 공포맵: SCP 를 산 순간(js/cell.js) -->
 <link rel="stylesheet" href="css/summon.css?v=20270103-v91224"><!-- 용원: 캡슐 연출 -->
 <link rel="stylesheet" href="css/cast.css?v=20270102-v9126"><!-- 용원: 캡슐을 쓸 때 -->
 <link rel="stylesheet" href="css/play.css?v=20270102-v91217"><!-- 용원 미니게임(js/play.js) -->
@@ -87,25 +92,26 @@ if (self !== top) { try { top.LAND.join(document); } catch (e) { /* 다른 틀 *
 <script src="../js/game-config.js"></script>
 <script src="js/board.js?v=20270101-v950"></script>
 <script src="js/places.js?v=9"></script>
-<script src="js/economy.js?v=20270103-v91224"></script>
-<script src="js/maps.js?v=20270102-v91212"></script>
-<script src="js/lingo.js?v=20270101-v981a"></script>
+<script src="js/economy.js?v=20270103-v9130"></script>
+<script src="js/maps.js?v=20270103-v9130"></script>
+<script src="js/lingo.js?v=20270103-v9130"></script>
 <script src="js/chance.js?v=20261231-v931"></script>
 <script src="js/chance-fx.js?v=20270101-v981a"></script>
 <script src="js/victory.js?v=20270102-v9127"></script>
 <script src="js/dice.js?v=4"></script>
-<script src="js/characters.js?v=20270103-v91224"></script>
+<script src="js/characters.js?v=20270103-v9130"></script>
 <script src="js/hot.js?v=1"></script>
 <script src="js/team.js?v=20261231-v936"></script>
 <script src="js/order.js?v=2"></script>
-<script src="js/com.js?v=20270102-v91217"></script>
+<script src="js/com.js?v=20270103-v9130"></script>
 <script src="js/games.js?v=20270102-v91214"></script>
 <script src="js/yongwon.js?v=20270103-v91224"></script>
-<script src="js/engine.js?v=20270103-v91224"></script>
-<script src="js/bot.js?v=20270103-v91224"></script>
+<script src="js/horror.js?v=20270103-v9130"></script>
+<script src="js/engine.js?v=20270103-v9130"></script>
+<script src="js/bot.js?v=20270103-v9130"></script>
 <script src="js/pack.js?v=20270101-v981a"></script>
 <script src="js/config.js?v=8"></script>
-<script src="js/assets.js?v=20270102-v91212"></script>
+<script src="js/assets.js?v=20270103-v9130"></script>
 <script src="js/fxart.js?v=20270102-v9125"></script>
 <script src="js/aurora.js?v=2"></script>
 <script src="js/sights.js?v=20261229-v861"></script>
@@ -113,29 +119,35 @@ if (self !== top) { try { top.LAND.join(document); } catch (e) { /* 다른 틀 *
 <script src="js/chance-show.js?v=20261231-v911"></script>
 <script src="js/ahead.js?v=20270101-v981a"></script>
 <script src="js/plight.js?v=20270102-v9124"></script>
-<script src="js/scene.js?v=20270102-v91216"></script>
+<script src="js/scene.js?v=20270103-v9130"></script>
 <script src="js/net.js?v=20270102-v91213"></script>
 <script src="../js/on-screen.js?v=20270102-v91215"></script>
-<script src="js/sound.js?v=20270102-v91215"></script>
+<script src="js/sound.js?v=20270103-v9130"></script>
 <script src="js/sound-ui.js?v=7"></script>
-<script src="js/cards.js?v=20270102-v91217"></script>
+<script src="js/cards.js?v=20270103-v9130"></script>
 <script src="js/crew-ui.js?v=20270102-v9104"></script>
 <script src="js/team-ui.js?v=20270101-v973d"></script>
 <script src="js/rules-ui.js?v=20270101-v990"></script>
-<script src="js/hud.js?v=20270102-v9111"></script>
+<script src="js/hud.js?v=20270103-v9130"></script>
 <script src="js/piles.js?v=20270102-v91216"></script>
 <script src="js/holdings.js?v=20270103-v91225"></script>
 <script src="js/talk.js?v=2"></script>
 <script src="js/voice.js?v=20270102-v91215"></script>
-<script src="js/lobby.js?v=20270102-v9127"></script>
+<script src="js/lobby.js?v=20270103-v9130"></script>
 <script src="js/draw.js?v=20270102-v91212"></script>
 <script src="js/menu.js?v=20270101-v973"></script>
 <script src="js/records.js?v=3"></script>
-<script src="js/buy.js?v=20270101-v981a"></script>
+<script src="js/buy.js?v=20270103-v9130"></script>
 <script src="js/macau-fx.js?v=2"></script>
 <script src="js/macau.js?v=20261231-v934"></script>
 <script src="js/grade.js?v=20270103-v91224"></script>
 <script src="js/stall.js?v=20270103-v91225"></script>
+<script src="js/haunt.js?v=20270103-v9130"></script>
+<script src="js/casefile.js?v=20270103-v9130"></script>
+<script src="js/claim.js?v=20270103-v9130"></script>
+<script src="js/cell.js?v=20270103-v9130"></script>
+<script src="js/hauntfx.js?v=20270103-v9130"></script>
+<script src="js/hz-show.js?v=20270103-v9130"></script>
 <script src="js/claw.js?v=20270103-v91224"></script>
 <script src="js/gacha.js?v=20270102-v9111"></script>
 <script src="js/summon.js?v=20270103-v91224"></script>
@@ -149,24 +161,24 @@ if (self !== top) { try { top.LAND.join(document); } catch (e) { /* 다른 틀 *
 <script src="js/reads.js?v=20270103-v91225"></script><!-- 책으로 오른 능력치 막대 -->
 <script src="js/decree.js?v=20270103-v91224"></script>
 <script src="js/gym.js?v=20270102-v9129"></script>
-<script src="js/stage.js?v=20270103-v91224"></script>
-<script src="js/slam.js?v=6"></script>
-<script src="js/moment.js?v=2"></script>
+<script src="js/stage.js?v=20270103-v9130"></script>
+<script src="js/slam.js?v=20270103-v9130"></script>
+<script src="js/moment.js?v=20270103-v9130"></script>
 <script src="js/cut.js?v=20270101-v9101a"></script>
 <script src="js/flip.js?v=20270101-v973d"></script>
 <script src="js/flight.js?v=1"></script>
 <script src="js/levelup.js?v=20270102-v9128"></script>
-<script src="js/pop.js?v=20270101-v981a"></script>
+<script src="js/pop.js?v=20270103-v9130"></script>
 <script src="js/golden.js?v=1"></script>
 <script src="js/fresh.js?v=1"></script>
-<script src="js/wage.js?v=20270101-v981a"></script>
+<script src="js/wage.js?v=20270103-v9130"></script>
 <script src="js/comshow.js?v=20270101-v981a"></script>
-<script src="js/live.js?v=20270101-v981a"></script>
-<script src="js/news.js?v=20270103-v91225"></script>
-<script src="js/guide.js?v=20270102-v91217"></script>
-<script src="js/app.js?v=20270103-v91225"></script>
+<script src="js/live.js?v=20270103-v9130"></script>
+<script src="js/news.js?v=20270103-v9130"></script>
+<script src="js/guide.js?v=20270103-v9130"></script>
+<script src="js/app.js?v=20270103-v9130"></script>
 <script src="js/feel.js?v=20270102-v9129"></script>
-<script src="js/alert.js?v=20270102-v9111"></script>
+<script src="js/alert.js?v=20270103-v9130"></script>
 <script src="js/result.js?v=20270102-v91212"></script>
 </body>
 </html>
