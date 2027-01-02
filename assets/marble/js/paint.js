@@ -119,10 +119,4 @@
   // 엔무: 꿈의 구름이 말을 폭 감싸고 느리게 출렁임
   K.lids = { at: .7, end: 1.75, power: 0, flash: "#cdbcff", col: ["#120a2c", "#7d6fe0", "#d9ccff"], fs: `float e=clamp(T/.5,0.,1.)*clamp((1.7-T)*2.6,0.,1.);add(c2,exp(-length(u+vec2(0.,1.8))*.3)*1.05*e);`, solid({ o, h, S, B, al, q }) {
     const t = o.t, g = out(t / .55), P = [B[0], B[1] + S * 1.1], w = fit(P, S * 10.5, .5, .8) * (.45 + .55 * g) * (1 + .025 * Math.sin(t * 5)), a = clamp(t * 4) * clamp((1.7 - t) * 2.6); put(q, "vsleep", [P[0], P[1] + Math.sin(t * 4) * S * .15], { x: .5, y: .86, w, rot: .035 * Math.sin(t * 3.2), sy: .75 + .25 * g, a, lit: .42 + (h > 0 ? .35 * Math.exp(-h * 4) : 0) }); } };
-  // 무한성: 문이 쾅 닫혔다 열리면 위아래 없이 이어진 방들 속으로 빙글 돌며 떨어지고, 다시 문이 닫히는 순간 자리가 바뀜
-  const keep = K.castle, VX = .47, VY = .49; K.castle = { ...keep, solid(c) {
-    const { o, q, w, v } = c, t = o.t, im = art("castle"); if (!im.ok) return keep.solid(c); keep.solid({ ...c, o: { ...o, bare: (who) => {
-      const iw = im.naturalWidth, ih = im.naturalHeight, base = Math.hypot(w, v) * .5 / (Math.min(VX, VY) * ih), run = (t - .2) * 1.15, R = 3.2, turn = (t - .2) * .45 + Math.PI * io((t - .5) / .6), f = run % 1, n = Math.floor(run); q.fillStyle = "#120609"; q.fillRect(0, 0, w, v); q.save(); q.translate(w / 2, v / 2); q.rotate(turn);
-      for (const [i, a] of [[0, 1], [1, clamp((f - .45) / .45)]]) { if (a <= 0) continue; const s = base * R ** (f - i) * (i ? 1 : 1), m = i ? Math.max(s, 0) : s; q.save(); q.rotate((n + i) * 1.3); q.scale((n + i) % 2 ? -m : m, m); if (i) { q.beginPath(); q.arc(0, 0, Math.min(VX * iw, VY * ih) * .98, 0, TAU); q.clip(); } q.globalAlpha = a; q.drawImage(im, -VX * iw, -VY * ih); q.restore(); } q.restore(); who();
-    } } }); } };
 })(globalThis);
