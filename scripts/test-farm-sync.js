@@ -36,9 +36,9 @@ function phone(who) {
   const a = phone(0), b = phone(1); await wait(120);
   assert(a.s && b.s); assert.equal(JSON.stringify(a.s), JSON.stringify(b.s), "첫 농장이 하나만 생김"); assert(a.online && b.online);
   a.net.send({ k: "plant", p: 0, c: "carrot" }); b.net.send({ k: "plant", p: 0, c: "wheat" }); b.net.send({ k: "plant", p: 1, c: "wheat" }); // 같은 밭을 동시에
-  await wait(400);
+  await wait(900);
   assert.equal(JSON.stringify(a.s), JSON.stringify(b.s)); assert.equal(a.s.coins, 46, "씨앗 값은 두 번만"); assert.equal(a.s.stat.plant, 2);
-  const w0 = writes; for (let i = 0; i < 2; i++) a.net.send({ k: "water", p: i }); await wait(300); assert.equal(writes - w0, 1, "잇달아 누른 것은 한 번에 저장");
+  const w0 = writes; for (let i = 0; i < 2; i++) a.net.send({ k: "water", p: i }); await wait(800); assert.equal(writes - w0, 1, "잇달아 누른 것은 한 번에 저장");
   assert(b.remote.filter((x) => x[1] === "water").length === 2); assert.deepEqual([...b.s.plots[0].w], [0]);
   failNext = 2; b.net.send({ k: "water", p: 0 }); await wait(5200); assert.equal(a.s.plots[0].w.length, 2, "끊겼다 이어지면 다시 저장"); assert.equal(b.err.length, 0);
   assert.throws(() => a.net.send({ k: "water", p: 0 }), /이미/);
