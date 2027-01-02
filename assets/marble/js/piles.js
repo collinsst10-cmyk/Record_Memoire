@@ -103,7 +103,8 @@
         q.fillStyle = "rgba(3,10,28,.38)"; q.beginPath(); q.ellipse(v[0] + .04 * U, v[1] + .04 * U, r * 1.06 * U, r * .62 * U, 0, 0, 7); q.fill(); for (let m = 0; m < n; m++) disc(q, v[0] + ((m * 5) % 3 - 1) * .01 * U * (n > 1), v[1] - m * T * U, r * U, T * U, t, im); });
     }
     if (own.length && front(c) && !flip(c)) cards();
-    return (seats[k] = { key, e, x: mx - R, y: my - R, R });
+    const S = e.width, d = q.getImageData(0, 0, S, S).data; let x0 = S, y0 = S, x1 = 0, y1 = 0; for (let y = 0, i = 3; y < S; y++) for (let x = 0; x < S; x++, i += 4) if (d[i] > 2) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; } // 칠해진 자리만 얹음(빈 곳까지 그리면 후반에 무거움)
+    return (seats[k] = { key, e, x: mx - R, y: my - R, R, box: x1 ? [x0, y0, x1 - x0, y1 - y0] : null });
   }
 
   // 바지선: 돈 · 카드가 놓이는 평평한 배(용원). 그림 가운데 = 갑판 가운데, 한 칸 = 150점
@@ -117,7 +118,7 @@
   let geo = "", where = {}, last = null;
   function paint(q, v, m) {
     if (!now || !now.box.children.length) return; last = v; const key = [m.U, m.x, m.y, m.w, m.h, now.box.children.length, now.box.firstChild.offsetWidth, now.box.firstChild.className.slice(0, 12)].join(), els = [...now.box.children]; if (key !== geo) { geo = key; where = {}; }
-    els.forEach((el) => { const k = +el.dataset.k, c = (el.className.match(/hp--(\w+)/) || [])[1]; if (!SIDE[c] || !now.s.players[k]) return; if (where[c] == null) where[c] = place(c, m, now.box); barge(q, c, where[c], v); const b = build(k, c, where[c], v.U, v.dpr); q.drawImage(b.e, v.x + b.x, v.y + b.y + (front(c) ? WALL * v.U : 0), b.R * 2, b.R * 2); });
+    els.forEach((el) => { const k = +el.dataset.k, c = (el.className.match(/hp--(\w+)/) || [])[1]; if (!SIDE[c] || !now.s.players[k]) return; if (where[c] == null) where[c] = place(c, m, now.box); barge(q, c, where[c], v); const b = build(k, c, where[c], v.U, v.dpr); if (b.box) { const [x, y, w, h] = b.box, f = b.R * 2 / b.e.width; q.drawImage(b.e, x, y, w, h, v.x + b.x + x * f, v.y + b.y + (front(c) ? WALL * v.U : 0) + y * f, w * f, h * f); } });
   }
   D.addEventListener("cm:plates", (e) => { now = e.detail; wake(); });
   setTimeout(() => { load(W().stack); }, 2500); // 첫 화면이 뜬 뒤 미리 받아 둠
