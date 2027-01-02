@@ -35,6 +35,7 @@
   // c = { open, layer(), snd, act, tell, pick(말) 칸 고르기로, me { name, seat, cash } }
   const ASK = {
     hand(q, c) {
+      warm();
       const g = q.see && HZ.GHOSTS[q.see]; c.open(`<article class="cs hz hh">${head("강령술", "손을 잡으면 누군가 들어와요")}<div class="hh__s"><span class="hh__h">${art("hand")}</span>${g ? `<p class="hh__o"><small>점술가의 눈에 보인 것</small><b>${g[0]}</b>${g[2]}</p>` : ""}</div><div class="hz__b"><button class="bt ps" data-hz="no">그냥 지나가기</button><button class="bt bt--go ps" data-hz="ok">손 잡기</button></div></article>`, "is-odd");
       tap(c, { no: () => c.act({ k: "hand", no: 1 }), ok: (b) => { const h = b.closest(".hh"); h.classList.add("is-held"); c.snd("hz-breath", .6); c.buzz(18); setTimeout(() => c.act({ k: "hand" }), 420); } });
     },
@@ -93,6 +94,9 @@
     return { end: () => { over = true; } };
   }
 
+  const NEAR = "art/haunt/near.svg?v=1", warm = () => { new Image().src = NEAR; }; // 코앞에 온 얼굴(scripts/marble/hznear.py). 그 귀신의 그림이 있으면 그 그림이 다가옴
+  const HOW = Object.fromEntries([["hang", "grim hanako huggy dementor demogorgon aooni sukuna"], ["feet", "sadako slender jason ghostface kaonashi granny valak rika"]].flatMap(([k, v]) => v.split(" ").map((id) => [id, k])));
+
   /* ---------- 귀신이 들어오는 장면: 어두워짐 → 정적 → 그림자 → 이름과 하는 일 ---------- */
   function scene(html, cls) { const b = document.createElement("div"); b.id = "haunt"; b.className = cls; b.innerHTML = html; document.querySelectorAll("#haunt").forEach((x) => x.remove()); document.body.append(b); return { b, end() { b.classList.add("is-out"); setTimeout(() => b.remove(), 300); } }; }
 
@@ -104,8 +108,17 @@
       async nohand(e) { c.note(e.p, "강령술 · 그냥 지나감"); await c.sleep(150); },
       async ghost(e) {
         const g = HZ.GHOSTS[e.id], none = e.id === "empty"; (c.D().ghosts = c.D().ghosts || []).push(e.id); c.note(e.p, `강령술 · ${g[0]}${none ? "" : ` · ${g[2]}`}`); if (c.short()) return void (await c.shout(g[0], { sub: g[2], ms: 1100, small: true }));
-        const s = scene(`<div class="gh__f">${none ? art("hand") : face(e.id)}</div><div class="gh__t"><small>${none ? "" : esc(g[1])}</small><b>${g[0]}</b><p>${g[2]}</p></div>`, `gh ${none ? "is-none" : g[3] < 0 ? "is-bad" : g[3] > 0 ? "is-good" : ""}`);
-        c.snd("hz-whisper", .6); await c.sleep(none ? 900 : 620); s.b.classList.add("is-in"); c.snd(none ? "hz-slam" : "hz-ghost", none ? .6 : .55); if (none) c.buzz(40); await c.sleep(none ? 900 : 1650); s.end(); await c.sleep(180);
+        const s = scene(`<div class="gh__k">${art("hand")}</div><div class="gh__f">${none ? art("hand") : face(e.id)}</div>${none || PIC.has(e.id) ? "" : `<div class="gh__n"><img src="${NEAR}" alt=""></div>`}<div class="gh__t"><small>${none ? "" : esc(g[1])}</small><b>${g[0]}</b><p>${g[2]}</p></div>`, `gh is-seance ${none ? "is-none" : g[3] < 0 ? "is-bad" : g[3] > 0 ? "is-good" : ""}`); if (!none) s.b.dataset.how = HOW[e.id] || "rush";
+        // 손과 촛불 → 불이 꺼짐 → 아무것도 안 보이는 틈, 귓가의 숨소리 → 코앞 → 깜깜 → 이름. 나오는 모습 셋: rush 코앞으로 · hang 천장에서 거꾸로 · feet 발소리마다 가까이(HOW). 빈손도 불이 꺼질 때까지는 똑같아서 미리 알 수 없음
+        const how = none ? "none" : HOW[e.id] || "rush", calm = matchMedia("(prefers-reduced-motion: reduce)").matches, cls = s.b.classList;
+        CM.sound.hush(true); c.snd("hz-whisper", .5); await c.sleep(340); cls.add("is-dark"); c.snd("hz-blow", .7); await c.sleep(200); c.snd(how === "feet" ? "hz-feet" : how === "hang" ? "hz-crack" : "hz-behind", .8);
+        if (none) { await c.sleep(820); cls.remove("is-dark"); cls.add("is-in"); c.snd("hz-slam", .55); c.buzz(40); await c.sleep(1100); }
+        else {
+          if (how === "feet" && !calm) { cls.add("is-far"); await c.sleep(330); cls.replace("is-far", "is-near"); await c.sleep(270); cls.remove("is-near"); await c.sleep(110); } else await c.sleep(how === "hang" ? 520 : 440);
+          if (!calm) { cls.add("is-hit"); c.snd("hz-ghost", .95, .96 + (e.id.length % 4) * .03); c.buzz(70); await c.sleep(460); cls.remove("is-hit"); await c.sleep(90); } else c.snd("hz-ghost", .5);
+          cls.add("is-in"); await c.sleep(1480);
+        }
+        CM.sound.hush(false); s.end(); await c.sleep(180);
       },
       async drift(e) { // 귀신이 옮긴 돈
         if (e.jar != null) c.D().jar = e.jar; const [x, y] = at(e.p), out = e.all.filter((a) => a.amt < 0), into = e.all.filter((a) => a.amt > 0); if (!e.all.length) return c.sleep(200);

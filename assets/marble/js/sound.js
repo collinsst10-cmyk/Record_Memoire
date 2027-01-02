@@ -30,7 +30,7 @@
     win: ["win", 2.1], lose: ["lose", 1.6], bankrupt: ["bankrupt", 1.9],
   };
   // 공포맵에서만 받는 소리(심야 승강기의 CC0 녹음을 다듬음)
-  const DARK = ["ghost", "whisper", "door", "handle", "doll", "lamp", "breath", "knock", "far", "slam", "note"]; DARK.forEach((k) => { SFX["hz-" + k] = ["hz-" + k, 1]; });
+  const DARK = ["ghost", "whisper", "door", "handle", "doll", "lamp", "breath", "knock", "far", "slam", "note", "blow", "behind", "crack", "feet"]; DARK.forEach((k) => { SFX["hz-" + k] = ["hz-" + k, 1]; });
   const VARY = { swing: .05, lift: .03, clang: .05, press: .03, release: .03, tap: .03, tick: .03, hop: .035, arrive: .04, coin: .06, coinBig: .03, pay: .04, card: .05, flip: .04, thud: .04, firework: .1, stamp: .04, count: 0 }; // 높이를 ±이만큼 — 기계처럼 똑같이 되풀이되지 않게
   const ROOM = { pluck: .34, crumble: .22, bash: .16, bat: .24, slash: .3, tile: .08, clang: .14, plate: .2, slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, quake: .2, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
   const PLAIN = { dice: 1, build: 1, landmark: 1, drop: 1, pop: 1 }; // 예전 소리 그대로 가운데에서
@@ -130,7 +130,7 @@
   }
   // 말하는 동안 음악을 낮춤: 이유(팀 음성 · 아나운서 · 큰 소리)가 하나라도 남아 있으면 낮은 채로
   const holds = new Set();
-  function hold(why, v) { if (v) holds.add(why); else holds.delete(why); if (!duckN) return; const g = duckN.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(holds.size ? (holds.has("talk") ? .22 : .4) : 1, t, holds.size ? .12 : .5); }
+  function hold(why, v) { if (v) holds.add(why); else holds.delete(why); if (!duckN) return; const g = duckN.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(holds.size ? (holds.has("hush") ? .03 : holds.has("talk") ? .22 : .4) : 1, t, holds.size ? .12 : .5); }
   let dip = 0; const dipFor = (ms) => { hold("big", true); clearTimeout(dip); dip = setTimeout(() => hold("big", false), ms); };
   root.addEventListener("cm:talk", (e) => hold("talk", !!(e.detail && e.detail.on)));
 
@@ -188,7 +188,7 @@
     const left = Math.ceil((s.due - n.now()) / 1000); if (left === sec) return; sec = left; if (left > 0 && left <= 10) play("count", left <= 3 ? .8 : .5, left <= 3 ? 1.25 : 1);
   }, 200);
 
-  CM.sound = {
+  CM.sound = { hush: (v) => hold("hush", v),
     play, at, say, cry, get cries() { return CRIES.length; }, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
     mood(k) { forced = k && BGM[k] ? k : null; tune(); },
     get(k) { return vol[k]; },
