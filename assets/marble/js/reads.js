@@ -17,7 +17,7 @@
     land: (v) => `${won(A)} 가게를 ${won(A * (1 - v))}에 사요`, build: (v) => `${won(A)} 공사를 ${won(A * (1 - v))}에 해요`,
     take: (v) => `${won(A)} 받을 때 ${won(A * (1 + v))} 받아요`, give: (v) => `${won(A)} 낼 때 ${won(A * (1 - v))}만 내요`,
     salary: (v) => `용돈 ${won(A * 5)}이 ${won(A * 5 * (1 + v))}이 돼요`, deal: (v) => `${won(A)} 인수를 ${won(A * (1 - v))}에 해요`, sold: (v) => `${won(A)} 받을 때 ${won(A * (1 + v))} 받아요`,
-    play: (v) => `성공하는 자리가 ${pct(v)} 넓어져요`, claw: (v) => `성공하는 자리가 ${pct(v)} 넓어져요`, gym: (v) => `상금 ${won(A)}이 ${won(A * (1 + v))}이 돼요`,
+    play: (v) => `성공하는 자리가 ${pct(v)} 넓어져요`, claw: (v) => `희귀 이상 인형이 ${pct(v)} 더 잘 나와요`, gym: (v) => `상금 ${won(A)}이 ${won(A * (1 + v))}이 돼요`,
     mark: (v) => `랜드마크에서 ${won(A)} 대신 ${won(A * (1 + v))} 받아요`, gold: (v) => `캡슐 100번 중 ${Math.round(v * 100)}번은 꼭 황금 캡슐이에요`, ward: (v) => `빌런이 10번 오면 ${Math.round(v * 10)}번은 막아요`,
   };
   const mean = (u, n) => (MEAN[u] ? MEAN[u](E.bookUp[u] * n) : "");
