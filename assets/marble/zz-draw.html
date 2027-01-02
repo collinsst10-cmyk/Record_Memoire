@@ -161,5 +161,5 @@ if(!localStorage.getItem("cm.space.v1")){localStorage.setItem("cm.space.v1","1")
 <script src="js/feel.js?v=20270101-v9101a"></script>
 <script src="js/alert.js?v=20270102-space"></script>
 <script src="js/result.js?v=20270101-v981a"></script>
-<script>setTimeout(()=>{CM.maps.set&&CM.maps.set("space");CM.draw.local([{name:"콜린스",char:"architect",kind:"me"},{name:"컴퓨터 2",char:"investor",kind:"com"}]);setTimeout(()=>{document.querySelectorAll(".draw__c button").forEach((b,i)=>{b.querySelector(".draw__n").innerHTML=`<img src="${CM.assets.skin("board/order-"+(i+1)+".webp")}">`;b.classList.add("is-flip")})},1500)},5000)</script></body>
+<script>setTimeout(()=>{CM.maps.use("space");CM.draw.local([{name:"콜린스",char:"architect",kind:"me"},{name:"컴퓨터 2",char:"investor",kind:"com"}]);setTimeout(()=>{document.querySelectorAll(".draw__c button").forEach((b,i)=>{b.querySelector(".draw__n").innerHTML=`<img src="${CM.assets.skin("board/order-"+(i+1)+".webp")}">`;b.classList.add("is-flip")})},1500)},5000)</script></body>
 </html>
