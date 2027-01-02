@@ -20,13 +20,13 @@
     fortuneteller: { name: "점술가", en: "FORTUNE TELLER", field: "찬스카드", ability: "카드 두 장 볼 확률", kind: "omen", grow: E.grow.fortuneteller, flat: true, top: { kind: "vision", name: "예언", text: "첫 차례엔 꼭, 그 뒤 20%로 찬스 칸 초대" }, color: "#3A86C8", text: "찬스카드를 두 장 보고 마음에 드는 쪽을 골라요." },
   };
   // 용원의 동아리: 자리마다 같은 아이디를 쓰고(그림 · 저장된 선택이 그대로 이어짐) 이름과 능력만 다름. 이름은 사용자가 정함(2027-01-01). 글은 초등학생이 한 번에 읽는 짧은 문장
-  //   kind: build | recycle 쓴 캡슐이 돌아옴 | more | control | ad 내 가게 홍보 | agenda 용원초를 지나면 안건(값 = 나오는 수) | wide 미니게임 · 인형뽑기 성공 폭 | omen. 진행은 yongwon.js · engine.js
+  //   kind: build | recycle 쓴 캡슐이 돌아옴 | more | control | ad 내 가게 홍보 | agenda 학생자치회의 정책(값 = 이어지는 라운드) | wide 미니게임 · 인형뽑기 성공 폭 | omen. 진행은 yongwon.js · engine.js
   const K = E.clubs, CLUBS = !K ? {} : {
     architect: { name: "로봇코딩부", en: "ROBOT CODING", field: "로봇", ability: "건축비 할인", kind: "build", grow: K.grow.architect, top: { kind: "robot", name: "로봇 공사", text: "용원초를 지나면 로봇이 가게를 천천히 올려요" }, color: "#E8874E", text: "로봇이 도와줘서 건물을 싸게 지어요. 랜드마크도 돼요." },
     investor: { name: "에코드림부", en: "ECO DREAM", field: "재활용", ability: "캡슐이 돌아올 확률", kind: "recycle", grow: K.grow.investor, flat: true, top: { kind: "even", name: "알뜰 교환", text: "벼룩시장에서 차액 없이 가게를 바꿔요" }, color: "#4E9A52", text: "쓴 캡슐이 가끔 재활용되어 다시 돌아와요." },
     traveler: { name: "음악줄넘기부", en: "JUMP ROPE", field: "한 번 더", ability: "한 번 더 굴릴 확률", kind: "more", grow: K.grow.traveler, flat: true, top: { kind: "double", name: "체력왕", text: "헬스 404 상금이 두 배가 돼요" }, color: "#1F9C93", text: "신나게 뛰다 보면 가끔 주사위를 한 번 더 굴려요." },
     strategist: { name: "창의수학부", en: "MATH CLUB", field: "주사위", ability: "원하는 숫자 확률", kind: "control", grow: K.grow.strategist, point: true, top: { kind: "both", name: "책벌레", text: "동부도서관에서 나온 두 권을 모두 읽어요" }, color: "#4E56B0", text: "노린 주사위 숫자가 더 잘 나와요." },
-    negotiator: { name: "학생자치회", en: "STUDENT COUNCIL", field: "안건", ability: "고를 수 있는 안건", kind: "agenda", grow: K.grow.negotiator, unit: "개", top: { kind: "optout", name: "회장의 선택", text: "안건을 나도 함께할지, 나만 빠질지 골라요" }, color: "#B5483C", text: "용원초를 지날 때마다 모두가 지킬 규칙을 하나 정해요." },
+    negotiator: { name: "학생자치회", en: "STUDENT COUNCIL", field: "정책", ability: "정책이 이어지는 시간", kind: "agenda", grow: K.grow.negotiator, unit: "라운드", top: { kind: "optout", name: "회장의 선택", text: "정책을 나도 함께할지, 나만 빠질지 골라요" }, color: "#B5483C", text: "한 바퀴마다 정책 두 개를 받아, 원할 때 하나를 실시해요." },
     lawyer: { name: "용원방송부", en: "BROADCAST", field: "홍보", ability: "내 가게 홍보 확률", kind: "ad", grow: K.grow.lawyer, flat: true, top: { kind: "spots", name: "특집 방송", text: "가게 두 곳을 한꺼번에 홍보해요" }, color: "#3A78C2", text: `가끔 내 가게 하나를 방송해서 ${K.ad.rounds}라운드 동안 통행료를 ${K.ad.rate}배로 올려요.` },
     gambler: { name: "교실놀이부", en: "PLAY CLUB", field: "놀이", ability: "놀이 성공 폭", kind: "wide", grow: K.grow.gambler, plus: true, top: { kind: "steal", name: "승자의 선물", text: "미니게임에서 이기면 상대 캡슐 하나를 가져와요" }, color: "#C9982B", text: "미니게임과 인형뽑기가 더 쉬워져요." },
     fortuneteller: { name: "마술공연부", en: "MAGIC SHOW", field: "캡슐", ability: "캡슐 속이 보일 확률", kind: "omen", grow: K.grow.fortuneteller, flat: true, top: { kind: "trick", name: "바꿔치기", text: "한 바퀴에 한 번, 내 캡슐을 상대 것과 바꿔요" }, color: "#8A4F9E", text: "캡슐 세 개의 속을 미리 보고 하나를 골라요." },

@@ -97,6 +97,7 @@
     }
   }
   function capsule(id) { make(); box.hidden = false; render(CM.stall.info(id), "is-cap"); } // 가진 캡슐이 무엇인지. 아무 때나 열림
+  function show(html) { make(); box.hidden = false; render(html, "is-cap"); } // 보기만 하는 창 하나(학생자치회 정책)
   function peek(s, seat) {
     make(); state = s; who = seat; box.hidden = false; render(book(s, seat), "is-list");
   }
@@ -109,5 +110,5 @@
   const plates = D.getElementById("plates");
   if (plates) plates.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); e.target.click(); } });
 
-  CM.holdings = { capsule, got, toll, book, fit, peek, spot, dim, close, refresh };
+  CM.holdings = { capsule, show, got, toll, book, fit, peek, spot, dim, close, refresh };
 })(typeof self !== "undefined" ? self : this);

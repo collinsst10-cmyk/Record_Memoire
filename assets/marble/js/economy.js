@@ -156,13 +156,13 @@
     top: { extend: 1, interest: .1, fund: 150, bull: 100, markup: .3, free: .2, invite: .2, vision: .2 }, interestMax: 300,
     // 용원의 동아리(characters.js 의 CLUBS): 세계 여행 직업의 능력을 쓰지 않음(사용자 2027-01-01 「기존 컨셉 유지하려고 하지말고 이 맵에 맞게 정하자」). 이 묶음이 없는 예전 경기는 예전 직업 그대로
     //   grow 레벨마다의 값: architect 로봇코딩부 건축비 할인(랜드마크까지) | investor 에코드림부 쓴 캡슐이 돌아올 확률 | traveler 음악줄넘기부 한 번 더 굴릴 확률 | strategist 창의수학부 노린 숫자(%p) | lawyer 용원방송부 차례가 시작될 때 내 가게를 홍보할 확률(홍보 중에는 쉼)
-    //     negotiator 학생자치회 나오는 안건 수 | gambler 교실놀이부 미니게임 · 인형뽑기 성공 폭 | fortuneteller 마술공연부 캡슐 속이 보일 확률
-    //   top 만렙: even 벼룩시장 차액 없음 | double 헬스 404 상금 배수 | both 도서관의 두 권을 모두 읽음 | spots 한꺼번에 홍보하는 가게 수 | optout 안건에서 빠지기를 고를 수 있음(「만렙에서는 선택하자 빠질지 선택할지」) | steal 미니게임에서 이기면 상대 캡슐 하나 | trick 한 바퀴에 한 번 캡슐 바꿔치기. robot 용원초를 지나면 내 가게 하나를 골라 공사(「한단계 올려주는거 하자 대신 시간이 걸리게 2호점 가는건 2개 라운드, 랜드마크는 3개 라운드」. 도착 칸 옮기기는 「너무 사긴데」로 뺌)
+    //     negotiator 학생자치회 정책이 이어지는 라운드 | gambler 교실놀이부 미니게임 · 인형뽑기 성공 폭 | fortuneteller 마술공연부 캡슐 속이 보일 확률
+    //   top 만렙: even 벼룩시장 차액 없음 | double 헬스 404 상금 배수 | both 도서관의 두 권을 모두 읽음 | spots 한꺼번에 홍보하는 가게 수 | optout 정책에서 빠지기를 고를 수 있음(「만렙에서는 선택하자 빠질지 선택할지」) | steal 미니게임에서 이기면 상대 캡슐 하나 | trick 한 바퀴에 한 번 캡슐 바꿔치기. robot 용원초를 지나면 내 가게 하나를 골라 공사(「한단계 올려주는거 하자 대신 시간이 걸리게 2호점 가는건 2개 라운드, 랜드마크는 3개 라운드」. 도착 칸 옮기기는 「너무 사긴데」로 뺌)
     //   dig 새 단계마다 공사 라운드(1호점 1 · 3호점 2는 Claude 값)
-    //   ad 홍보하는 가게의 통행료 배수와 라운드(한 바퀴 어림) · agenda 안건 목록 · fund 꼴찌에게 모아 주는 돈(한 사람). 능력의 방향 말고 크기는 모두 Claude 값
+    //   ad 홍보하는 가게의 통행료 배수와 라운드(한 바퀴 어림) · policy 학생자치회의 정책(사용자 2027-01-02 「모두에게 해가되는건 모두에게 좋은거 이렇게 나누자. 특정 조건이나 특정인 타겟 정책은 빼」 「정책은 랜덤으로 2개 뜨고 선택이야」): 좋은 것 · 힘든 것에서 하나씩. bonus 모두 받는 돈 · fee 모두 내는 돈. 능력의 방향 말고 크기는 모두 Claude 값
     clubs: {
-      grow: { architect: [.2, .25, .3, .35], investor: [.2, .25, .3, .35], traveler: [.1, .13, .16, .2], strategist: [.03, .06, .08, .1], negotiator: [3, 3, 4, 5], lawyer: [.25, .3, .35, .4], gambler: [.04, .06, .08, .1] /* 그 전 .15~.3: 4명 대전 200판에서 절반을 이겨 줄임 2027-01-01 */, fortuneteller: [.5, .7, .85, 1] },
-      top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2.5, rounds: 7 } /* 그 전 2배 · 5라운드: 4명 대전에서 혼자 약해서 올림 2027-01-02 */, dig: { 1: 1, 2: 1, 3: 2, 4: 3 }, agenda: ["half", "twofold", "nobuild", "nocap", "gift", "fund"], fund: 200,
+      grow: { architect: [.2, .25, .3, .35], investor: [.2, .25, .3, .35], traveler: [.1, .13, .16, .2], strategist: [.03, .06, .08, .1], negotiator: [1, 2, 3, 3], lawyer: [.25, .3, .35, .4], gambler: [.04, .06, .08, .1] /* 그 전 .15~.3: 4명 대전 200판에서 절반을 이겨 줄임 2027-01-01 */, fortuneteller: [.5, .7, .85, 1] },
+      top: { robot: 1, even: 1, double: 2, both: 1, spots: 2, optout: 1, steal: 1, trick: 1 }, ad: { rate: 2.5, rounds: 7 } /* 그 전 2배 · 5라운드: 4명 대전에서 혼자 약해서 올림 2027-01-02 */, dig: { 1: 1, 2: 1, 3: 2, 4: 3 }, policy: { good: ["half", "cheap", "gift", "bonus"], bad: ["twofold", "nobuild", "nocap", "fee"], bonus: 200, fee: 200 },
     },
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, HALF: 30, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음. 30분은 사용자 2026-12-28 「30분 짜리 게임도 추가하자」

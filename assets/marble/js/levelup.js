@@ -6,7 +6,7 @@
  */
 (function (root) {
   const CM = root.CM, D = document, A = CM.assets, CH = CM.characters, E = CM.economy;
-  const NAME = { build: "건설비", salary: "월급", more: "한 번 더 굴리기", control: "주사위 적중", deal: "인수 비용", fee: "내는 통행료", luck: "마카오 · 따라잡기", omen: "카드 두 장", recycle: "캡슐 재활용", agenda: "안건 고르기", ad: "가게 홍보", wide: "놀이 성공 폭" }, LEN = [0, 0, 2300, 2500, 3000] /* css/levelup.css 가 적힌 길이. 실제 길이는 tempo.js 의 level */;
+  const NAME = { build: "건설비", salary: "월급", more: "한 번 더 굴리기", control: "주사위 적중", deal: "인수 비용", fee: "내는 통행료", luck: "마카오 · 따라잡기", omen: "카드 두 장", recycle: "캡슐 재활용", agenda: "정책 시간", ad: "가게 홍보", wide: "놀이 성공 폭" }, LEN = [0, 0, 2300, 2500, 3000] /* css/levelup.css 가 적힌 길이. 실제 길이는 tempo.js 의 level */;
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
   async function levelup(o) {
     if (D.hidden) return; const c = CH.of(o.char), top = o.lv >= CH.MAX, who = A.pose(o.char, "joy", o.seat), house = !o.build ? "" : o.build > 3 ? A.mini("paris").src : A.building(null, o.build, o.seat);

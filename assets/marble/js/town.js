@@ -38,17 +38,26 @@
     const a = b.closest(".sf"); if (a.classList.contains("is-picked")) return Promise.resolve(false);
     b.classList.remove("is-down"); b.classList.add("is-on"); a.classList.add("is-picked"); snd("thud", .45, 1.25); snd("card", .6); buzz([14, 30, 26]); return new Promise((r) => setTimeout(() => r(b.isConnected), 430));
   }
-  /* 학생자치회의 안건: [이름, 모두에게, 나만 빠지면, 그림] */
-  const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, AGENDA = {
-    half: ["통행료 절반", () => "모든 가게의 통행료가 절반이에요", "내 가게는 통행료를 다 받아요", ico('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/>')],
+  /* 학생자치회의 정책: [이름, 모두에게, 나만 빠지면, 그림, 모두에게 좋은 것이면 1]. 규칙과 나오는 차례는 yongwon.js */
+  const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, P0 = () => CM.engine.items.polOf(), AGENDA = {
+    half: ["통행료 절반", () => "모든 가게의 통행료가 절반이에요", "내 가게는 통행료를 다 받아요", ico('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/>'), 1],
+    cheap: ["건축비 절반", () => "모두 건물을 반값에 지어요", "", ico('<path d="M4 20V10l8-6 8 6v10zM9 20v-6h6v6"/>'), 1],
+    gift: ["모두 캡슐 선물", () => "모두 캡슐을 하나씩 받아요", "", ico('<path d="M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C8 7.500 7 3 9.500 3S12 7.500 12 7.500zM12 7.500c4 0 5-4.500 2.500-4.500S12 7.500 12 7.500z"/>'), 1],
+    bonus: ["모두 지원금", () => `모두 ${CM.money(P0().bonus)}씩 받아요`, "", ico('<rect x="3" y="6.500" width="18" height="11" rx="1.500"/><circle cx="12" cy="12" r="2.600"/><path d="M6.500 12h0M17.500 12h0"/>'), 1],
     twofold: ["통행료 두 배", () => "모든 가게의 통행료가 두 배예요", "나는 통행료를 두 배로 내지 않아요", ico('<circle cx="9" cy="14" r="6"/><path d="M12 8.800a6 6 0 1 1 3 11"/>')],
     nobuild: ["건물 짓기 금지", () => "아무도 건물을 못 지어요", "나는 건물을 지을 수 있어요", ico('<path d="M5 20v-9l7-5.500 7 5.500v9zM3 3l18 18"/>')],
     nocap: ["캡슐 쓰기 금지", () => "아무도 캡슐을 못 써요", "나는 캡슐을 쓸 수 있어요", ico('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M3 3l18 18"/>')],
-    gift: ["모두 캡슐 선물", () => "모두 캡슐을 하나씩 받아요", "", ico('<path d="M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C8 7.500 7 3 9.500 3S12 7.500 12 7.500zM12 7.500c4 0 5-4.500 2.500-4.500S12 7.500 12 7.500z"/>')],
-    fund: ["꼴찌 돕기", () => `모두 ${CM.money(E.clubs.fund)}씩 모아 꼴찌에게 줘요`, "나는 돈을 내지 않아요", ico('<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>')],
-  };
-  const agenda = (s, q) => `<article class="cs ag"><span class="clk"></span><header><small>학생자치회</small><h2>어떤 규칙을 정할까요?</h2></header><div class="ag__c" data-n="${q.list.length}">${q.list.map((id) => `<button data-agenda="${id}">${AGENDA[id][3]}<span><b>${AGENDA[id][0]}</b><small>${AGENDA[id][1]()}</small></span></button>`).join("")}</div></article>`;
-  const join = (id) => `<article class="cs ag"><span class="clk"></span><header><small>${AGENDA[id][0]}</small><h2>나도 함께할까요?</h2></header><div class="ag__c" data-n="2"><button data-join="${id}"><span><b>나도 함께</b><small>${AGENDA[id][1]()}</small></span></button><button data-join="${id}" data-out="1"><span><b>나만 빠지기</b><small>${AGENDA[id][2]}</small></span></button></div><button class="bt" data-agendas>다시 고르기</button></article>`;
+    fee: ["모두 회비 내기", () => `모두 은행에 ${CM.money(P0().fee)}씩 내요`, "나는 회비를 내지 않아요", ico('<path d="M4 8h16v12H4zM4 8l2.500-4h11L20 8M9 13h6M9 16.500h6"/>')],
+  }, BILL = ico('<path d="M6 3h9l4 4v14H6zM14.500 3v4.500H19M9 12h7M9 16h7"/>');
+  const span = (s, k, id) => (["gift", "bonus", "fee"].includes(id) ? "바로 한 번" : `${CM.engine.items.terms(s, k)}라운드 동안`);
+  const sheet = (head, list, can, end, say) => `<article class="cs ag"><span class="clk"></span><header><small>학생자치회</small><h2>${head}</h2></header><div class="ag__c">${list.map((id) => `<button data-agenda="${id}" class="${AGENDA[id][4] ? "is-good" : "is-bad"}"${can(id) ? "" : " disabled"}><em>${AGENDA[id][4] ? "모두에게 좋은 정책" : "모두에게 힘든 정책"}</em>${AGENDA[id][3]}<span><b>${AGENDA[id][0]}</b><small>${AGENDA[id][1]()}</small></span>${say(id)}</button>`).join("")}</div>${end}</article>`;
+  // 가진 정책 둘. 굴리기 전 내 차례에만 누를 수 있고, 그 밖에는 무엇인지 보기만 함
+  function policy(s, k, mine) {
+    const can = mine ? CM.engine.items.policies(s, k) : [], why = can.length === 2 ? "한 바퀴에 하나만 실시해요. 안 쓰면 다음 바퀴에 바뀌어요." : mine ? (can.length ? "다른 정책이 실시 중이라 바로 끝나는 것만 할 수 있어요." : "다른 정책이 실시 중이에요. 끝나면 할 수 있어요.") : "내 차례에 주사위를 던지기 전에 하나를 실시해요.";
+    return sheet(mine ? "어떤 정책을 실시할까요?" : "이번 바퀴의 정책", s.players[k].policy, (id) => can.includes(id), `<p class="ag__y">${why}</p><button class="bt is-mini" data-x>${mine ? "나중에" : "닫기"}</button>`, (id) => `<i>${span(s, k, id)}</i>`);
+  }
+  const agenda = (s, q) => sheet("어떤 정책을 실시할까요?", q.list.filter((id) => AGENDA[id]), () => true, "", () => ""); // 용원초에서 고르던 때에 시작한 판만
+  const join = (id) => `<article class="cs ag"><span class="clk"></span><header><small>${AGENDA[id][0]}</small><h2>나도 함께할까요?</h2></header><div class="ag__c"><button data-join="${id}"><span><b>나도 함께</b><small>${AGENDA[id][1]()}</small></span></button><button data-join="${id}" data-out="1"><span><b>나만 빠지기</b><small>${AGENDA[id][2]}</small></span></button></div><button class="bt is-mini" data-agendas>다시 고르기</button></article>`;
   // 지금까지 오른 능력치: [[이름, +6%]] — 현황판을 누르면 보임(holdings.js)
   const gains = (s, seat) => Object.keys(UP).map((u) => [UP[u], CM.engine.gain(s, seat, u)]).filter((x) => x[1]).map(([u, v]) => [u[0], u[1] + pct(v)]);
   // 책 한 권이 나오고 오른 능력치가 크게 뜸. 누르면 바로 넘어감
@@ -57,5 +66,5 @@
     b.innerHTML = `<div><span class="sf__b">${glow(o.id)}${cover(o.id)}</span><p>${o.who ? `<span>${esc(o.who)}</span>` : ""}${gives(o.id)}</p></div>`; D.body.append(b);
     await Promise.race([new Promise((r) => setTimeout(r, o.ms)), new Promise((r) => b.addEventListener("click", r, { once: true }))]); b.classList.add("is-out"); setTimeout(() => b.remove(), 220);
   }
-  CM.town = { REAL, shelf, pick, agenda, join, AGENDA, book, name, up, gains, cover };
+  CM.town = { REAL, shelf, pick, agenda, policy, BILL, join, AGENDA, book, name, up, gains, cover };
 })(globalThis);

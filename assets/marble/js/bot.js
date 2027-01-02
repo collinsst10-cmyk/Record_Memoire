@@ -217,10 +217,21 @@
     const need = L.wait * (have.length >= E.items.max ? .5 : 1) * (s.last ? .2 : 1), all = have.map((id) => [id, A.useValue(id)]).filter(([id, u]) => u && u[0] > 0 && u[0] >= want(id) * need);
     all.sort((a, b) => MOVES.includes(a[0]) - MOVES.includes(b[0]) || b[1][0] - a[1][0]); return all.length ? Object.assign({ k: "item", id: all[0][0] }, all[0][1][1]) : null;
   }
+  // 학생자치회의 정책이 나에게 이로운 만큼: 내 가게가 벌어 줄 돈과 내가 낼 돈, 상대와 나의 현금을 견줌
+  function bill(s, seat, A, id, out) {
+    const { me, foes } = A, n = foes.length || 1, fees = (k) => G.tilesOf(s, k).reduce((a, i) => a + G.due(s, i), 0), mineT = fees(seat), foeT = foes.reduce((a, k) => a + fees(k), 0) / n, cash = foes.reduce((a, k) => a + s.players[k].cash, 0) / n, t = G.items.terms(s, seat) || 1, up = (mineT - foeT) * W.visit * t / 2, pol = G.items.polOf(), poor = (k, v) => Math.max(0, v - s.players[k].cash * .1);
+    return { half: -up / 2 + (out ? mineT * W.visit * t / 4 : 0), twofold: up + (out ? foeT * W.visit * t / 2 : 0), cheap: Math.max(-80, Math.min(160, (me.cash - cash) * .08)) + 15, nobuild: (out ? 110 : 0) + Math.max(-80, Math.min(80, (cash - me.cash) * .05)), nocap: (foes.reduce((a, k) => a + (s.players[k].items || []).length, 0) / n - (out ? 0 : (me.items || []).length)) * 60,
+      gift: (me.items || []).length < E.items.max ? 55 : 10, bonus: poor(seat, pol.bonus) - foes.reduce((a, k) => a + poor(k, pol.bonus), 0) / n + 20, fee: foes.reduce((a, k) => a + poor(k, pol.fee), 0) / n - (out ? 0 : poor(seat, pol.fee)) + (out ? 60 : 0) }[id] || 0;
+  }
+  // 주사위를 던지기 전에 실시할 정책. 바퀴 초반에는 확실히 이로울 때만, 용원초가 가까워지면(곧 바뀌므로) 조금만 이로워도
+  function policy(s, seat, A, top) {
+    const list = G.items.policies(s, seat); if (!list.length) return null; const [v, id] = top(list, (x) => bill(s, seat, A, x, G.items.mayOut(s, seat, x))), soon = s.last || s.players[seat].pos >= N - 12;
+    return v > (soon ? 5 : 70) ? { k: "policy", id, ...(G.items.mayOut(s, seat, id) && { out: 1 }) } : null;
+  }
   const norm = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()); // 손이 어긋나는 정도(표준정규)
   function pick(s, seat, level, style, rnd) {
     const q = s.pend, A = make(s, seat, level, style), { L, me } = A, wob = (v) => v * (1 + (rnd() * 2 - 1) * L.noise), top = (list, f) => { const a = list.map((x) => [wob(f(x)), x]).sort((a, b) => b[0] - a[0]); return a[a.length > 1 && L.slip && rnd() < L.slip ? 1 : 0]; }; // slip: 드물게 두 번째로 좋은 것을 고름
-    if (s.phase === "roll") { const it = item(s, seat, A, rnd); if (it) return it; // 주사위 목표를 정하고, 사람처럼 손이 어긋남
+    if (s.phase === "roll") { const it = item(s, seat, A, rnd) || policy(s, seat, A, top); if (it) return it; // 주사위 목표를 정하고, 사람처럼 손이 어긋남
       const v = A.aims(s.dbl), aim = top(A.AIMS, (n) => v[n - 2])[1]; return { k: "roll", aim: A.turn(aim + Math.round(L.hand.aim * norm(rnd))) };
     }
     if (q.k === "buy" || q.k === "build") {
@@ -237,11 +248,7 @@
     if (q.k === "shelf" && A.keen) return { k: "shelf", pick: top(q.see.map((id, k) => k), (k) => A.bookWorth(E.books[q.see[k]][1]))[1] };
     if (q.k === "shelf") { const w = ["take", "build", "mark", "aim", "more", "salary", "land", "give", "deal", "gold", "play", "gym", "ward", "claw", "sold"]; return { k: "shelf", pick: q.see.map((id, k) => [w.indexOf(E.books[id][1]), k]).sort((a, b) => a[0] - b[0])[0][1] }; }
     if (q.k === "robot") return { k: "robot", t: top(q.tiles, (t) => A.grow({ t, lv: E.up(s.own[t].lv), cost: 0, toll: G.toll(s, t, E.up(s.own[t].lv), seat) }))[1] };
-    if (q.k === "agenda") { // 내 가게가 벌어 줄 돈과 내가 낼 돈을 견줌
-      const mineT = G.tilesOf(s, seat).reduce((a, i) => a + G.due(s, i), 0), foeT = A.foes.reduce((a, k) => a + G.tilesOf(s, k).reduce((v, i) => v + G.due(s, i), 0) / A.foes.length, 0), up = (mineT - foeT) * W.visit, last = A.foes.every((k) => G.worth(s, k) >= G.worth(s, seat));
-      const v = { half: -up / 2 + (q.out ? mineT * W.visit / 2 : 0), twofold: up + (q.out ? foeT * W.visit : 0), nobuild: q.out ? 120 : 10, nocap: q.out && (me.items || []).length ? 90 : 20, gift: 60, fund: last ? E.clubs.fund * A.foes.length : q.out ? 0 : -E.clubs.fund }, id = top(q.list, (x) => v[x])[1];
-      return { k: "agenda", id, ...(q.out && id !== "gift" && { out: 1 }) };
-    }
+    if (q.k === "agenda") return { k: "agenda", id: top(q.list, (x) => bill(s, seat, A, x, !!q.out))[1] }; // 용원초에서 고르던 때에 시작한 판만
     if (q.k === "gym") return { k: "gym", taps: Math.max(5, Math.min(E.gym.max, Math.round(L.hand.tap[0] + L.hand.tap[1] * norm(rnd)))) }; // 난이도마다의 손 빠르기
     if (q.k === "lift") return { k: "lift" };
     if (q.k === "fish") { // 통발은 상대들이 곧 지나갈 칸에, 갈매기는 현금이 가장 많은 사람에게
