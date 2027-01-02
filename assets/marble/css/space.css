@@ -47,3 +47,5 @@ html.is-space .deed .pay, html.is-space .deed__txt { background: #e6e9f8; } html
 /* 캐릭터 고르기: 첫 화면의 바다 대신 밤하늘 */
 .is-space #home:has(.cp) { background: radial-gradient(ellipse at 50% 50%, #0b0d3300 30%, #070a2acc 100%), url(../board/sp-draw.webp?v=1) 50% 50% / cover; } .is-space #home:has(.cp)::before, .is-space #home:has(.cp)::after { content: none; } .is-space .cp { background: var(--enamel) padding-box, var(--rim) border-box; }
 .po__film { position: absolute; left: 0; right: 0; top: 42%; transform: translateY(-50%); display: grid; place-items: center; } .po__film img { width: 76%; height: auto; }
+/* 외계 생물이 나오는 큰 글자: 글자 위에 그림 */
+.sp-beast { position: absolute; left: 50%; bottom: 92%; height: min(3.4em, 34vh); width: auto; translate: -50% 0; filter: drop-shadow(0 .1em .15em #04051caa); animation: sp-beast .45s cubic-bezier(.2, 1.5, .4, 1) both; } @keyframes sp-beast { from { scale: .5; opacity: 0; } }
