@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-7yy1a5 | **v9.12.5** CREW MARBLE 구름 멈춤 세 번째: `assets/marble/js/scene.js`(pen · toss) · `piles.js` · `fxart.js` · `stage.js`(sweep) | 910284d9 | 낮음 | `handoff/HANDOFF_FROM_CLAUDE_20270101_marble-cloud-stuck.md` 아래쪽 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-ywp20x | **v9.12.4** CREW MARBLE 용원: 갈매기 · 통발 값(`fish`, `G.items.gullFee(s)` · `trapFee(s)` 로만 읽음) · 4명 후반 이용료(`stages.yongwon.surgeQuad`) · 용원방송부(`clubs.ad`) · 파산한 사람 미니게임(`play.ghost`, `yongwon.js` 의 haunt) · 통발과 갈매기 연출(`scene.js` 의 sink · cage · dive) · `functions/marble/room.js`(파산한 사람 나가기) | 04015e97 | PR #428 과 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20270102_yongwon-fish-gull.md |
 | Claude | 사용자 「배포」 승인 (PR #427) | claude/project-thread-els0ro | **v9.12.2** CREW MARBLE 용원 새 그림 여덟 장(`effects/deny-*` · `plight-*` · `flea-burst` · `bus-stop`): `js/plight.js`(pic · sway · frost · guard · cross) · `js/scene.js`(busStop · trade) · `js/blow.js`(deny) | a6610db | PR #426(통발)과 버전 · 소식 줄 | 규칙 변경 없음 |
 | Claude | 병합 · 배포 (PR #427 에 합침) | claude/project-thread-ywp20x | **v9.12.2** CREW MARBLE 용원 통발: 1:1 은 하나 800(40,000원, `economy.js` 의 `fish.trapPair`), 나머지는 600 그대로. 값은 `G.items.trapFee(s)` 로만 읽음 · 컴퓨터의 통발 어림(`com.js` 의 `again2` 1 → 2). 온라인 함수도 함께 배포 | a6610db5 | 열린 용원 PR 과 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20270102_yongwon-trap.md |
