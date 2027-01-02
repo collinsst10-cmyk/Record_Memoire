@@ -97,7 +97,7 @@
   X.purse = purse;
   // 맵마다 다른 화면 그림: 적힌 것만 바꿔 씀(적히지 않은 그림과 다른 맵은 그대로). css 에서 쓰는 배경은 css/space.css
   const SKIN = { space: { "board/mono-stage.webp": "board/sp-mono.webp?v=2", "board/broke-stage.webp": "board/sp-broke.webp?v=2", "board/landmark-stage.webp": "board/sp-landmark.webp?v=2", "board/stage-lead.webp": "board/sp-lead.webp?v=2", "board/victory.webp": "board/sp-victory.webp?v=2", "board/order-back.webp": "board/sp-order-back.webp?v=2", "board/set-frame.webp": "board/sp-set-frame.webp?v=1", "effects/impact.webp": "effects/sp-impact.webp", "effects/impact-dust.webp": "effects/sp-impact-dust.webp" } };
-  for (let n = 1; n < 7; n++) SKIN.space[`board/order-${n}.webp`] = `board/sp-order-${n}.webp`; // 1 수성 ~ 6 토성: 태양에서 가까운 차례
+  for (let n = 1; n < 7; n++) SKIN.space[`board/order-${n}.webp`] = `board/sp-order-${n}.webp?v=2`; // 1 수성 ~ 6 토성: 태양에서 가까운 차례
   /* 우주맵에서 아직 코드로 그리는 것들의 그림 자리. 그림이 오면 여기에 { 이름: "파일?v=1" } 만 적으면 그 자리에 나오고, 안 적힌 것은 코드 그림 그대로
      flag 깃발 · film-worm1 film-worm2 film-dim film-rose film-farm film-train film-wreck 영화 칸 바닥 · show-(같은 이름) 영화 칸의 창 · floor-a1~d2 floor-quiz floor-meteor 칸 바닥 · info-(칸 종류) 그 칸을 눌렀을 때의 설명 창 · alien-1~3 외계 생물(처음 · 배부름 · 떠남) · cover 탐사 기록장
      크기 · 여백은 docs/marble/우주맵_그림자리.md */

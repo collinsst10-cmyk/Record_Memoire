@@ -27,7 +27,7 @@
 .hp__s .film { background: #0f6a70; color: #c9fff8; }
 
 /* 화면 전체의 우주 옷: 선공 카드 · 승리 · 장면이 바뀔 때(그림 이름은 js/assets.js 의 SKIN) */
-.is-space .draw { background: radial-gradient(ellipse at 50% 55%, #0b0d3300 30%, #070a2acc 100%), url(../board/sp-draw.webp?v=1) 50% 50% / cover; }
+.is-space .draw { background: radial-gradient(ellipse at 50% 55%, #0b0d3300 30%, #070a2acc 100%), url(../board/sp-draw.webp?v=2) 50% 50% / cover; }
 .is-space #layer.is-end { background: #0b0d33; } .is-space #layer > .vic { background-image: url(../board/sp-victory.webp?v=2); }
 .is-space .sky > i, .is-space .fog { background: radial-gradient(90% 80% at 50% 45%, #3a3f9e 0, #1f2268 55%, #0b0d33 100%); }
 /* 줄무늬 별(js/stage.js 의 warp) · 첫 로딩의 점선 궤도와 로켓 */
@@ -45,7 +45,7 @@ html.is-space .hp .hp__s, html.is-space .hp.is-near .hp__s, html.is-space .hp.hp
 /* 구매 창의 아이보리 바탕을 달빛 면으로 */
 html.is-space .deed .pay, html.is-space .deed__txt { background: #e6e9f8; } html.is-space .bs__i.is-lock, html.is-space .bs__i.is-done { background: #eef0fa; } html.is-space .bs__i.is-lock .bs__t { background: #dfe3f4; }
 /* 캐릭터 고르기: 첫 화면의 바다 대신 밤하늘 */
-.is-space #home:has(.cp) { background: radial-gradient(ellipse at 50% 50%, #0b0d3300 30%, #070a2acc 100%), url(../board/sp-draw.webp?v=1) 50% 50% / cover; } .is-space #home:has(.cp)::before, .is-space #home:has(.cp)::after { content: none; } .is-space .cp { background: var(--enamel) padding-box, var(--rim) border-box; }
+.is-space #home:has(.cp) { background: radial-gradient(ellipse at 50% 50%, #0b0d3300 30%, #070a2acc 100%), url(../board/sp-draw.webp?v=2) 50% 50% / cover; } .is-space #home:has(.cp)::before, .is-space #home:has(.cp)::after { content: none; } .is-space .cp { background: var(--enamel) padding-box, var(--rim) border-box; }
 .po__film { position: absolute; left: 0; right: 0; top: 42%; transform: translateY(-50%); display: grid; place-items: center; } .po__film img { width: 76%; height: auto; }
 /* 외계 생물이 나오는 큰 글자: 글자 위에 그림 */
 .sp-beast { position: absolute; left: 50%; bottom: 92%; height: min(3.4em, 34vh); width: auto; translate: -50% 0; filter: drop-shadow(0 .1em .15em #04051caa); animation: sp-beast .45s cubic-bezier(.2, 1.5, .4, 1) both; } @keyframes sp-beast { from { scale: .5; opacity: 0; } }
