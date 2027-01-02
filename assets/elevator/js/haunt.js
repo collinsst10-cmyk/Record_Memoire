@@ -4,7 +4,7 @@
  *   run    앞 층에 서 있던 사람이 우리를 보고 뛰기 시작함 → 다음 층에서 이미 달려오고 있음 → 두 손으로 유리를 치고 붙잡음(승강기가 겨우 끌려 내려감) → 층이 올라가며 사라짐 → 지붕에 내려앉는 소리
  *   fall   창밖으로 사람이 떨어짐 → 승강기가 멎음 → 조용함 → 아래에서 손, 손, 얼굴이 기어올라 지붕으로 넘어감
  *   cling  지나가는 층에 선 여자. 층은 올라가는데 혼자 창 앞에 그대로 남음 → 입을 벌리고 유리에 달라붙음 → 등이 나갔다 켜지면 다음 층 저 끝에 서 있음
- *   crowd  등을 돌린 주민들 → 다음 층에서 같은 사람들이 한꺼번에 홱 돌아서며 달려와 두 창을 가득 채움(세 층 이상)
+ *   crowd  등을 돌린 주민들 → 승강기가 그 층을 느리게 지나는 동안 한꺼번에 홱 돌아서며 달려와 두 창을 가득 채움. 사람이라 한 층 안에서 끝남
  *   spider 층 사이에 멎음 → 위에서 손톱 소리 → 머리부터 거꾸로 유리를 기어 내려옴 → 얼굴을 들이밀고 아래로 사라짐
  * 걸리는 초와 자리는 아래 T. 무작위는 부르는 쪽(ride.js 의 plan · make)에서만. 등이 나가는 것은 한 번에 .14초, 한 장면에 한두 번
  */
@@ -15,13 +15,13 @@ EV.haunt = (function () {
     run: { v: .72, slow: .13, hold: 1.05, pound: .62, stand: 5.2, see: -.3, from: 9.2, sec: 1.8, at: -.03, roof: .9, glow: 1.5, who: "mask" },          // v 승강기 빠르기(층/초) · 붙잡힌 동안의 빠르기(비율)와 초 · 한 번 더 내리치는 때 · 앞 층에서 서 있는 자리(m) · 우리를 알아보는 때(그 층이 맞기 전 층 수) · 달려오는 거리와 초 · 부딪히는 때 · 지붕에 내려앉는 때(층 수)
     fall: { at: .58, body: .3, hand: [1.35, 1.8], face: 2.2, up: 3.0, roof: [3.35, 3.7], end: 4.15 },          // 모두 승강기가 멎은 뒤의 초
     cling: { turn: 1.2, bite: 1.38, sec: .45 },                                                     // 내려온 층 수: 고개를 움찔 · 달라붙음. sec 붙어 있는 초
-    crowd: { v: .52, slow: .12, hold: 1.5, at: .03, sec: .52, spin: .34, go: .5, stir: -.12, hits: [.3, .52, .68, .95, 1.1, 1.32] },          // spin 돌아서는 초 · go 돌다가 이만큼에서 뛰기 시작 · sec 뛰어오는 초 · stir 앞 층에서 이만큼 전에 모두 고개를 기울임 · hits 첫 부딪힘 뒤 유리를 치는 때
+    crowd: { v: .72, near: .23, lead: .66, slow: .13, hold: 1.5, at: .05, sec: .52, spin: .34, go: .5, hits: [.3, .52, .68, .95, 1.1, 1.32] },          // near 그 층에 다가가며 느려진 빠르기(층/초) · lead 몇 층 앞에서부터 느려지는지 · spin 돌아서는 초 · go 돌다가 이만큼에서 뛰기 시작 · sec 뛰어오는 초 · hits 첫 부딪힘 뒤 유리를 치는 때
     spider: { at: .58, claw: [.55, .95, 1.2], step: [[1.45, .16], [1.62, .3], [2.05, .42], [2.17, .58]], face: 2.85, drop: 3.3, end: 3.95 },          // step [초, 머리가 창 위 끝에서 내려온 만큼(창 높이 비율)]
   };
   /** run 의 사람. near [가까운 그림, 높이 m, 위 끝 m, 가운데에서 비낀 만큼]: 유리에 닿은 뒤의 한 장(팔까지 이어진 그림) · k 밝기 */
   /* 달려오는 사람. who 온몸 그림 · near 코앞 그림(같은 사람): h 높이 · top 위 끝의 높이(m, 유리에 붙었을 때) · from 이 거리부터 온몸 대신 씀 · hand 손이 오르내리는 폭(그림의 점) · jaw 턱이 더 벌어지는 만큼 */
   const LOOK = { mask: { who: "mask-run", rig: "mask", h: 1.68, near: { pic: "mask", h: 1.12, top: 1.7, from: 1.5, k: .95, hand: 105, jaw: 46 } } };
-  const KINDS = ["run", "fall", "cling", "crowd", "spider"], LONG = { crowd: 3 };                      // 몇 층 이상이어야 하는지(없으면 2)
+  const KINDS = ["run", "fall", "cling", "crowd", "spider"], LONG = {};                      // 몇 층 이상이어야 하는지(없으면 2)
   const LIT = [.1, .35, .7, .95, 1.2, 1.2], NONE = [0, 0, 0, 0, 0, 0];
   const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; }, load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=7`; });
   const size = {};
@@ -51,11 +51,11 @@ EV.haunt = (function () {
   const night = (a) => { const p = pane(); return [-1, 1].map((i) => ({ n: "h:dark", x: i * p.x, z: -1, w: .9, h: 5, k: 1, a })); };
   const fig = (who, rig, h, x, y, o) => Object.assign({ who, rig, h, x, y, step: 0, rv: 1, noLit: true, glow: 1.35, hold: true, ph: .25, amp: 0, on: false }, o), shake = (e, A = .02, w = 38, k = 8) => (e > 0 ? A * Math.exp(-e * k) * Math.sin(e * w) : 0);
 
-  /** 달리던 승강기가 q0 에서 붙잡혀 C.hold 초 동안 겨우 끌려 내려가다 풀림. 멈추지는 않음. { d, at(u), grab 붙잡힌 때 } */
+  /** 달리던 승강기가 q0 에서 붙잡혀 C.hold 초 동안 겨우 끌려 내려가다 풀림. 멈추지는 않음. C.near 가 있으면 C.lead 층 앞에서부터 그 빠르기로 느려짐(ease 그때). { d, at(u), grab 붙잡힌 때 } */
   function haul(n, q0, C) {
-    const HZ = 1 / 120, K = [0]; let q = 0, t = 0, grab = 0; const B = C.v * .95 / 2;
-    for (; q < n - .0005 && t < 30; t += HZ) { let v = C.v * ss(t / .8); if (q >= q0 && !grab) grab = t; if (grab) { const e = t - grab; if (e < C.hold + .22) v = C.v * (C.slow + (1 - C.slow) * (e < .09 ? 1 - e / .09 : ss((e - C.hold) / .22))); } const left = n - q; if (left < B) v = Math.min(v, Math.max(.02, C.v * Math.sqrt(left / B))); q = Math.min(n, q + v * HZ); K.push(q); }
-    K.push(n); const N = K.length - 1; return { d: N * HZ, grab, at: (u) => { const x = Math.max(0, Math.min(N, u / HZ)), i = Math.floor(x); return K[i] + (K[Math.min(N, i + 1)] - K[i]) * (x - i); } };
+    const HZ = 1 / 120, K = [0], lo = C.v * C.slow, near = C.near || C.v; let q = 0, t = 0, grab = 0, ease = 0; const B = C.v * .95 / 2, mix = (a, b, x) => a + (b - a) * x;
+    for (; q < n - .0005 && t < 30; t += HZ) { let v = C.v * ss(t / .8); if (C.near && q >= q0 - C.lead && !ease) ease = t; if (ease) v = mix(v, near, ss((t - ease) / .5)); if (q >= q0 && !grab) grab = t; if (grab) { const e = t - grab; v = e < C.hold ? mix(near, lo, Math.min(1, e / .09)) : mix(lo, C.v, ss((e - C.hold) / .3)); } const left = n - q; if (left < B) v = Math.min(v, Math.max(.02, C.v * Math.sqrt(left / B))); q = Math.min(n, q + v * HZ); K.push(q); }
+    K.push(n); const N = K.length - 1; return { d: N * HZ, grab, ease, at: (u) => { const x = Math.max(0, Math.min(N, u / HZ)), i = Math.floor(x); return K[i] + (K[Math.min(N, i + 1)] - K[i]) * (x - i); } };
   }
   /** ride.js 의 make 가 부름. R 은 그쪽의 { G, road, go, lab } */
   function make(kind, from, n, R) {
@@ -111,14 +111,14 @@ EV.haunt = (function () {
       }, async (A, at) => {
         if (!await at(t1)) return false; A.hush && A.hush(t3 - t1 + .5); A.neck && A.neck(1.2, side * .4); if (!soft) { if (!await at(t2)) return false; A.jump && A.jump("face"); hit(.7, side); } if (!await at(t3)) return false; off0 = G.clock; A.snuff && A.snuff(0); await at(t3 + .5); return G.g != null; });
     }
-    if (kind === "crowd") {          // 앞 층: 모두 등을 돌리고 가만히 → 다음 층: 같은 사람들이 더 가까이에서 한꺼번에 홱 돌아서며 달려와 두 창을 가득 채움. 승강기는 멈추지 않음
-      const C = T.crowd, k = n - 1, r = haul(n, k + C.at, C), tk = r.grab, when = (q) => { let u = 0; while (u < r.d && r.at(u) < q) u += .01; return u; }, LEN = S.TOP + EV.door.GAP, t1 = when(k - 1 + C.stir), w0 = tk - C.sec - C.spin * C.go;
-      /* [뒷모습, 그 몸, 앞모습, 몸, 키, 앞 층의 자리(창 가운데에서), 거리, 다음 층에서 선 거리, 유리까지 가는 쪽(없으면 뒤에서 기웃거림), 늦는 초] */
-      const W = [["mover-b", "mover-b", "gasp", "gasp", 1.74, -.1, 4.4, 2.7, side, 0], ["guard-b", "guard", "guard-z", "guard-x", 1.76, .12, 3.6, 3, -side, .13], ["jogger-b", "jogger-b", "jogger-x", "jogger-x", 1.68, .2, 5.6, 4.2, side, .22], ["hood-b", "hood", "hood-x", "hood-x", 1.78, -.16, 6.2, 4.6, -side, .3]].map(([bw, br, fw, fr, h, dx, y1, y2, s, late], i) => ({ bw, br, fw, fr, h, dx, y1, y2, s, late, i, front: i < 2, end: [.1, .1, .75, 1.5][i], run: EV.gait.dart({ from: y2 - (i < 2 ? 0 : [.75, 1.5][i - 2]), time: C.sec + late * .3, R: () => .5 }) }));
+    if (kind === "crowd") {          // 모두 등을 돌리고 가만히 서 있다가, 승강기가 그 층을 느리게 지나는 동안 한꺼번에 홱 돌아서며 달려와 두 창을 가득 채움. 승강기는 멈추지 않음
+      const C = T.crowd, k = n - 1, r = haul(n, k + C.at, C), tk = r.grab, when = (q) => { let u = 0; while (u < r.d && r.at(u) < q) u += .01; return u; }, LEN = S.TOP + EV.door.GAP, w0 = tk - C.sec - C.spin * C.go;
+      /* [뒷모습, 그 몸, 앞모습, 몸, 키, 선 자리(창 가운데에서), 거리, 유리까지 가는 쪽(없으면 뒤에서 기웃거림), 늦는 초] */
+      const W = [["mover-b", "mover-b", "gasp", "gasp", 1.74, -.1, 2.7, side, 0], ["guard-b", "guard", "guard-z", "guard-x", 1.76, .12, 3, -side, .13], ["jogger-b", "jogger-b", "jogger-x", "jogger-x", 1.68, .2, 4.2, side, .22], ["hood-b", "hood", "hood-x", "hood-x", 1.78, -.16, 4.6, -side, .3]].map(([bw, br, fw, fr, h, dx, y2, s, late], i) => ({ bw, br, fw, fr, h, dx, y2, s, late, i, front: i < 2, end: [.1, .1, .75, 1.5][i], run: EV.gait.dart({ from: y2 - (i < 2 ? 0 : [.75, 1.5][i - 2]), time: C.sec + late * .3, R: () => .5 }) }));
       const lane = (s, y, dx) => (s * EV.fx.win().x + dx) * (1.9 + y) / 1.9, back = (p, y, tilt) => fig(p.bw, p.br, p.h, lane(p.s, y, p.dx * .5), y, { glow: 1.5, style: { face: -1 }, step: 0, tilt, breath: .004 * Math.sin(G.clock * 2 + p.i) });
       const KEY = ["y", "ph", "amp", "run", "crouch", "pitch", "lean", "tilt", "style"], who = W.map((p) => fig(p.fw, p.fr, p.h, 0, p.y2, { noLit: false, glow: 1.5, step: null, hand: "park" }));
       return Object.assign(A0(r.d, r.at, (P, u, q) => {
-        rock(); st.cab = 1; P[k - 1] = { light: LIT, figs: W.map((p) => back(p, p.y1, .2 * (p.i % 2 ? 1 : -1) * ss((u - t1 - p.i * .05) / .12))).sort((a, b) => b.y - a.y) };
+        rock(); st.cab = 1;
         const L = W.map((p) => {
           const f = who[p.i], a = u - w0 - p.late, sp = cl(a / C.spin), yaw = Math.PI * ss(sp), g = a - C.spin * C.go; if (a <= 0) return back(p, p.y2, 0);
           const z = p.run(Math.max(0, Math.min(g, p.run.total))), hit = C.sec + p.late * .3, e = g - hit; for (const c of KEY) f[c] = z[c]; const off = p.front ? 0 : p.end, y = Math.max(soft ? 2.2 : p.end, z.y + off);
@@ -134,7 +134,7 @@ EV.haunt = (function () {
         });
         P[k] = { light: LIT, figs: L.sort((a, b) => b.y - a.y) };
       }, async (A, at) => {
-        if (!await at(t1)) return false; A.neck && A.neck(.5, 0); if (!await at(w0)) return false; A.neck && A.neck(.35, side * .3);
+        if (!await at(r.ease)) return false; G.jolt(.3); A.neck && A.neck(.5, 0); if (!await at(w0)) return false; A.neck && A.neck(.35, side * .3);
         for (let i = 0; i < 5; i++) { if (!await at(w0 + C.spin * C.go + .06 + i * .1)) return false; A.dash ? A.dash(2.7 - i * .5, { shoe: i % 2 ? "snk" : "shoe", x: (i % 2 ? -side : side) * .3 }) : A.step(2, { run: true }); } if (!await at(tk)) return false; if (soft) return true;
         A.slam(2, .1, "slide"); A.palm && A.palm(); hit(.9, side); if (!await at(tk + .17)) return false; A.slam(1, .15, "slide"); A.palm && A.palm(); hit(.6, -side);
         for (let i = 0; i < C.hits.length; i++) { if (!await at(tk + C.hits[i])) return false; A.palm && A.palm(); if (i % 2) A.slam(0, .3, "slide"); hit(.3, i % 2 ? -side : side); } if (!await at(tk + C.hold)) return false; G.jolt(.5); A.claw && A.claw(.6, side * .4); return true; }), { k });
