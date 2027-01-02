@@ -75,7 +75,7 @@ ok("동아리: 용원에서만 바뀌고 세계 여행 직업은 그대로", () 
 });
 ok("로봇코딩부 · 음악줄넘기부 · 창의수학부", () => {
   const i = B.at["seven-eleven"], s = at(club("architect", 3), "seven-eleven"), x = s.pend.lv.find((v) => v.lv === 1), b = G.invested(i, 1) - G.price(i); A.equal(x.off, R2(b * .2)); let r = at(club("traveler", 3), "yw-gym"); r = go(go(r, { k: "gym", taps: 26 }), { k: "lift" }, dice(3, 4)); A.equal(last(r, "gain").amt, 1400 * (last(r, "gain").up || 1));
-  const m = shelf(club("strategist", 3)); A.equal(m.players[0].books.length, 2); A.equal(shelf(club("strategist", 1)).pend.k, "shelf"); A.equal(G.control(club("strategist", 3), 0), +(E.dice.control + .1).toFixed(4));
+  const m = shelf(club("strategist", 3)); A.equal(m.players[0].books.length, 2); A.equal(shelf(club("strategist", 1)).pend.k, "shelf"); A.equal(G.control(club("strategist", 3), 0), +(E.dice.control + E.clubs.grow.strategist[3]).toFixed(4));
 });
 ok("로봇코딩부 만렙: 용원초를 지나면 공사, 2호점 1 · 3호점 2라운드 · 랜드마크 3라운드 뒤 완성", () => {
   const up = E.up(1), c = B.at.cu, d = B.at["yw-semyung"], start = (v = 3) => { const g = own(own(club("architect", 3), "cu", 0, 1), "yw-semyung", 0, v); g.players[0].vote = 1; g.players[0].books = full(); return at(g, "yw-library"); }; const turn = (s) => { s.players[s.turn].books = full(); s = at(s, "yw-library"); while (s.pend) s = go(s, { k: "pass" }); return s; }, rounds = (s, n) => { const r = s.round + n; while (s.round < r) s = turn(s); return s; };
@@ -119,7 +119,7 @@ ok("학생자치회: 정책 둘을 갖고 다니다 내 차례에 하나, 레벨
   s = hold(copy(g), ["half", "twofold"]); s.turn = 1; A.throws(() => run(s, "half")); // 내 차례에만
 });
 ok("교실놀이부: 놀이 폭이 넓어지고, 만렙은 이기면 절반 확률로 캡슐 하나", () => {
-  const PG = require(D + "games.js"); A.equal(PG.ease("kiwa", 74, .3), 80); A.equal(PG.ease("duel", 260, .3), 200); A.equal(PG.ease("homer", 0, .3), 0); A.equal(PG.ease("punch", 50, 0), 50); const c = at(club("gambler", 3), "yw-claw"), big = c.pend.dolls.find((d) => d[0] === 0); A.equal(c.pend.wide, .1); A.ok(Math.abs(G.items.grip(big, big[1], .1) - E.claw.odds[0] * 1.1) < 1e-9);
+  const PG = require(D + "games.js"); A.equal(PG.ease("kiwa", 74, .3), 80); A.equal(PG.ease("duel", 260, .3), 200); A.equal(PG.ease("homer", 0, .3), 0); A.equal(PG.ease("punch", 50, 0), 50); const c = at(club("gambler", 3), "yw-claw"), big = c.pend.dolls.find((d) => d[0] === 0); A.equal(c.pend.wide, E.clubs.grow.gambler[3]); A.ok(Math.abs(G.items.grip(big, big[1], .1) - E.claw.odds[0] * 1.1) < 1e-9);
   const g = club("gambler", 3, 2); g.players[1].items = ["top"]; let s = duelOf(g); s = go(s, { k: "match", v: 90 }); const w = s; s = go(w, { k: "match", v: 10 }, seq(.6)); A.ok(!last(s, "wincap")); s = go(w, { k: "match", v: 10 }, seq(.4)); A.ok(last(s, "wincap")); A.equal(s.players[0].items.length, 1); A.deepEqual(s.players[1].items, ["top"]); // 상대 것은 그대로
 });
 ok("마술공연부: 속을 보고 고르고, 만렙은 한 바퀴에 한 번 바꿔치기", () => {
@@ -273,12 +273,12 @@ ok("미니게임: 비기면 멈춘 사람 먼저, 모두 못 하면 구슬 없�
 });
 ok("미니게임: 이상한 값은 범위 안으로, 컴퓨터는 바로 값이 정해짐", () => {
   for (const [id, g] of Object.entries(PG.GAMES)) { for (const v of [-5, NaN, 1e9, "x", null]) { const c = PG.clean(id, v); A.ok(c >= 0 && c <= g.max, id); } const R = G.rng(3); for (let i = 0; i < 300; i++) { const b = g.bot(R); A.equal(PG.clean(id, b), b); A.ok(typeof g.fmt(b) === "string"); } }
-  A.deepEqual([PG.fly(0), PG.fly(75), PG.fly(151), PG.tiles(100), PG.tiles(3), PG.tiles(0)], [150, 75, 0, 10, 1, 0]);
+  A.deepEqual([PG.fly(0), PG.fly(110), PG.fly(221), PG.tiles(100), PG.tiles(3), PG.tiles(0)], [150, 75, 0, 10, 1, 0]);
   const g = game(); g.players[1].kind = g.players[2].kind = "com"; const s = duelOf(g, "homer"); A.deepEqual([s.pend.wait, Object.keys(s.pend.got)], [[0], ["1", "2"]]);
 });
 ok("구슬을 다 모으면 바로 승리(개수는 게임 시간과 인원마다), 팀전은 둘의 구슬을 더함", () => {
   const win = (o, m) => { const g = game(o.k || 3, { mode: "STANDARD", ...o.o }); g.players.forEach((p, i) => { if (m[i]) p.marbles = m[i]; }); let s = duelOf(g); for (const k of s.pend.wait.slice()) s = me(s, k, { k: "match", v: k === 0 ? 90 : 10 }); return s; };
-  A.equal(win({}, [7]).phase === "end", false); let s = win({}, [8]); A.deepEqual([s.phase, s.players[0].marbles], ["end", 9]); s = win({ k: 4, o: { team: true } }, [3, 0, 3]); A.equal(s.phase === "end", false); s = win({ k: 4, o: { team: true } }, [4, 0, 3]); A.equal(s.phase, "end");
+  A.equal(win({}, [8]).phase === "end", false); let s = win({}, [9]); A.deepEqual([s.phase, s.players[0].marbles], ["end", 10]); s = win({ k: 4, o: { team: true } }, [4, 0, 3]); A.equal(s.phase === "end", false); s = win({ k: 4, o: { team: true } }, [4, 0, 4]); A.equal(s.phase, "end");
   for (const m in E.modes) for (const [i, k, team] of [[0, 2], [1, 3], [2, 4], [3, 4, true]]) { const o = { mode: m, team }, n = G.goal(game(k, o)), g = E.play.goals[m]; A.equal(n, Array.isArray(g) ? g[i] : g); A.equal(G.goal({ opt: o, n: k }), n); A.equal(win({ k, o }, [n - 2]).phase === "end", false); A.equal(win({ k, o }, [n - 1]).phase, "end"); }
   const old = E.play.goals; E.play.goals = { QUICK: 5 }; A.equal(G.goal(game(3, { mode: "QUICK" })), 5); E.play.goals = old; // 하던 경기의 예전 숫자 묶음
 });
@@ -298,7 +298,7 @@ ok("용원은 어떤 금액이나 100원 단위이고 책 한 권의 효과가 �
   MP.use("world"); A.equal(MP.coin(), 1); MP.use("yongwon");
 });
 ok("용원에서는 통행료를 이용료로, 세계 여행은 그대로", () => {
-  MP.use("yongwon"); A.equal(MP.money("통행료를 절반만 내요 · 땅 통행료 · 땅값과"), "이용료를 절반만 내요 · 빈 가게 이용료 · 가게 사는 값과"); A.equal(MP.money("빈 땅은 사고, 빈 땅 5,000원"), "빈 가게는 사고, 빈 가게 5,000원"); MP.use("world"); A.equal(MP.money("통행료 2배 · 땅값"), "통행료 2배 · 땅값");
+  MP.use("yongwon"); A.equal(MP.money("통행료를 절반만 내요 · 땅 통행료 · 땅값과"), "이용료를 절반만 내요 · 빈 가게 이용료 · 가게 사는 값과"); A.equal(MP.money("2바퀴 완주 · 월급을 받음"), "2바퀴 완주 · 용돈을 받음"); A.equal(MP.money("빈 땅은 사고, 빈 땅 5,000원"), "빈 가게는 사고, 빈 가게 5,000원"); MP.use("world"); A.equal(MP.money("통행료 2배 · 땅값"), "통행료 2배 · 땅값");
 });
 ok("용원 건물은 1 · 2 · 3호점 · 랜드마크, 푸는 바퀴는 세계 여행과 같음", () => {
   const E = require("../assets/marble/js/economy.js"); let s = game(); MP.use("yongwon"); const t = B.at["yw-semyung"], lv = (laps, from) => { s.players[0].laps = laps; return G.levels(s, t, 0, from).map((x) => x.lv); };

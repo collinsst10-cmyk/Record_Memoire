@@ -6,6 +6,7 @@
  *   x = { 자리: 컴퓨터 성향 } 는 규칙에서 아무도 못 읽음(끝나면 j 의 styles 로 공개)
  *   j = { code, host, status: lobby | play | end, rev, opt: { mode, team, map }, seats: [{ uid, name, char, ready } | { com: 난이도, name } | null] x 4, wait: [{ uid, name }], game, cid: { uid: 마지막 요청 번호 },
  *         경기 중: ids 자리마다 시작한 사람, t0 시작 시각, ver 규칙 버전(pack.js), odd 기권이 있었는지, stop 그만두기 투표 { at, by, ok: [자리] }, ops · out 사용량
+ *         load { ok: [자리] } 판을 여는 동안: 사람이 모두 준비됐다고 알려야(loaded) 시계 · 컴퓨터가 움직임(begin). 한도 없이 기다리고, 끊긴 사람만 건너뜀(사용자 2027-01-02 「모두 로딩될때까지 기다리자」)
  *         시작을 누르면 먼저 draw { at, due, picks: { 자리: 카드 } }(status 는 아직 lobby) 에서 선공 카드를 고르고, 다 고르면 game 이 생김. 누가 나가면 대기실로 }
  * 대기실: 새로 온 사람은 방장이 받아야 자리에 앉음(free = 허용된 두 사람만 쓰는 운영에서는 바로 앉음, 서버가 넣음). 방 설정 · 참가자가 바뀌면 준비가 모두 풀림. 방장은 시작을 누르는 것이 준비
  * 초대 열쇠 key: 방마다 서버가 만든 긴 글자(초대 링크 ?room=번호&key=열쇠). 맞으면 방장이 받지 않아도 바로 앉음. 운영에서 두 사람이 아닌 손님(guest, 서버가 넣음)은 이 열쇠로만 들어오고 자리에 g: true 가 붙음
@@ -17,7 +18,7 @@
  */
 const G = require("./engine.js"), E = require("./economy.js"), B = require("./bot.js"), W = require("./com.js"), CH = require("./characters.js"), O = require("./order.js"), K = require("./pack.js"), MP = require("./maps.js");
 const Voice = require("./voice.js"), { score } = require("./score.js");
-const MAX = E.players.max, STALE = 24 * 3600 * 1000, STOP = 60 * 1000, DRAW = 15 * 1000, DUEL = 10 * 1000, SAFE = { guard: 1, cover: 1, aid: 1, toll: 1, keep: 1 }; // STOP 그만두기 투표 시간 · DRAW 선공 카드를 고르는 시간 · DUEL 뒤집는 것을 보는 시간 · SAFE 컴퓨터가 대신 정하지 않는 일(카드 · 팀원 돈)
+const MAX = E.players.max, STALE = 24 * 3600 * 1000, STOP = 60 * 1000, DRAW = 15 * 1000, DUEL = 10 * 1000, LOAD = 20 * 1000, SAFE = { guard: 1, cover: 1, aid: 1, toll: 1, keep: 1 }; // STOP 그만두기 투표 시간 · DRAW 선공 카드를 고르는 시간 · DUEL 뒤집는 것을 보는 시간 · LOAD 로딩을 모르는 옛 화면이 시간 초과를 알리는 때(그 알림을 준비된 것으로 봄) · SAFE 컴퓨터가 대신 정하지 않는 일(카드 · 팀원 돈)
 const fail = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
 const LINK = "초대 링크가 바뀌었거나 방이 닫혔어요. 새 링크를 받아 주세요.";
 const clean = (v) => String(v || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 10);
@@ -28,19 +29,22 @@ function options(o) {
 }
 const LOG_ROOM = 45; // 한 번에 이어 둘 컴퓨터 기록 수(s.log 는 80개까지라 연출이 잘리지 않게)
 function drive(r, style, rnd, now) { // 사람이 고를 차례가 될 때까지 컴퓨터가 둠
-  const g0 = r.game, mind = G.rng(Math.floor(rnd() * 4294967296)); let g = g0;
+  if (r.load) return; const g0 = r.game, mind = G.rng(Math.floor(rnd() * 4294967296)); let g = g0;
   while (g.phase !== "end" && G.isCom(g) && g.seq - g0.seq < LOG_ROOM) { const k = G.actor(g); g = G.apply(g, k, B.choose(g, k, g.players[k].level, style[k], mind), { rnd, now }); }
   const shown = g.log.filter((e) => e.n > g0.seq && e.k === "turn" && g.players[e.p].kind === "com").length + (G.isCom(g0) ? 1 : 0); // 연출을 보는 동안 사람의 시간이 줄지 않게
   if (g.due && g !== g0) g.due += shown * E.comShowSeconds * 1000;
   r.game = g;
 }
+// 모두 준비됨: 이때부터 판 시간 · 차례 시간이 흐르고 컴퓨터가 둠(사용자 2027-01-02 「로딩완료되면 시작하게」)
+function begin(r, style, rnd, now) { const g = r.game; delete r.load; if (g.phase === "end") return; if (g.limit) g.limit += now - g.at; g.at = g.seen = r.t0 = now; g.due = now + E.turnSeconds * 1000; drive(r, style, rnd, now); }
+const loaded = (r, on) => r.seats.every((x, k) => !x || !x.uid || r.load.ok.includes(k) || (on && !on[x.uid])); // on = 지금 접속한 사람. 화면이 몇 초 동안 끊긴 것을 보고 skip 을 보냈을 때만 넘김(잠깐 끊긴 사람을 두고 시작하지 않게)
 // 자리를 비운 사람 대신 둘 수(없으면 엔진의 무난한 수)
 function proxy(g, k, mind) { const q = g.pend; if (!g.players[k].away || (q && SAFE[q.k])) return null; const m = B.choose(g, k, "normal", Object.keys(W.STYLES)[0], mind); return m.k === "item" ? null : m; } // 자리를 비운 사람의 아이템은 쓰지 않음
 const unready = (r) => r.seats.forEach((x) => { if (x) delete x.ready; });
 // 다시 온 사람: 컴퓨터 대행을 끝내고, 지금 고를 차례면 시간을 새로 줌
 function back(r, seat, now) { const g = r.game, p = g && g.players[seat]; if (r.status !== "play" || !p || !p.away || !p.alive) return false; p.away = 0; if (G.actor(g) === seat && g.due) g.due = now + E.turnSeconds * 1000; g.rev++; return true; }
 const voters = (r) => r.seats.map((x, k) => k).filter((k) => r.seats[k] && r.seats[k].uid && r.game.players[k] && !r.game.players[k].away); // 그만두기에 동의할 사람(자리를 비운 사람은 빼고)
-function lobby(r) { r.status = "lobby"; r.seats = r.seats.map((x) => (x && (x.uid || x.com) ? x : null)); unready(r); ["styles", "ids", "t0", "ver", "odd", "stop", "ops", "out"].forEach((k) => delete r[k]); r.game = null; if (!r.seats.some((x) => x && x.uid === r.host)) { const n = heir(r); if (n) r.host = n.uid; } }
+function lobby(r) { r.status = "lobby"; r.seats = r.seats.map((x) => (x && (x.uid || x.com) ? x : null)); unready(r); ["styles", "load", "ids", "t0", "ver", "odd", "stop", "ops", "out"].forEach((k) => delete r[k]); r.game = null; if (!r.seats.some((x) => x && x.uid === r.host)) { const n = heir(r); if (n) r.host = n.uid; } }
 const heir = (r) => r.seats.find((x) => x && x.uid && !x.g) || r.seats.find((x) => x && x.uid); // 다음 방장: 손님이 아닌 사람부터
 const alone = (r) => { const a = r.seats.filter((x) => x && x.uid); return a.length > 0 && a.every((x) => x.g); }; // 손님만 남은 방
 function alias(r, v) { const n = clean(v) || "여행자", has = (x) => r.seats.some((s) => s && s.name === x); if (!has(n)) return n; for (let i = 2; ; i++) { const x = n.slice(0, 8) + " " + i; if (!has(x)) return x; } } // 같은 별명이 있으면 뒤에 숫자
@@ -83,7 +87,13 @@ function judge(node, uid, p, now, seed) {
   if (p.cid) r.cid[uid] = String(p.cid).slice(0, 40);
   const host = r.host === uid;
   if (r.draw && !["pick", "leave", "claim", "back"].includes(p.op)) fail("started", "선공 카드를 고르는 중이에요.");
+  if (r.load && r.status === "play" && p.op !== "leave") {
+    const old = p.op === "act" && p.m && p.m.k === "timeout" && now >= r.game.due; if (p.op === "act" && !old) fail("early", "모두의 화면이 준비되면 시작해요.");
+    const news = (p.op === "loaded" || old) && !r.load.ok.includes(seat); if (news) r.load.ok.push(seat);
+    if ((p.op === "loaded" || old) && loaded(r, p.skip === true ? p.here : null)) begin(r, style, rnd, now); else if (!news) return { room: r }; if (r.game.phase === "end") r.status = "end"; return pack2();
+  }
   switch (p.op) {
+    case "loaded": return { room: r }; // 이미 시작함
     case "let": { // 들어오려는 사람 받기 · 거절
       if (!host || r.status !== "lobby") fail("forbidden", "지금은 할 수 없어요.");
       const x = r.wait.find((v) => v.uid === p.uid); if (!x) fail("rule", "이미 나간 사람이에요.");
@@ -150,7 +160,7 @@ function judge(node, uid, p, now, seed) {
       const who = r.seats.filter(Boolean); delete r.draw;
       const chars = CH.fill(who.map((x) => (x.uid && x.char) || null), rnd); // 안 고른 사람과 컴퓨터는 무작위
       r.game = G.create({ players: who.map((x, k) => (x.com ? { name: x.name, kind: "com", level: x.com, char: chars[k] } : { name: x.name, char: chars[k] })), team: r.opt.team, mode: r.opt.mode, map: r.opt.map, timer: true, duel: O.deal(who.length, r.opt.team, rnd, d.picks) }, rnd, now);
-      r.game.due += DUEL; unready(r); r.wait.forEach((v) => { w[v.uid] = "no"; }); r.wait = [];
+      r.load = { ok: [] }; r.game.due = now + DUEL + LOAD; unready(r); r.wait.forEach((v) => { w[v.uid] = "no"; }); r.wait = [];
       Object.assign(r, { ids: who.map((x) => x.uid || null), t0: now, ver: K.ver, ops: 0, out: 0 }); delete r.odd; delete r.stop;
       style = {}; B.styles(who.length, rnd).forEach((v, k) => { if (who[k].com) style[k] = v; });
       r.status = "play"; drive(r, style, rnd, now); break;
@@ -169,7 +179,7 @@ function judge(node, uid, p, now, seed) {
       break;
     }
     case "leave":
-      if (r.status === "play" && !r.game.players[seat].quit && (r.game.players[seat].alive || r.game.map)) { r.game = G.apply(r.game, seat, { k: "quit" }, { rnd, now }); r.odd = true; drive(r, style, rnd, now); if (r.game.phase === "end") r.status = "end"; }
+      if (r.status === "play" && !r.game.players[seat].quit && (r.game.players[seat].alive || r.game.map)) { r.game = G.apply(r.game, seat, { k: "quit" }, { rnd, now }); r.odd = true; if (r.game.phase === "end") { delete r.load; r.status = "end"; } else if (r.load && r.seats.every((x, k) => k === seat || !x || !x.uid || r.load.ok.includes(k))) begin(r, style, rnd, now); else drive(r, style, rnd, now); if (r.game.phase === "end") r.status = "end"; }
       if (r.status === "lobby") { r.seats[seat] = null; delete r.draw; unready(r); } else r.seats[seat] = Object.assign({}, r.seats[seat], { uid: null });
       if (host) { const n = heir(r); if (n) r.host = n.uid; }
       if (!r.seats.some((x) => x && x.uid) || (r.status === "lobby" && alone(r))) return { node: null, room: null }; // 아무도 없으면(대기실은 손님만 남아도) 방을 지움

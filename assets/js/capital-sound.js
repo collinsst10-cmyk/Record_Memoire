@@ -44,7 +44,7 @@
     }
   }
   ["pointerdown", "touchend", "click", "keydown"].forEach((ev) => window.addEventListener(ev, wake, { capture: true, passive: true }));
-  document.addEventListener("visibilitychange", () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
+  window.onScreen.watch((v) => { if (ctx) (v ? ctx.resume() : ctx.suspend()).catch(() => {}); });   // 앱을 나가면 조용히(on-screen.js)
 
   /* ---------- 녹음 파일 ---------- */
   const FILES = ["slide-1", "slide-2", "slide-3", "slide-4", "place-1", "place-2", "place-3", "place-4", "shove-1", "shove-2", "shove-3",
@@ -331,7 +331,7 @@
     } catch (e) {}
   }
   /* 틀어도 되는 때: 게임 화면이 앞에 있고 로그인 화면이 덮지 않았을 때만 */
-  const bgmMay = () => bgmOn && bgmWant && !document.hidden && !document.body.classList.contains("is-locked");
+  const bgmMay = () => bgmOn && bgmWant && window.onScreen.on && !document.body.classList.contains("is-locked");
   /* 곡을 빨리 바꾸면 앞 곡의 play() 가 뒤늦게 실패하면서 「안 틀고 있음」으로 잘못 적혀, 앱을 꺼도 음악이 안 멈췄음(사용자 2026-12-31) → 마지막 play() 의 실패만 셈 */
   let bgmTry = 0;
   function bgmPlay() { const id = ++bgmTry, p = bgmEl.play(); if (p && p.catch) p.catch(() => { if (id === bgmTry) bgmPlaying = false; }); }
@@ -353,7 +353,7 @@
   const kick = () => { if (bgmWant && bgmOn && !bgmPlaying) bgmStart(); };
   ["click", "touchend", "keydown"].forEach((ev) => window.addEventListener(ev, kick, { capture: true, passive: true }));
   const bgmFit = () => { if (bgmMay()) bgmStart(); else bgmStop(); };
-  document.addEventListener("visibilitychange", bgmFit); window.addEventListener("pagehide", bgmStop); window.addEventListener("pageshow", bgmFit);
+  window.onScreen.watch(bgmFit);
   new MutationObserver(bgmFit).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // 로그인 화면이 덮으면 멈추고, 다시 로그인하면 이어서
   const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const bgm = {
