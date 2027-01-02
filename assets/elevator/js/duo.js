@@ -34,7 +34,8 @@ EV.duo = (function () {
   const connect = async () => { if (site()) return EV.net.link(); return here ? local() : room(); };          // 사이트는 js/net.js(배포팀 1). 로컬에서 시험할 때는 ?net
 
   /* ---------- 주고받기 ---------- */
-  const post = () => { if (link) link.send(Object.assign({ r: run }, mine, { o: open ? 1 : 0 }, on ? { u: upTo, a: ackd, i: out, h: prints.mine } : over ? { u: 1e9, a: ackd, i: out } : {})); };
+  /** 판의 설정(go, 약 1KB)은 상대가 그 판을 시작할 때까지만 실음 — 그 뒤에도 실으면 1초 20번씩 같은 글을 보내 Firebase 사용량이 몇 배가 됨 */
+  const post = () => { if (link) link.send(Object.assign({ r: run }, mine, peer && peer.s.r === run ? { go: undefined } : {}, { o: open ? 1 : 0 }, on ? { u: upTo, a: ackd, i: out, h: prints.mine } : over ? { u: 1e9, a: ackd, i: out } : {})); };
   /** 상대의 상태를 받음. 늘 전체 상태라 중간에 하나 빠져도 됨 */
   function heard(p) {
     if (!p) { peer = null; gone = true; if (open) draw(); return; } const s = p.s || {}; peer = { id: p.id, s }; gone = false;
