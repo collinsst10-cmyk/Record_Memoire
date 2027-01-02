@@ -11,7 +11,7 @@
 
   /* ---------- 놀이를 그리는 자리 ---------- 높이 200 을 기준으로 그림(U). 맞는 순간 멈칫(stop) · 흔들림(shake) · 불꽃(boom) · 조각(bits) */
   const pics = {}, pic = (u) => { let i = pics[u]; if (!i) { i = pics[u] = new Image(); i.src = u; } return i.complete && i.naturalWidth ? i : null; }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out = (u) => 1 - Math.pow(1 - clamp(u), 3), rnd = (seed) => CM.engine.rng(seed);
-  const HIT = "effects/impact.webp", DUST = "effects/impact-dust.webp";
+  const HIT = CM.assets.skin("effects/impact.webp"), DUST = CM.assets.skin("effects/impact-dust.webp");
   function table(s, sky, bg) { // bg = 배경 그림(play/bg-*.webp). 아직 못 받았으면 sky 색
     const cv = document.createElement("canvas"), q = cv.getContext("2d"), w = s.stage.clientWidth, h = s.stage.clientHeight, U = h / 200, d = Math.min(2, devicePixelRatio || 1), W = w / U; cv.width = w * d; cv.height = h * d; s.stage.replaceChildren(cv);
     const X = { q, W, bits: [], booms: [], amp: 0, slow: 0, t: 0, flash: 0 }; let last = performance.now();
