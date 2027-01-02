@@ -22,7 +22,8 @@
 - 판 · 배경 · 모서리는 네 방향 30도. 새 그림은 `scripts/marble/horrorlay.py` 로 넣고 게임판에서 확인.
 
 ## 그림이 오면
-미니어처 → `assets.js` 의 `DONE`. 땅 카드 한 장 → `scripts/marble/horrorcase.py` + `casefile.js` 의 `PHOTO`, 단계 그림 다섯 장 → `DRAWN`. 귀신 · 연출 그림 → `haunt.js` 의 `PIC`. 지금 임시(코드로 그림): 미니어처 · 모서리 · 귀신 모습 · 판 위 물건 · SCP · 주온 카드.
+미니어처 → `assets.js` 의 `DONE`. 땅 카드 한 장 → `scripts/marble/horrorcase.py` + `casefile.js` 의 `PHOTO`, 단계 그림 다섯 장 → `scripts/marble/horrorstage.py` + `DRAWN`. 귀신 · 연출 그림 → `haunt.js` 의 `PIC`. 지금 임시(코드로 그림): 미니어처 · 모서리 · 귀신 모습 · 판 위 물건 · SCP · 주온 카드.
 
 ## SCP 출처와 조건
+출처를 적고 원작 이름 그대로 씀(사용자 결정 2027-01-03).
 SCP 다섯은 [SCP 재단 위키](https://scp-wiki.wikidot.com/)의 글을 바탕으로 함: [SCP-173](https://scp-wiki.wikidot.com/scp-173) Moto42 · [SCP-682](https://scp-wiki.wikidot.com/scp-682) Dr Gears, Epic Phail Spy · [SCP-049](https://scp-wiki.wikidot.com/scp-049) Gabriel Jade, djkaktus · [SCP-096](https://scp-wiki.wikidot.com/scp-096) Dr Dan · [SCP-999](https://scp-wiki.wikidot.com/scp-999) ProfSnider. 조건은 CC BY-SA 3.0: 이름 · 작가 · 링크를 적고, **우리가 만든 SCP 그림 · 글도 같은 조건으로 공개**(코드는 해당 없음, https://05command.wikidot.com/games-licensing-guidelines ). SCP-173 의 원래 사진은 쓰지 않음.

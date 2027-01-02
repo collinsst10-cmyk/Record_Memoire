@@ -7,8 +7,8 @@
  */
 (function (root) {
   const CM = root.CM, P = CM.places, E = CM.economy, G = CM.engine, A = CM.assets, M = CM.money;
-  const DRAWN = { gonjiam: 1 };
-  const PHOTO = Object.fromEntries("hz-it insidious annabelle the-nun conjuring train-busan walking-dead daruma red-mask jangsan dracula diablo jayuro hostel amityville kisaragi inunaki salmokji oksu".split(" ").map((id) => [id, 1])); // 그림이 한 장뿐인 땅(scripts/marble/horrorcase.py): 단계마다 조금씩 밝아지고 영상 · 실체에 사람 그림자
+  const DRAWN = Object.fromEntries("gonjiam jayuro hostel amityville kisaragi inunaki salmokji oksu".split(" ").map((id) => [id, 1]));
+  const PHOTO = Object.fromEntries("hz-it insidious annabelle the-nun conjuring train-busan walking-dead daruma red-mask jangsan dracula diablo".split(" ").map((id) => [id, 1])); // 그림이 한 장뿐인 땅(scripts/marble/horrorcase.py): 단계마다 조금씩 밝아지고 영상 · 실체에 사람 그림자
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), on = () => CM.maps.now === "horror", say = (t) => CM.maps.say(t);
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M4 10h16v11H4z" fill="currentColor"/></svg>';
   const WHO = new Set("".split(" ")); // 주인공이 그려진 땅(장소가 아닌 이름, 사용자 2027-01-03 「드라큘라면 드라큘라가 보여야지」): 사람 그림자를 얹지 않고, 단계가 오를수록 어둠에서 드러나 다가옴
@@ -30,11 +30,11 @@
 
   function deed(s, i, mode, q, seat) {
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build", lvNow = o ? o.lv : -1;
-    const face = card(id, city ? Math.max(0, lvNow) : 0, own ? { name: own.name, color: A.SEATS[o.o].color } : null), wrap = (body) => `<article class="hzd is-${mode}${q && q.mate != null ? " is-mate" : ""}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}><div class="hzd__s"></div>${face}<span class="clk"></span><div class="hr">${body}</div></article>`;
+    const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
+    const face = card(id, city ? (pick ? pick.lv : Math.max(0, lvNow)) : 0, own ? { name: own.name, color: A.SEATS[o.o].color } : null), wrap = (body) => `<article class="hzd is-${mode}${q && q.mate != null ? " is-mate" : ""}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}><div class="hzd__s"></div>${face}<span class="clk"></span><div class="hr">${body}</div></article>`;
     const line = `<p class="hr__l">${esc(p.mark)}</p>`;
     if (!P.buyable(id)) { const t = CM.cards.SPECIAL[p.type]; return wrap(`<header>${line}</header><p class="hr__t">${esc(say(typeof t === "function" ? t(s) : t || ""))}</p><footer><span></span><button class="is-pass" data-x>닫기</button></footer>`); }
 
-    const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
     const view = seat == null || !s.players[seat] ? 0 : seat, seen = (lv) => { const w = own && !gain ? o.o : view; return G.due(then(s, i, w, lv), i); };
     const at0 = gain ? then(s, i, view, Math.max(0, lvNow)) : s, why = G.cutsOn(at0, i).length || G.effects(at0, i).some((x) => x.k !== "mono") ? say(CM.crewUI.tolls(at0, i)).replace(/통행료/g, "이용료") : "";
     let rows = "";
