@@ -8,7 +8,7 @@
   const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z"/></svg>`;
   const of = (g) => (LIST[g] ? { name: LIST[g], stars: KEYS.indexOf(g) + 1 } : null);
   const badge = (g, small) => (LIST[g] ? `<strong class="gr gr-${g}${small ? " is-small" : ""}"><i>${star.repeat(of(g).stars)}</i>${LIST[g]}</strong>` : "");
-  const ART = []; // ART: 글자 그림(effects/grade-등급.webp)이 있는 등급. 없으면 위의 이름표
+  const ART = ["l"]; // ART: 글자 그림(effects/grade-등급.webp)이 있는 등급. 없으면 위의 이름표
   const face = (g) => (ART.includes(g) ? `<strong class="gr gr-${g} is-art" role="img" aria-label="${LIST[g]}"></strong>` : badge(g));
   const nap = (ms) => new Promise((r) => setTimeout(r, ms)), calm = () => root.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   // 등급마다 세기: hush 찍히기 직전의 조용한 틈 · hold 맞은 순간의 멈칫 · shake 흔들림 · bits 튀는 조각. 일반은 가볍게 톡, 전설은 화면이 어두워졌다가 쾅
@@ -28,5 +28,6 @@
     const far = host.closest(".sm, .kw__m"); if (far && K.shake) far.animate([0, 1, -.62, .34, -.16, 0].map((v, i) => ({ translate: `${i % 2 ? K.shake * .35 * v : 0}px ${K.shake * v}px` })), { duration: 270, easing: "ease-out" });
     setTimeout(() => x.remove(), 1500);
   }
-  CM.grade = { KEYS, of, badge, stamp };
+  let got = false; const warm = () => { if (got) return; got = true; [...ART.map((g) => `grade-${g}`), "impact", "gold-glow", "gold-shards"].forEach((n) => { new Image().src = `effects/${n}.webp?v=1`; }); }; // 찍히는 순간에 늦지 않게 미리 받아 둠
+  CM.grade = { KEYS, of, badge, stamp, warm };
 })(globalThis);

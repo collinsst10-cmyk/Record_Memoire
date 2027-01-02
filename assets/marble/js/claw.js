@@ -21,6 +21,7 @@
   }
 
   function open(box, q, o) {
+    CM.grade.warm();
     const $ = (x) => box.querySelector(x), room = $(".kw__r"), a = $(".kw__a"), [wide, shut] = a.querySelectorAll("img"), dolls = [...box.querySelectorAll(".kw__p img")], btn = $(".kw__b"), skip = $(".kw__n"), flap = $(".kw__f"), H = room.clientHeight, W = room.clientWidth, TOP = H * -.05, LOW = H * .46, TIP = H * .49;
     let x = 42, swing = 0, y = TOP, state = "idle", held = null, dive = null; const t0 = performance.now();
     const put = () => { a.style.left = x + "%"; a.style.transform = `translateY(${y.toFixed(1)}px) rotate(${swing.toFixed(2)}deg)`; if (!held) return; const r = swing * Math.PI / 180; if (!held.free) { held.px = x / 100 * W - Math.sin(r) * TIP * 1.3; held.py = y + TIP * .76; held.rot = swing * .8 + held.lean; } held.im.style.transform = `translate(${held.px.toFixed(1)}px, ${held.py.toFixed(1)}px) translateX(-50%) rotate(${held.rot.toFixed(1)}deg)`; };
