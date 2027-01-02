@@ -53,7 +53,7 @@
       // 4. 뽑은 것이 앞으로 크게 → 잠깐 뜸 → 등급이 도장처럼 쾅 → 상금(캡슐의 등급은 이어지는 캡슐 장면에서)
       const g = C[kind][3], w = document.createElement("div"); w.className = "kw__w" + (kind === "teacher" ? " is-star" : ""); w.innerHTML = `<i></i><span><img src="${src(kind, e.id)}" alt=""></span><em>${kind === "teacher" ? "선생님을 뽑았다!" : cap ? "" : C[kind][0]}</em><b>${cap ? `${SL.name(e.id)} 캡슐!` : `+${M(e.amt)}`}</b>`; $(".kw__g").className = "kw__g"; room.append(w);
       if (!g || !CM.grade) { o.snd(big ? "win" : "coin", .45); return tween(big ? 1500 : 1150, () => {}); }
-      w.classList.add("is-wait"); o.snd("hop", .4); await CM.grade.stamp(w.querySelector("span"), g, { snd: o.snd, mine }); if (!box.isConnected) return; w.classList.replace("is-wait", "gr-" + g); w.classList.add("is-open");
+      w.classList.add("is-wait"); o.snd("hop", .4); await CM.grade.stamp(w.querySelector("span"), g, { snd: o.snd, mine, climb: 1 }); if (!box.isConnected) return; w.classList.replace("is-wait", "gr-" + g); w.classList.add("is-open");
       await tween(140, () => {}); o.snd(big ? "win" : "coin", .45); return tween({ n: 900, r: 1050, e: 1500, l: 2300 }[g], () => {});
     }
     const tap = () => { btn.classList.add("is-in"); setTimeout(() => btn.classList.remove("is-in"), 190); };
