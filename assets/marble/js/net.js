@@ -100,7 +100,7 @@
       const got = fresh(o.onSignal); sig.on("child_added", got, () => {}); sig.on("child_changed", got, () => {});
     }
     // 고르는 시간이 지나면 화면마다 조금씩 다른 때에 한 번만 알림(판정은 서버 시계)
-    function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || !g.due) return; const lag = X.mine === G.actor(g) ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
+    function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || room.load || !g.due) return; const lag = X.mine === G.actor(g) ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
     // 이 경기를 시작한 때의 숫자로 맞춤(서버 배포가 바뀌어도). 대기실이면 지금 숫자
     async function rule(r) { const ver = r.status === "lobby" ? null : r.ver; if (ver && !K.has(ver)) K.learn(ver, (await F.db.ref("marble/cfg/" + ver).get()).val()); if (!dead) K.use(ver); }
     // 끊겼다가 돌아왔거나 다른 앱에서 돌아오면 컴퓨터 대행을 끝냄

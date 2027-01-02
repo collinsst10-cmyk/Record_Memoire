@@ -68,8 +68,14 @@
      비행기 · 점은 transform · opacity 로만 움직여(css/stage.css) 판을 그리느라 스크립트가 멈춰도 계속 움직임 — left · margin 으로 바꾸지 말 것. 구름만 덮는 through 로 되돌리지 말 것 */
   let ld = null, ldT = [];
   X.load = {
-    open(text) { X.load.drop(); ldT = []; ld = add("ld", `<div class="ld__s"><i></i>${SKY.map(([n, x, y, s]) => `<img src="effects/cloud-${n}.webp" alt="" style="left:${x}vw;top:${y}vh;width:${s}vw">`).join("")}</div><div class="ld__b" role="status">${X.boot("")}<span class="ld__d"><s></s><s></s><s></s></span></div>`); X.load.say(text); return ld; },
+    open(text) { X.load.drop(); ldT = []; ld = add("ld", `<div class="ld__s"><i></i>${SKY.map(([n, x, y, s]) => `<img src="effects/cloud-${n}.webp" alt="" style="left:${x}vw;top:${y}vh;width:${s}vw">`).join("")}</div><div class="ld__b" role="status">${X.boot("", 0)}<div class="ld__n"><strong>0%</strong><span class="ld__d"><s></s><s></s><s></s></span></div><ul class="ld__w"></ul></div>`); X.load.say(text); return ld; },
     say(text) { const b = ld && ld.querySelector(".boot b"); if (b && b.textContent !== text) b.textContent = text; },
+    // p = 내 로딩률(0~100), who = [{ name, p, off, c, me }] 온라인이면 사람마다
+    rate(p, who = []) {
+      if (!ld) return; const put = (e, t) => { if (e.textContent !== t) e.textContent = t; }, ul = ld.querySelector(".ld__w"); ld.querySelector(".boot").style.setProperty("--p", p / 100); put(ld.querySelector(".ld__n strong"), p + "%"); if (ul.children.length !== who.length) ul.innerHTML = who.map(() => "<li><b></b><i></i><em></em></li>").join("");
+      who.forEach((w, k) => { const li = ul.children[k]; li.className = (w.p >= 100 ? "is-ok" : "") + (w.me ? " is-me" : ""); li.style.cssText = `--c:${w.c};--p:${w.p / 100}`; put(li.children[0], w.name); put(li.children[2], w.off && w.p < 100 ? "연결 끊김" : w.p + "%"); });
+    },
+    out(f) { if (!ld || ld.querySelector(".ld__x")) return; const b = D.createElement("button"); b.className = "bt ld__x"; b.textContent = "나가기"; b.onclick = f; ld.append(b); }, // 오래 기다리면 나갈 수 있게
     step(name, wait) { const t = performance.now(), v = ldT[ldT.length - 1]; if (v) v.ms = t - v.t; if (name) ldT.push({ name, t, ms: 0, wait }); note(name && !wait ? name : null); }, // 어느 단계가 얼마나 걸렸는지(다른 사람을 기다린 시간은 빼고 셈)
     get took() { return ldT.map((v) => `${v.name} ${(v.ms / 1000).toFixed(1)}초`).join(" · "); },
     drop() { if (ld) ld.remove(); ld = null; note(null); },
