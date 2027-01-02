@@ -134,5 +134,5 @@
       async quizEnd(e, html) { o.open(html(), "is-odd"); snd(e.won == null ? "bad" : me(e.won) ? "win" : "good", .5); note(e.won == null ? e.p : e.won, e.won == null ? "퀴즈 · 맞힌 사람 없음" : `퀴즈 · 가장 먼저 맞혀 ${M(e.amt)}`); await sleep(3000); o.shut(); if (e.won != null) { await o.scene().coins(...xy(e.t != null ? e.t : o.D().players[e.p].pos), ...o.plateXY(e.won), 10); cash(e.won, e.amt, "퀴즈 상금"); snd("coin", .5); } },
     };
   }
-  CM.spaceUI = { ART, grown, KINDS, ABOUT, DOING, ask, line, reason, events, power };
+  CM.spaceUI = { art, ART, grown, KINDS, ABOUT, DOING, ask, line, reason, events, power };
 })(globalThis);

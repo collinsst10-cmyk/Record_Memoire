@@ -12,8 +12,14 @@
   Object.assign(SKY, { uyuni: ["#4aa8e0", "#ffdcd6", "#7cc4e4"], jungfrau: ["#3f8fd2", "#e3f2fa", "#5f86a8"], "grand-canyon": ["#ef8a4c", "#ffe0ac", "#9c4a2c"], start: ["#8cc8ec", "#ffe3ec", "#7fae62"] });
   const sky = (id, d) => SKY[id] || SKY[P.get(id).group] || d;
   const NIGHT = new Set(["lofoten"]);
+  // 우주맵의 특별한 칸 · 모서리: 햇살 그림 대신 별밤에 그 칸의 그림
+  function space(id, k) {
+    const f = A.slot("floor-" + k), film = !f && CM.spaceUI && CM.spaceUI.ART[k];
+    return `<svg class="po__bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="gs-${id}" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#3a3fae"/><stop offset=".55" stop-color="#1c2070"/><stop offset="1" stop-color="#0b0d33"/></radialGradient></defs><rect width="200" height="300" fill="url(#gs-${id})"/><g fill="#fff">${Array.from({ length: 46 }, (_, i) => `<circle cx="${(i * 73) % 200}" cy="${(i * 101) % 300}" r="${.5 + (i % 3) * .35}" opacity="${.35 + (i % 4) * .15}"/>`).join("")}</g></svg>${f ? `<img class="po__img" style="object-position:50% 0" src="${f}" alt="">` : film ? `<span class="po__film">${CM.spaceUI.art(k, id === "sp-worm2" ? 1 : 0)}</span>` : `<img class="po__mini" src="${A.mini(id).src}" alt="">`}`;
+  }
   function art(id) {
     const c = A.card(id), p = P.get(id); if (c) return `<img class="po__img" src="${c}" alt="">`;
+    if (CM.maps.now === "space") return space(id, p.type);
     const k = NIGHT.has(id) ? ["#0d2350", "#1f5a78", "#0a1838"] : sky(id, 0) || ["#4a78ad", "#f8e6b8", "#24406b"];
     const rays = Array.from({ length: 18 }, (_, i) => { const a = (i * 20 - 5) * Math.PI / 180, b = (i * 20 + 5) * Math.PI / 180; return `M100 168L${(100 + 320 * Math.cos(a)).toFixed(0)} ${(168 + 320 * Math.sin(a)).toFixed(0)}L${(100 + 320 * Math.cos(b)).toFixed(0)} ${(168 + 320 * Math.sin(b)).toFixed(0)}Z`; }).join("");
     const m = A.mini(id), u = "g" + id;

@@ -437,7 +437,7 @@
         if (o && lv) { smalls(q, t, o, lv, now); if (lv >= 3) body(q, t, lv); } else if (o) { had[t.i] = 0; if (pulse[t.i] && now - pulse[t.i] > 520) delete pulse[t.i]; }
         return;
       }
-      if (lv === 4) had[t.i] = slots(t).length;
+      if (lv === 4) had[t.i] = slots(t).length; if (!t.corner && CM.maps.now === "space") orb[t.i] = [px, py - s * .26, s * .17]; // 미니어처의 공
       const spark = (f) => { if (!f) return; q.save(); f(q, px, py, s * 1.15, calm() ? 1.7 + t.i : amb / 1000 + t.i * 3); q.restore(); }; // 관광지 특수 효과(js/sights.js). 그래픽 「낮음」 · 움직임 줄이기면 멈춘 그림
       if (FXB[m.fx]) FXB[m.fx](q, px, py, s, amb); spark(CM.sights.back[t.id]);
       if (m.fx === "spin" && img.spin) { const f = Math.floor(amb / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
@@ -1000,7 +1000,7 @@
       cv.addEventListener("cm:reset", resetView);
       cv.addEventListener("cm:gfx", (e) => { gfx = e.detail; dirty = true; ask(); });
     }
-    function hit(x, y) { if (CM.maps.now === "space") { let best = null; for (const i in orb) { const [a, b, r] = orb[i], o = view && view.own[i]; if ((!o || o.lv < 4) && Math.hypot(x - a, y - b) < r && (!best || b > best[0])) best = [b, +i]; } if (best) return best[1]; } const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
+    function hit(x, y) { if (CM.maps.now === "space") { let best = null; for (const i in orb) { const [a, b, r] = orb[i]; if (Math.hypot(x - a, y - b) < r && (!best || b > best[0])) best = [b, +i]; } if (best) return best[1]; } const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
