@@ -72,8 +72,10 @@
     PAWN_SPAN: Object.fromEntries(DRAWN.concat(Object.keys(LEND)).map((c) => [c, 1.92])), PAWN_ANCHOR: Object.fromEntries(DRAWN.concat(Object.keys(LEND)).map((c) => [c, [.5, .83]])), // 모두 모두 같은 비율의 2등신 말(발끝 자리 · 앞뒤 크기 같음)
     // 장면마다 바꿔 끼우는 그림. 파일을 넣고 여기에 이름을 적으면 쓰임(없으면 full.webp · 글꼴 그대로)
     POSES: { joy: DRAWN, sad: DRAWN }, pose(who, k, seat) { const char = body(who); return !this.POSES[k].includes(char) ? this.full(char) : seat != null ? X.dyed(char, k, seat) : `characters/${at(char)}/${k}.webp` + V; }, // joy = 독점 · 승리 · 시상대, sad = 파산
-    WORDS: ["logo", "mono", "broke", "win", "alert", "landmark", "build", "payday"], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win · alert
+    WORDS: ["logo", "mono", "broke", "win", "alert", "landmark", "build", "payday"], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k === "payday" && shops() ? "yw-payday" : k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win · alert
     art: (k) => (k === "jackpot" ? X.macauJackpot : `words/${k}.webp` + V), // 글자 그림 하나의 주소: levelup · lv-1~4(레벨 업 장면)
+    order: (n) => `board/${shops() ? "yw-" : ""}order-${n}.webp`, // 순서 정하기 카드: n = 1~6 또는 back. 용원은 동네 그림(굽기 scripts/marble/orderart.py)
+    vic: () => (shops() ? " is-yw" : ""), // 승리 화면 배경: 용원은 신항(css/victory.css)
     logo() { return `<h1 class="logo${this.WORDS.includes("logo") ? " is-art" : ""}">${this.word("logo", "CREW MARBLE") || "<span>CREW</span><span>MARBLE</span>"}</h1>`; },
     crew: at, pawn: (char) => `characters/${at(body(char))}/token.webp` + V, // 판 위의 말. 사람 구분은 자리 색 옷(dyed) + 발밑 고리(scene.js)
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)

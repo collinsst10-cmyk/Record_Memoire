@@ -2,7 +2,7 @@
 const A = require("assert"), { handle } = require("../marble/room.js"), V = require("../marble/voice.js");
 let node = null, now = 1.8e12, n = 1, lost = null; const ALL = { mode: "all" };
 const run = (uid, p, pol) => { now += 100; const r = handle(node, uid, p, now, 31 + n++, pol); if (r.node !== undefined) { node = r.node; lost = r.lost; } return r; }, R = () => JSON.parse(node.j);
-const pickAll = () => JSON.parse(node.j).seats.forEach((x, k) => { if (x && x.uid) run(x.uid, { op: "pick", card: k }); }); // 선공 카드
+const pickAll = () => { JSON.parse(node.j).seats.forEach((x, k) => { if (x && x.uid) run(x.uid, { op: "pick", card: k }); }), JSON.parse(node.j).seats.forEach((x) => { if (x && x.uid && JSON.parse(node.j).load) run(x.uid, { op: "loaded" }); }); }; // 선공 카드
 const fill = (pol, com) => { node = null; run("a", { op: "create", code: "123456", name: "가", opt: { team: true } }); ["b", "c", "d"].forEach((u, i) => (com && i === 2 ? run("a", { op: "com", seat: 3 }) : (run(u, { op: "join", name: u }), run("a", { op: "let", uid: u, yes: true }), 0))); ["b", "c", "d"].forEach((u, i) => { if (!(com && i === 2)) run(u, { op: "ready", on: true }); }); run("a", { op: "start" }, pol); pickAll(); };
 fill(ALL); A.deepEqual(node.v, { a: "b", b: "r", c: "b", d: "r" });                                   // 자리 0 · 2 = BLUE, 1 · 3 = RED
 A.ok(!JSON.parse(node.j).v);

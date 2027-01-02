@@ -490,17 +490,39 @@
     const fresh = !S || S.id !== s.id; if (!fresh && others(s)) return; S = s; A.team(s.opt.team); if (!fresh) return entering ? undefined : pump(); // 구름을 지나는 동안 온 것은 도착한 뒤에
     CM.cut.warm([A.hot.emblem, ...Object.values(A.hot.town), ...Object.values(CM.cut.STAGE), ...(s.hot ? s.hot.t.map((i) => A.mini(G.idOf(i)).src) : [])]);
     LV.start(net); const g = gen, first = s.log.find((e) => e.k === "begin"), show = DR.reveal(veil(clone(s)), first, (ms) => new Promise((k) => setTimeout(k, ms / (pref.speed * (short() ? 1.8 : 1))))); entering = true; drawn = show ? first.n : 0; // 고르던 카드를 뒤집은 뒤에 구름을 지나 판으로
-    Promise.resolve(show).then(() => g === gen && ST.through(() => {
-      if (g !== gen) return; home.hidden = true; hud.hidden = false; document.body.classList.add("is-play"); logs = []; logEl.innerHTML = ""; shut();
-      if (s.seq <= 3) { D = veil(clone(s)); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); } else if (net.mine != null && S.phase !== "end" && CS.isOpening(S, net.now())) { D = veil(CS.opening(S)); seen = 0; scene.setView(D); drawPlates(); HUD.settle(D, true); } /* 컴퓨터가 먼저 둔 수도 처음부터 보여 줌 */ else { jumpTo(S); if (S.phase === "end") finale = S.id; } fit(); CM.sound.state(D);
-    }, "down")).catch((e) => { if (g === gen && S) reopen(e); }).then(() => { if (g !== gen) return; entering = false; if (S) pump(); });
+    at = []; sentV = -1; ST.load.open("게임판을 펼치는 중"); paintLoad(); home.hidden = true; // 고르던 카드 화면 뒤에 미리 깔아 둠(카드가 걷히면 바로 로딩 화면, 대기방은 다시 보이지 않음)
+    Promise.resolve(show).then(() => g === gen && enter(g)).catch((e) => { if (g === gen && S) reopen(e); }).then(async () => { if (g !== gen) return; if (S && net) await ready(g); if (g !== gen) return; await ST.load.close(); if (g !== gen) return; entering = false; if (S) pump(); });
+  }
+  // 로딩 화면 뒤에서 판을 엶: 그림을 다 받고 → 하나씩 그리고 → 화면이 가벼워질 때까지. 로딩률은 실제로 끝난 것의 수(받은 그림 + 그린 것)이고 시간으로 꾸미지 않음(사용자 2027-01-02 「로딩율도 정확하게 보여줘」)
+  async function enter(g) {
+    const nap = (ms) => new Promise((k) => setTimeout(k, ms)), need = scene.needs(S), A1 = need.length, all = A1 + scene.steps + S.players.length + 1, tell = (n) => { if (g === gen) mineAt(n / all); }; ST.load.step("그림 받기"); tell(0); await nap(60); await scene.arrive(S, need, tell); if (g !== gen) return; ST.load.step("판 그리기"); const s = S;
+    hud.hidden = false; document.body.classList.add("is-play"); logs = []; logEl.innerHTML = ""; shut(); fit(); await nap(0); if (g !== gen) return; const first = s.seq <= 3, catchUp = !first && net.mine != null && s.phase !== "end" && CS.isOpening(s, net.now());
+    const v = first ? veil(clone(s)) : catchUp ? veil(CS.opening(s)) : clone(s); if (first) v.phase = "roll"; await scene.bake(v, (n) => tell(A1 + n)); if (g !== gen) return;
+    if (first) { D = v; seen = 0; drawPlates(); } else if (catchUp) { D = v; seen = 0; drawPlates(); HUD.settle(D, true); } /* 컴퓨터가 먼저 둔 수도 처음부터 보여 줌 */ else { jumpTo(s); if (s.phase === "end") finale = s.id; } CM.sound.state(D);
+    await ST.calm(); tell(all);
+  }
+  // 저마다의 로딩률: 내 것은 마지막으로 보낸 값과 달라졌을 때만 0.4초에 한 번 알림(live.js 와 같은 자리 · 서버 함수는 부르지 않음)
+  let at = [], sentAt = 0, sentV = -1; const people = () => (room && net && net.mine != null ? room.seats.map((x, k) => [x, k]).filter(([x]) => x && x.uid) : []);
+  function mineAt(p) { const me = net && net.mine != null ? net.mine : 0, n = Math.floor(p * 100 + 1e-6); at[me] = Math.max(at[me] || 0, n); const t = Date.now(); if (room && room.load && at[me] !== sentV && (t - sentAt > 400 || at[me] === 100)) { sentAt = t; sentV = at[me]; net.show("w" + sentV); } paintLoad(); }
+  function paintLoad() {
+    const ps = people(), ok = (room && room.load && room.load.ok) || [], val = (k) => (ok.includes(k) ? 100 : at[k] || 0), me = net && net.mine != null ? net.mine : 0;
+    ST.load.rate(val(me), ps.length > 1 && room.load ? ps.map(([x, k]) => ({ name: x.name, p: val(k), off: k !== me && !here[x.uid], c: color(k), me: k === me })) : []);
+  }
+  // 온라인: 내 화면이 준비됐다고 알리고, 모두 준비되어 서버가 시작시킬 때까지 한도 없이 기다림(사용자 2027-01-02 「모두 로딩될때까지 기다리자」). 5초 넘게 끊겨 있는 사람만 건너뜀
+  async function ready(g) {
+    const on = () => g === gen && room && room.status === "play" && room.load; if (!on()) return; ST.load.step("다른 사람 기다리기", true); const gone = {}, t0 = Date.now();
+    for (let next = 0; on(); ) {
+      const ok = room.load.ok, now = Date.now(), left = people().filter(([x, k]) => k !== net.mine && !ok.includes(k)); left.forEach(([x]) => { if (here[x.uid]) delete gone[x.uid]; else gone[x.uid] = gone[x.uid] || now; }); paintLoad();
+      const mine = ok.includes(net.mine), skip = left.length > 0 && left.every(([x]) => gone[x.uid] && now - gone[x.uid] > 5000); if (mine && left.length) ST.load.say(`${left.map(([x]) => x.name).join(", ")} 기다리는 중`);
+      if (now >= next && (!mine || skip || !left.length)) { next = now + 2500; net.ask({ op: "loaded", skip }).catch(() => {}); } if (now - t0 > 15000) ST.load.out(() => exit()); await new Promise((k) => setTimeout(k, 120));
+    }
   }
   // 판을 여는 중에 오류가 났을 때: 지금 모습으로 한 번 더 열어 보고, 그래도 안 되면 첫 화면으로(온라인은 방에서 나가지 않아 「하던 방으로 돌아가기」로 다시 들어감). 까닭은 글로 남겨 캡처로 알 수 있게
   function reopen(e) {
     console.error("판 열기", e); try { home.hidden = true; hud.hidden = false; document.body.classList.add("is-play"); shut(); jumpTo(S); fit(); if (S.phase === "end") finale = S.id; CM.sound.state(D); } catch (x) { console.error("판 다시 열기", x); giveUp(x); }
   }
-  function giveUp(e) { if (net && net.close) net.close(); lost(`화면을 열지 못해 첫 화면으로 왔어요. 다시 들어가 주세요. (${String((e && e.message) || e).slice(0, 60)})`); }
-  function lost(t) { CM.talk.clear(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); toast(t); gen++; CM.sound.state(null); running = entering = false; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }
+  function giveUp(e) { ST.load.drop(); if (net && net.close) net.close(); lost(`화면을 열지 못해 첫 화면으로 왔어요. 다시 들어가 주세요. (${String((e && e.message) || e).slice(0, 60)})`); }
+  function lost(t) { ST.load.drop(); CM.talk.clear(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); toast(t); gen++; CM.sound.state(null); running = entering = false; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }
   let early = 0, told = 0; const sideOf = (x) => (x / innerWidth) * 2 - 1; // 화면 가로 자리 → 소리가 나는 쪽(-1 ~ 1)
   async function pump() {
     if (running || entering) return; running = true; HUD.time(null); const g = gen; await LV.done(S.log.find((x) => x.n > seen)); if (g !== gen) return; clearUI();
@@ -718,7 +740,7 @@
     open(`${fete}<article class="end"><header class="end__h"><h2>${A.word("win", "승리!") || "승리!"}</h2><p><b>${who}</b><span>${w.teams.length > 1 ? "공동 " : ""}${esc(V.RULES[w.why].name)}</span></p></header><div class="end__b">${TU.totals(S, w)}<div class="end__r">${r.map((k, n) => `<div class="${w.seats.includes(k) ? "is-win" : ""}" style="--c:${color(k)}"><em>${n + 1}</em><i>${A.face(k, S.players[k].char)}</i><b>${k === self ? `<u class="end__me">나</u>` : ""}${esc(S.players[k].name)}${S.opt.team ? TU.badge(S.players[k].team) : ""}${U.style(S, S.styles || (room && room.styles), k)}</b><span>${S.players[k].alive ? M(w.worth[k]) : "파산"}</span></div>`).join("")}</div><div class="two"><button class="bt" id="goHome">첫 화면으로</button><button class="bt bt--go" id="goAgain">${won ? "한 판 더" : "다시 붙기!"}</button></div></div></article>`, "is-end");
     $("#goHome").onclick = exit; if ($("#goAgain")) $("#goAgain").onclick = async () => { if (room) { try { await net.ask({ op: "again" }); } catch (e) { toast(e.message); } } else startLocal(last); };
   }
-  async function exit() { H.close(); CM.talk.clear(); ST.free(); MC.drop(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); gen++; CM.sound.state(null); running = entering = false; const n = net, board = !hud.hidden; net = null; room = null; S = D = null; const out = () => { shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }; if (board) await ST.through(out, "up").catch((e) => { console.error("나가기", e); menu(); }); else out(); if (n) await n.leave(); }
+  async function exit() { ST.load.drop(); H.close(); CM.talk.clear(); ST.free(); MC.drop(); LV.start(null); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); gen++; CM.sound.state(null); running = entering = false; const n = net, board = !hud.hidden; net = null; room = null; S = D = null; const out = () => { shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }; if (board) await ST.through(out, "up").catch((e) => { console.error("나가기", e); menu(); }); else out(); if (n) await n.leave(); }
 
   /* ---------- 설정 ---------- */
   const setPref = (k, v) => { pref[k] = v; keepPref(); scene.speed(rate()); };
@@ -800,11 +822,11 @@
   async function go(code, nm, key) {
     picking = false; document.body.classList.remove("is-invite");
     show(ST.boot("방에 연결하는 중")); gen++; running = entering = false; S = D = null;
-    try { net = await CM.net.online({ code, key, name: nm, opt: { mode: last.mode, map: last.map }, onWait: (c, cancel) => L.wait({ show, home }, c, cancel), onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("signal", .55); }, onTalk: (k, id) => CM.talk.show(k, id), onShow: LV.got, onLost: lost, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { if (e.code === "login") return login(); if (e.message) toast(e.message); if (["noroom", "started", "refused", "cancel", "link"].includes(e.code)) CM.net.forget(); if (e.code === "link" || e.code === "noroom") inv = null; const u = new URL(location.href); ["room", "key"].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, "", u); if (root.top.LAND) root.top.history.replaceState(null, "", "land.html" + u.search); menu(); }
+    try { net = await CM.net.online({ code, key, name: nm, opt: { mode: last.mode, map: last.map }, onWait: (c, cancel) => L.wait({ show, home }, c, cancel), onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("signal", .55); }, onTalk: (k, id) => CM.talk.show(k, id), onShow: (k, x) => { const m = /^w(\d+)$/.exec(x.v); if (!m) return LV.got(k, x); if (S && x.r === S.rev && room && room.load) { at[k] = Math.max(at[k] || 0, Math.min(99, +m[1])); } }, onLost: lost, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { if (e.code === "login") return login(); if (e.message) toast(e.message); if (["noroom", "started", "refused", "cancel", "link"].includes(e.code)) CM.net.forget(); if (e.code === "link" || e.code === "noroom") inv = null; const u = new URL(location.href); ["room", "key"].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, "", u); if (root.top.LAND) root.top.history.replaceState(null, "", "land.html" + u.search); menu(); }
   }
   function onRoom(r, h) {
     const from = room && room.status, drew = !!(room && room.draw); room = r; here = h; if (!net) return; A.team(r.opt.team); L.live({ net, send }, r); if (from === "play" && r.status === "lobby") toast("모두 그만두기로 해서 대기실로 돌아왔어요."); if (from === "end" && r.status === "lobby") toast("한 판 더!"); CM.voice.sync(net, r); if (r.status !== "lobby") { if (!sigOn && r.status === "play" && r.game.opt.team) { sigOn = true; TU.signals((id) => net.signal(id).catch(() => toast("신호를 보내지 못했어요."))); } if (sigOn && r.status === "end") { sigOn = false; TU.stop(); } picking = false; if (D && !running) drawPlates(); return; }
-    if (S) { gen++; running = entering = false; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); }
+    if (S) { gen++; ST.load.drop(); running = entering = false; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); }
     if (sigOn) { sigOn = false; TU.stop(); }
     if (r.draw) { picking = false; return DR.room(r, net, toast); } DR.shut(); if (drew) toast("나간 사람이 있어 대기실로 돌아왔어요.");
     if (!picking) L.draw({ net, show, home, send, toast, exit, char, map }, r, h);

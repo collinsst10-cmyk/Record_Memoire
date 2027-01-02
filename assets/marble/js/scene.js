@@ -68,6 +68,22 @@
     // 다른 맵의 그림: 그 맵을 고르거나 그 맵의 경기에 들어올 때 받음(이미 있으면 그대로)
     function warm(id) { gears(); CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || flat(id)) return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
     const wait = {};
+    // 지금 맵 · 이 사람들의 그림을 다 받을 때까지(로딩 화면에서 기다림). 못 받는 그림이 있어도 max 뒤에는 시작
+    // tell(된 것 수): 그림은 실제로 받아 풀린 것만 셈. 끝내 못 받으면 세 번까지 다시 받아 보고 시작
+    const has = (k) => !!(img[k] || (k.startsWith("m:") && img["t:" + k.slice(2)]));
+    function needs(s) { const a = CM.maps.info(CM.maps.now).sides.flatMap((x) => x.tiles).filter((id) => !flat(id)).map((id) => "m:" + id); if (CM.maps.now === "yongwon") a.push("ywPort", "ywBase"); s.players.forEach((p, k) => { if (p.char) a.push("c:" + A.crew(p.char) + ":" + A.hue(k)); }); const w = A.purse(); a.push("g:" + w.dice, "g:" + w.clock); if (w.bus) a.push("bus-se", "bus-sw", "bus-ne", "bus-nw"); Object.keys(s.own).forEach((i) => { const o = s.own[i]; for (let n = 1; n <= Math.min(3, o.lv); n++) if (o.lv < 4) a.push("b:" + A.piece(n, o.o, T[i].id)); }); return [...new Set(a)]; }
+    async function arrive(s, need, tell) {
+      const kick = () => { warm(CM.maps.now); port(); s.players.forEach((p, k) => { if (p.char) pawnKey(p.char, k); }); Object.keys(s.own).forEach((i) => { const o = s.own[i]; for (let n = 1; n <= Math.min(3, o.lv); n++) if (o.lv < 4) bld(T[i].id, n, o.o); }); }; kick();
+      for (let tries = 1; ;) { const left = need.filter((k) => !has(k)); tell(need.length - left.length); if (!left.length) return; if (!left.some((k) => wait[k] && !(k in img))) { if (tries++ >= 3) return; left.forEach((k) => { delete wait[k]; delete img[k]; }); await new Promise((k) => setTimeout(k, 400)); kick(); } await new Promise((k) => setTimeout(k, 50)); }
+    }
+    // 판을 처음 그리는 일을 잘게 나눔: 바닥 → 칸 위의 것 하나씩 → 말. 나누는 동안 화면 그리기는 쉼(hush). 줄여 둔 그림(small)이 이때 만들어져 판이 열릴 때는 가벼움
+    let hush = false;
+    async function bake(s, tell) {
+      hush = true; const nap = () => new Promise((k) => setTimeout(k, 0)); try {
+        setView(s); const c = document.createElement("canvas"); c.width = c.height = 1; const q = c.getContext("2d"), now = performance.now(); q.setTransform(dpr, 0, 0, dpr, 0, 0); let n = 0; const one = async (f) => { try { f(); } catch (e) { console.warn("미리 그리기", e); } tell(++n); await nap(); };
+        await one(() => { drawBase(); dirty = false; }); for (const t of T) await one(() => drawMini(q, t, now)); for (const k of tokens.keys()) await one(() => drawToken(q, k, now));
+      } finally { hush = false; ask(); }
+    }
     // 맵마다 다른 주사위 · 시계 · 버스(assets.js 의 purse). 그 맵을 열 때 받아 두고, 여러 장을 모은 그림은 캔버스로 풀어 둠
     const unroll = (m) => { const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; pen(c).drawImage(m, 0, 0); return c; };
     function gear(k) { const src = A.purse()[k], id = "g:" + src; if (!img[id] && !wait[id]) { wait[id] = 1; load(src).then((im) => { if (!im) return; img[id] = k === "dice" ? unroll(im) : im; dirty = true; ask(); }); } return id; }
@@ -700,7 +716,7 @@
     function wake() { if (nap) ask(); else { woke = performance.now(); rested(false); } }
     ["pointerdown", "pointermove", "keydown", "wheel"].forEach((k) => addEventListener(k, wake, { passive: true, capture: true }));
     function frame(now) {
-      raf = 0; const busy = anims.size || floats.length || bits.length || keep; if (busy) { woke = now; rested(false); }
+      raf = 0; if (hush) return again(); const busy = anims.size || floats.length || bits.length || keep; if (busy) { woke = now; rested(false); }
       if (!busy && !dirty && !resting && now - last < 40) return again(); const gap = Math.min(200, Math.max(0, now - last)); last = now; keep = false;
       if (!busy && now - woke > REST) rested(true); pace += ((resting ? .35 : 1) - pace) * Math.min(1, gap / 500); amb += gap * pace;
       { const k = T.map((t) => (multOf(t) ? 1 : 0)).join("") + "|" + T.map(multOf).join(); if (k !== multKey) { multKey = k; dirty = true; } } // 배수가 켜지고 꺼지는 순간 바닥 글자를 다시 찍음
@@ -1026,7 +1042,7 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { multAt: (i) => [multOf(T[i]), hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, bus, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, lift, gull, sink, cage, dive, feather, trade, warmPic: (l) => l.forEach(pict), fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+    return { multAt: (i) => [multOf(T[i]), hotAt(i) ? 0 : olyAt(i) ? 1 : 2], card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(slots(T[i]).length, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, needs, arrive, bake, get steps() { return 1 + T.length; }, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, bus, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, lift, gull, sink, cage, dive, feather, trade, warmPic: (l) => l.forEach(pict), fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
       async grow(i, hit, first = 0) { // 새로 생긴 작은 건물이 하나씩 내려앉음. hit(몇 번째) = 땅에 닿는 순간, first = 첫 건물까지 기다림(그동안 안 보임)
         const h = had[i] || 0, n = Math.min(slots(T[i]).length, view && view.own[i] ? view.own[i].lv : 0), k = Math.max(1, n - h); this.pop(i); pulse[i] += first / speed; const t0 = pulse[i], to = (ms) => tween(Math.max(0, t0 + ms / speed - performance.now()) * speed, () => {}); // 그림이 닿는 순간과 먼지 · 소리가 어긋나지 않게 시작 시각을 기준으로 기다림
         for (let j = 0; j < k; j++) { const at0 = j * (TP.build + TP.buildGap) + TP.build; await to(at0 - 16); thud(i, j); hit(j); } await to((k - 1) * (TP.build + TP.buildGap) + TP.build + 120);
