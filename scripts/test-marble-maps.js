@@ -119,7 +119,7 @@ ok("학생자치회: 정책 둘을 갖고 다니다 내 차례에 하나, 레벨
   s = hold(copy(g), ["half", "twofold"]); s.turn = 1; A.throws(() => run(s, "half")); // 내 차례에만
 });
 ok("교실놀이부: 놀이 폭이 넓어지고, 만렙은 이기면 절반 확률로 캡슐 하나", () => {
-  const PG = require(D + "games.js"); A.equal(PG.ease("kiwa", 74, .3), 80); A.equal(PG.ease("duel", 260, .3), 200); A.equal(PG.ease("homer", 0, .3), 0); A.equal(PG.ease("punch", 50, 0), 50); const c = at(club("gambler", 3), "yw-claw"), big = c.pend.dolls.find((d) => d[0] === 0); A.equal(c.pend.wide, E.clubs.grow.gambler[3]); A.ok(Math.abs(G.items.grip(big, big[1], .1) - E.claw.odds[0] * 1.1) < 1e-9);
+  const PG = require(D + "games.js"); A.equal(PG.ease("kiwa", 74, .3), 80); A.equal(PG.ease("duel", 260, .3), 200); A.equal(PG.ease("homer", 0, .3), 0); A.equal(PG.ease("punch", 50, 0), 50); const c = at(club("gambler", 3), "yw-claw"), big = c.pend.dolls.find((d) => d[0] === 0); A.equal(c.pend.wide, E.clubs.grow.gambler[3]); A.equal(G.items.reach(big, .1), +(E.claw.hit[0] * 1.1).toFixed(2));
   const g = club("gambler", 3, 2); g.players[1].items = ["top"]; let s = duelOf(g); s = go(s, { k: "match", v: 90 }); const w = s; s = go(w, { k: "match", v: 10 }, seq(.6)); A.ok(!last(s, "wincap")); s = go(w, { k: "match", v: 10 }, seq(.4)); A.ok(last(s, "wincap")); A.equal(s.players[0].items.length, 1); A.deepEqual(s.players[1].items, ["top"]); // 상대 것은 그대로
 });
 ok("마술공연부: 속을 보고 고르고, 만렙은 한 바퀴에 한 번 바꿔치기", () => {
@@ -164,14 +164,12 @@ ok("어시장 갈매기: 차례마다 점점 많이 가져가고 떠남", () => 
 ok("갈매기: 같은 칸에 서면 옮겨 가고, 보낸 사람에게는 안 감. 나가면 사라짐", () => {
   const g = game(); g.gull = { on: 1, by: 0, left: 3 }; g.players[1].pos = B.at["kfc"]; A.equal(at(g, "kfc").gull.on, 1); const h = copy(g); h.turn = 2; const s = at(h, "kfc"); A.equal(s.gull.on, 2); A.ok(!G.apply(g, 1, { k: "quit" }, { rnd: G.rng(1), now: 0 }).gull);
 });
-ok("인형뽑기: 인형이 벨트를 타고 지나가고, 집게가 닿을 때의 자리로 판정. 이상한 값은 놓친 것으로", () => {
-  const s = at(game(), "yw-claw"), D0 = s.pend.dolls, C = E.claw, I = G.items, L = C.belt.long, run = (m, r, g = s) => G.apply(g, 0, { k: "claw", ...m }, { rnd: () => r, now: 0 });
-  A.equal(s.pend.belt, 1); A.deepEqual(D0.map((d) => d[0]).sort(), C.list); D0.forEach((d, i) => { if (i) A.ok(d[1] - C.half[d[0]] >= D0[i - 1][1] + C.half[D0[i - 1][0]] - .2); A.ok(d[1] - C.half[d[0]] >= 0 && d[1] + C.half[d[0]] <= L); });
-  const lap = L / C.belt.speed * 1000; I.ride(D0, lap).forEach((d, i) => A.ok(Math.abs(d[1] - I.ride(D0, 0)[i][1]) < .2)); // 한 바퀴 돌면 제자리
-  D0.forEach((d, i) => { const ms = ((50 + (L - 100) / 2 - d[1] + L) % L) / C.belt.speed * 1000, at0 = Math.round((ms - C.fall + lap) % lap), here = I.ride(D0, at0 + C.fall)[i]; A.ok(Math.abs(here[1] - 50) < .2); A.equal(I.grip(here, here[1]), C.odds[d[0]]); A.ok(I.grip(here, here[1] + C.half[d[0]] * .9) < C.odds[d[0]] * .2);
-    const won = run({ x: here[1], at: at0 }, 0), lost = run({ x: here[1], at: at0 }, .999), e = last(won, "claw"); A.equal(e.i, i); A.ok(e.near < .05); A.equal(won.players[0].cash, 5000 - C.cost + C.prize[d[0]]); A.equal(lost.players[0].cash, 5000 - C.cost + (d[0] === 2 ? C.prize[2] : 0));
-    if (d[0] === 3) { A.equal(e.id, d[2]); A.deepEqual(won.players[0].items, [d[2]]); A.ok(!lost.players[0].items); if (won.pend) A.equal(won.pend.k, "usenow"); } else A.equal(e.id, undefined); });
-  ["x", null, undefined, -50, 999].forEach((x) => A.ok(run({ x }, 0).players[0].cash >= 5000 - C.cost)); A.equal(last(run({ x: "x" }, 0), "claw").amt, 0); A.ok(run({ x: 50, at: "x" }, 0) && run({ x: 50, at: 1e99 }, 0));
+ok("인형뽑기: 노란 칸 안에서 내리면 꼭 뽑히고, 벗어나면 놓침. 이상한 값도 놓친 것으로", () => {
+  const s = at(game(), "yw-claw"), D0 = s.pend.dolls, C = E.claw, I = G.items, run = (m, r = 0, g = s) => G.apply(g, 0, { k: "claw", ...m }, { rnd: () => r, now: 0 });
+  A.deepEqual(D0.map((d) => d[0]).sort(), C.list); D0.forEach((d, i) => { A.ok(d[1] - C.half[d[0]] >= 0 && d[1] + C.half[d[0]] <= 100); if (i) A.ok(d[1] - C.half[d[0]] >= D0[i - 1][1] + C.half[D0[i - 1][0]] - .2); });
+  D0.forEach((d, i) => { [0, .999].forEach((r) => { const won = run({ x: d[1] + C.hit[d[0]] - .1 }, r), lost = run({ x: d[1] + C.hit[d[0]] + .3 }, r), e = last(won, "claw"); A.equal(e.i, i); A.equal(last(lost, "claw").i, i); A.equal(won.players[0].cash, 5000 - C.cost + C.prize[d[0]]); A.equal(lost.players[0].cash, 5000 - C.cost);
+    if (d[0] === 3) { A.equal(e.id, d[2]); A.deepEqual(won.players[0].items, [d[2]]); A.ok(!lost.players[0].items); if (won.pend) A.equal(won.pend.k, "usenow"); } else A.equal(e.id, undefined); }); });
+  ["x", null, undefined, -50, 999].forEach((x) => A.equal(run({ x }).players[0].cash, 5000 - C.cost));
   const full = game(); full.players[0].items = ["top", "horn"]; A.ok(!at(full, "yw-claw").pend.dolls.some((d) => d[0] === 3)); // 캡슐이 꽉 차 있으면 캡슐 대신 작은 인형
   A.equal(go(s, { k: "pass" }).players[0].cash, 5000); const p = game(); p.players[0].cash = 100; A.ok(last(at(p, "yw-claw"), "nobet"));
 });
