@@ -81,3 +81,4 @@ html.is-space {
 .is-space #hud #gear::before, .is-space .sig .sig__b::before, .is-space .sm__k i, .is-space .sm__k:not([data-pace])[aria-pressed="false"] i { border-color: #0000; background: url(../ui/sp-round.webp?v=1) 50% / 100% 100% border-box no-repeat; box-shadow: 0 3px 8px #04051c80; }
 .is-space .tkb { border: 1px solid #0000; border-image: url(../ui/sp-bubble.webp?v=1) 60 / 1.1em stretch; }
 .is-space #live { border-image: url(../ui/sp-band.webp?v=1) 53 fill / 60px stretch; background: none; box-shadow: none; }
+.is-space .sm__h h2 { margin-left: .55em; }
