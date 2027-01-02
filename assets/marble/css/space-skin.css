@@ -72,7 +72,8 @@ html.is-space {
 .is-space .draw__ray { background-image: url(../effects/sp-rays.webp?v=1); } .is-space .lvup__r::before, .is-space .lvup__r::after { background-image: url(../effects/sp-rays.webp?v=1); }
 .is-space .flp__hit { background-image: url(../effects/sp-impact.webp); }
 /* 캡컷 틀(2027-01-02): 모서리는 그대로, 변만 늘어남(border-image). 창 · 현황판 · 얼굴 창 · 단추 · 둥근 단추 · 말풍선 · 띠 */
-.is-space :is(.set, .cs, #layer .cs--rs, .bk, .deed, .cp) { border-radius: 20px; border-image: url(../ui/sp-frame.webp?v=1) 80 / 30px stretch; }
+.is-space :is(.set, .cs, #layer .cs--rs, .bk, .cp) { border-radius: 20px; border-image: url(../ui/sp-frame.webp?v=1) 80 / 30px stretch; }
+.is-space .deed { border-radius: 20px; } .is-space .deed::after { content: ""; position: absolute; z-index: 3; inset: 0; border: 20px solid #0000; border-image: url(../ui/sp-plate.webp?v=1) 60 stretch; pointer-events: none; }
 .is-space .cs.sp.is-fact { border-image: none; } .is-space .cs.sp.is-fact::after { content: ""; position: absolute; z-index: 3; inset: 0; border: 30px solid #0000; border-image: url(../ui/sp-frame.webp?v=1) 80 stretch; pointer-events: none; }
 .is-space .hp__p::before, .is-space .is-r .hp__p::before { border-image: url(../ui/sp-plate.webp?v=1) 60 / 1.5em stretch; } .is-space .hp.is-on .hp__p::before, .is-space .hp.is-on.is-r .hp__p::before { border-image: url(../ui/sp-plate-on.webp?v=1) 60 / 1.5em stretch; }
 .is-space .hp__o { background: url(../ui/sp-ring.webp?v=1) 50% / 100% 100% border-box no-repeat, radial-gradient(circle at 50% 26%, #fff, color-mix(in oklab, var(--c) 48%, #fff) 74%) padding-box; } .is-space .hp.is-on .hp__o { background: url(../ui/sp-ring-on.webp?v=1) 50% / 100% 100% border-box no-repeat, radial-gradient(circle at 50% 26%, #fff, color-mix(in oklab, var(--c) 48%, #fff) 74%) padding-box; }
