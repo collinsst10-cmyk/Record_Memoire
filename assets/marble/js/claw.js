@@ -6,7 +6,7 @@
  */
 (function (root) {
   const CM = root.CM, M = CM.money, SL = CM.stall, I = CM.engine.items, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u), pop = (u) => 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2), mix = (a, b, u) => a + (b - a) * u, buzz = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
-  const EXIT = 91.5, TALL = { chick: .29, rabbit: .42, bear: .46, cap: .27, pig: .36 }, tall = (k) => TALL[k] || .36; // EXIT 출구의 자리(기계 폭 100 에서) · TALL 인형의 키(기계 높이 1 에서)
+  const EXIT = 91.5, TALL = { cap: .27, capy: .42, duck: .37, axolotl: .34, dumpling: .33 }, tall = (k) => TALL[k] || .36; // EXIT 출구의 자리(기계 폭 100 에서) · TALL 인형의 키(기계 높이 1 에서)
   const ROWS = [[.17, 7], [.03, 8], [-.1, 7], [-.22, 8]]; // 무더기 네 줄 [바닥에서의 높이, 수]. 집게는 둘째 줄과 셋째 줄 사이로 들어감
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const src = (k, id) => (k === "cap" ? SL.orb(id) : SL.pic(SL.DOLL(k)));
@@ -16,12 +16,12 @@
   }
   function html(q, o = {}) {
     return `<article class="cs kw${o.mine ? "" : " is-watch"}"><span class="clk"></span><header><h2>${o.mine ? "무엇이 올라올까요?" : `${CM.cards.esc(o.name || "")} 인형뽑기`}</h2></header>
-    <div class="kw__m"><div class="kw__r">${pile()}<div class="kw__a"><u></u><img src="${SL.pic("claw-open")}" alt=""><img src="${SL.pic("claw-shut")}" alt="" hidden></div><div class="kw__x"><i></i><b>출구</b></div><b class="kw__g"></b></div>
-    ${o.mine ? `<div class="kw__s">${SL.hit(`<button class="kw__b" data-claw aria-label="${M(q.cost)} 내고 인형 뽑기"><i>뽑기!</i></button>`)}<b>${M(q.cost)}</b><button class="bt" data-m="pass">안 할래요</button></div>` : ""}</div></article>`;
+    <div class="kw__m"><div class="kw__r">${pile()}<div class="kw__a"><u></u><img src="${SL.pic("claw-open")}" alt=""><img src="${SL.pic("claw-shut")}" alt="" hidden></div><div class="kw__x"></div><b class="kw__g"></b></div>
+    <div class="kw__s"><b class="kw__l">${M(q.cost)}</b>${SL.hit(`<button class="kw__b" ${o.mine ? "data-claw" : "disabled"} aria-label="${M(q.cost)} 내고 인형 뽑기"><i>뽑기!</i></button>`)}${o.mine ? `<button class="kw__n" data-m="pass">안 할래요</button>` : ""}<div class="kw__f"><i></i></div></div></div></article>`;
   }
 
   function open(box, q, o) {
-    const $ = (x) => box.querySelector(x), room = $(".kw__r"), a = $(".kw__a"), [wide, shut] = a.querySelectorAll("img"), dolls = [...box.querySelectorAll(".kw__p img")], btn = $("[data-claw]"), H = room.clientHeight, W = room.clientWidth, TOP = H * -.05, LOW = H * .46, TIP = H * .49;
+    const $ = (x) => box.querySelector(x), room = $(".kw__r"), a = $(".kw__a"), [wide, shut] = a.querySelectorAll("img"), dolls = [...box.querySelectorAll(".kw__p img")], btn = $(".kw__b"), skip = $(".kw__n"), flap = $(".kw__f"), H = room.clientHeight, W = room.clientWidth, TOP = H * -.05, LOW = H * .46, TIP = H * .49;
     let x = 42, swing = 0, y = TOP, state = "idle", held = null, dive = null; const t0 = performance.now();
     const put = () => { a.style.left = x + "%"; a.style.transform = `translateY(${y.toFixed(1)}px) rotate(${swing.toFixed(2)}deg)`; if (!held) return; const r = swing * Math.PI / 180; if (!held.free) { held.px = x / 100 * W - Math.sin(r) * TIP * 1.3; held.py = y + TIP * .76; held.rot = swing * .8 + held.lean; } held.im.style.transform = `translate(${held.px.toFixed(1)}px, ${held.py.toFixed(1)}px) translateX(-50%) rotate(${held.rot.toFixed(1)}deg)`; };
     const say = (t, cls = "") => { const g = $(".kw__g"); g.className = "kw__g"; g.textContent = t; g.style.left = x < 45 ? "36%" : "0"; g.style.right = x < 45 ? "12%" : "48%"; void g.offsetWidth; g.className = "kw__g is-on " + cls; };
@@ -35,7 +35,7 @@
       const at = x; let n = 0; do { const s = n++ % 2 ? 1 : -1; o.snd("tap", .3, .8 + (n % 3) * .08); stir(17, "is-jig"); await tween(250, (u) => { x = at + s * Math.sin(u * Math.PI) * 2.2; swing = s * Math.sin(u * Math.PI) * 7; y = LOW + Math.sin(u * Math.PI) * H * .03; }); } while (box.isConnected && (n < 2 || state !== "play")); x = at;
     }
     async function play(e) {
-      const mine = o.mine; if (!dive) dive = down(18 + Math.random() * 48); state = "play"; await dive; if (!box.isConnected) return;
+      const mine = o.mine; if (!dive) tap(), dive = down(18 + Math.random() * 48); state = "play"; await dive; if (!box.isConnected) return;
       const C = I.clawOf().dolls, kind = e.won && C[e.kind] ? e.kind : null, cap = kind === "cap", big = e.amt >= 1500;
       // 1. 오므리고 낑낑대며 조금 올라옴. 무엇이 걸렸는지는 아직 안 보임
       wide.hidden = true; shut.hidden = false; o.snd("press", .5); if (mine) buzz(14);
@@ -48,14 +48,15 @@
       o.snd(big ? "gold" : "good", .5); await tween(big ? 620 : 380, (u) => { swing = Math.sin(u * 9) * 6 * (1 - u); });
       // 3. 출구로 옮겨 떨어뜨림
       held.im.style.zIndex = 6; const x1 = x; await tween(300 + (EXIT - x1) * 7, (u) => { swing = -8 * Math.sin(u * Math.PI); x = mix(x1, EXIT, ease(u)); });
-      held.free = true; const f = held.py; shut.hidden = true; wide.hidden = false; await tween(260, (u) => { held.py = mix(f, H * .6, u * u); });
-      if (!box.isConnected) return; held.im.style.visibility = "hidden"; $(".kw__x").classList.add("is-in"); o.snd("land", .5); if (mine) buzz([20, 40, 30]); await tween(220, () => {});
+      held.free = true; const f = held.py; shut.hidden = true; wide.hidden = false; await tween(330, (u) => { held.py = mix(f, H * 1.05, u * u); });
+      if (!box.isConnected) return; held.im.style.visibility = "hidden"; o.snd("land", .5); if (mine) buzz([20, 40, 30]); flap.insertAdjacentHTML("afterbegin", `<img src="${src(kind, e.id)}" alt="">`); flap.classList.add("is-in"); await tween(620, () => {}); // 통로로 떨어져 아래 문을 밀고 나옴
       // 4. 뽑은 것이 앞으로 크게
       const w = document.createElement("div"); w.className = "kw__w"; w.innerHTML = `<i></i><span><img src="${src(kind, e.id)}" alt=""></span><b>${cap ? `${SL.name(e.id)} 캡슐!` : `+${M(e.amt)}`}</b>`; $(".kw__g").className = "kw__g"; room.append(w); o.snd(big ? "win" : "coin", .45); return tween(big ? 1500 : 1150, () => {});
     }
-    function press() { if (state !== "idle") return; btn.classList.add("is-in"); setTimeout(() => btn.classList.remove("is-in"), 190); btn.disabled = true; $("[data-m]").disabled = true; buzz(14); o.snd("press", .6); o.tell("d" + Math.round(x)); dive = down(); o.drop(); }
+    const tap = () => { btn.classList.add("is-in"); setTimeout(() => btn.classList.remove("is-in"), 190); };
+    function press() { if (state !== "idle") return; tap(); btn.disabled = true; skip.disabled = true; buzz(14); o.snd("press", .6); o.tell("d" + Math.round(x)); dive = down(); o.drop(); }
     if (o.mine) btn.addEventListener("click", press);
-    return { box, play, put(s) { const d = /^d(\d+)$/.exec(s); if (d && state === "idle") dive = down(clamp(+d[1], 10, 75)); } };
+    return { box, play, put(s) { const d = /^d(\d+)$/.exec(s); if (d && state === "idle") tap(), dive = down(clamp(+d[1], 10, 75)); } };
   }
   CM.claw = { html, open };
 })(globalThis);
