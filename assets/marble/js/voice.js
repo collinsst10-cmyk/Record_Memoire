@@ -16,7 +16,7 @@
   const pref = Object.assign({ vol: 1, muted: false, told: false }, JSON.parse(localStorage.getItem("cm.voice") || "{}")), keep = () => localStorage.setItem("cm.voice", JSON.stringify(pref));
   const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
   // L 이 판의 음성 자리(mates 함께 이야기할 사람들) · me 내가 올린 연결 정보 · peers 상대마다 통화 하나 { st: wait(기다림) | dial | on | re(다시 잇는 중) | fail, pc, … }
-  let R = null, L = null, me = null, mic = null, micBusy = false, ctx = null, web = null, why = ""; const peers = new Map();
+  let R = null, L = null, me = null, mic = null, micBusy = false, ctx = null, web = null, why = "", off = false; const peers = new Map();
   let tStat = 0, talkMe = 0, ducked = false, open = "", bad = "";
 
   /* ---------- 자리 ---------- */
@@ -59,7 +59,7 @@
       session("play-and-record");
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       if (me !== X) { s.getTracks().forEach((t) => t.stop()); return; }
-      mic = s.getAudioTracks()[0]; mic.onended = () => { if (mic) { micOff(); toast("마이크가 꺼졌어요."); } };
+      mic = s.getAudioTracks()[0]; mic.enabled = !off; mic.onended = () => { if (mic) { micOff(); toast("마이크가 꺼졌어요."); } };
       me.mic = true; send(); put();
     } catch (e) {
       if (me === X) { why = { NotAllowedError: "마이크를 쓰려면 브라우저 설정에서 허용해 주세요. 지금은 듣기만 할 수 있어요.", NotFoundError: "마이크를 찾지 못했어요. 지금은 듣기만 할 수 있어요.", NotReadableError: "다른 앱이 마이크를 쓰고 있어요. 지금은 듣기만 할 수 있어요.", none: "이 브라우저는 마이크를 쓸 수 없어요." }[e && e.name] || "마이크를 켜지 못했어요."; open = "panel"; }
@@ -125,7 +125,7 @@
     if (web) { ctx = ctx || new (root.AudioContext || root.webkitAudioContext)(); ctx.resume(); }
   }
   function play(p, s) { const a = p.audio = p.audio || speaker(); document.body.append(a); a.srcObject = s; if (web) { a.muted = true; const src = ctx.createMediaStreamSource(s), g = ctx.createGain(); src.connect(g).connect(ctx.destination); p.gain = { src, g }; } level(); a.play().catch(() => { addEventListener("pointerdown", () => a.play().catch(() => {}), { once: true }); }); }
-  function level() { const v = pref.muted ? 0 : pref.vol; peers.forEach((p) => { if (p.gain) p.gain.g.gain.value = v; else if (p.audio && !web) { p.audio.volume = v; p.audio.muted = pref.muted; } }); }
+  function level() { const v = pref.muted || off ? 0 : pref.vol; peers.forEach((p) => { if (p.gain) p.gain.g.gain.value = v; else if (p.audio && !web) { p.audio.volume = v; p.audio.muted = pref.muted || off; } }); }
   async function stat() { // 지금 소리 크기만 봄(말하는 중 표시). 남기지 않음
     await Promise.all([...peers.values()].filter((p) => p.pc && p.st === "on").map(async (p) => { try { (await p.pc.getStats()).forEach((r) => { if (r.kind !== "audio" || !(r.audioLevel > T.loud)) return; if (r.type === "inbound-rtp") p.talk = Date.now(); else if (r.type === "media-source" && mic) talkMe = Date.now(); }); } catch (e) {} }));
     duck(); paintTalk();
@@ -199,5 +199,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) DO.close(); });
   function set(p, s) { if (p.st === s) return; p.st = s; if (s === "fail" && up(p)) toast(L.mates.length > 1 ? `${p.name} 님과 음성이 이어지지 않아요.` : word() + (L.wait ? "가 끊겼어요." : "가 끊겼어요. 게임은 계속할 수 있어요.")); else if (s === "on" && L.mates.length > 1) toast(`${p.name} 님과 음성이 이어졌어요.`); paint(); }
   addEventListener("pagehide", () => { if (me) leave(); });
+  // 앱을 나가 있는 동안에는 듣기 · 내 마이크 모두 조용히(상대 휴대폰의 게임 음악이 통화로 넘어와 「배경음이 남는」 일도 막음). 통화는 이어 두어 돌아오면 바로 다시 들림
+  root.onScreen.watch((v) => { off = !v; if (mic) mic.enabled = v; level(); if (ctx) (v && me ? ctx.resume() : ctx.suspend()).catch(() => {}); });
   CM.voice = { sync, badge, seat, dock: slot, setting, stop: close, get state() { const a = [...peers.values()]; return { st: state(), mic: !!mic, side: L && L.side, on: a.filter((p) => p.st === "on").length, peers: a.map((p) => ({ uid: p.uid, st: p.st, tries: p.tries, talk: talking(p.talk) })), talkMe: talking(talkMe), talkMate: talking(last()), ducked }; } };
 })(globalThis);

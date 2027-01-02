@@ -51,7 +51,7 @@
   function boot() {
     if (!ctx) {
       const C = root.AudioContext || root.webkitAudioContext; if (!C) return; ctx = new C();
-      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; lim.connect(ctx.destination); end = lim; // 소리가 겹쳐도 찢어지지 않게
+      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; end = ctx.createGain(); lim.connect(end).connect(ctx.destination); away = false; beat(); // 소리가 겹쳐도 찢어지지 않게
       for (const k of ["bgm", "sfx", "voice", "num", "cry"]) { bus[k] = ctx.createGain(); bus[k].gain.value = curve(vol[k]); }
       duckN = ctx.createGain(); sfxN = ctx.createGain(); bus.bgm.connect(duckN).connect(lim); bus.sfx.connect(sfxN).connect(lim); bus.voice.connect(lim); bus.num.connect(lim); bus.cry.connect(lim);
       try { // 울림: 1.1초짜리 방 소리를 만들어 씀(파일 없음)
@@ -60,18 +60,21 @@
       } catch (e) { bus.room = null; }
       Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.num) loadNum(); if (vol.voice) loadVoice(); if (vol.cry) loadCry();
     }
-    if (away && !document.hidden) back(); // 돌아왔다는 알림이 오지 않은 채 화면을 누른 경우
+    if (away) back();
     if (ctx.state !== "running" && !away) { ctx.resume().catch(() => {}); try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {} }
     session(); tune();
   }
   // 음악을 켜 두면 아이폰 무음 스위치와 상관없이 들림. 마이크를 쓰는 중(play-and-record)이면 손대지 않음
-  function session() { try { const a = navigator.audioSession; if (!a || (away && CM.voice && CM.voice.state.on)) return; if (!away && on && vol.bgm > 0) { if (a.type === "auto") a.type = "playback"; } else if (a.type === "playback") a.type = "auto"; } catch (e) {} }
+  function session() { try { const a = navigator.audioSession; if (!a) return; if (!away && on && vol.bgm > 0) { if (a.type === "auto") a.type = "playback"; } else if (a.type === "playback") a.type = "auto"; } catch (e) {} }
   ["pointerdown", "touchend", "click", "keydown"].forEach((k) => root.addEventListener(k, () => { if (!ctx || ctx.state !== "running") boot(); }, { capture: true, passive: true }));
-  // 앱을 나가거나 다른 화면으로 가면 바로 조용히(사용자 「앱을 껐는데도 배경음악이 나옴」 2026-12-31). 아이폰은 무음 스위치를 넘기려고 켜 둔 "playback" 때문에 뒤에서도 계속 틀 수 있고
-  // suspend 하나로는 멈추지 않을 때가 있어, 스피커로 가는 줄을 끊고 · playback 을 내려놓고 · suspend 까지 함께 함. 팀 음성(voice.js)은 소리 길이 따로라 그대로 들림
+  // 앱을 나가면 바로 조용히(사용자 「앱을 껐는데도 배경음악이 나옴」 2026-12-31, 「가끔 앱 꺼도 남는 이유가 뭐야」 2027-01-02). 나갔는지는 ../js/on-screen.js 가 알려 줌(아이폰은 알림을 빠뜨릴 때가 있음)
+  // suspend 하나로는 멈추지 않을 때가 있어, 스피커로 가는 줄을 끊고 · playback 을 내려놓고 · suspend 까지 함께 함
   function gone() { if (!ctx || away) return; away = true; try { end.disconnect(); } catch (e) {} session(); ctx.suspend().catch(() => {}); }
-  function back() { if (!ctx || !away || document.hidden) return; away = false; end.connect(ctx.destination); session(); ctx.resume().catch(() => {}); }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) gone(); else back(); }); root.addEventListener("pagehide", gone); root.addEventListener("pageshow", back); document.addEventListener("freeze", gone);
+  function back() { if (!ctx || !away || !root.onScreen.on) return; away = false; end.connect(ctx.destination); session(); ctx.resume().catch(() => {}); beat(); }
+  root.onScreen.watch((v) => (v ? back() : gone()));
+  // 마지막 안전줄: 코드가 통째로 얼면(앱이 꺼지는 중) 끄는 일도 못 하므로, 소리 길에 「4초 뒤 저절로 꺼짐」을 걸어 두고 살아 있는 동안만 1초마다 미룸
+  function beat() { if (!ctx || away) return; const g = end.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.setValueAtTime(1, t + 4); g.linearRampToValueAtTime(0, t + 4.5); }
+  setInterval(beat, 1000);
 
   const fetchRaw = (f) => raw[f] || (raw[f] = fetch(DIR + f + ".mp3" + V).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).catch((e) => { delete raw[f]; throw e; }));
   const decode = (b) => new Promise((ok, no) => { const p = ctx.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); });
