@@ -39,7 +39,7 @@ EV.finger = (function () {
      PICS 손 그림: edge 그림에서 문 가장자리가 오는 곳(가로 비율). 그 왼쪽은 문짝 앞면에 걸친 손가락, 오른쪽은 틈 너머의 손목 · 소매 · rows 손가락 네 개가 나뉘는 세로 자리. 새 그림이 오면 여기 한 줄과 GRABS 의 pic 만 바꿈
      GRABS 괴물(kind)마다: tone 살빛(곱함. 그 괴물의 몸 색과 어둡기에 맞춤) · gray 핏기를 뺀 정도 0~1 · free 그 사람의 팔이 아님(목줄 끝의 손) · hands [{s -1 왼쪽 문짝 1 오른쪽, z 높이 m, d 나오는 때(초), way, size 손의 세로 m, sq [길이, 굵기], rot}]
        way  each 손가락이 하나씩 걸침 · clench 한 번에 움켜쥠 · grope 더듬다가 잡음 · seep 틈으로 천천히 스며 나옴 */
-  const PICS = { gap: { src: "who/gap-hand", edge: 1, rows: [0, .25, .537, .765, 1] } };
+  const PICS = { gap: { src: "who/gap-hand", edge: 1, rows: [0, .25, .537, .765, 1] }, paw: { src: "who/chang-paw", edge: 1, rows: [0, .28, .585, .81, 1] } };
   const GRABS = {
     noface: { tone: "#e1f0f6", gray: 0.48, hands: [{ s: -1, z: 1.27, way: "each", sq: [1.35, .9] }, { s: 1, z: 1.08, d: .55, way: "each", sq: [1.35, .9] }] },                    // 마르고 젖은 손이 하나씩
     white: { tone: "#cfc9ba", gray: 0.5, hands: [{ s: 1, z: 1.14, way: "clench" }, { s: -1, z: 1.22, d: .4, way: "clench" }] },                                                      // 눈이 뒤집힌 남자

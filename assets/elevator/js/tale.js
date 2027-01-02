@@ -21,7 +21,7 @@ EV.tale = (function () {
       hand: { free: true, tone: "#d2ddd9", gray: .56, hands: [{ s: -1, z: 1.12, way: "seep", size: .22, sq: [1.7, .7] }] } },          // 등 안에서 나온 손
     chang: { name: "사람의 윤곽을 한 것", to: "chang-t0", paw: true, dim: .1, face: .36, end: [.46, .3, .56], h: 1.74, leg: [], x: .16, tug: .8, how: [""], not: [],
       clue: "발끝이 바닥에 끌리고 있었다.", rule: 9,
-      hand: { free: true, tone: "#afaba4", gray: .64, hands: [{ s: 1, z: 1.24, way: "clench" }] } },
+      hand: { free: true, pic: "paw", tone: "#b5b0a8", gray: .3, hands: [{ s: 1, z: 1.02, way: "clench", size: .44 }] } },
     /* 서양 괴물 넷(콜린스 2027-01-02 「슬렌더라던지 흡혈귀라던지 서양 괴물 귀신도 추가하자」). 그림 글은 elevator/characters/서양괴물_프롬프트.md (501~508). 걸음은 다른 주민과 같음 */
     slim: { name: "옷이 작아진 청년", to: "slim-l", face: .5, end: [.5, .42, .5], h: 1.76, leg: ["slim"], skit: true, how: ["", "sil", "near"], not: [],
       clue: "소매도 바지도 몸보다 짧았다.", rule: "옷이 몸에 맞는지 본다. 팔다리가 소매 밖으로 길게 나와 있으면 태우지 않는다.",

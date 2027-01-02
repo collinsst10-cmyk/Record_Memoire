@@ -1,6 +1,7 @@
 """세계 귀신 셋(js/tale.js, 캐릭터팀 12): 자홍 배경 원본 두 장 → img/who/ 게임용 그림 둘 + tale.js 의 SIZE 한 줄
   python3 scripts/elevator/tale.py dulla|bolong|chang 처음.png 변한것.png [목높이 .845]
   처음부터 어두운 그림체로 그린 그림만(그림체_붙임글.md). 오려 내기와 크기 맞추기만 하고 색 · 모양은 건드리지 않음. 두 장은 원본의 같은 자리에 겹치게 맞춤"""
+import tempfile
 import sys, re, json, pathlib
 import numpy as np
 from PIL import Image
@@ -90,8 +91,12 @@ def stand(k, p, deg):
 def cut2(a, m, s):
     al = m.astype(np.float32); W, HH = round(m.shape[1] * s), round(m.shape[0] * s); d = lambda v: np.asarray(Image.fromarray(v.astype(np.float32)).resize((W, HH), Image.BOX)); q = d(al); c = np.dstack([d(a[..., i] * al) for i in range(3)]) / np.maximum(q, .02)[..., None]
     z = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 8; c[z] = c[z][:, 1:2]; M = q > .5; o = np.clip(c, 0, 255) * M[..., None]; c = np.asarray(Image.fromarray(o.astype(np.uint8)).quantize(96, dither=0).convert('RGB')).copy(); v = o[..., 0] > 1.6 * np.maximum(o[..., 1], o[..., 2]) + 10; c[v] = (np.round(o[v] / 12) * 12).astype(np.uint8); return Image.fromarray(np.dstack([c, M.astype(np.uint8) * 255]))
+def paw(p, tall=360):
+    """문틈을 잡는 호랑이 앞발(500 의 오른쪽 발): 발톱이 왼쪽을 보게 돌려서 발가락 넷만. 오른쪽 끝이 문 가장자리"""
+    t = Image.open(p).convert('RGB').crop((1000, 1250, 1664, 2350)).rotate(-35, expand=True, fillcolor=(255, 0, 255), resample=3).crop((440, 536, 740, 1040)); q = pathlib.Path(tempfile.mkdtemp()) / 'paw.png'; t.save(q); a, m = mask(q)
+    cut2(a * 1.25, m, tall / m.shape[0]).save(R / 'img/who/chang-paw.webp', lossless=True, method=6)
 if __name__ == '__main__' and sys.argv[1] == 'tiger': tiger(*sys.argv[2:4])
-elif __name__ == '__main__' and sys.argv[1] == 'jaw': jaw(sys.argv[2])
+elif __name__ == '__main__' and sys.argv[1] == 'jaw': jaw(sys.argv[2]); paw(sys.argv[2])
 elif __name__ == '__main__' and sys.argv[1] == 'alone': alone(sys.argv[2])
 elif __name__ == '__main__' and sys.argv[1] == 'stand': stand(*sys.argv[2:5])
 elif __name__ == '__main__': main(*sys.argv[1:4], *map(float, sys.argv[4:5]))
