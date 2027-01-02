@@ -298,7 +298,7 @@ ok("용원은 어떤 금액이나 100원 단위이고 책 한 권의 효과가 �
   MP.use("world"); A.equal(MP.coin(), 1); MP.use("yongwon");
 });
 ok("용원에서는 통행료를 이용료로, 세계 여행은 그대로", () => {
-  MP.use("yongwon"); A.equal(MP.money("통행료를 절반만 내요 · 땅 통행료 · 땅값과"), "이용료를 절반만 내요 · 빈 가게 이용료 · 가게 사는 값과"); A.equal(MP.money("빈 땅은 사고, 빈 땅 5,000원"), "빈 가게는 사고, 빈 가게 5,000원"); MP.use("world"); A.equal(MP.money("통행료 2배 · 땅값"), "통행료 2배 · 땅값");
+  MP.use("yongwon"); A.equal(MP.money("통행료를 절반만 내요 · 땅 통행료 · 땅값과"), "이용료를 절반만 내요 · 빈 가게 이용료 · 가게 사는 값과"); A.equal(MP.money("2바퀴 완주 · 월급을 받음"), "2바퀴 완주 · 용돈을 받음"); A.equal(MP.money("빈 땅은 사고, 빈 땅 5,000원"), "빈 가게는 사고, 빈 가게 5,000원"); MP.use("world"); A.equal(MP.money("통행료 2배 · 땅값"), "통행료 2배 · 땅값");
 });
 ok("용원 건물은 1 · 2 · 3호점 · 랜드마크, 푸는 바퀴는 세계 여행과 같음", () => {
   const E = require("../assets/marble/js/economy.js"); let s = game(); MP.use("yongwon"); const t = B.at["yw-semyung"], lv = (laps, from) => { s.players[0].laps = laps; return G.levels(s, t, 0, from).map((x) => x.lv); };
