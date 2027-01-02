@@ -61,3 +61,4 @@ html.is-space {
 .is-space #layer:has(> .cs.sp:not(.sfx, .sw, .pg)) { background: linear-gradient(#0b0d3359, #0b0d3359), url(../board/sp-scene-scope.webp?v=1) 50% 50% / cover; }
 .is-space .sky--w > i { background: url(../effects/sp-warp.webp?v=1) 50% 50% / cover, #0b0d33; }
 .is-space .sp-rock { --w: calc(var(--s) * 2.857); width: var(--w); height: var(--w); margin: calc(var(--w) * -.7) 0 0 calc(var(--w) * -.3); border-radius: 0; box-shadow: none; background: url(../effects/sp-rock.webp?v=1) 50% / contain no-repeat; } .is-space .sp-rock::before { display: none; }
+@media (orientation: landscape) { .is-space #layer:has(> .cs.sp.pg) { justify-items: start; padding-left: max(4vw, calc(var(--sl) + 12px)); } .is-space #layer > .cs.sp.pg { width: min(60vw, 660px); } } /* 오른쪽의 보이저가 가려지지 않게 */
